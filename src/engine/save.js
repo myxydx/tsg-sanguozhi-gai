@@ -32,14 +32,45 @@
       d.unlockedAchievements = d.unlockedAchievements || {};
       d.clearedDungeons = d.clearedDungeons || {};
       d.openedDungeonChests = d.openedDungeonChests || {};
-      d.caveEffects = Array.isArray(d.caveEffects)
-        ? d.caveEffects.filter(function (e) {
-          return e && typeof e.id === 'string' && typeof e.battlesLeft === 'number' && e.battlesLeft > 0 &&
-            (!TSG.ROGUE_EFFECTS || !!TSG.ROGUE_EFFECTS[e.id]);
-        }).map(function (e) {
-          return { id: e.id, battlesLeft: Math.floor(e.battlesLeft) };
-        }).slice(-3)
+      d.activeBuffs = Array.isArray(d.activeBuffs)
+        ? d.activeBuffs.filter(function (b) {
+          return b && typeof b.id === 'string' && b.id &&
+            (b.battlesLeft === -1 || (typeof b.battlesLeft === 'number' && b.battlesLeft > 0));
+        }).map(function (b) {
+          return {
+            id: b.id,
+            source: b.source || 'dungeon',
+            battlesLeft: b.battlesLeft === -1 ? -1 : Math.floor(b.battlesLeft),
+            stackGroup: b.stackGroup || b.source || 'dungeon',
+            payload: (b.payload && typeof b.payload === 'object') ? Object.assign({}, b.payload) : {},
+          };
+        })
         : [];
+      // 自动迁移旧存档 caveEffects -> activeBuffs（保留最多 3 条 FIFO）
+      if (Array.isArray(d.caveEffects) && d.caveEffects.length > 0) {
+        d.caveEffects.forEach(function (e) {
+          if (!e || typeof e.id !== 'string' || typeof e.battlesLeft !== 'number' || e.battlesLeft <= 0) return;
+          if (TSG.ROGUE_EFFECTS && !TSG.ROGUE_EFFECTS[e.id]) return;
+          if (TSG.Buffs && TSG.Buffs.add) {
+            TSG.Buffs.add(d, {
+              id: e.id,
+              source: 'dungeon',
+              battlesLeft: Math.floor(e.battlesLeft),
+              stackGroup: 'dungeon',
+              payload: {},
+            });
+          } else {
+            d.activeBuffs.push({
+              id: e.id,
+              source: 'dungeon',
+              battlesLeft: Math.floor(e.battlesLeft),
+              stackGroup: 'dungeon',
+              payload: {},
+            });
+          }
+        });
+      }
+      d.caveEffects = [];
       d.townHiddenFound = d.townHiddenFound || {};
       d.skillPoints = (typeof d.skillPoints === 'number') ? d.skillPoints : 1;
       d.unlockedNodes = d.unlockedNodes || {};
@@ -64,6 +95,28 @@
       if (typeof d.chronicle.spin !== 'number') d.chronicle.spin = 0;
       if (typeof d.chronicle.pendingIdx !== 'number') d.chronicle.pendingIdx = -1;
       if (typeof d.chronicle.nextMoraleBonus !== 'number') d.chronicle.nextMoraleBonus = 0;
+      // 自动迁移旧存档 chronicle.nextMoraleBonus -> activeBuffs.chronicle_morale
+      if (d.chronicle.nextMoraleBonus > 0) {
+        var migBonus = d.chronicle.nextMoraleBonus;
+        d.chronicle.nextMoraleBonus = 0;
+        if (TSG.Buffs && TSG.Buffs.add) {
+          TSG.Buffs.add(d, {
+            id: 'chronicle_morale',
+            source: 'chronicle',
+            battlesLeft: 1,
+            stackGroup: 'chronicle',
+            payload: { moraleBonus: migBonus },
+          });
+        } else {
+          d.activeBuffs.push({
+            id: 'chronicle_morale',
+            source: 'chronicle',
+            battlesLeft: 1,
+            stackGroup: 'chronicle',
+            payload: { moraleBonus: migBonus },
+          });
+        }
+      }
       if (d.playerX == null || d.playerY == null || d.playerX >= TSG.MAP_WIDTH || d.playerY >= TSG.MAP_HEIGHT) {
         var home = TSG.TOWNS.taoyuan || TSG.TOWNS.zhuojun;
         d.playerX = home.x;

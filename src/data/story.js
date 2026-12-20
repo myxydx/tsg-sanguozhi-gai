@@ -1087,7 +1087,17 @@
         entry.verdict = 'spin';
         ch.spin++;
         state.gold = (state.gold || 0) + 260;
-        ch.nextMoraleBonus = (ch.nextMoraleBonus || 0) + 10;
+        if (TSG.Buffs && TSG.Buffs.add) {
+          TSG.Buffs.add(state, {
+            id: 'chronicle_morale',
+            source: 'chronicle',
+            battlesLeft: 1,
+            stackGroup: 'chronicle',
+            payload: { moraleBonus: 10 },
+          });
+        } else {
+          ch.nextMoraleBonus = (ch.nextMoraleBonus || 0) + 10;
+        }
         ch.pendingIdx = -1;
         return { ok: true, msg: '军报润色颁行：军资+260G、下战士气+10，然史官暗记春秋微言。' };
       }

@@ -206,7 +206,8 @@
     openPerkStele: function (nodeKey) {
       var allPerks = (TSG.ROGUE_PERKS || []).slice();
       var held = {};
-      (this.state.caveEffects || []).forEach(function (e) {
+      var activeCaveNow = TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || []);
+      activeCaveNow.forEach(function (e) {
         if (e && e.id) held[e.id] = true;
       });
       var shuffle = function (arr) {
@@ -227,7 +228,8 @@
         return;
       }
       this.perkChoices = pool.slice(0, Math.min(3, pool.length));
-      var hasDebuff = (this.state.caveEffects || []).some(function (e) {
+      var activeForDebuff = TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || []);
+      var hasDebuff = activeForDebuff.some(function (e) {
         if (!e || e.battlesLeft <= 0) return false;
         var def = TSG.ROGUE_EFFECTS && TSG.ROGUE_EFFECTS[e.id];
         return def && def.kind === 'debuff';
@@ -539,7 +541,8 @@
             var cleansed = TSG.cleanseCaveDebuffs ? TSG.cleanseCaveDebuffs(this.state) : 0;
             var perkList = (TSG.ROGUE_PERKS || []).slice();
             var heldMap = {};
-            (this.state.caveEffects || []).forEach(function (e) { if (e && e.id) heldMap[e.id] = true; });
+            var heldList = TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || []);
+            heldList.forEach(function (e) { if (e && e.id) heldMap[e.id] = true; });
             var freshPerks = perkList.filter(function (p) { return !heldMap[p.id]; });
             var cand = freshPerks.length > 0 ? freshPerks : perkList;
             var blessed = cand.length > 0 ? cand[Math.floor(Math.random() * cand.length)] : null;
@@ -549,7 +552,7 @@
             var bTxt = blessed ? ('并凝练出随机祝福【' + blessed.name + '】（收益：' + blessed.gain + '，持续 ' + blessed.battles + ' 战）！') : '军阵气运焕然一新！';
             this.playDialog([{ speaker: '炼化诅咒', text: '消耗 150 黄金，净化了 ' + cleansed + ' 道地宫诅咒，' + bTxt }]);
           } else if (pick && TSG.addCaveEffect) {
-            var before = (this.state.caveEffects || []).slice();
+            var before = (TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || [])).slice();
             var existed = before.some(function (e) { return e.id === pick.id; });
             var replacedName = '';
             if (!existed && before.length >= 3) {
@@ -733,7 +736,7 @@
       ren.drawText(ctx, '机关:' + (this.switchOn ? '已开' : '未开') + '   [X]出洞(词条保留)', W - 28, 18, '#dbe4ff', 13, 'right');
 
       // 底部已携带肉鸽词条栏（祝福与诅咒均带出山洞）
-      var caveList = (this.state.caveEffects || []).filter(function (e) { return e && e.battlesLeft > 0; });
+      var caveList = (TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || [])).filter(function (e) { return e && e.battlesLeft > 0; });
       if (caveList.length > 0 && this.mode === 'explore') {
         ren.drawBox(ctx, 20, H - 46, W - 40, 34);
         var cx = 36;
@@ -760,7 +763,7 @@
 
       // 秘策三选一弹窗（明确列出收益与代价；若有诅咒则追加第 4 项「炼化诅咒」）
       if (this.mode === 'perkPick' && this.perkChoices.length > 0) {
-        var isFull = (this.state.caveEffects || []).length >= 3;
+        var isFull = (TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || [])).length >= 3;
         var hasExtra = this.perkChoices.length > 3;
         var boxY = hasExtra ? 82 : 116;
         var boxH = hasExtra ? 464 : 396;

@@ -416,8 +416,17 @@
     if (!state || !id) return null;
     var def = TSG.ROGUE_EFFECTS[id];
     if (!def) return null;
-    if (!Array.isArray(state.caveEffects)) state.caveEffects = [];
     var battles = def.battles || (def.kind === 'debuff' ? 3 : 4);
+    if (TSG.Buffs && TSG.Buffs.add) {
+      return TSG.Buffs.add(state, {
+        id: id,
+        source: 'dungeon',
+        battlesLeft: battles,
+        stackGroup: 'dungeon',
+        payload: {},
+      });
+    }
+    if (!Array.isArray(state.caveEffects)) state.caveEffects = [];
     var existingIdx = -1;
     for (var i = 0; i < state.caveEffects.length; i++) {
       if (state.caveEffects[i] && state.caveEffects[i].id === id) {
@@ -439,13 +448,23 @@
   };
 
   TSG.cleanseCaveDebuffs = function (state) {
-    if (!state || !Array.isArray(state.caveEffects)) return 0;
-    var before = state.caveEffects.length;
-    state.caveEffects = state.caveEffects.filter(function (e) {
-      var def = e && TSG.ROGUE_EFFECTS[e.id];
-      return def && def.kind !== 'debuff';
-    });
-    return before - state.caveEffects.length;
+    if (!state) return 0;
+    var removed = 0;
+    if (TSG.Buffs && TSG.Buffs.removeByFilter) {
+      removed += TSG.Buffs.removeByFilter(state, function (b, def) {
+        var rDef = TSG.ROGUE_EFFECTS && TSG.ROGUE_EFFECTS[b.id];
+        return (def && def.kind === 'debuff') || (rDef && rDef.kind === 'debuff');
+      });
+    }
+    if (Array.isArray(state.caveEffects) && state.caveEffects.length > 0) {
+      var before = state.caveEffects.length;
+      state.caveEffects = state.caveEffects.filter(function (e) {
+        var def = e && TSG.ROGUE_EFFECTS[e.id];
+        return def && def.kind !== 'debuff';
+      });
+      removed += (before - state.caveEffects.length);
+    }
+    return removed;
   };
 
   TSG.DUNGEON_MAX_FLOORS = 3;

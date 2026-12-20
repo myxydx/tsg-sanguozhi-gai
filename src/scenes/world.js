@@ -625,7 +625,7 @@
       }
 
       // 左下角地宫携带词条紧凑提示条
-      var wCave = (this.state.caveEffects || []).filter(function (e) { return e && e.battlesLeft > 0; });
+      var wCave = (TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || [])).filter(function (e) { return e && e.battlesLeft > 0; });
       if (wCave.length > 0 && this.mode === 'explore') {
         var approxW = function (s, sz) {
           var w = 0;

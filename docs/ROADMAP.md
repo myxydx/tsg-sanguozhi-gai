@@ -12,8 +12,8 @@
 
 ## Phase 1：地基收口与数值验证（P0，目标版本 v0.10.0）
 
-- [ ] **P1-1：统一开局与读档状态归一化**（`SPEC_01_BuffEngine`）
-- [ ] **P1-2：抽离统一 Buff 调度层 `src/engine/buffs.js`**（`SPEC_01_BuffEngine`）
+- [x] **P1-1：统一开局与读档状态归一化**（`SPEC_01_BuffEngine`）
+- [x] **P1-2：抽离统一 Buff 调度层 `src/engine/buffs.js`**（`SPEC_01_BuffEngine`）
 - [x] **P1-3：建立内置无头战斗平衡回归脚本 `tests/sim_balance.js`**（`SPEC_02_SimBalance`）
 
 ## Phase 1.5：P0 底线修复与战斗手感粗调（P0 阻断级，目标版本 v0.10.5）

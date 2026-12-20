@@ -30,6 +30,27 @@
 
 ---
 
+## [v0.10.6] - 2026-12-20
+
+### 新增 (Added)
+- 同步保存 `SPEC_01_BuffEngine` 规格书至 `docs/specs/buff_engine.md`。
+- 新增零依赖统一 Buff 调度层 `src/engine/buffs.js`（挂载 `TSG.BUFF_DEFS` 与 `TSG.Buffs`），支持声明式钩子 `onBattleStart` / `onTurnStart` / `onDamageCalc` / `onBattleWin`、战次自动递减归零清理、`dungeon` 组 3 槽 FIFO 上限与战败清理瞬时 Buff。
+- 在 `index.html` 的 `src/engine/battle.js` 之前插入 `<script src="src/engine/buffs.js"></script>`。
+
+### 变更与重构 (Changed)
+- `src/scenes/main.js`：`startNewGame()` 末尾强制接入 `TSG.Save.normalize(this.state)`，彻底统一开局与读档字段；`startBattle()` 统一经由 `TSG.Buffs` 注册 `chronicle_morale` 与 `strategic_choice`。
+- `src/data/dungeons.js`、`src/data/story.js`、`src/scenes/dungeon.js`、`src/scenes/world.js`：将地宫词条添加/净化、史官润色士气奖励及 UI 读取统一迁移至 `TSG.Buffs`。
+- `src/engine/battle.js`：在开战、伤害结算、回合初、战后结算 4 处生命周期节点接入 `TSG.Buffs.trigger(...)` 与 `TSG.Buffs.getModifiers(...)`，移除散落的 `caveEffects` / `nextMoraleBonus` / `strategicEffect` 硬编码分支。
+
+### 修复 (Fixed)
+- 修复 `startNewGame()` 与 `TSG.Save.normalize()` 双轨初始化字段不一致的技术债（`P1-1`）。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：是（新增 `activeBuffs` 数组作为跨战 Buff 唯一存储入口）
+- 旧存档兼容策略：`TSG.Save.normalize()` 自动将旧存档非空 `caveEffects` 迁移至 `activeBuffs`（`source: 'dungeon', stackGroup: 'dungeon'`，FIFO 上限 3）并清空原数组；将 `chronicle.nextMoraleBonus > 0` 迁移为 `chronicle_morale`（`battlesLeft: 1`）并归零原字段。
+
+---
+
 ## [v0.10.5] - 2026-12-20
 
 ### 新增 (Added)

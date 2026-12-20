@@ -825,6 +825,7 @@
         clearedDungeons: {},
         openedDungeonChests: {},
         caveEffects: [],
+        activeBuffs: [],
         townHiddenFound: {},
         stats: { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0, maxForge: 0 },
         unlockedAchievements: {},
@@ -844,6 +845,10 @@
         playerY: startTown.y + 1,
         taxStepsLeft: 0,
       };
+      // P1-1: 统一开局与读档状态归一化
+      if (TSG.Save && TSG.Save.normalize) {
+        this.state = TSG.Save.normalize(this.state);
+      }
       this.showChapterCard(TSG.CHAPTERS[0], null);
     },
 
@@ -1219,11 +1224,32 @@
       }
       if (this.transition && this.transition.type === 'shutter' && !this.transition.switched) return;
       // 消耗史官「润色粉饰」留下的下战士气加成
+      // W2 · 史官润色士气奖励（经由 TSG.Buffs 统一挂载，兼容旧字段）
       if (this.state && this.state.chronicle && this.state.chronicle.nextMoraleBonus > 0) {
         var mb = this.state.chronicle.nextMoraleBonus;
         this.state.chronicle.nextMoraleBonus = 0;
-        opts.strategicEffect = Object.assign({}, opts.strategicEffect || {});
-        opts.strategicEffect.moraleBonus = (opts.strategicEffect.moraleBonus || 0) + mb;
+        if (TSG.Buffs && TSG.Buffs.add) {
+          TSG.Buffs.add(this.state, {
+            id: 'chronicle_morale',
+            source: 'chronicle',
+            battlesLeft: 1,
+            stackGroup: 'chronicle',
+            payload: { moraleBonus: mb },
+          });
+        } else {
+          opts.strategicEffect = Object.assign({}, opts.strategicEffect || {});
+          opts.strategicEffect.moraleBonus = (opts.strategicEffect.moraleBonus || 0) + mb;
+        }
+      }
+      if (opts.strategicEffect && TSG.Buffs && TSG.Buffs.add) {
+        TSG.Buffs.add(this.state, {
+          id: 'strategic_choice',
+          source: 'strategic',
+          battlesLeft: 1,
+          stackGroup: 'strategic',
+          payload: opts.strategicEffect,
+        });
+        delete opts.strategicEffect;
       }
       var self = this;
       if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('shutter');
@@ -1318,6 +1344,9 @@
       } else {
         if (TSG.DungeonScene && TSG.DungeonScene.clearRunState) TSG.DungeonScene.clearRunState();
         this.state.caveEffects = [];
+        if (TSG.Buffs && TSG.Buffs.clearTransientOnDefeat) {
+          TSG.Buffs.clearTransientOnDefeat(this.state);
+        }
         var alliedId = Object.keys(TSG.TOWNS).find(function (tid) {
           return TSG.Game.state.townOwners[tid] === 'shu';
         }) || TSG.PROTAGONIST.startTown;

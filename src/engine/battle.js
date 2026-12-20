@@ -92,15 +92,25 @@
       // 战斗台词硬节流：野战/地宫小怪 0 次；攻城/Boss 战最多 2 次（开战 1 + 半血变阵 1）
       this.quoteCount = 0;
       this.maxQuotes = this.isSiege ? 2 : 0;
-      // 读取持久化的山洞/地宫词条（祝福 + 诅咒），并合并 opts.roguePerks 临时词条（如伏兵战加成）
+      // 统一挂载单场/战略 Buff 至 TSG.Buffs，并构建只读兼容视图 this.caveEffects
+      if (TSG.Buffs && TSG.Buffs.ensure) {
+        TSG.Buffs.ensure(this.state);
+        if (opts.roguePerks && opts.roguePerks.length) {
+          opts.roguePerks.forEach(function (id) {
+            if (id) TSG.Buffs.add(this.state, { id: id, source: 'battle', battlesLeft: 1, stackGroup: 'battle', payload: {} });
+          }, this);
+        }
+        if (opts.strategicEffect) {
+          TSG.Buffs.add(this.state, { id: 'strategic_choice', source: 'strategic', battlesLeft: 1, stackGroup: 'strategic', payload: opts.strategicEffect });
+        }
+      }
       this.caveEffects = {};
       var ceRef = this.caveEffects;
-      if (Array.isArray(this.state.caveEffects)) {
-        this.state.caveEffects.forEach(function (e) {
-          if (e && e.id && e.battlesLeft > 0) ceRef[e.id] = true;
-        });
-      }
-      if (opts.roguePerks && opts.roguePerks.length) {
+      var activeStartBuffs = TSG.Buffs ? TSG.Buffs.getActive(this.state) : (this.state.caveEffects || []);
+      activeStartBuffs.forEach(function (e) {
+        if (e && e.id && (e.battlesLeft === -1 || e.battlesLeft > 0)) ceRef[e.id] = true;
+      });
+      if (!TSG.Buffs && opts.roguePerks && opts.roguePerks.length) {
         opts.roguePerks.forEach(function (id) { if (id) ceRef[id] = true; });
       }
       this.roguePerks = this.caveEffects;
@@ -204,33 +214,8 @@
         weakenMsg = ' （已破除地宫祭坛，敌军兵力 -15%！）';
       }
 
-      // W2 · 重大史策抉择战前效应
-      var sEff = opts.strategicEffect || null;
-      var stratMsg = '';
-      if (sEff) {
-        if (typeof sEff.enemyHpMod === 'number' && sEff.enemyHpMod !== 1) {
-          this.enemies.forEach(function (e) {
-            e.maxSoldiers = Math.max(10, Math.floor(e.maxSoldiers * sEff.enemyHpMod));
-            e.soldiers = Math.max(10, Math.floor(e.soldiers * sEff.enemyHpMod));
-          });
-        }
-        if (typeof sEff.playerHpMod === 'number' && sEff.playerHpMod !== 1) {
-          this.state.party.forEach(function (g) {
-            if (g.soldiers > 0) {
-              g.soldiers = Math.max(1, Math.min(g.maxSoldiers, Math.floor(g.soldiers * sEff.playerHpMod)));
-            }
-          });
-        }
-        if (sEff.startWeather && TSG.WEATHERS && TSG.WEATHERS[sEff.startWeather]) {
-          this.weather = sEff.startWeather;
-        }
-        if (sEff.enemyArmorBreak > 0) {
-          this.enemies.forEach(function (e) {
-            e.armorBreak = Math.max(e.armorBreak || 0, sEff.enemyArmorBreak);
-          });
-        }
-        stratMsg = ' （史策已定局势）';
-      }
+      // W2 · 重大史策抉择战前效应（经由 TSG.Buffs.onBattleStart 统一触发）
+      var stratMsg = (opts.strategicEffect || (TSG.Buffs && TSG.Buffs.has(this.state, 'strategic_choice'))) ? ' （史策已定局势）' : '';
 
       this.onFinish = onFinish || function () {};
       this.cmdIdx = 0;
@@ -248,7 +233,7 @@
       this.cutinCooldownTurn = -1;
       this.uiRects = [];
       this.autoRound = false;
-      this.shieldTurns = (this.caveEffects.startShield || this.caveEffects.tiebi) ? 1 : 0;
+      this.shieldTurns = (!TSG.Buffs && (this.caveEffects.startShield || this.caveEffects.tiebi)) ? 1 : 0;
       this.roundQueue = [];
       this.fx = null;
       this.flashUnit = null;
@@ -284,8 +269,11 @@
       var startMorale = mCfg.START;
       if (sSet.shuhan_shuangbi) startMorale += 15;
       if (sSet.yijun_xiongshi) startMorale += 10;
-      if (sEff && typeof sEff.moraleBonus === 'number') startMorale += sEff.moraleBonus;
       this.morale = Math.max(mCfg.MIN, Math.min(mCfg.MAX, startMorale));
+      // 触发统一 Buff 调度层：onBattleStart
+      if (TSG.Buffs && TSG.Buffs.trigger) {
+        TSG.Buffs.trigger('onBattleStart', { state: this.state, battle: this });
+      }
       this.syncAudioIntensity();
 
       if (TSG.Audio) {
@@ -929,25 +917,35 @@
       // 魏延被动：奇袭子午（兵力低于 50% 时攻击 +18%、暴击 +10%）
       var weiyanLowHp = (side === 'ally' && attacker.id === 'weiyan' && attacker.maxSoldiers > 0 && (attacker.soldiers / attacker.maxSoldiers) < 0.5);
       if (weiyanLowHp) atkBase *= 1.18;
-      // 敌方阵型攻防修正
+      // 敌方阵型攻防修正 + TSG.Buffs.trigger('onDamageCalc')
+      var dmgCtx = {
+        state: this.state,
+        battle: this,
+        side: side,
+        attacker: attacker,
+        defender: defender,
+        atkMult: 1,
+        defMult: 1,
+        defIgnore: 0,
+        damageMult: 1,
+        critBonus: 0,
+        spdMult: 1,
+      };
+      if (TSG.Buffs && TSG.Buffs.trigger) {
+        TSG.Buffs.trigger('onDamageCalc', dmgCtx);
+      }
       var ef = (this.enemyFormations && this.enemyFormations[this.enemyFormation]) || { atk: 1, def: 1 };
       if (side === 'enemy') {
         atkBase *= (ef.atk || 1);
-        if (this.caveEffects.tanlang) atkBase *= 1.10;
       }
       if (side === 'ally') {
         defBase *= (ef.def || 1);
       }
+      atkBase *= dmgCtx.atkMult;
+      defBase *= dmgCtx.defMult;
       if (side === 'ally') {
-        var totalPierce = Math.min(0.35, (tree.armorPierce || 0) + (eqAtk.armorPierce || 0) + (this.caveEffects.pojun ? 0.20 : 0) + (this.caveEffects.pierce18 ? 0.18 : 0));
+        var totalPierce = Math.min(0.35, (tree.armorPierce || 0) + (eqAtk.armorPierce || 0) + dmgCtx.defIgnore);
         if (totalPierce > 0) defBase *= (1 - totalPierce);
-        if (this.caveEffects.beishui) atkBase *= 1.22;
-        if (this.caveEffects.tiebi) atkBase *= 0.90;
-        if (this.caveEffects.atk15) atkBase *= 1.15;
-      }
-      if (side === 'enemy') {
-        if (this.caveEffects.pojun) defBase *= 0.90;
-        if (this.caveEffects.curse_rust) defBase *= 0.88;
       }
       // 长枪武器特性：普攻无视目标 15% 有效防御
       if (wDef.defIgnore) {
@@ -1001,23 +999,20 @@
       if (side === 'ally' && this.morale <= mLow) raw *= 0.92;
 
       raw = Math.max(25, raw);
-      var spdVal = TSG.getGeneralSpd ? TSG.getGeneralSpd(attacker) : attacker.spd;
-      if (side === 'ally' && this.caveEffects.curse_chill) spdVal *= 0.88;
+      var spdVal = (TSG.getGeneralSpd ? TSG.getGeneralSpd(attacker) : attacker.spd) * dmgCtx.spdMult;
       var variance = 0.88 + Math.random() * 0.24;
       var passiveCrit = 0;
       if (side === 'ally' && attacker.id === 'huangzhong') passiveCrit += 0.15;
       if (weiyanLowHp) passiveCrit += 0.10;
       var moraleCrit = (side === 'ally' && this.morale >= mHigh) ? 0.08 : 0;
       var midCritDef = this.hasAliveMid(defSide) ? 0.05 : 0;
-      var critChance = 0.06 + spdVal * 0.0008 + passiveCrit + moraleCrit - midCritDef + (side === 'ally' ? ((bonus.critBonus || 0) + (eqAtk.critBonus || 0) + (rkAtk.critBonus || 0) + (this.caveEffects.pojun ? 0.10 : 0) + (this.caveEffects.crit12 ? 0.12 : 0) - (this.caveEffects.curse_chill ? 0.05 : 0) + (this.autoRound ? 0 : (tree.manualCrit || 0))) : 0);
+      var critChance = 0.06 + spdVal * 0.0008 + passiveCrit + moraleCrit - midCritDef + (side === 'ally' ? ((bonus.critBonus || 0) + (eqAtk.critBonus || 0) + (rkAtk.critBonus || 0) + dmgCtx.critBonus + (this.autoRound ? 0 : (tree.manualCrit || 0))) : 0);
       critChance = Math.max(0.01, critChance);
       var crit = Math.random() < critChance;
       if (crit) raw *= (1.65 + (side === 'ally' ? (tree.critMultBonus || 0) : 0) + (wDef.critDmgBonus || 0));
       if (side === 'enemy' && eqDef.dmgReduce > 0) raw *= (1 - Math.min(0.40, eqDef.dmgReduce));
       if (side === 'enemy' && defender.defending) raw *= 0.55;
-      if (side === 'enemy' && this.caveEffects.beishui) raw *= 1.12;
-      if (side === 'enemy' && this.caveEffects.tiebi) raw *= 0.82;
-      if (side === 'enemy' && this.caveEffects.def15) raw *= 0.85;
+      raw *= dmgCtx.damageMult;
       return {
         dmg: Math.max(18, Math.floor(raw * variance)),
         crit: crit,
@@ -1268,11 +1263,12 @@
       var tree = TSG.getTreeBonuses ? TSG.getTreeBonuses(this.state) : {};
       var st = this.getStrategist();
       var eqSt = (st && TSG.getGeneralEquipBonuses) ? TSG.getGeneralEquipBonuses(st) : { spSave: 0 };
-      var disc = 1 - Math.min(0.40, (tree.spDiscount || 0) + (eqSt.spSave || 0) + (this.caveEffects.shihun ? 0.20 : 0) + (this.caveEffects.mag22 ? 0.20 : 0));
+      var bModsCost = (TSG.Buffs && TSG.Buffs.getModifiers) ? TSG.Buffs.getModifiers(this.state) : { spDiscount: 0, spCostMult: 1 };
+      var disc = 1 - Math.min(0.40, (tree.spDiscount || 0) + (eqSt.spSave || 0) + (bModsCost.spDiscount || 0));
       var cost = skill.sp * (form.spMod || 1) * disc;
       // 诸葛亮被动：卧龙奇策（任军师时计策消耗 -20%，最低 1）
       if (st && st.id === 'zhugeliang') cost *= 0.80;
-      if (this.caveEffects.curse_drain) cost *= 1.25;
+      cost *= (bModsCost.spCostMult || 1);
       return Math.max(1, Math.round(cost));
     },
 
@@ -1290,7 +1286,8 @@
       // 章节阶梯双防同样作用于我方计策伤害（SPEC_05 2.6）
       var efMRes = (this.enemyFormations && this.enemyFormations[this.enemyFormation] && this.enemyFormations[this.enemyFormation].mRes) || 0;
       var mDefScale = this.enemyDefMult && this.enemyDefMult > 1 ? (1 / this.enemyDefMult) : 1;
-      var mult = (0.8 + intel / 95) * (1 + (tree.magicPct || 0) + (ach.magicPct || 0)) * (this.caveEffects.shihun ? 1.28 : 1) * (this.caveEffects.mag22 ? 1.22 : 1) * mDefScale;
+      var bModsMag = (TSG.Buffs && TSG.Buffs.getModifiers) ? TSG.Buffs.getModifiers(this.state) : { magicMult: 1 };
+      var mult = (0.8 + intel / 95) * (1 + (tree.magicPct || 0) + (ach.magicPct || 0)) * (bModsMag.magicMult || 1) * mDefScale;
       var trn = this.terrain || { fireMod: 1, waterMod: 1, rockMod: 1, confuseBonus: 0 };
       var wObj = this.getWeatherObj();
       var efM = (this.enemyFormations && this.enemyFormations[this.enemyFormation]) || { mRes: 0 };
@@ -1588,7 +1585,8 @@
       // 章节阶梯双防同样作用于我方计策伤害（SPEC_05 2.6）
       var efMRes = (this.enemyFormations && this.enemyFormations[this.enemyFormation] && this.enemyFormations[this.enemyFormation].mRes) || 0;
       var mDefScale = this.enemyDefMult && this.enemyDefMult > 1 ? (1 / this.enemyDefMult) : 1;
-      var mult = (0.8 + intel / 95) * (1 + (tree.magicPct || 0) + (ach.magicPct || 0)) * (this.caveEffects.shihun ? 1.28 : 1) * (this.caveEffects.mag22 ? 1.22 : 1) * mDefScale;
+      var bModsMag = (TSG.Buffs && TSG.Buffs.getModifiers) ? TSG.Buffs.getModifiers(this.state) : { magicMult: 1 };
+      var mult = (0.8 + intel / 95) * (1 + (tree.magicPct || 0) + (ach.magicPct || 0)) * (bModsMag.magicMult || 1) * mDefScale;
       var trn = this.terrain || { fireMod: 1, waterMod: 1, rockMod: 1, confuseBonus: 0 };
       var wObj = this.getWeatherObj();
       var efM = (this.enemyFormations && this.enemyFormations[this.enemyFormation]) || { mRes: 0 };
@@ -1864,9 +1862,8 @@
       if (this.roundQueue.length === 0) {
         if (this.shieldTurns > 0) this.shieldTurns--;
         if (this.enemyBlindTurns > 0) this.enemyBlindTurns--;
-        if (this.caveEffects.huichun || this.caveEffects.spRegen) {
-          var mspR = TSG.getMaxSP(this.getStrategist(), this.state);
-          this.state.sp = Math.min(mspR, this.state.sp + 4);
+        if (TSG.Buffs && TSG.Buffs.trigger) {
+          TSG.Buffs.trigger('onTurnStart', { state: this.state, battle: this });
         }
         // 新回合重置防御状态、关羽顺斩/五虎挟击次数，并递减破甲/策破回合
         this.guanyuCleaveUsed = false;
@@ -1891,25 +1888,7 @@
           if (totalRegen > 0) {
             var h = Math.max(10, Math.floor(al.maxSoldiers * totalRegen));
             al.soldiers = Math.min(al.maxSoldiers, al.soldiers + h);
-            sRef.spawnFloat(p.x, p.y - 24, '+' + h, '#7dffab');
-          }
-          var dotOff = 0;
-          if (sRef.caveEffects.shihun && al.soldiers > 1) {
-            var shLoss = Math.max(1, Math.floor(al.maxSoldiers * 0.03));
-            var actualSh = al.soldiers - Math.max(1, al.soldiers - shLoss);
-            al.soldiers -= actualSh;
-            if (actualSh > 0) {
-              sRef.spawnFloat(p.x + 18, p.y - 36 - dotOff, '-' + actualSh, '#d88cff');
-              dotOff += 16;
-            }
-          }
-          if (sRef.caveEffects.curse_bleed && al.soldiers > 1) {
-            var cbLoss = Math.max(1, Math.floor(al.maxSoldiers * 0.04));
-            var actualCb = al.soldiers - Math.max(1, al.soldiers - cbLoss);
-            al.soldiers -= actualCb;
-            if (actualCb > 0) {
-              sRef.spawnFloat(p.x + 18, p.y - 36 - dotOff, '-' + actualCb, '#c060ff');
-            }
+            sRef.spawnFloat(p.x, p.y - 24, '+' + h, '#5A8F7B');
           }
         });
         this.phase = 'command';
@@ -2047,30 +2026,19 @@
           }
         }
       }
+      var bModsWin = (TSG.Buffs && TSG.Buffs.getModifiers) ? TSG.Buffs.getModifiers(this.state) : { goldMult: 1, expMult: 1 };
       goldGain = Math.floor(
         goldGain *
         (1 + (bonus.goldPct || 0)) *
-        (this.caveEffects.tanlang ? 1.50 : 1) *
-        (this.caveEffects.huichun ? 0.80 : 1) *
-        (this.caveEffects.gold40 ? 1.40 : 1) *
+        (bModsWin.goldMult || 1) *
         ((this.dungeonFloor > 1) ? (1 + 0.20 * (this.dungeonFloor - 1)) : 1)
       );
       if (this.dungeonFloor > 1) expGain = Math.floor(expGain * (1 + 0.20 * (this.dungeonFloor - 1)));
-      if (this.caveEffects.tanlang) expGain = Math.floor(expGain * 1.45);
-      if (this.caveEffects.exp35) expGain = Math.floor(expGain * 1.35);
+      expGain = Math.floor(expGain * (bModsWin.expMult || 1));
       if (this.difficulty && this.difficulty.expMult && this.difficulty.expMult !== 1) {
         expGain = Math.floor(expGain * this.difficulty.expMult);
       }
       this.state.gold += goldGain;
-      if (this.caveEffects.huichun) {
-        this.state.party.forEach(function (al) {
-          if (al.soldiers > 0) al.soldiers = Math.min(al.maxSoldiers, al.soldiers + Math.floor(al.maxSoldiers * 0.22));
-        });
-      } else if (this.caveEffects.winHeal) {
-        this.state.party.forEach(function (al) {
-          if (al.soldiers > 0) al.soldiers = Math.min(al.maxSoldiers, al.soldiers + Math.floor(al.maxSoldiers * 0.20));
-        });
-      }
       this.state.stats.battlesWon = (this.state.stats.battlesWon || 0) + 1;
 
       var leveled = [];
@@ -2193,7 +2161,14 @@
         if (TSG.Audio.setTempoScale) TSG.Audio.setTempoScale(1.0);
         if (TSG.Audio.setIntensity) TSG.Audio.setIntensity(0);
       }
-      if (this.state && Array.isArray(this.state.caveEffects)) {
+      if (TSG.Buffs && TSG.Buffs.trigger) {
+        if (won === true || won === 'fled') {
+          TSG.Buffs.trigger('onBattleWin', { state: this.state, battle: this, won: won });
+        } else if (won === false) {
+          TSG.Buffs.clearTransientOnDefeat(this.state);
+        }
+      }
+      if (this.state && Array.isArray(this.state.caveEffects) && this.state.caveEffects.length > 0) {
         if (won === true || won === 'fled') {
           this.state.caveEffects = this.state.caveEffects.map(function (e) {
             return { id: e.id, battlesLeft: e.battlesLeft - 1 };
@@ -2638,7 +2613,7 @@
       this.uiRects.push({ kind: 'toggleLog', x: logPillX, y: 20, w: logPillW, h: 24 });
 
       // 携带的地宫词条与 G2 历史羁绊胶囊提示条（顶部栏下方，不遮挡武将）
-      var activeCave = (this.state.caveEffects || []).filter(function (e) { return e && e.battlesLeft > 0; });
+      var activeCave = (TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || [])).filter(function (e) { return e && e.battlesLeft > 0; });
       var activeSyns = this.activeSynergies || [];
       var allyCaveState = null;
       if (activeCave.length > 0 || activeSyns.length > 0) {
