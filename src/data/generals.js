@@ -1,0 +1,730 @@
+(function () {
+  window.TSG = window.TSG || {};
+
+  TSG.GENERALS = {
+    // 蜀
+    liubei: {
+      id: 'liubei', name: '刘备', faction: 'shu', str: 76, int: 78, spd: 74,
+      baseSoldiers: 320, soldierGrowth: 105, color: '#3fb950', accent: '#f5d76e',
+      recruitable: true, recruitRate: 40, weapon: 'duanjian', armor: 'bujia', bio: '汉室宗亲，仁德服人',
+    },
+    guanyu: {
+      id: 'guanyu', name: '关羽', faction: 'shu', str: 97, int: 76, spd: 80,
+      baseSoldiers: 360, soldierGrowth: 122, color: '#2ea043', accent: '#ff5252',
+      recruitable: true, recruitRate: 25, weapon: 'duanjian', armor: 'bujia', bio: '威震华夏，万人敌',
+    },
+    zhangfei: {
+      id: 'zhangfei', name: '张飞', faction: 'shu', str: 98, int: 46, spd: 76,
+      baseSoldiers: 370, soldierGrowth: 125, color: '#1f6f3c', accent: '#222222',
+      recruitable: true, recruitRate: 30, weapon: 'duanjian', armor: 'bujia', bio: '当阳喝断桥，猛张飞',
+    },
+    zhaoyun: {
+      id: 'zhaoyun', name: '赵云', faction: 'shu', str: 96, int: 78, spd: 94,
+      baseSoldiers: 580, soldierGrowth: 110, color: '#d8e8f8', accent: '#3fb950',
+      recruitable: true, recruitRate: 42, weapon: 'tieqiang', armor: 'pijia', bio: '常山赵子龙，一身是胆',
+    },
+    zhugeliang: {
+      id: 'zhugeliang', name: '诸葛亮', faction: 'shu', str: 42, int: 100, spd: 82,
+      baseSoldiers: 460, soldierGrowth: 88, color: '#eef4ff', accent: '#4eb870',
+      recruitable: true, recruitRate: 55, weapon: 'duanjian', armor: 'bujia', bio: '卧龙出山，算无遗策',
+    },
+    huangzhong: {
+      id: 'huangzhong', name: '黄忠', faction: 'shu', str: 93, int: 62, spd: 72,
+      baseSoldiers: 540, soldierGrowth: 100, color: '#58b368', accent: '#e8c458',
+      recruitable: true, recruitRate: 48, weapon: 'gangdao', armor: 'suozijia', bio: '老当益壮，百步穿杨',
+    },
+    machao: {
+      id: 'machao', name: '马超', faction: 'shu', str: 97, int: 54, spd: 92,
+      baseSoldiers: 570, soldierGrowth: 106, color: '#d9d9d9', accent: '#56c271',
+      recruitable: true, recruitRate: 38, weapon: 'tieqiang', armor: 'suozijia', bio: '锦马超，西凉雄狮',
+    },
+    jianyon: {
+      id: 'jianyon', name: '简雍', faction: 'shu', str: 52, int: 74, spd: 68,
+      baseSoldiers: 420, soldierGrowth: 78, color: '#56a36c', accent: '#c9e0b8',
+      recruitable: true, recruitRate: 65, weapon: 'duanjian', armor: 'bujia', bio: '随军谋士，善辩善谋',
+    },
+
+    // 魏
+    caocao: {
+      id: 'caocao', name: '曹操', faction: 'wei', str: 75, int: 92, spd: 84,
+      baseSoldiers: 560, soldierGrowth: 102, color: '#3b6fe8', accent: '#ffd85a',
+      recruitable: true, recruitRate: 25, weapon: 'duanjian', armor: 'pijia', bio: '乱世奸雄，挟天子令诸侯',
+    },
+    xiahoudun: {
+      id: 'xiahoudun', name: '夏侯惇', faction: 'wei', str: 92, int: 60, spd: 76,
+      baseSoldiers: 560, soldierGrowth: 105, color: '#2b54b8', accent: '#d85040',
+      recruitable: true, recruitRate: 38, weapon: 'gangdao', armor: 'pijia', bio: '刚烈独眼，拔矢啖睛',
+    },
+    xiahouyuan: {
+      id: 'xiahouyuan', name: '夏侯渊', faction: 'wei', str: 90, int: 58, spd: 88,
+      baseSoldiers: 530, soldierGrowth: 98, color: '#4c8dff', accent: '#c8d8f8',
+      recruitable: true, recruitRate: 42, weapon: 'tieqiang', armor: 'pijia', bio: '虎步关右，疾如雷霆',
+    },
+    caoren: {
+      id: 'caoren', name: '曹仁', faction: 'wei', str: 86, int: 68, spd: 70,
+      baseSoldiers: 560, soldierGrowth: 102, color: '#355fb0', accent: '#b8c4e0',
+      recruitable: true, recruitRate: 45, weapon: 'duanjian', armor: 'suozijia', bio: '天人将军，铁壁守城',
+    },
+    zhangliao: {
+      id: 'zhangliao', name: '张辽', faction: 'wei', str: 94, int: 80, spd: 88,
+      baseSoldiers: 580, soldierGrowth: 108, color: '#4476e0', accent: '#f0b830',
+      recruitable: true, recruitRate: 45, weapon: 'gangdao', armor: 'suozijia', bio: '威震逍遥津，文远将军',
+    },
+    xuchu: {
+      id: 'xuchu', name: '许褚', faction: 'wei', str: 96, int: 42, spd: 70,
+      baseSoldiers: 600, soldierGrowth: 112, color: '#2f4d9e', accent: '#f2f2f2',
+      recruitable: true, recruitRate: 42, weapon: 'gangdao', armor: 'suozijia', bio: '虎痴大力，曹操近卫',
+    },
+    guojia: {
+      id: 'guojia', name: '郭嘉', faction: 'wei', str: 36, int: 97, spd: 84,
+      baseSoldiers: 430, soldierGrowth: 82, color: '#7ea8ff', accent: '#eef2ff',
+      recruitable: true, recruitRate: 55, weapon: 'duanjian', armor: 'bujia', bio: '鬼才奉孝，十胜十败',
+    },
+    simayi: {
+      id: 'simayi', name: '司马懿', faction: 'wei', str: 62, int: 98, spd: 86,
+      baseSoldiers: 510, soldierGrowth: 96, color: '#324a94', accent: '#a864d8',
+      recruitable: true, recruitRate: 30, weapon: 'duanjian', armor: 'suozijia', bio: '冢虎隐忍，深谋远虑',
+    },
+
+    // 吴
+    sunjian: {
+      id: 'sunjian', name: '孙坚', faction: 'wu', str: 91, int: 74, spd: 82,
+      baseSoldiers: 560, soldierGrowth: 104, color: '#e0483e', accent: '#ffd85a',
+      recruitable: true, recruitRate: 35, weapon: 'gangdao', armor: 'pijia', bio: '江东猛虎，威名赫赫',
+    },
+    sunce: {
+      id: 'sunce', name: '孙策', faction: 'wu', str: 94, int: 72, spd: 90,
+      baseSoldiers: 560, soldierGrowth: 106, color: '#f05048', accent: '#f8e0a0',
+      recruitable: true, recruitRate: 38, weapon: 'tieqiang', armor: 'pijia', bio: '江东小霸王，锋芒毕露',
+    },
+    zhouyu: {
+      id: 'zhouyu', name: '周瑜', faction: 'wu', str: 74, int: 96, spd: 90,
+      baseSoldiers: 500, soldierGrowth: 94, color: '#d83838', accent: '#f5f5f5',
+      recruitable: true, recruitRate: 42, weapon: 'duanjian', armor: 'suozijia', bio: '美周郎，赤壁火攻名帅',
+    },
+    ganning: {
+      id: 'ganning', name: '甘宁', faction: 'wu', str: 94, int: 64, spd: 92,
+      baseSoldiers: 540, soldierGrowth: 100, color: '#c93434', accent: '#ffcf56',
+      recruitable: true, recruitRate: 48, weapon: 'gangdao', armor: 'pijia', bio: '锦帆游侠，百骑劫魏营',
+    },
+    taishici: {
+      id: 'taishici', name: '太史慈', faction: 'wu', str: 94, int: 66, spd: 86,
+      baseSoldiers: 550, soldierGrowth: 102, color: '#e85e4c', accent: '#3c3c4c',
+      recruitable: true, recruitRate: 46, weapon: 'tieqiang', armor: 'suozijia', bio: '笃烈信义，弓马娴熟',
+    },
+    chengpu: {
+      id: 'chengpu', name: '程普', faction: 'wu', str: 82, int: 78, spd: 72,
+      baseSoldiers: 510, soldierGrowth: 92, color: '#b5463c', accent: '#d8c4a0',
+      recruitable: true, recruitRate: 58, weapon: 'tieqiang', armor: 'bujia', bio: '江东宿将，稳重多谋',
+    },
+    huanggai: {
+      id: 'huanggai', name: '黄盖', faction: 'wu', str: 86, int: 68, spd: 70,
+      baseSoldiers: 520, soldierGrowth: 95, color: '#c44b3c', accent: '#e08b46',
+      recruitable: true, recruitRate: 55, weapon: 'duanjian', armor: 'pijia', bio: '赤壁苦肉，忠烈老将',
+    },
+
+    // 黄巾 / 董卓 / 袁绍 / 群雄
+    zhangjiao: {
+      id: 'zhangjiao', name: '张角', faction: 'yellow', str: 56, int: 86, spd: 72,
+      baseSoldiers: 460, soldierGrowth: 82, color: '#e8b930', accent: '#f5f0c0',
+      recruitable: false, recruitRate: 0, weapon: 'duanjian', armor: 'bujia', bio: '天公将军，善妖术雷火',
+    },
+    zhangbao: {
+      id: 'zhangbao', name: '张宝', faction: 'yellow', str: 68, int: 74, spd: 66,
+      baseSoldiers: 400, soldierGrowth: 74, color: '#cfa228', accent: '#805a10',
+      recruitable: true, recruitRate: 45, weapon: 'duanjian', armor: 'bujia', bio: '地公将军',
+    },
+    zhangliang: {
+      id: 'zhangliang', name: '张梁', faction: 'yellow', str: 74, int: 58, spd: 64,
+      baseSoldiers: 420, soldierGrowth: 76, color: '#b89020', accent: '#684810',
+      recruitable: true, recruitRate: 45, weapon: 'tieqiang', armor: 'bujia', bio: '人公将军',
+    },
+    huaxiong: {
+      id: 'huaxiong', name: '华雄', faction: 'dong', str: 90, int: 46, spd: 74,
+      baseSoldiers: 540, soldierGrowth: 98, color: '#9c4ec4', accent: '#f0b830',
+      recruitable: true, recruitRate: 45, weapon: 'gangdao', armor: 'suozijia', bio: '西凉猛将，雄踞汜水虎牢',
+    },
+    lvbu: {
+      id: 'lvbu', name: '吕布', faction: 'dong', str: 100, int: 38, spd: 96,
+      baseSoldiers: 680, soldierGrowth: 120, color: '#c446d8', accent: '#ff5252',
+      recruitable: true, recruitRate: 22, weapon: 'fangtianji', armor: 'tiekai', bio: '马中赤兔，人中吕布',
+    },
+    dongzhuo: {
+      id: 'dongzhuo', name: '董卓', faction: 'dong', str: 78, int: 62, spd: 56,
+      baseSoldiers: 620, soldierGrowth: 105, color: '#7a359e', accent: '#ffd85a',
+      recruitable: false, recruitRate: 0, weapon: 'gangdao', armor: 'tiekai', bio: '西凉魔王，把持朝政',
+    },
+    yuanshao: {
+      id: 'yuanshao', name: '袁绍', faction: 'yuan', str: 70, int: 72, spd: 64,
+      baseSoldiers: 580, soldierGrowth: 98, color: '#d8be4c', accent: '#fff4c8',
+      recruitable: true, recruitRate: 30, weapon: 'gangdao', armor: 'suozijia', bio: '四世三公，冀州之主',
+    },
+    yanliang: {
+      id: 'yanliang', name: '颜良', faction: 'yuan', str: 93, int: 48, spd: 78,
+      baseSoldiers: 550, soldierGrowth: 102, color: '#c0a840', accent: '#e04838',
+      recruitable: true, recruitRate: 48, weapon: 'gangdao', armor: 'pijia', bio: '河北上将，勇冠三军',
+    },
+    wenchou: {
+      id: 'wenchou', name: '文丑', faction: 'yuan', str: 92, int: 46, spd: 80,
+      baseSoldiers: 540, soldierGrowth: 100, color: '#b89e34', accent: '#f0f0f0',
+      recruitable: true, recruitRate: 48, weapon: 'tieqiang', armor: 'pijia', bio: '河北猛将，与颜良齐名',
+    },
+
+    // 野怪兵种
+    huangjin: {
+      id: 'huangjin', name: '黄巾贼', faction: 'yellow', str: 56, int: 32, spd: 54,
+      baseSoldiers: 220, soldierGrowth: 56, color: '#cfa028', accent: '#48340c',
+      recruitable: false, recruitRate: 0, weapon: null, armor: null, bio: '流窜黄巾兵',
+    },
+    xiliang: {
+      id: 'xiliang', name: '西凉骑', faction: 'dong', str: 72, int: 38, spd: 74,
+      baseSoldiers: 300, soldierGrowth: 72, color: '#8f4eb5', accent: '#d8c4f0',
+      recruitable: false, recruitRate: 0, weapon: null, armor: null, bio: '剽悍西凉精骑',
+    },
+    jingbing: {
+      id: 'jingbing', name: '荆州兵', faction: 'qun', str: 64, int: 48, spd: 60,
+      baseSoldiers: 280, soldierGrowth: 66, color: '#6b85a0', accent: '#d8e4f0',
+      recruitable: false, recruitRate: 0, weapon: null, armor: null, bio: '荆州守备军',
+    },
+    shuijun: {
+      id: 'shuijun', name: '江东水军', faction: 'wu', str: 68, int: 52, spd: 68,
+      baseSoldiers: 290, soldierGrowth: 68, color: '#c45048', accent: '#58b8ff',
+      recruitable: false, recruitRate: 0, weapon: null, armor: null, bio: '精通水战之兵',
+    },
+    hubao: {
+      id: 'hubao', name: '虎豹骑', faction: 'wei', str: 84, int: 54, spd: 82,
+      baseSoldiers: 380, soldierGrowth: 88, color: '#3b6fe8', accent: '#ffd85a',
+      recruitable: false, recruitRate: 0, weapon: null, armor: null, bio: '天下精锐重骑',
+    },
+
+    // 三国中后期与归晋名将
+    weiyan: {
+      id: 'weiyan', name: '魏延', faction: 'shu', str: 93, int: 66, spd: 84,
+      baseSoldiers: 580, soldierGrowth: 108, color: '#2e8f48', accent: '#f59e0b',
+      recruitable: true, recruitRate: 46, weapon: 'gangdao', armor: 'suozijia', bio: '勇猛过人，镇守汉中十年',
+    },
+    jiangwei: {
+      id: 'jiangwei', name: '姜维', faction: 'shu', str: 90, int: 92, spd: 88,
+      baseSoldiers: 560, soldierGrowth: 104, color: '#45b868', accent: '#e8f4ff',
+      recruitable: true, recruitRate: 52, weapon: 'gudingdao', armor: 'tiekai', bio: '麒麟儿，继承卧龙北伐遗志',
+    },
+    zhangren: {
+      id: 'zhangren', name: '张任', faction: 'qun', str: 88, int: 74, spd: 80,
+      baseSoldiers: 540, soldierGrowth: 98, color: '#7c8ba4', accent: '#ffd85a',
+      recruitable: true, recruitRate: 40, weapon: 'tieqiang', armor: 'suozijia', bio: '益州忠勇名将，擅设伏兵',
+    },
+    chengong: {
+      id: 'chengong', name: '陈宫', faction: 'qun', str: 54, int: 89, spd: 74,
+      baseSoldiers: 460, soldierGrowth: 84, color: '#6b7e96', accent: '#d8e8f8',
+      recruitable: true, recruitRate: 50, weapon: 'duanjian', armor: 'pijia', bio: '刚烈谋士，辅佐吕布争霸',
+    },
+    zhanghe: {
+      id: 'zhanghe', name: '张郃', faction: 'wei', str: 91, int: 78, spd: 86,
+      baseSoldiers: 580, soldierGrowth: 106, color: '#3b6fe8', accent: '#b8d0ff',
+      recruitable: true, recruitRate: 42, weapon: 'gudingdao', armor: 'tiekai', bio: '巧变善阵，五子良将',
+    },
+    dengai: {
+      id: 'dengai', name: '邓艾', faction: 'jin', str: 88, int: 92, spd: 82,
+      baseSoldiers: 600, soldierGrowth: 112, color: '#8f60e8', accent: '#e8d8ff',
+      recruitable: true, recruitRate: 36, weapon: 'gudingdao', armor: 'tiekai', bio: '偷渡阴平，奇袭成都',
+    },
+    zhonghui: {
+      id: 'zhonghui', name: '钟会', faction: 'jin', str: 72, int: 91, spd: 84,
+      baseSoldiers: 540, soldierGrowth: 98, color: '#9c70f0', accent: '#ffd85a',
+      recruitable: true, recruitRate: 34, weapon: 'gangdao', armor: 'suozijia', bio: '年轻才俊，伐蜀主帅',
+    },
+    simazhao: {
+      id: 'simazhao', name: '司马昭', faction: 'jin', str: 68, int: 94, spd: 82,
+      baseSoldiers: 590, soldierGrowth: 108, color: '#7a4ad6', accent: '#f5d76e',
+      recruitable: false, recruitRate: 0, weapon: 'gudingdao', armor: 'tiekai', bio: '晋王权倾朝野，司马昭之心',
+    },
+    simayan: {
+      id: 'simayan', name: '司马炎', faction: 'jin', str: 74, int: 92, spd: 84,
+      baseSoldiers: 680, soldierGrowth: 120, color: '#6b36c9', accent: '#ffd85a',
+      recruitable: false, recruitRate: 0, weapon: 'fangtianji', armor: 'huangjinkai', bio: '晋武帝，终结三国乱世',
+    },
+    duyu: {
+      id: 'duyu', name: '杜预', faction: 'jin', str: 78, int: 93, spd: 80,
+      baseSoldiers: 610, soldierGrowth: 112, color: '#9a6cf0', accent: '#c8e4ff',
+      recruitable: true, recruitRate: 38, weapon: 'qinglongdao', armor: 'tiekai', bio: '破竹之势，灭吴名帅',
+    },
+    lukang: {
+      id: 'lukang', name: '陆抗', faction: 'wu', str: 80, int: 94, spd: 84,
+      baseSoldiers: 600, soldierGrowth: 110, color: '#d84642', accent: '#f5f0d8',
+      recruitable: true, recruitRate: 44, weapon: 'gudingdao', armor: 'tiekai', bio: '江东最后柱石，智勇双全',
+    },
+    jinbing: {
+      id: 'jinbing', name: '晋军精锐', faction: 'jin', str: 88, int: 62, spd: 82,
+      baseSoldiers: 460, soldierGrowth: 96, color: '#8458d4', accent: '#ffd85a',
+      recruitable: false, recruitRate: 0, weapon: null, armor: null, bio: '大晋禁卫甲士',
+    },
+
+    // 新手村与前中期补全武将
+    shanzei: {
+      id: 'shanzei', name: '山贼喽啰', faction: 'qun', str: 56, int: 24, spd: 50,
+      baseSoldiers: 300, soldierGrowth: 72, color: '#7a6855', accent: '#d8c29a',
+      recruitable: false, recruitRate: 0, weapon: null, armor: null, bio: '骚扰桃园村的普通山贼',
+    },
+    chengyuanzhi: {
+      id: 'chengyuanzhi', name: '程远志', faction: 'yellow', str: 78, int: 42, spd: 62,
+      baseSoldiers: 560, soldierGrowth: 96, color: '#d4a628', accent: '#5a3e10',
+      recruitable: true, recruitRate: 58, weapon: 'tieqiang', armor: 'suozijia', bio: '黄巾先锋大将，贪功轻敌',
+    },
+    dengmao: {
+      id: 'dengmao', name: '邓茂', faction: 'yellow', str: 74, int: 38, spd: 58,
+      baseSoldiers: 500, soldierGrowth: 88, color: '#b58d22', accent: '#422c0a',
+      recruitable: true, recruitRate: 62, weapon: 'tieqiang', armor: 'pijia', bio: '程远志副将，盘踞清风寨',
+    },
+    caimao: {
+      id: 'caimao', name: '蔡瑁', faction: 'wei', str: 70, int: 68, spd: 66,
+      baseSoldiers: 460, soldierGrowth: 88, color: '#4c7ad8', accent: '#a8d8ff',
+      recruitable: true, recruitRate: 48, weapon: 'tieqiang', armor: 'suozijia', bio: '荆州水军都督，熟谙水战',
+    },
+    guohuai: {
+      id: 'guohuai', name: '郭淮', faction: 'wei', str: 84, int: 78, spd: 76,
+      baseSoldiers: 560, soldierGrowth: 102, color: '#3b6fe8', accent: '#dce8ff',
+      recruitable: true, recruitRate: 44, weapon: 'gudingdao', armor: 'tiekai', bio: '镇守雍凉多年，稳健宿将',
+    },
+  };
+
+  // 全员通用官职晋升（无专属，4阶晋升）
+  TSG.RANKS = [
+    { tier: 0, name: '校尉', reqLv: 1, cost: 0, statBonus: 0, hpPct: 0, critBonus: 0, magicResist: 0 },
+    { tier: 1, name: '偏将军', reqLv: 8, cost: 400, statBonus: 2, hpPct: 0.05, critBonus: 0, magicResist: 0 },
+    { tier: 2, name: '镇军将军', reqLv: 15, cost: 900, statBonus: 4, hpPct: 0.10, critBonus: 0, magicResist: 0 },
+    { tier: 3, name: '车骑将军', reqLv: 22, cost: 1600, statBonus: 7, hpPct: 0.14, critBonus: 0.02, magicResist: 0 },
+    { tier: 4, name: '大将军', reqLv: 28, cost: 2800, statBonus: 10, hpPct: 0.18, critBonus: 0.03, magicResist: 0.05 },
+  ];
+
+  TSG.getRankMeta = function (g) {
+    var r = (g && typeof g.rank === 'number') ? g.rank : 0;
+    if (r < 0) r = 0;
+    if (r >= TSG.RANKS.length) r = TSG.RANKS.length - 1;
+    return TSG.RANKS[r];
+  };
+
+  TSG.promoteGeneral = function (g, state) {
+    if (!g || !state) return { ok: false, msg: '参数错误' };
+    var cur = (typeof g.rank === 'number') ? g.rank : 0;
+    if (cur >= TSG.RANKS.length - 1) return { ok: false, msg: g.name + ' 已位至大将军，无可再升！' };
+    var next = TSG.RANKS[cur + 1];
+    if (g.lv < next.reqLv) return { ok: false, msg: '晋升「' + next.name + '」需武将达到 Lv.' + next.reqLv + '！' };
+    if (state.gold < next.cost) return { ok: false, msg: '黄金不足！晋升「' + next.name + '」需要 ' + next.cost + ' 金。' };
+    state.gold -= next.cost;
+    g.rank = cur + 1;
+    TSG.recalcGeneral(g, state);
+    return { ok: true, rank: next, msg: g.name + ' 晋升为「' + next.name + '」！四维+' + next.statBonus + ' 兵力+' + Math.round(next.hpPct * 100) + '%！' };
+  };
+
+  // 实战磨炼系统（独立于等级之外，严格设上限防割草）
+  TSG.TEMPER_CAPS = { blade: 12, guard: 12, swift: 10, mind: 10 };
+  TSG.TEMPER_THRESHOLDS = { blade: 3, guard: 6, swift: 3, mind: 4 };
+  TSG.TEMPER_LABELS = { blade: '锋刃(攻+1)', guard: '铁骨(防+1)', swift: '疾步(速+1)', mind: '心谋(智+1)' };
+
+  TSG.addTemperExp = function (g, kind, amount) {
+    if (!g || !kind || !TSG.TEMPER_CAPS[kind]) return { leveled: false };
+    if (!g.temper) g.temper = { blade: 0, guard: 0, swift: 0, mind: 0 };
+    if (!g.temperExp) g.temperExp = { blade: 0, guard: 0, swift: 0, mind: 0 };
+    var cap = TSG.TEMPER_CAPS[kind];
+    if ((g.temper[kind] || 0) >= cap) return { leveled: false };
+    g.temperExp[kind] = (g.temperExp[kind] || 0) + (amount || 1);
+    var req = TSG.TEMPER_THRESHOLDS[kind] || 4;
+    if (g.temperExp[kind] >= req) {
+      g.temperExp[kind] -= req;
+      g.temper[kind] = Math.min(cap, (g.temper[kind] || 0) + 1);
+      return { leveled: true, kind: kind, val: g.temper[kind], label: TSG.TEMPER_LABELS[kind] };
+    }
+    return { leveled: false };
+  };
+
+  TSG.nextExpFor = function (lv) {
+    return Math.floor(110 * lv * lv * 0.62 + 115 * lv);
+  };
+
+  TSG.calcMaxSoldiers = function (base, growth, lv) {
+    return Math.floor(base + growth * (lv - 1));
+  };
+
+  TSG.getTroopType = function (gOrId) {
+    var id = typeof gOrId === 'string' ? gOrId : (gOrId && gOrId.id) || '';
+    var map = {
+      lvbu: 'cav', zhaoyun: 'cav', machao: 'cav', zhangliao: 'cav', xiliang: 'cav', hubao: 'cav', xiahouyuan: 'cav', sunce: 'cav',
+      zhugeliang: 'str', simayi: 'str', zhouyu: 'str', guojia: 'str', jianyon: 'str', chengong: 'str', zhangjiao: 'str', zhangbao: 'str',
+      simazhao: 'str', zhonghui: 'str', duyu: 'str', lukang: 'str',
+      huangzhong: 'arc', taishici: 'arc', zhangren: 'arc', zhanghe: 'arc', guohuai: 'arc',
+      caimao: 'nav', shuijun: 'nav', ganning: 'nav', huanggai: 'nav', chengpu: 'nav', caoren: 'nav',
+    };
+    return map[id] || 'inf';
+  };
+
+  TSG.createGeneral = function (id, level, overrideOpts) {
+    var tpl = TSG.GENERALS[id];
+    if (!tpl) {
+      throw new Error('Unknown general id: ' + id);
+    }
+    var lv = Math.max(1, level || 1);
+    var maxS = TSG.calcMaxSoldiers(tpl.baseSoldiers, tpl.soldierGrowth, lv);
+    var equip = {
+      weapon: tpl.weapon || null,
+      helmet: tpl.helmet || null,
+      armor: tpl.armor || null,
+      shield: tpl.shield || null,
+      mount: tpl.mount || null,
+      book: tpl.book || null,
+    };
+    var equipPlus = { weapon: 0, helmet: 0, armor: 0, shield: 0, mount: 0, book: 0 };
+
+    var g = {
+      id: tpl.id,
+      name: tpl.name,
+      faction: tpl.faction,
+      str: tpl.str,
+      int: tpl.int,
+      spd: tpl.spd,
+      lv: lv,
+      exp: 0,
+      nextExp: TSG.nextExpFor(lv),
+      maxSoldiers: maxS,
+      soldiers: maxS,
+      equip: equip,
+      equipPlus: equipPlus,
+      weapon: equip.weapon,
+      armor: equip.armor,
+      weaponPlus: 0,
+      armorPlus: 0,
+      color: tpl.color,
+      accent: tpl.accent,
+      recruitable: tpl.recruitable,
+      recruitRate: tpl.recruitRate,
+      bio: tpl.bio,
+      troopType: TSG.getTroopType(tpl.id),
+      rank: 0,
+      temper: { blade: 0, guard: 0, swift: 0, mind: 0 },
+      temperExp: { blade: 0, guard: 0, swift: 0, mind: 0 },
+      confused: 0,
+    };
+    if (overrideOpts) {
+      if (overrideOpts.name) g.name = overrideOpts.name;
+      if (overrideOpts.soldiers != null) g.soldiers = overrideOpts.soldiers;
+      if (overrideOpts.maxSoldiers != null) g.maxSoldiers = overrideOpts.maxSoldiers;
+      if (overrideOpts.weapon !== undefined) { g.weapon = overrideOpts.weapon; g.equip.weapon = overrideOpts.weapon; }
+      if (overrideOpts.armor !== undefined) { g.armor = overrideOpts.armor; g.equip.armor = overrideOpts.armor; }
+    }
+    if (TSG.getUnitWeaponType) g.weaponType = TSG.getUnitWeaponType(g);
+    return g;
+  };
+
+  TSG.syncLegacyEquipFields = function (g) {
+    if (!g) return g;
+    if (!g.equip) {
+      g.equip = {
+        weapon: g.weapon || null,
+        helmet: null,
+        armor: g.armor || null,
+        shield: null,
+        mount: null,
+        book: null,
+      };
+    }
+    if (!g.equipPlus) {
+      g.equipPlus = {
+        weapon: g.weaponPlus || 0,
+        helmet: 0,
+        armor: g.armorPlus || 0,
+        shield: 0,
+        mount: 0,
+        book: 0,
+      };
+    }
+    g.weapon = g.equip.weapon;
+    g.armor = g.equip.armor;
+    g.weaponPlus = g.equipPlus.weapon || 0;
+    g.armorPlus = g.equipPlus.armor || 0;
+    if (typeof g.rank !== 'number' || g.rank < 0) g.rank = 0;
+    if (!g.troopType && TSG.getTroopType) g.troopType = TSG.getTroopType(g.id);
+    if (TSG.getUnitWeaponType) g.weaponType = TSG.getUnitWeaponType(g);
+    if (!g.temper) g.temper = { blade: 0, guard: 0, swift: 0, mind: 0 };
+    if (!g.temperExp) g.temperExp = { blade: 0, guard: 0, swift: 0, mind: 0 };
+    ['blade', 'guard', 'swift', 'mind'].forEach(function (k) {
+      if (typeof g.temper[k] !== 'number' || g.temper[k] < 0) g.temper[k] = 0;
+      if (typeof g.temperExp[k] !== 'number' || g.temperExp[k] < 0) g.temperExp[k] = 0;
+    });
+    return g;
+  };
+
+  TSG.getGeneralEquipBonuses = function (g) {
+    var b = {
+      atk: 0, def: 0, strBonus: 0, intBonus: 0, spdBonus: 0,
+      hpBonus: 0, critBonus: 0, dmgReduce: 0, regenPct: 0, spBonus: 0, allPct: 0,
+      armorPierce: 0, lifesteal: 0, magicResist: 0, spSave: 0, antiConfuse: 0,
+    };
+    if (!g) return b;
+    TSG.syncLegacyEquipFields(g);
+    var slots = TSG.EQUIP_SLOTS || ['weapon', 'helmet', 'armor', 'shield', 'mount', 'book'];
+    for (var i = 0; i < slots.length; i++) {
+      var sl = slots[i];
+      var id = g.equip[sl];
+      var plus = g.equipPlus[sl] || 0;
+      if (!id || !TSG.ITEMS[id]) continue;
+      var it = TSG.ITEMS[id];
+      if (it.atk) b.atk += it.atk;
+      if (it.def) b.def += it.def;
+      if (it.strBonus) b.strBonus += it.strBonus;
+      if (it.intBonus) b.intBonus += it.intBonus;
+      if (it.spdBonus) b.spdBonus += it.spdBonus;
+      if (it.hpBonus) b.hpBonus += it.hpBonus;
+      if (it.critBonus) b.critBonus += it.critBonus;
+      if (it.dmgReduce) b.dmgReduce += it.dmgReduce;
+      if (it.regenPct) b.regenPct += it.regenPct;
+      if (it.spBonus) b.spBonus += it.spBonus;
+      if (it.allPct) b.allPct += it.allPct;
+      if (it.armorPierce) b.armorPierce += it.armorPierce;
+      if (it.lifesteal) b.lifesteal += it.lifesteal;
+      if (it.magicResist) b.magicResist += it.magicResist;
+      if (it.spSave) b.spSave += it.spSave;
+      if (it.antiConfuse) b.antiConfuse += it.antiConfuse;
+      // 强化每级克制提升（防具降低单级收益，避免 6 格堆防破坏后期平衡）
+      if (plus > 0) {
+        if (sl === 'weapon') b.atk += plus * 4;
+        else if (sl === 'mount') b.spdBonus += plus * 3;
+        else if (sl === 'book') b.intBonus += plus * 2;
+        else b.def += plus * 3;
+      }
+    }
+    return b;
+  };
+
+  TSG.recalcGeneral = function (g, state) {
+    var tpl = TSG.GENERALS[g.id];
+    if (!tpl) return g;
+    var oldMax = g.maxSoldiers || tpl.baseSoldiers;
+    var eq = TSG.getGeneralEquipBonuses(g);
+    var rk = TSG.getRankMeta(g);
+    var achHp = (state && TSG.getAchievementBonuses) ? (TSG.getAchievementBonuses(state).hpPct || 0) : 0;
+    var treeHp = (state && TSG.getTreeBonuses) ? (TSG.getTreeBonuses(state).hpPct || 0) : 0;
+    g.maxSoldiers = Math.floor((TSG.calcMaxSoldiers(tpl.baseSoldiers, tpl.soldierGrowth, g.lv) + eq.hpBonus) * (1 + achHp + treeHp + (rk.hpPct || 0)));
+    if (g.maxSoldiers > oldMax && g.soldiers > 0) {
+      g.soldiers = Math.min(g.maxSoldiers, g.soldiers + (g.maxSoldiers - oldMax));
+    }
+    if (g.soldiers > g.maxSoldiers) g.soldiers = g.maxSoldiers;
+    g.nextExp = TSG.nextExpFor(g.lv);
+    return g;
+  };
+
+  TSG.getGeneralAtk = function (g) {
+    var eq = TSG.getGeneralEquipBonuses(g);
+    var rk = TSG.getRankMeta(g);
+    var tm = (g && g.temper && g.temper.blade) ? g.temper.blade : 0;
+    return Math.floor((g.str + rk.statBonus + eq.strBonus + eq.atk + tm) * (1 + eq.allPct));
+  };
+
+  TSG.getGeneralDef = function (g) {
+    var eq = TSG.getGeneralEquipBonuses(g);
+    var rk = TSG.getRankMeta(g);
+    var tmG = (g && g.temper && g.temper.guard) ? g.temper.guard : 0;
+    var tmS = (g && g.temper && g.temper.swift) ? g.temper.swift : 0;
+    var strVal = g.str + rk.statBonus;
+    var spdVal = g.spd + rk.statBonus + eq.spdBonus + tmS;
+    return Math.floor((Math.floor(strVal * 0.45 + spdVal * 0.25) + eq.def + tmG) * (1 + eq.allPct));
+  };
+
+  TSG.getGeneralInt = function (g) {
+    if (!g) return 60;
+    var eq = TSG.getGeneralEquipBonuses(g);
+    var rk = TSG.getRankMeta(g);
+    var tm = (g.temper && g.temper.mind) ? g.temper.mind : 0;
+    return g.int + rk.statBonus + eq.intBonus + tm;
+  };
+
+  TSG.getGeneralSpd = function (g) {
+    if (!g) return 50;
+    var eq = TSG.getGeneralEquipBonuses(g);
+    var rk = TSG.getRankMeta(g);
+    var tm = (g.temper && g.temper.swift) ? g.temper.swift : 0;
+    return g.spd + rk.statBonus + eq.spdBonus + tm;
+  };
+
+  TSG.getMaxSP = function (strategist, state) {
+    var eqSp = strategist ? TSG.getGeneralEquipBonuses(strategist).spBonus : 0;
+    var base = strategist ? Math.floor(TSG.getGeneralInt(strategist) * 0.5 + strategist.lv * 4 + 12 + eqSp) : 15;
+    var achBonus = (state && TSG.getAchievementBonuses) ? (TSG.getAchievementBonuses(state).spMaxBonus || 0) : 0;
+    var treeBonus = (state && TSG.getTreeBonuses) ? (TSG.getTreeBonuses(state).spMaxBonus || 0) : 0;
+    return base + achBonus + treeBonus;
+  };
+
+  // 10 名核心武将战术被动（均衡战术特色，非割草）
+  TSG.GENERAL_PASSIVES = {
+    liubei: { name: '仁德鼓舞', desc: '己方回合开始，全军恢复 3% 最大兵力' },
+    guanyu: { name: '武圣顺斩', desc: '普攻斩敌时顺斩另一名敌人 45% 伤害（每回合限 1 次）' },
+    zhangfei: { name: '咆哮破胆', desc: '普攻令目标破甲 2 回合，受物理伤害 +12%' },
+    zhaoyun: { name: '一身是胆', desc: '闪避率 +14%，闪避物攻后立刻反击 65% 伤害' },
+    zhugeliang: { name: '卧龙奇策', desc: '任军师时计策消耗 -20%（最低 1），火/水/石计 +12%' },
+    jiangwei: { name: '幼麟洞察', desc: '对谋士/水甲/半血以下敌军计策 +15%，受计策伤害 -15%' },
+    huangzhong: { name: '百步穿杨', desc: '普攻必中，暴击率 +15%' },
+    machao: { name: '锦马突骑', desc: '首回合或攻击步兵时普攻伤害 +18%' },
+    weiyan: { name: '奇袭子午', desc: '兵力低于 50% 时攻击 +18%、暴击 +10%' },
+    pangtong: { name: '连环奇谋', desc: '单体计策 35% 概率溅射相邻 1 敌 40% 伤害' },
+  };
+
+  TSG.getGeneralPassive = function (genId) {
+    var id = typeof genId === 'string' ? genId : (genId && genId.id);
+    if (!id) return null;
+    return TSG.GENERAL_PASSIVES[id] || null;
+  };
+
+  // G1 · 六大战术职能映射（覆盖全部 54 名武将 + 兵种/属性兜底）
+  TSG.GENERAL_ROLE_MAP = {
+    // 先登破阵 (vanguard)
+    guanyu: 'vanguard',
+    zhangfei: 'vanguard',
+    weiyan: 'vanguard',
+    xiahoudun: 'vanguard',
+    sunjian: 'vanguard',
+    huaxiong: 'vanguard',
+    yanliang: 'vanguard',
+    wenchou: 'vanguard',
+    chengyuanzhi: 'vanguard',
+    dengmao: 'vanguard',
+    zhangliang: 'vanguard',
+    shanzei: 'vanguard',
+    huangjin: 'vanguard',
+
+    // 铁壁护军 (bulwark)
+    dianwei: 'bulwark',
+    xuchu: 'bulwark',
+    caoren: 'bulwark',
+    zhoucang: 'bulwark',
+    huanggai: 'bulwark',
+    dongzhuo: 'bulwark',
+    chengpu: 'bulwark',
+    jingbing: 'bulwark',
+    shuijun: 'bulwark',
+    jinbing: 'bulwark',
+    guohuai: 'bulwark',
+    caimao: 'bulwark',
+
+    // 轻骑袭后 (raider)
+    zhaoyun: 'raider',
+    machao: 'raider',
+    zhangliao: 'raider',
+    sunce: 'raider',
+    ganning: 'raider',
+    lvbu: 'raider',
+    xiliang: 'raider',
+    hubao: 'raider',
+
+    // 游弩点杀 (archer)
+    huangzhong: 'archer',
+    taishici: 'archer',
+    xiahouyuan: 'archer',
+    zhangren: 'archer',
+    zhanghe: 'archer',
+
+    // 军师控场 (tactician)
+    zhugeliang: 'tactician',
+    jiangwei: 'tactician',
+    pangtong: 'tactician',
+    zhouyu: 'tactician',
+    simayi: 'tactician',
+    simayan: 'tactician',
+    simazhao: 'tactician',
+    guojia: 'tactician',
+    jiaxu: 'tactician',
+    xunyu: 'tactician',
+    lusu: 'tactician',
+    chengong: 'tactician',
+    zhangjiao: 'tactician',
+    zhangbao: 'tactician',
+    dengai: 'tactician',
+    zhonghui: 'tactician',
+    duyu: 'tactician',
+    lukang: 'tactician',
+
+    // 良医辅政 (support)
+    liubei: 'support',
+    sunquan: 'support',
+    fazheng: 'support',
+    zhugejin: 'support',
+    caocao: 'support',
+    yuanshao: 'support',
+    jianyon: 'support',
+  };
+
+  TSG.getGeneralRole = function (gen) {
+    var roles = TSG.ROLES || {};
+    var id = typeof gen === 'string' ? gen : (gen && gen.id) || '';
+    var tpl = (id && TSG.GENERALS && TSG.GENERALS[id]) || (typeof gen === 'object' ? gen : null);
+    var key = TSG.GENERAL_ROLE_MAP[id];
+    if (!key && tpl) {
+      var tt = tpl.troopType || (TSG.getTroopType ? TSG.getTroopType(tpl) : 'inf');
+      if (tt === 'str') key = 'tactician';
+      else if (tt === 'arc') key = 'archer';
+      else if (tt === 'cav') key = 'raider';
+      else if (tt === 'nav') key = 'bulwark';
+      else if ((tpl.int || 0) >= 82) key = 'tactician';
+      else if ((tpl.spd || 0) >= 88 && (tpl.str || 0) >= 82) key = 'raider';
+      else if ((tpl.str || 0) >= 85 && (tpl.spd || 0) <= 74) key = 'bulwark';
+      else key = 'vanguard';
+    }
+    return roles[key] || roles.vanguard || { id: 'vanguard', name: '先登破阵', short: '先登', color: '#f97316', ranged: false, bypassFront: false };
+  };
+
+  // 五大武器系解析（优先已装备武器 weaponType，其次按武将/职能/兵种兜底）
+  TSG.getUnitWeaponType = function (unit) {
+    if (!unit) return 'sword';
+    var wId = (typeof unit === 'object') ? ((unit.equip && unit.equip.weapon) || unit.weapon) : null;
+    if (wId) {
+      var item = (TSG.ITEMS && TSG.ITEMS[wId]) || (TSG.EQUIP && TSG.EQUIP[wId]);
+      if (item && item.weaponType && (!TSG.WEAPON_TYPES || TSG.WEAPON_TYPES[item.weaponType])) {
+        return item.weaponType;
+      }
+    }
+    var id = typeof unit === 'string' ? unit : (unit.id || '');
+    var tpl = (id && TSG.GENERALS && TSG.GENERALS[id]) || (typeof unit === 'object' ? unit : null);
+    var map = {
+      guanyu: 'blade', weiyan: 'blade', caoren: 'blade', dianwei: 'blade', xuchu: 'blade',
+      xiahoudun: 'blade', huaxiong: 'blade', yanliang: 'blade', dongzhuo: 'blade', huanggai: 'blade',
+      zhaoyun: 'spear', machao: 'spear', jiangwei: 'spear', zhangfei: 'spear', zhangliao: 'spear',
+      lvbu: 'spear', sunce: 'spear', wenchou: 'spear', chengyuanzhi: 'spear', dengmao: 'spear',
+      zhangliang: 'spear', zhangren: 'spear', caimao: 'spear', chengpu: 'spear',
+      huangzhong: 'bow', taishici: 'bow', xiahouyuan: 'bow', zhanghe: 'bow', guohuai: 'bow',
+      zhugeliang: 'fan', pangtong: 'fan', zhouyu: 'fan', simayi: 'fan', simayan: 'fan',
+      zhangjiao: 'fan', lusu: 'fan', guojia: 'fan', xunyu: 'fan', jiaxu: 'fan',
+      simazhao: 'fan', chengong: 'fan', jianyon: 'fan', zhangbao: 'fan', zhonghui: 'fan', duyu: 'fan', lukang: 'fan',
+      liubei: 'sword', caocao: 'sword', sunquan: 'sword', sunjian: 'sword', ganning: 'sword', yuanshao: 'sword',
+    };
+    if (map[id]) return map[id];
+    var tt = (tpl && tpl.troopType) || (TSG.getTroopType ? TSG.getTroopType(id) : 'inf');
+    var role = TSG.getGeneralRole ? TSG.getGeneralRole(unit) : null;
+    var rId = role ? role.id : '';
+    if (tt === 'arc' || rId === 'archer') return 'bow';
+    if (tt === 'str' || rId === 'tactician') return 'fan';
+    if (tt === 'cav' || rId === 'raider') return 'spear';
+    if (tt === 'nav') return 'blade';
+    return 'sword';
+  };
+
+  // M2 · 差异化兵器打击音效
+  TSG.getWeaponSFX = function (gen) {
+    var id = typeof gen === 'string' ? gen : (gen && gen.id) || '';
+    var tpl = (typeof gen === 'object' && gen) ? gen : (TSG.GENERALS && TSG.GENERALS[id]);
+    var role = TSG.getGeneralRole ? TSG.getGeneralRole(gen) : null;
+    var tt = (tpl && tpl.troopType) || (TSG.getTroopType ? TSG.getTroopType(id) : 'inf');
+    var bowMap = { huangzhong: 1, taishici: 1, xiahouyuan: 1, zhangren: 1, zhanghe: 1 };
+    if (bowMap[id] || tt === 'arc' || (role && role.id === 'archer')) return 'bowShot';
+    var wId = (tpl && ((tpl.equip && tpl.equip.weapon) || tpl.weapon)) || '';
+    if (wId === 'tieqiang' || wId === 'zhangbashemao' || wId === 'fangtianji') return 'thrustSpear';
+    var spearMap = {
+      zhangfei: 1, zhaoyun: 1, machao: 1, lvbu: 1, sunce: 1,
+      chengpu: 1, wenchou: 1, zhangliang: 1, caimao: 1,
+      chengyuanzhi: 1, dengmao: 1, xiliang: 1, hubao: 1,
+    };
+    if (spearMap[id]) return 'thrustSpear';
+    var smashMap = {
+      xuchu: 1, huaxiong: 1, dongzhuo: 1, caoren: 1, huanggai: 1,
+      yanliang: 1, dianwei: 1, zhoucang: 1,
+    };
+    if (smashMap[id] || (role && role.id === 'bulwark')) return 'heavySmash';
+    return 'slashBlade';
+  };
+})();

@@ -1,0 +1,391 @@
+(function () {
+  window.TSG = window.TSG || {};
+
+  TSG.SKILLS = {
+    huoji: {
+      id: 'huoji',
+      name: '火计',
+      sp: 4,
+      type: 'attack',
+      target: 'enemy_one',
+      power: 280,
+      unlockLv: 1,
+      fx: 'fire',
+      desc: '以烈火灼烧敌军单体',
+    },
+    yanhuo: {
+      id: 'yanhuo',
+      name: '业火计',
+      sp: 9,
+      type: 'attack',
+      target: 'enemy_all',
+      power: 320,
+      unlockLv: 8,
+      fx: 'fire',
+      desc: '焚烧敌军全员',
+    },
+    shuiji: {
+      id: 'shuiji',
+      name: '水计',
+      sp: 5,
+      type: 'attack',
+      target: 'enemy_one',
+      power: 340,
+      unlockLv: 3,
+      fx: 'water',
+      desc: '引水冲击敌军单体',
+    },
+    hongshui: {
+      id: 'hongshui',
+      name: '洪水计',
+      sp: 11,
+      type: 'attack',
+      target: 'enemy_all',
+      power: 410,
+      unlockLv: 12,
+      fx: 'water',
+      desc: '奔涛席卷敌军全员',
+    },
+    luoshi: {
+      id: 'luoshi',
+      name: '落石计',
+      sp: 7,
+      type: 'attack',
+      target: 'enemy_all',
+      power: 240,
+      unlockLv: 5,
+      fx: 'rock',
+      desc: '飞石砸击敌军全员',
+    },
+    chixin: {
+      id: 'chixin',
+      name: '赤心计',
+      sp: 5,
+      type: 'heal',
+      target: 'ally_one',
+      power: 0,
+      healPctBase: 0.25,
+      healPctMax: 0.38,
+      unlockLv: 1,
+      fx: 'heal',
+      desc: '恢复我方单体约25%~35%兵力',
+    },
+    wanfu: {
+      id: 'wanfu',
+      name: '完复计',
+      sp: 12,
+      type: 'heal',
+      target: 'ally_all',
+      power: 0,
+      healPctBase: 0.35,
+      healPctMax: 0.45,
+      unlockLv: 9,
+      fx: 'heal',
+      desc: '恢复我方全员约35%~45%兵力',
+    },
+    yixin: {
+      id: 'yixin',
+      name: '疑心计',
+      sp: 6,
+      type: 'confuse',
+      target: 'enemy_one',
+      power: 0,
+      unlockLv: 4,
+      fx: 'mind',
+      desc: '惑乱敌军使其无法行动',
+    },
+    ansha: {
+      id: 'ansha',
+      name: '暗杀计',
+      sp: 12,
+      type: 'assassinate',
+      target: 'enemy_one',
+      power: 0,
+      unlockLv: 14,
+      fx: 'dark',
+      desc: '奇袭敌将，概率秒杀或重创',
+    },
+    mianji: {
+      id: 'mianji',
+      name: '免击计',
+      sp: 8,
+      type: 'shield',
+      target: 'ally_all',
+      power: 2,
+      unlockLv: 6,
+      fx: 'shield',
+      desc: '2回合内我方大幅减伤',
+    },
+    qifeng: {
+      id: 'qifeng',
+      name: '祈风计',
+      sp: 8,
+      unlockLv: 6,
+      type: 'weather',
+      target: 'all',
+      fx: 'mind',
+      desc: '改变战场天气（晴→风→雨→雾）',
+    },
+    pojia: {
+      id: 'pojia',
+      name: '破甲斩',
+      sp: 5,
+      type: 'phys_skill',
+      target: 'enemy_one',
+      power: 1.95,
+      armorPierce: 0.6,
+      unlockLv: 1,
+      requireNode: 'm2',
+      fx: 'slash',
+      desc: '重击敌军单体并附加减防效果（猛将系「破甲重击」解锁）',
+    },
+    hengsao: {
+      id: 'hengsao',
+      name: '横扫千军',
+      sp: 10,
+      type: 'phys_all',
+      target: 'enemy_all',
+      power: 1.35,
+      unlockLv: 1,
+      requireNode: 'm3',
+      fx: 'slash',
+      desc: '物理横扫敌军全员（猛将系「无双战意」解锁）',
+    },
+    guwu: {
+      id: 'guwu',
+      name: '鼓舞士气',
+      sp: 8,
+      type: 'rally',
+      target: 'ally_all',
+      power: 0,
+      healPctBase: 0.24,
+      healPctMax: 0.35,
+      unlockLv: 1,
+      requireNode: 'c2',
+      fx: 'heal',
+      desc: '全军回兵约25%~35%并解除混乱（统帅系「固若金汤」解锁）',
+    },
+    tianlei: {
+      id: 'tianlei',
+      name: '天雷计',
+      sp: 9,
+      type: 'attack',
+      target: 'enemy_one',
+      power: 560,
+      unlockLv: 1,
+      requireNode: 's2',
+      fx: 'dark',
+      desc: '引落九天雷霆重创单体（军师系「奇门遁甲」解锁）',
+    },
+  };
+
+  TSG.SKILL_ORDER = [
+    'huoji',
+    'chixin',
+    'shuiji',
+    'yixin',
+    'luoshi',
+    'mianji',
+    'qifeng',
+    'yanhuo',
+    'wanfu',
+    'hongshui',
+    'ansha',
+    'pojia',
+    'hengsao',
+    'guwu',
+    'tianlei',
+  ];
+
+  TSG.FORMATIONS = {
+    san: {
+      id: 'san',
+      name: '散开阵',
+      unlockLv: 1,
+      minInt: 0,
+      atkMod: 1.0,
+      defMod: 1.0,
+      spMod: 1.0,
+      slotAtk: [1.0, 1.0, 1.0, 1.0, 1.0],
+      slotDef: [1.0, 1.0, 1.0, 1.0, 1.0],
+      desc: '平衡阵型，攻守无明显短板',
+    },
+    heyi: {
+      id: 'heyi',
+      name: '鹤翼阵',
+      unlockLv: 2,
+      minInt: 65,
+      atkMod: 1.15,
+      defMod: 1.05,
+      spMod: 1.0,
+      slotAtk: [1.15, 1.18, 1.12, 1.18, 1.15],
+      slotDef: [1.05, 1.0, 1.08, 1.0, 1.05],
+      desc: '全军展开包抄，攻守小幅提升',
+    },
+    yulin: {
+      id: 'yulin',
+      name: '鱼鳞阵',
+      unlockLv: 4,
+      minInt: 70,
+      atkMod: 1.25,
+      defMod: 0.9,
+      spMod: 1.05,
+      slotAtk: [1.18, 1.28, 1.32, 1.28, 1.18],
+      slotDef: [0.92, 0.9, 0.88, 0.9, 0.92],
+      desc: '强攻阵型，攻击大增防御略降',
+    },
+    fengshi: {
+      id: 'fengshi',
+      name: '锋矢阵',
+      unlockLv: 6,
+      minInt: 78,
+      atkMod: 1.0,
+      defMod: 1.0,
+      spMod: 1.0,
+      slotAtk: [1.45, 1.2, 1.05, 0.95, 0.9],
+      slotDef: [0.8, 0.95, 1.05, 1.15, 1.2],
+      desc: '先锋暴击锐利，后排坚固稳健',
+    },
+    bagua: {
+      id: 'bagua',
+      name: '八卦阵',
+      unlockLv: 10,
+      minInt: 85,
+      atkMod: 1.15,
+      defMod: 1.3,
+      spMod: 0.85,
+      slotAtk: [1.15, 1.15, 1.15, 1.15, 1.15],
+      slotDef: [1.3, 1.3, 1.3, 1.3, 1.3],
+      desc: '防守固若金汤，计策消耗降低',
+    },
+  };
+
+  TSG.FORMATION_ORDER = ['san', 'heyi', 'yulin', 'fengshi', 'bagua'];
+
+  // 全军共享三系技能树（猛将 / 统帅 / 军师 × 3层 = 9节点，点亮即全军生效）
+  TSG.SKILL_TREE = {
+    martial: {
+      id: 'martial',
+      name: '猛将系',
+      color: '#ff7b6b',
+      nodes: [
+        {
+          id: 'm1', tier: 1, name: '强袭突击', cost: 1, req: null,
+          desc: '全军物理攻击 +10%，手动攻击暴击 +5%',
+          bonus: { atkPct: 0.10, manualCrit: 0.05 },
+        },
+        {
+          id: 'm2', tier: 2, name: '破甲重击', cost: 1, req: 'm1',
+          desc: '物理无视敌方 20% 防御，解锁主动技「破甲斩」',
+          bonus: { armorPierce: 0.20 },
+        },
+        {
+          id: 'm3', tier: 3, name: '无双战意', cost: 2, req: 'm2',
+          desc: '全军物理攻击 +15%，暴击倍率 1.85×，解锁「横扫千军」',
+          bonus: { atkPct: 0.15, critMultBonus: 0.20 },
+        },
+      ],
+    },
+    command: {
+      id: 'command',
+      name: '统帅系',
+      color: '#4cd964',
+      nodes: [
+        {
+          id: 'c1', tier: 1, name: '整军经武', cost: 1, req: null,
+          desc: '全军兵力上限 +12%，物理防御 +8%',
+          bonus: { hpPct: 0.12, defPct: 0.08 },
+        },
+        {
+          id: 'c2', tier: 2, name: '固若金汤', cost: 1, req: 'c1',
+          desc: '承受敌方计策伤害 -20%，解锁主动技「鼓舞士气」',
+          bonus: { magicResist: 0.20 },
+        },
+        {
+          id: 'c3', tier: 3, name: '仁义之师', cost: 2, req: 'c2',
+          desc: '战后劝降 +15%，每回合末全军恢复 5% 兵力',
+          bonus: { recruitBonus: 15, regenPct: 0.05 },
+        },
+      ],
+    },
+    strategy: {
+      id: 'strategy',
+      name: '军师系',
+      color: '#58b8ff',
+      nodes: [
+        {
+          id: 's1', tier: 1, name: '运筹帷幄', cost: 1, req: null,
+          desc: '策略点上限 +15，全军计策威力 +12%',
+          bonus: { spMaxBonus: 15, magicPct: 0.12 },
+        },
+        {
+          id: 's2', tier: 2, name: '奇门遁甲', cost: 1, req: 's1',
+          desc: '疑心计命中 +15%，计策消耗 -15%，解锁「天雷计」',
+          bonus: { confuseBonus: 0.15, spDiscount: 0.15 },
+        },
+        {
+          id: 's3', tier: 3, name: '鬼神莫测', cost: 2, req: 's2',
+          desc: '全军计策威力 +20%，战后自动恢复 30% 策略点',
+          bonus: { magicPct: 0.20, spRecoverPct: 0.30 },
+        },
+      ],
+    },
+  };
+
+  TSG.TREE_BRANCHES = ['martial', 'command', 'strategy'];
+
+  TSG.findTreeNode = function (nodeId) {
+    for (var i = 0; i < TSG.TREE_BRANCHES.length; i++) {
+      var br = TSG.SKILL_TREE[TSG.TREE_BRANCHES[i]];
+      for (var j = 0; j < br.nodes.length; j++) {
+        if (br.nodes[j].id === nodeId) return br.nodes[j];
+      }
+    }
+    return null;
+  };
+
+  TSG.getTreeBonuses = function (state) {
+    var b = {
+      atkPct: 0, defPct: 0, hpPct: 0, manualCrit: 0, armorPierce: 0, critMultBonus: 0,
+      magicResist: 0, recruitBonus: 0, regenPct: 0,
+      spMaxBonus: 0, magicPct: 0, confuseBonus: 0, spDiscount: 0, spRecoverPct: 0,
+    };
+    if (!state || !state.unlockedNodes) return b;
+    Object.keys(state.unlockedNodes).forEach(function (nid) {
+      if (!state.unlockedNodes[nid]) return;
+      var node = TSG.findTreeNode(nid);
+      if (node && node.bonus) {
+        Object.keys(node.bonus).forEach(function (k) { b[k] += node.bonus[k]; });
+      }
+    });
+    return b;
+  };
+
+  TSG.canUnlockNode = function (state, nodeId) {
+    if (!state) return false;
+    var node = TSG.findTreeNode(nodeId);
+    if (!node) return false;
+    var unlocked = state.unlockedNodes || {};
+    if (unlocked[nodeId]) return false;
+    if (node.req && !unlocked[node.req]) return false;
+    return (state.skillPoints || 0) >= node.cost;
+  };
+
+  TSG.unlockTreeNode = function (state, nodeId) {
+    if (!TSG.canUnlockNode(state, nodeId)) return null;
+    var node = TSG.findTreeNode(nodeId);
+    state.unlockedNodes = state.unlockedNodes || {};
+    state.skillPoints = (state.skillPoints || 0) - node.cost;
+    state.unlockedNodes[nodeId] = true;
+    // 兵力/策略上限类节点立刻生效
+    if (node.bonus && node.bonus.hpPct && state.party) {
+      state.party.forEach(function (g) {
+        if (TSG.recalcGeneral) TSG.recalcGeneral(g, state);
+      });
+    }
+    if (node.bonus && node.bonus.spMaxBonus) {
+      state.sp = (state.sp || 0) + node.bonus.spMaxBonus;
+    }
+    return node;
+  };
+})();

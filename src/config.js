@@ -1,0 +1,568 @@
+(function () {
+  window.TSG = window.TSG || {};
+
+  TSG.CONFIG = {
+    WIDTH: 960,
+    HEIGHT: 640,
+    TILE: 32,
+    VIEW_COLS: 30,
+    VIEW_ROWS: 20,
+    MAX_PARTY: 5,
+    MAX_LEVEL: 50,
+    HUD_HEIGHT: 40,
+    MIN_STEPS_BETWEEN_BATTLES: 14,
+    ENCOUNTER_CHANCE_GRASS: 0.08,
+    ENCOUNTER_CHANCE_FOREST: 0.12,
+    ENCOUNTER_CHANCE_ROAD: 0.03,
+    RECRUIT_BRIBE_COST: 300,
+    BATTLE_SPEED: 1,
+    FONT: '"Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "SimHei", sans-serif',
+    COLORS: {
+      bg: '#0E0D0C',
+      boxFill: 'rgba(14, 13, 12, 0.88)',
+      boxBorder: '#C8A252',
+      boxInner: '#8C6D32',
+      text: '#E6DEC8',
+      dim: '#A89F8D',
+      gold: '#C8A252',
+      hpGreen: '#5A8F7B',
+      hpYellow: '#C8A252',
+      hpRed: '#B83B2A',
+      spBlue: '#6E8FA3',
+      danger: '#B83B2A',
+      shu: '#5A8F7B',
+      wei: '#5C7699',
+      wu: '#B83B2A',
+      yellow: '#C8A252',
+      dong: '#8A5F7D',
+      yuan: '#B8A05E',
+      jin: '#7E6B99',
+      neutral: '#A89F8D',
+    },
+    KEYS: {
+      UP: ['ArrowUp', 'KeyW'],
+      DOWN: ['ArrowDown', 'KeyS'],
+      LEFT: ['ArrowLeft', 'KeyA'],
+      RIGHT: ['ArrowRight', 'KeyD'],
+      CONFIRM: ['KeyZ', 'Enter', 'Space'],
+      CANCEL: ['KeyX', 'Escape', 'Backspace'],
+      MUTE: ['KeyM'],
+      MINIMAP: ['Tab'],
+      SPEED: ['KeyV'],
+      SETTINGS: ['KeyO', 'F2'],
+      LOG: ['KeyL'],
+      CHRONICLE: ['KeyH'],
+    },
+  };
+
+  // 五人前锋/中军/后军阵位契约（前2 / 中1 / 后2）
+  TSG.ROW_SLOTS = {
+    front: {
+      id: 'front',
+      name: '前锋',
+      short: '前',
+      color: '#f59e0b',
+      physTakenMult: 1.0,
+      physDealMult: 1.08,
+      guardsBack: true,
+      skillMult: 1.0,
+      desc: '物攻+8%，掩护后军减伤',
+    },
+    mid: {
+      id: 'mid',
+      name: '中军',
+      short: '中',
+      color: '#38bdf8',
+      physTakenMult: 0.95,
+      physDealMult: 1.0,
+      auraCritDef: 0.05,
+      skillMult: 1.0,
+      desc: '受伤害-5%，全军受暴击率-5%',
+    },
+    back: {
+      id: 'back',
+      name: '后军',
+      short: '后',
+      color: '#c084fc',
+      physTakenMult: 0.72,
+      physDealMult: 0.80,
+      rangedFull: true,
+      skillMult: 1.10,
+      desc: '前锋在时物伤-28%、计策+10%（近战-20%）',
+    },
+  };
+
+  TSG.getSlotRow = function (idx) {
+    if (idx <= 1) return 'front';
+    if (idx === 2) return 'mid';
+    return 'back';
+  };
+
+  // 六大战术职能原型
+  TSG.ROLES = {
+    vanguard:  { id: 'vanguard',  name: '先登破阵', short: '先登', color: '#C8A252', ranged: false, bypassFront: false, desc: '前锋主力，高额正面输出与减防' },
+    bulwark:   { id: 'bulwark',   name: '铁壁护军', short: '铁壁', color: '#3fb950', ranged: false, bypassFront: false, desc: '坚实承伤，防御与援护核心' },
+    raider:    { id: 'raider',    name: '轻骑袭后', short: '轻骑', color: '#facc15', ranged: false, bypassFront: true,  desc: '可绕过前锋直切敌方后军' },
+    archer:    { id: 'archer',    name: '游弩点杀', short: '游弩', color: '#58b8ff', ranged: true,  bypassFront: false, desc: '后军满额输出，精准点杀' },
+    tactician: { id: 'tactician', name: '军师控场', short: '军师', color: '#c084fc', ranged: true,  bypassFront: false, desc: '计策与天候操控核心' },
+    support:   { id: 'support',   name: '良医辅政', short: '辅政', color: '#4ade80', ranged: true,  bypassFront: false, desc: '鼓舞士气、回复与净化辅助' },
+  };
+
+  // 七大历史羁绊化学反应（机制联动，非数值堆砌）
+  TSG.SYNERGIES = [
+    {
+      id: 'taoyuan',
+      name: '桃园结义',
+      short: '桃园',
+      color: '#fbbf24',
+      desc: '兄弟濒危时自动挡刀代承致命伤（每战限2次）',
+      check: function (ids) {
+        var c = 0;
+        if (ids.liubei) c++;
+        if (ids.guanyu) c++;
+        if (ids.zhangfei) c++;
+        return c >= 2;
+      },
+    },
+    {
+      id: 'wuhu',
+      name: '五虎挟击',
+      short: '五虎',
+      color: '#f87171',
+      desc: '暴击或减防后，另一位五虎免费补一记合击（每回合1次）',
+      check: function (ids) {
+        var c = 0;
+        ['guanyu', 'zhangfei', 'zhaoyun', 'machao', 'huangzhong'].forEach(function (k) {
+          if (ids[k]) c++;
+        });
+        return c >= 2;
+      },
+    },
+    {
+      id: 'wolong_chuan',
+      name: '卧龙传承',
+      short: '传承',
+      color: '#a78bfa',
+      desc: '开战策略点+3，计策命中令目标减防2回合',
+      check: function (ids) { return !!(ids.zhugeliang && ids.jiangwei); },
+    },
+    {
+      id: 'wolong_fengchu',
+      name: '卧龙凤雏',
+      short: '双杰',
+      color: '#38bdf8',
+      desc: '计策命中50%顺势引动有利天候并提升士气+8',
+      check: function (ids) { return !!(ids.zhugeliang && ids.pangtong); },
+    },
+    {
+      id: 'shuhan_shuangbi',
+      name: '蜀汉双璧',
+      short: '双璧',
+      color: '#34d399',
+      desc: '初始士气+15，每3回合自动净化我方混乱状态',
+      check: function (ids) { return !!(ids.liubei && ids.zhugeliang); },
+    },
+    {
+      id: 'xiliang_tieqi',
+      name: '西凉铁骑',
+      short: '铁骑',
+      color: '#fb923c',
+      desc: '前排轻骑全员无视敌方前锋掩护直取后军',
+      check: function (ids) { return !!(ids.machao && (ids.weiyan || ids.zhaoyun)); },
+    },
+    {
+      id: 'yijun_xiongshi',
+      name: '义军雄师',
+      short: '雄师',
+      color: '#60a5fa',
+      desc: '队内≥3种职能时，初始士气+10且防御额外回2SP',
+      check: function (ids, party) {
+        var roles = {};
+        var count = 0;
+        (party || []).forEach(function (g) {
+          if (!g) return;
+          var r = TSG.getGeneralRole ? TSG.getGeneralRole(g) : null;
+          var rid = r ? r.id : 'vanguard';
+          if (!roles[rid]) {
+            roles[rid] = true;
+            count++;
+          }
+        });
+        return count >= 3;
+      },
+    },
+  ];
+
+  TSG.getActiveSynergies = function (party) {
+    var ids = {};
+    (party || []).forEach(function (g) {
+      if (g && g.id) ids[g.id] = true;
+    });
+    return TSG.SYNERGIES.filter(function (s) {
+      try { return !!s.check(ids, party || []); } catch (e) { return false; }
+    });
+  };
+
+  // 全军士气阈值
+  TSG.MORALE = { MIN: 0, MAX: 100, START: 50, HIGH: 75, LOW: 25 };
+
+  // 五大武器系（克制差异化，非武将专属套装）
+  TSG.WEAPON_TYPES = {
+    spear: { id: 'spear', name: '长枪', short: '枪', color: '#60a5fa', sfx: 'thrustSpear', fx: 'thrust', defIgnore: 0.15, desc: '普攻无视15%防御' },
+    blade: { id: 'blade', name: '大刀', short: '刀', color: '#f97316', sfx: 'heavySmash', fx: 'slash', critDmgBonus: 0.20, killMorale: 4, desc: '暴击伤害+20%，斩敌额外士气+4' },
+    sword: { id: 'sword', name: '佩剑', short: '剑', color: '#e2e8f0', sfx: 'slashBlade', fx: 'slash', evadeBonus: 0.05, doubleChance: 0.22, doubleMult: 0.45, desc: '闪避+5%，22%概率二连轻斩' },
+    bow:   { id: 'bow',   name: '强弓', short: '弓', color: '#38bdf8', sfx: 'bowShot', fx: 'thrust', ranged: true, accBonus: 0.10, desc: '远程无视后军衰减，命中+10%' },
+    fan:   { id: 'fan',   name: '羽扇', short: '扇', color: '#c084fc', sfx: 'magic', fx: 'mind', ranged: true, skillBonus: 0.12, hitSpRegen: 2, desc: '计策威力+12%，普攻策击并回2SP' },
+  };
+
+  // 三档难度（写入存档 state.difficulty，默认 normal）
+  TSG.DIFFICULTIES = {
+    normal: {
+      id: 'normal',
+      name: '普通',
+      enemyHp: 2.8,
+      enemyAtk: 1.25,
+      expMult: 1.0,
+      desc: '标准三国战局，适合首次游玩',
+    },
+    strategist: {
+      id: 'strategist',
+      name: '军师',
+      enemyHp: 3.6,
+      enemyAtk: 1.50,
+      expMult: 1.10,
+      desc: '敌军兵强马壮，须善用兵种、天气与计策',
+    },
+    epic: {
+      id: 'epic',
+      name: '史诗',
+      enemyHp: 4.5,
+      enemyAtk: 1.75,
+      expMult: 1.20,
+      desc: '九死一生之北伐征途，步步为营',
+    },
+  };
+  TSG.DIFFICULTY_ORDER = ['normal', 'strategist', 'epic'];
+
+  // 全局系统设置（通过 TSG.Save.saveSettings / loadSettings 持久化）
+  TSG.SETTINGS = {
+    bgmVol: 1.0,
+    sfxMuted: false,
+    battleSpeed: 1,
+    difficulty: 'normal',
+    commandMode: 'manual', // 'manual' 逐将下令 | 'squad' 全军快捷
+  };
+
+  // 五大兵种相克系统：骑→步→弓/策→水→骑
+  TSG.TROOP_TYPES = {
+    cav: { id: 'cav', name: '骑兵', short: '骑', color: '#f59e0b', beats: ['inf'] },
+    inf: { id: 'inf', name: '步兵', short: '步', color: '#3fb950', beats: ['arc', 'str'] },
+    arc: { id: 'arc', name: '弓弩', short: '弓', color: '#58b8ff', beats: ['nav'] },
+    str: { id: 'str', name: '谋士', short: '策', color: '#c8a0ff', beats: ['nav'] },
+    nav: { id: 'nav', name: '水甲', short: '水', color: '#38bdf8', beats: ['cav'] },
+  };
+
+  TSG.getTroopMatchup = function (atkType, defType) {
+    var a = TSG.TROOP_TYPES[atkType] || TSG.TROOP_TYPES.inf;
+    var d = TSG.TROOP_TYPES[defType] || TSG.TROOP_TYPES.inf;
+    if (a.beats.indexOf(d.id) >= 0) return { mult: 1.20, label: '克制+20%', code: 'adv' };
+    if (d.beats.indexOf(a.id) >= 0) return { mult: 0.85, label: '被克-15%', code: 'dis' };
+    return { mult: 1.0, label: '', code: 'neu' };
+  };
+
+  // 战局动态天气系统（军师可通过「祈风计」主动更改）
+  TSG.WEATHERS = {
+    clear: { id: 'clear', name: '晴朗', desc: '天色清明，无额外修正', fireMod: 1.0,  waterMod: 1.0,  physMod: 1.0,  confuseBonus: 0,    color: '#ffe89c' },
+    wind:  { id: 'wind',  name: '大风', desc: '烈风劲吹，火计威力+30%', fireMod: 1.30, waterMod: 1.0,  physMod: 1.0,  confuseBonus: 0,    color: '#9ce6ff' },
+    rain:  { id: 'rain',  name: '暴雨', desc: '水计+30%，火计-25%',     fireMod: 0.75, waterMod: 1.30, physMod: 1.0,  confuseBonus: 0,    color: '#6bb8ff' },
+    fog:   { id: 'fog',   name: '大雾', desc: '物伤-15%，疑心命中+15%', fireMod: 1.0,  waterMod: 1.0,  physMod: 0.85, confuseBonus: 0.15, color: '#cbd5e1' },
+  };
+  TSG.WEATHER_ORDER = ['clear', 'wind', 'rain', 'fog'];
+
+  TSG.PROTAGONIST = {
+    id: 'shu',
+    name: '刘备军',
+    short: '蜀',
+    color: '#3fb950',
+    startTown: 'taoyuan',
+    startGold: 300,
+    startLv: 1,
+    startParty: ['liubei', 'guanyu', 'zhangfei'],
+    startStrategist: 'liubei',
+    startItems: { chixindan: 5, zhaohundan: 1, zhifudan: 2, zhaoxiangling: 1 },
+    desc: '自桃园村新手起步，寻访三枚「暗影龙玺」，逆天改写三国归晋结局！',
+  };
+
+  TSG.FACTIONS = {
+    shu: TSG.PROTAGONIST,
+  };
+
+  TSG.FACTION_META = {
+    shu: { name: '蜀', color: '#3fb950' },
+    wei: { name: '魏', color: '#4c8dff' },
+    wu: { name: '吴', color: '#f05048' },
+    yellow: { name: '黄巾', color: '#e8b930' },
+    dong: { name: '董卓', color: '#b45bd8' },
+    yuan: { name: '袁绍', color: '#d8be4c' },
+    jin: { name: '晋', color: '#a875ff' },
+    qun: { name: '群雄', color: '#8f9db5' },
+  };
+
+  TSG.CHAPTERS = [
+    {
+      num: 1,
+      year: '184年',
+      title: '桃园初试',
+      recLv: 2,
+      targets: ['qingfeng', 'guangzong'],
+      intro: '桃园村外山贼横行，黄巾暗涌。先赴清风寨剿匪练兵，再取广宗夺回「黄天残卷」！',
+      clearText: '黄天残卷落入我手！卷中竟记载着「三枚暗影龙玺乱世」的惊天秘密……',
+    },
+    {
+      num: 2,
+      year: '190年',
+      title: '龙玺初现',
+      recLv: 6,
+      targets: ['sishui', 'hulao'],
+      intro: '传闻董卓以「西凉龙玺」催动魔军镇守汜水、虎牢。破双关、斩华雄、战吕布！',
+      clearText: '双关告破！吕布临退前惊呼：「洛阳地宫，才是龙玺真身所在！」',
+    },
+    {
+      num: 3,
+      year: '194年',
+      title: '旧都风云',
+      recLv: 10,
+      targets: ['luoyang', 'xuzhou'],
+      intro: '收复燃烧的旧都洛阳，再东进徐州平定暗流，聚集乱世英豪！',
+      clearText: '第一枚龙玺碎裂化光！然而幕后黑影已悄然潜向北方官渡与南阳新野。',
+    },
+    {
+      num: 4,
+      year: '200年',
+      title: '卧龙出山',
+      recLv: 13,
+      targets: ['guandu', 'xinye'],
+      intro: '河北袁绍屯兵官渡，新野亦有神秘黑衣军现身。破敌之日，卧龙将携天书残页出山！',
+      clearText: '诸葛亮揭晓真相：须寻齐天书秘法，方能阻止暗影龙玺吞噬九州！',
+    },
+    {
+      num: 5,
+      year: '208年',
+      title: '烈火赤壁',
+      recLv: 16,
+      targets: ['jiangxia', 'chibi'],
+      intro: '夺江夏水营、战赤壁巨舰。诸葛亮欲借东风与业火，破曹军铁索连环阵！',
+      clearText: '赤壁烈火照彻江天，暗影水师尽毁，天下进入三分新局！',
+    },
+    {
+      num: 6,
+      year: '214年',
+      title: '西川秘玺',
+      recLv: 19,
+      targets: ['jingzhou', 'chengdu'],
+      intro: '平定荆州门户，挥师西入天府成都。传闻益州古墓深处沉睡着第二枚龙玺！',
+      clearText: '益州秘玺入手！刘备军以仁德镇压凶气，蜀汉根基稳如泰山。',
+    },
+    {
+      num: 7,
+      year: '219年',
+      title: '汉中兴汉',
+      recLv: 22,
+      targets: ['hanzhong', 'qishan'],
+      intro: '夺汉中要塞、进军祁山大营。北境奇才姜维尚在迷惘，待仁义之师感化！',
+      clearText: '麒麟儿姜维归蜀！卧龙与麒麟双星耀世，北伐号角全面吹响！',
+    },
+    {
+      num: 8,
+      year: '228年',
+      title: '星灯续命',
+      recLv: 25,
+      targets: ['wuzhang', 'changan'],
+      intro: '秋风五丈原，天命欲坠！守住七星续命灯，破司马懿奇阵，直取古都长安！',
+      clearText: '七星灯大放光明！诸葛亮逆天续命，蜀汉大军浩荡踏入关中长安！',
+    },
+    {
+      num: 9,
+      year: '263年',
+      title: '王都决战',
+      recLv: 28,
+      targets: ['xuchang'],
+      intro: '司马昭暗中以晋室名义汇聚天下龙气据守许昌。今日便是新旧天命的对决！',
+      clearText: '许昌王都易帜！司马昭败走江东，企图与最后一枚龙玺合而为一。',
+    },
+    {
+      num: 10,
+      year: '280年',
+      title: '逆转归晋',
+      recLv: 31,
+      targets: ['jianye'],
+      intro: '太康元年，晋帝司马炎据守建业·归晋行宫，欲启动「三玺归晋」！挥师完成最终逆转！',
+      clearText: '三枚暗影龙玺彻底化为守护和平的九州圣印！蜀汉改写百年乱世，天下太平！',
+    },
+  ];
+
+  TSG.ACHIEVEMENTS = [
+    {
+      id: 'kill_5k', name: '千人斩', desc: '累计歼敌兵力 5,000',
+      rewardText: '全军攻击 +5%',
+      check: function (s) { return (s.stats.killsSoldiers || 0) >= 5000; },
+      bonus: { atkPct: 0.05 },
+    },
+    {
+      id: 'kill_25k', name: '万人敌', desc: '累计歼敌兵力 25,000',
+      rewardText: '全军攻击 +10%',
+      check: function (s) { return (s.stats.killsSoldiers || 0) >= 25000; },
+      bonus: { atkPct: 0.10 },
+    },
+    {
+      id: 'kill_80k', name: '无双战神', desc: '累计歼敌兵力 80,000',
+      rewardText: '全军攻击 +15% · 暴击 +8%',
+      check: function (s) { return (s.stats.killsSoldiers || 0) >= 80000; },
+      bonus: { atkPct: 0.15, critBonus: 0.08 },
+    },
+    {
+      id: 'gen_15', name: '名将克星', desc: '累计击败敌将 15 名',
+      rewardText: '全军防御 +8%',
+      check: function (s) { return (s.stats.killsGenerals || 0) >= 15; },
+      bonus: { defPct: 0.08 },
+    },
+    {
+      id: 'roster_8', name: '乱世伯乐', desc: '麾下拥有武将达到 8 名',
+      rewardText: '战后劝降成功率 +10%',
+      check: function (s) { return ((s.party ? s.party.length : 0) + (s.reserves ? s.reserves.length : 0)) >= 8; },
+      bonus: { recruitBonus: 10 },
+    },
+    {
+      id: 'chest_5', name: '寻宝达人', desc: '开启野外宝箱/秘宝 5 处',
+      rewardText: '战后黄金收益 +20%',
+      check: function (s) { return (s.stats.treasuresFound || 0) >= 5; },
+      bonus: { goldPct: 0.20 },
+    },
+    {
+      id: 'win_15', name: '连战连捷', desc: '累计取得战斗胜利 15 场',
+      rewardText: '策略点上限 +15',
+      check: function (s) { return (s.stats.battlesWon || 0) >= 15; },
+      bonus: { spMaxBonus: 15 },
+    },
+    {
+      id: 'win_40', name: '百战雄师', desc: '累计取得战斗胜利 40 场',
+      rewardText: '全军兵力上限 +12%',
+      check: function (s) { return (s.stats.battlesWon || 0) >= 40; },
+      bonus: { hpPct: 0.12 },
+    },
+    {
+      id: 'dungeon_1', name: '初探地宫', desc: '通关 1 座地下迷宫/祭坛',
+      rewardText: '全军攻击 +5%',
+      check: function (s) { return Object.keys(s.clearedDungeons || {}).length >= 1; },
+      bonus: { atkPct: 0.05 },
+    },
+    {
+      id: 'dungeon_3', name: '破阵奇兵', desc: '通关 3 座地下迷宫/祭坛',
+      rewardText: '全军计策威力 +15%',
+      check: function (s) { return Object.keys(s.clearedDungeons || {}).length >= 3; },
+      bonus: { magicPct: 0.15 },
+    },
+    {
+      id: 'town_5', name: '割据一方', desc: '己方占领城池达到 5 座',
+      rewardText: '全军防御 +6%',
+      check: function (s) {
+        return Object.keys(s.townOwners || {}).filter(function (k) { return s.townOwners[k] === 'shu'; }).length >= 5;
+      },
+      bonus: { defPct: 0.06 },
+    },
+    {
+      id: 'town_12', name: '中兴汉室', desc: '己方占领城池达到 12 座',
+      rewardText: '全军兵力上限 +10%',
+      check: function (s) {
+        return Object.keys(s.townOwners || {}).filter(function (k) { return s.townOwners[k] === 'shu'; }).length >= 12;
+      },
+      bonus: { hpPct: 0.10 },
+    },
+    {
+      id: 'event_2', name: '名场面见证者', desc: '触发 2 次战中剧情事件',
+      rewardText: '战后黄金收益 +15%',
+      check: function (s) { return (s.stats.eventsTriggered || 0) >= 2; },
+      bonus: { goldPct: 0.15 },
+    },
+    {
+      id: 'forge_5', name: '神兵锻造师', desc: '将任意装备强化至 +5',
+      rewardText: '全军暴击 +5%',
+      check: function (s) { return (s.stats.maxForge || 0) >= 5; },
+      bonus: { critBonus: 0.05 },
+    },
+    // 高难挑战成就
+    {
+      id: 'flawless_siege', name: '完胜破城', desc: '无一人阵亡攻克任意敌方城关',
+      rewardText: '全军攻击 +4%',
+      check: function (s) { return (s.stats.flawlessSieges || 0) >= 1; },
+      bonus: { atkPct: 0.04 },
+    },
+    {
+      id: 'no_dungeon_boss', name: '孤军强袭', desc: '未破对应地宫直接攻克核心重镇',
+      rewardText: '全军防御 +5%',
+      check: function (s) { return (s.stats.noDungeonBosses || 0) >= 1; },
+      bonus: { defPct: 0.05 },
+    },
+    {
+      id: 'underdog_win', name: '以弱胜强', desc: '主将低于推荐≥2级攻克城关',
+      rewardText: '全军暴击 +4%',
+      check: function (s) { return (s.stats.underdogWins || 0) >= 1; },
+      bonus: { critBonus: 0.04 },
+    },
+    {
+      id: 'temper_master', name: '百战成钢', desc: '任意武将单项实战磨炼达到 +8',
+      rewardText: '全军兵力上限 +5%',
+      check: function (s) {
+        var all = (s.party || []).concat(s.reserves || []);
+        return all.some(function (g) {
+          if (!g || !g.temper) return false;
+          return (g.temper.blade || 0) >= 8 || (g.temper.guard || 0) >= 8 || (g.temper.swift || 0) >= 8 || (g.temper.mind || 0) >= 8;
+        });
+      },
+      bonus: { hpPct: 0.05 },
+    },
+    {
+      id: 'event_6', name: '史诗亲历', desc: '累计触发 6 次战中剧情事件',
+      rewardText: '策略点上限 +10',
+      check: function (s) { return (s.stats.eventsTriggered || 0) >= 6; },
+      bonus: { spMaxBonus: 10 },
+    },
+    {
+      id: 'flawless_jianye', name: '太平盛世', desc: '无一人阵亡通关终章建业',
+      rewardText: '全军攻防 +5%',
+      check: function (s) { return (s.stats.flawlessJianye || 0) >= 1; },
+      bonus: { atkPct: 0.05, defPct: 0.05 },
+    },
+  ];
+
+  TSG.checkAchievements = function (state) {
+    if (!state) return [];
+    state.stats = state.stats || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0 };
+    state.unlockedAchievements = state.unlockedAchievements || {};
+    var newly = [];
+    for (var i = 0; i < TSG.ACHIEVEMENTS.length; i++) {
+      var a = TSG.ACHIEVEMENTS[i];
+      if (!state.unlockedAchievements[a.id] && a.check(state)) {
+        state.unlockedAchievements[a.id] = true;
+        newly.push(a);
+        if (a.bonus && a.bonus.hpPct && state.party) {
+          state.party.forEach(function (g) {
+            if (TSG.recalcGeneral) TSG.recalcGeneral(g, state);
+          });
+        }
+      }
+    }
+    return newly;
+  };
+
+  TSG.getAchievementBonuses = function (state) {
+    var b = { atkPct: 0, defPct: 0, critBonus: 0, recruitBonus: 0, goldPct: 0, spMaxBonus: 0, hpPct: 0, magicPct: 0 };
+    if (!state || !state.unlockedAchievements) return b;
+    TSG.ACHIEVEMENTS.forEach(function (a) {
+      if (state.unlockedAchievements[a.id] && a.bonus) {
+        Object.keys(a.bonus).forEach(function (k) { b[k] += a.bonus[k]; });
+      }
+    });
+    return b;
+  };
+})();

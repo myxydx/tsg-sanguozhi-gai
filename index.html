@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>吞食天地：三国志改</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="cabinet">
+    <header class="cabinet-header">
+      <div class="brand">
+        <span class="dot red"></span>
+        <span class="title">吞食天地：三国志改</span>
+        <span class="tag">FC RETRO</span>
+      </div>
+      <div class="actions">
+        <button id="btnSpeed" type="button" title="切换战斗速度 1x/2x (V)">⏩ 1x</button>
+        <button id="btnBgm" type="button" title="开关背景音乐">🎵 音乐</button>
+        <button id="btnSfx" type="button" title="开关音效">🔊 音效</button>
+        <button id="btnMute" type="button" title="全部静音/开启 (M)">静音</button>
+        <button id="btnQuickSave" type="button" title="快速存档">存档</button>
+        <button id="btnQuickLoad" type="button" title="快速读档">读档</button>
+        <button id="btnSettings" type="button" title="系统设置 (O / F2)">⚙ 设置</button>
+        <button id="btnChronicle" type="button" title="季汉本纪·史官竹简 (H)">📜 史册</button>
+        <button id="btnFullscreen" type="button" title="切换全屏">⛶ 全屏</button>
+      </div>
+    </header>
+    <input type="file" id="saveImportInput" accept=".json" style="display:none" />
+
+    <main class="screen-wrap">
+      <canvas id="gameCanvas" width="960" height="640" tabindex="0"></canvas>
+    </main>
+
+    <footer class="controls-bar">
+      <span><kbd>↑↓←→</kbd> / <kbd>WASD</kbd> 移动</span>
+      <span><kbd>Z</kbd> / <kbd>Enter</kbd> / <kbd>Space</kbd> 确认</span>
+      <span><kbd>X</kbd> / <kbd>Esc</kbd> 取消·菜单</span>
+      <span><kbd>M</kbd> 静音</span>
+    </footer>
+    <div id="statusToast" class="toast" aria-live="polite"></div>
+  </div>
+
+  <script src="src/config.js"></script>
+  <script src="src/data/skills.js"></script>
+  <script src="src/data/items.js"></script>
+  <script src="src/data/generals.js"></script>
+  <script src="src/data/dungeons.js"></script>
+  <script src="src/data/maps.js"></script>
+  <script src="src/data/story.js"></script>
+  <script src="src/data/portraits.js"></script>
+  <script src="src/engine/audio.js"></script>
+  <script src="src/engine/save.js"></script>
+  <script src="src/engine/assets.js"></script>
+  <script src="src/engine/sprites.js"></script>
+  <script src="src/engine/renderer.js"></script>
+  <script src="src/engine/battle.js"></script>
+  <script src="src/scenes/town.js"></script>
+  <script src="src/scenes/town_walk.js"></script>
+  <script src="src/scenes/dungeon.js"></script>
+  <script src="src/scenes/world.js"></script>
+  <script src="src/scenes/main.js"></script>
+</body>
+</html>

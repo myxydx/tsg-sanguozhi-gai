@@ -1,0 +1,747 @@
+(function () {
+  window.TSG = window.TSG || {};
+
+  var R = function () { return TSG.Renderer; };
+  var C = TSG.CONFIG.COLORS;
+  var T = TSG.CONFIG.TILE;
+
+  // 4 套差异化 22×16 可行走城内布局
+  // # 城墙/栅栏  . 地面  = 石街  T 树木  ~ 水渠  ^ 峭壁  W 屋墙  1宿 2店 3铁 4酒 5府  D 屋门  H 隐藏角落宝物  E 出城口
+  var LAYOUTS = {
+    village: {
+      label: '田园村落',
+      bg: '#111b14',
+      wallBase: '#5c4028', wallTop: '#855f3b',
+      roofBase: '#b8763c', roofTrim: '#2b1b10',
+      spawn: { x: 11, y: 12 },
+      doors: {
+        '6,3':  { id: 'inn',    label: '宿屋',   mode: 'inn' },
+        '11,3': { id: 'shop',   label: '商店',   mode: 'shop' },
+        '16,3': { id: 'forge',  label: '铁匠铺', mode: 'forge' },
+        '8,8':  { id: 'tavern', label: '酒馆',   mode: 'tavern' },
+        '14,8': { id: 'hall',   label: '军府',   mode: 'menu' },
+      },
+      npcs: [
+        { x: 7, y: 10, name: '村中老者', color: '#8f9db5', kind: 'info' },
+        { x: 15, y: 5, name: '巡林乡勇', color: '#3fb950', kind: 'hint' },
+        { x: 11, y: 10, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
+      ],
+      map: [
+        '######################',
+        '#TT..WWW..WWW..WWW..H#',
+        '#T...W1W..W2W..W3W..T#',
+        '#....=D====D====D=...#',
+        '#..T.=============.T.#',
+        '#..T.==.........==.T.#',
+        '#....==..WWWWW..==...#',
+        '#....==..W4W5W..==...#',
+        '#..T.===D=====D===.T.#',
+        '#....=============...#',
+        '#..T.==.........==.T.#',
+        '#....==...===...==...#',
+        '#....======E======...#',
+        '#T........===.......T#',
+        '#T........===.......T#',
+        '##########EEE#########',
+      ],
+    },
+
+    capital: {
+      label: '古都皇城',
+      bg: '#16131c',
+      wallBase: '#5e5652', wallTop: '#968b84',
+      roofBase: '#8f3028', roofTrim: '#261412',
+      spawn: { x: 11, y: 12 },
+      doors: {
+        '5,3':  { id: 'inn',    label: '宿屋',   mode: 'inn' },
+        '10,3': { id: 'shop',   label: '商店',   mode: 'shop' },
+        '15,3': { id: 'forge',  label: '铁匠铺', mode: 'forge' },
+        '4,9':  { id: 'tavern', label: '酒馆',   mode: 'tavern' },
+        '18,9': { id: 'hall',   label: '军府',   mode: 'menu' },
+      },
+      npcs: [
+        { x: 8, y: 11, name: '京都学士', color: '#8f9db5', kind: 'info' },
+        { x: 13, y: 5, name: '禁卫军官', color: '#f59e0b', kind: 'hint' },
+        { x: 11, y: 8, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
+      ],
+      map: [
+        '######################',
+        '#H..WWW..WWW..WWW..==#',
+        '#...W1W..W2W..W3W..==#',
+        '#...=D====D====D===..#',
+        '#...===============..#',
+        '#...==...=====...==..#',
+        '#...==...=T=T=...==..#',
+        '#..WWW...=====...WWW.#',
+        '#..W4W...=====...W5W.#',
+        '#..=D=====...=====D=.#',
+        '#..==.............==.#',
+        '#..==....=====....==.#',
+        '#..========E========.#',
+        '#T.......=====......T#',
+        '#........=====.......#',
+        '##########EEE#########',
+      ],
+    },
+
+    mountain: {
+      label: '险峻山城',
+      bg: '#161614',
+      wallBase: '#4c4640', wallTop: '#7a7066',
+      roofBase: '#506470', roofTrim: '#1f262b',
+      spawn: { x: 11, y: 12 },
+      doors: {
+        '6,3':  { id: 'inn',    label: '宿屋',   mode: 'inn' },
+        '11,3': { id: 'shop',   label: '商店',   mode: 'shop' },
+        '16,3': { id: 'forge',  label: '铁匠铺', mode: 'forge' },
+        '4,8':  { id: 'tavern', label: '酒馆',   mode: 'tavern' },
+        '18,8': { id: 'hall',   label: '军府',   mode: 'menu' },
+      },
+      npcs: [
+        { x: 8, y: 10, name: '守关校尉', color: '#8f9db5', kind: 'info' },
+        { x: 14, y: 5, name: '哨兵队长', color: '#3fb950', kind: 'hint' },
+        { x: 11, y: 9, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
+      ],
+      map: [
+        '######################',
+        '#^...WWW..WWW..WWW..H#',
+        '#^...W1W..W2W..W3W..^#',
+        '#....=D====D====D=...#',
+        '#..^.=============.^.#',
+        '#....==...^^^...==...#',
+        '#..WWW...=====...WWW.#',
+        '#..W4W...=====...W5W.#',
+        '#..=D=====...=====D=.#',
+        '#..==.............==.#',
+        '#^.==.....===.....==^#',
+        '#..==.....===.....==.#',
+        '#..========E========.#',
+        '#^........===.......^#',
+        '#^^.......===......^^#',
+        '##########EEE#########',
+      ],
+    },
+
+    water: {
+      label: '江东水城',
+      bg: '#0e1726',
+      wallBase: '#485464', wallTop: '#76869c',
+      roofBase: '#2f5680', roofTrim: '#14263b',
+      spawn: { x: 11, y: 12 },
+      doors: {
+        '6,3':  { id: 'inn',    label: '宿屋',   mode: 'inn' },
+        '11,3': { id: 'shop',   label: '商店',   mode: 'shop' },
+        '16,3': { id: 'forge',  label: '铁匠铺', mode: 'forge' },
+        '7,8':  { id: 'tavern', label: '酒馆',   mode: 'tavern' },
+        '14,8': { id: 'hall',   label: '军府',   mode: 'menu' },
+      },
+      npcs: [
+        { x: 7, y: 11, name: '渡口老渔翁', color: '#8f9db5', kind: 'info' },
+        { x: 15, y: 5, name: '水师哨卒', color: '#4c8dff', kind: 'hint' },
+        { x: 11, y: 10, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
+      ],
+      map: [
+        '######################',
+        '#~~..WWW..WWW..WWW..H#',
+        '#~~..W1W..W2W..W3W..~#',
+        '#....=D====D====D=...#',
+        '#....=============...#',
+        '#~~..==.........==.~~#',
+        '#~~..==..WWWWW..==.~~#',
+        '#~~..==..W4W5W..==.~~#',
+        '#....==D======D===...#',
+        '#....=============...#',
+        '#~~..==..~~~~~..==.~~#',
+        '#~~..==...===...==.~~#',
+        '#....======E======...#',
+        '#~~.......===......~~#',
+        '#~~.......===......~~#',
+        '##########EEE#########',
+      ],
+    },
+  };
+
+  function getTownStyle(town) {
+    if (!town) return 'water';
+    if (town.type === 'village') return 'village';
+    var id = town.id || '';
+    if (id === 'luoyang' || id === 'changan' || id === 'xuchang') return 'capital';
+    if (id === 'qingfeng' || id === 'sishui' || id === 'hulao' || id === 'guandu' ||
+        id === 'chengdu' || id === 'hanzhong' || id === 'qishan' || id === 'wuzhang') return 'mountain';
+    return 'water';
+  }
+
+  var TOWN_REFLECTIONS = {
+    taoyuan: '（望向院外微斜的桃枝）……无论将来走到哪一座王城，我都希望自己还记得离开这片桃林时的模样。',
+    zhuojun: '昔年张、苏二位商长慨然赠资，乡亲们打铁筹粮。这份幽燕重义之情，备有生一日，绝不敢负。',
+    yuyang: '燕山风沙虽紧，山民待客却格外厚道。先在此歇脚听风，探明前路险隘，方好整军南行。',
+    qingfeng: '此关险峭，正因贼众阻道才令商旅断绝。既已踏入燕山南麓，便须以严整法度还幽州一条通途。',
+    guangzong: '（低声）……张角也曾是采药济饥之人，却终究迷失于狂热与邪玺。愿广宗百姓再不必受符水与刀兵之苦。',
+    sishui: '昔年诸侯会盟而不肯先登，徒留空名。今日既过汜水，凡险关皆当由我等亲身担当，莫教后人徒叹。',
+    guandu: '黄河沙鸥依旧，当年十万大军争衡之地，转眼只余芦苇枯骨。可见兵多不如心齐，粮广不如人谋。',
+    chenliu_v: '中原四通之地，驿火彻夜不熄。百姓议论纷纭，盼的从来不是谁称王称霸，只是一口安稳饭食。',
+    xuzhou: '陶公临终托付「非刘备不能安此州也」，每思及此，备便不敢有半分懈怠。当以宽仁抚慰徐境黎元。',
+    longzhong_v: '苍松翠竹间清泉石径，果真隔绝尘嚣。不知先生那卷未合的舆图里，究竟替苍生谋下了怎样的生路？',
+    xinye: '城垣虽小，却曾见证卧龙出山前夜的微光。能于飘零之中遇此知己，实乃乱世难得的幸事。',
+    xuchang: '（仰望森严宫阙）……挟天子而令诸侯之旧辙，已教中原耗竭数十年。这一回，当教王城重归公道。',
+    hulao: '绝壁千仞，暮云低垂。关楼虽险，却拦不住讨伐暴虐之心——只望关后洛阳，尚留几分人间烟火。',
+    luoyang: '（俯身抚过焦黑砖墙）……二百年太学弦歌付之一炬。城可再筑，被战火惊碎的人心，却要靠半生仁政去缝补。',
+    changan: '渭水依旧东流，汉唐雄风犹在砖石之间。既重返关中故都，便更须谨记：兴复汉室，终须落脚于民安。',
+    jiangxia: '江汉交汇，晨雾连波。水陆协防最忌急躁冒进，须看清江风潮信，方能替天下争得一线转机。',
+    chibi: '（望向赭色江壁）……一夕业火照红半边江天，也灼疼了无数北地生灵。唯愿后世吟咏此地时，少几分悲怆。',
+    jingzhou: '荆襄北据汉沔、西通巴蜀，自古乃用武枢机。若能善待州中士民与老将，必可成兴汉坚盾。',
+    baidi_v: '（听着峡口涛声）……江石拍岸如诉往事。若真有托孤之夜，唯愿君臣心神无贰，永不负这江月苍茫。',
+    jianye: '石头城踞江控险，秦淮夜色里却透着旧朝暮气。此番登岸，只求为百年兵戈画下安稳休止之笔。',
+    chengdu: '《华阳国志》盛赞「地称天府」。既得锦官沃野，更须节制民力、明正法度，才不负李冰与前人遗泽。',
+    hanzhong: '褒斜为前门、汉水贯群峰。定军山一战虽振汉室威仪，可北望长安之路漫漫，仍需步步踏实前行。',
+    qishan: '陇右霜风劲急，群峦列屏。此地既出伯约那般文武兼资的俊杰，我等更应以至诚相待，莫使良才明珠暗投。',
+    wuzhang: '（久久立于原风之中）……渭滨耕者安堵，星灯摇曳不熄。无论旧史如何唏嘘，今夜决不教孔明孤身面对秋风。',
+  };
+
+  var CHAPTER_MOODS = [
+    '幽燕风雪初起，我等尚在草创之际，更须珍惜每一分民心。',
+    '黄天与邪玺之祸初露端倪，行止之间切记守住本心。',
+    '旧都虽残、群雄割据，唯行仁义之师方能抚安流离。',
+    '天下大势如棋局未明，人谋尽处，方敢仰问天时。',
+    '江面风波暗涌，此行关乎九州鼎峙之局，万不可轻进。',
+    '益州素思安宁，入城之后当以节制民力为第一要务。',
+    '群山雄关虽险，然贤才代兴，兴汉之志绝不会断绝。',
+    '秋风渐寒而星灯未熄，我等当并肩护住这份济世初心。',
+    '王都近在咫尺，此战所争者非止一姓，乃百年公道。',
+    '终局将临，惟愿战火尽歇之后，万家灯火长明不灭。',
+  ];
+
+  function buildInfoDialog(town, npcName, styleKey, state) {
+    var lore = (TSG.CITY_LORE && TSG.CITY_LORE[town.id]) || town.desc || '此地风物淳厚，值得细细走访。';
+    var leader = (state && state.party && state.party[0]) ? state.party[0] : null;
+    var leaderName = (leader && leader.name) ? leader.name : '刘备';
+    var chIdx = Math.min(CHAPTER_MOODS.length - 1, Math.max(0, (state && state.chapterIdx) || 0));
+    var baseRef = TOWN_REFLECTIONS[town.id];
+    if (!baseRef) {
+      var styleFallback = {
+        village: '乡野宁静，最见天下根本。',
+        capital: '古都风霜厚重，尤显兴亡之重。',
+        mountain: '险关屏护一方，亦考验行军章法。',
+        water: '江水浩荡，最宜静观风势变幻。',
+      };
+      baseRef = (styleFallback[styleKey] || '此地风土令人驻足。') + CHAPTER_MOODS[chIdx];
+    }
+    var lines = [
+      { speaker: npcName, text: lore },
+      { speaker: leaderName, text: baseRef },
+    ];
+    if (town.freeInn) {
+      lines.push({
+        speaker: npcName,
+        text: '远行辛苦，本处宿屋全免盘缠。几位将军尽可歇脚调息、涤除行旅寒瘴，乡亲们早已备好了热粥与干草。',
+      });
+    }
+    return lines;
+  }
+
+  function buildHintDialog(town, npcName, styleKey, state) {
+    var found = !!(state && state.townHiddenFound && state.townHiddenFound[town.id]);
+    var patrols = {
+      village: {
+        report: '村口木栅与东坡林道今早刚巡过一遍，眼下无贼踪扰民。乡亲们在驿道旁晒着粮草，只盼义军平安凯旋。',
+        tip: '对了将军，村北角老屋旁草丛里似乎遗落着一只补给匣，走近按 Enter 调查试试，或许能派上用场。',
+        done: '角落里的补给匣已经被将军收妥了？如此便好，免得夜里招来山雀与野鼠糟蹋粮药。',
+      },
+      capital: {
+        report: '内外宫墙与东西坊市皆已增设更哨，城中士民虽仍观望时局，倒也未再起喧哗。铁匠铺与军府今夜照常灯明。',
+        tip: '禀将军，皇城北墙僻角砖缝下常有前朝遗落的私藏军资，巡卒不便擅动，将军不妨走近按 Enter 查探。',
+        done: '北角砖缝下的旧藏已由将军接管，卑职这便记入军册，免得闲杂人等再靠近窥伺。',
+      },
+      mountain: {
+        report: '关楼烽燧与两侧峭壁栈道皆已逐一核验，山风骤紧，夜间寒露重，出关前务必先在宿屋补齐兵粮与伤药。',
+        tip: '崖壁转角背风处藏着一具昔年守军留下的行军秘匣，位置隐蔽，将军巡城时走近按 Enter 调查便知虚实。',
+        done: '崖角那具旧匣既已取出，想必也能替三军添几分底气。卑职继续守望关道，随时听候调遣！',
+      },
+      water: {
+        report: '水门铁链与渡口泊船今晨皆已查点，江雾散得慢，舟师哨卒正盯紧上下游帆影，城内坊市照常开张。',
+        tip: '将军留心：北面水渠尽头岸石边似有一只封蜡铜匣，许是往来商旅慌乱遗落，走近按 Enter 调查试试看。',
+        done: '渠畔那只封蜡匣子已经收走了？眼下水路平顺，将军若要出海图谋大局，不妨再逛逛酒馆听听风声。',
+      },
+    };
+    var cfg = patrols[styleKey] || patrols.village;
+    return [
+      { speaker: npcName, text: cfg.report },
+      { speaker: npcName, text: found ? cfg.done : cfg.tip },
+    ];
+  }
+
+  TSG.TownWalkScene = {
+    state: null,
+    town: null,
+    styleKey: 'village',
+    layout: LAYOUTS.village,
+    LAYOUTS: LAYOUTS,
+    getTownStyle: getTownStyle,
+    px: 11,
+    py: 12,
+    fromX: 11,
+    fromY: 12,
+    toX: 11,
+    toY: 12,
+    dir: 'up',
+    stepFrame: 0,
+    moving: false,
+    moveProgress: 0,
+    moveDuration: 0.145,
+    trail: [],
+    mode: 'explore', // explore, dialog, service
+    dialogQueue: [],
+    afterDialog: null,
+    npcs: [],
+
+    enter: function (gameState, town, keepPos) {
+      this.state = gameState;
+      this.town = town;
+      this.styleKey = getTownStyle(town);
+      this.layout = LAYOUTS[this.styleKey] || LAYOUTS.village;
+      if (!keepPos) {
+        this.px = this.layout.spawn.x;
+        this.py = this.layout.spawn.y;
+        this.fromX = this.px; this.fromY = this.py;
+        this.toX = this.px; this.toY = this.py;
+        this.dir = 'up';
+        this.trail = [];
+        for (var i = 1; i <= 4; i++) {
+          this.trail.push({ x: this.px, y: this.py, prevX: this.px, prevY: this.py, dir: 'up' });
+        }
+      }
+      this.moving = false;
+      this.moveProgress = 0;
+      this.mode = 'explore';
+      var self = this;
+      this.npcs = this.layout.npcs.map(function (n) {
+        var lines = null;
+        var txt = '';
+        if (n.kind === 'info') {
+          lines = buildInfoDialog(town, n.name, self.styleKey, gameState);
+          txt = lines[0].text;
+        } else if (n.kind === 'hint') {
+          lines = buildHintDialog(town, n.name, self.styleKey, gameState);
+          txt = lines[0].text;
+        } else {
+          txt = '主公若想听听诸位同僚对当前局势的看法，随时找我一叙！';
+        }
+        return { x: n.x, y: n.y, name: n.name, color: n.color, kind: n.kind, text: txt, dialogLines: lines };
+      });
+      // 若队伍有第二名武将，用其配色装饰随军幕僚NPC
+      if (gameState.party && gameState.party[1]) {
+        var p1 = gameState.party[1];
+        this.npcs.forEach(function (n) {
+          if (n.kind === 'banter') {
+            n.name = p1.name;
+            n.color = p1.color || '#ffd85a';
+            n.unit = p1;
+          }
+        });
+      }
+      if (TSG.Audio) TSG.Audio.playBGM('town');
+    },
+
+    playDialog: function (lines, afterFn) {
+      if (!lines || !lines.length) { if (afterFn) afterFn(); return; }
+      this.dialogQueue = lines.slice();
+      this.afterDialog = afterFn || null;
+      this.mode = 'dialog';
+    },
+
+    getTile: function (x, y) {
+      var m = this.layout.map;
+      if (y < 0 || y >= m.length || x < 0 || x >= m[0].length) return '#';
+      return m[y][x];
+    },
+
+    isWalkable: function (x, y) {
+      var ch = this.getTile(x, y);
+      if (ch === '#' || ch === 'W' || ch === '1' || ch === '2' || ch === '3' || ch === '4' || ch === '5' ||
+          ch === 'T' || ch === '~' || ch === '^') return false;
+      for (var i = 0; i < this.npcs.length; i++) if (this.npcs[i].x === x && this.npcs[i].y === y) return false;
+      return true;
+    },
+
+    openService: function (doorMode) {
+      if (doorMode === 'inn') {
+        var cost = this.town.freeInn ? 0 : Math.max(40, this.town.tier * 35);
+        if (cost > 0 && this.state.gold < cost) {
+          this.playDialog([{ speaker: '宿屋掌柜', text: '黄金不足！住店休整需要 ' + cost + ' 金。' }]);
+          return;
+        }
+        this.state.gold -= cost;
+        this.state.party.forEach(function (g) { g.soldiers = g.maxSoldiers; });
+        var st = this.state.party.find(function (g) { return g.id === TSG.TownWalkScene.state.strategistId; }) || this.state.party[0];
+        this.state.sp = TSG.getMaxSP(st, this.state);
+        var cleansed = TSG.cleanseCaveDebuffs ? TSG.cleanseCaveDebuffs(this.state) : 0;
+        if (TSG.Audio) {
+          TSG.Audio.playSFX('heal');
+          if (cleansed) TSG.Audio.playSFX('purify');
+        }
+        var innMsg = this.town.freeInn ? '乡亲免费招待！全军兵力与策略点已回满。' : ('全军休整完毕（-' + cost + 'G），兵力与策略点已回满！');
+        if (cleansed) innMsg += '同时为你驱散了身上的地宫诅咒！';
+        this.playDialog([{ speaker: '宿屋掌柜', text: innMsg }]);
+        return;
+      }
+      if (doorMode === 'tavern') {
+        var rm = this.town.rumor || '听说多探迷宫、多找角落秘宝，能大大提升攻城胜算！';
+        this.playDialog([{ speaker: '酒馆掌柜', text: rm }]);
+        return;
+      }
+      this.mode = 'service';
+      TSG.TownScene.enter(this.state, this.town, true);
+      if (doorMode === 'shop') { TSG.TownScene.mode = 'shop'; TSG.TownScene.subIdx = 0; }
+      else if (doorMode === 'forge') { TSG.TownScene.mode = 'forge'; TSG.TownScene.subIdx = 0; TSG.TownScene.forgeSlot = 0; }
+      else { TSG.TownScene.mode = 'menu'; TSG.TownScene.idx = 0; }
+    },
+
+    checkHiddenSpot: function (tx, ty) {
+      if (this.getTile(tx, ty) !== 'H') return false;
+      this.state.townHiddenFound = this.state.townHiddenFound || {};
+      if (this.state.townHiddenFound[this.town.id]) {
+        this.playDialog([{ speaker: '调查', text: '角落里已经搜刮干净了。' }]);
+        return true;
+      }
+      this.state.townHiddenFound[this.town.id] = true;
+      var gold = 140 + (this.town.tier || 1) * 90;
+      this.state.gold += gold;
+      this.state.items.chixindan = (this.state.items.chixindan || 0) + 1;
+      this.state.stats = this.state.stats || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0, maxForge: 0 };
+      this.state.stats.treasuresFound = (this.state.stats.treasuresFound || 0) + 1;
+      if (TSG.Audio) TSG.Audio.playSFX('treasure');
+      TSG.checkAchievements(this.state);
+      this.playDialog([{ speaker: '发现私藏', text: '在' + this.town.name + '墙角发现隐秘补给！获得黄金 ' + gold + ' 与「赤心丹」×1！' }]);
+      return true;
+    },
+
+    tryMove: function (dx, dy, dirName) {
+      if (this.mode !== 'explore' || this.moving) return false;
+      this.dir = dirName;
+      var nx = this.px + dx, ny = this.py + dy;
+      if (!this.isWalkable(nx, ny)) return false;
+      var newTrail = [{ x: this.px, y: this.py, prevX: this.trail[0] ? this.trail[0].x : this.px, prevY: this.trail[0] ? this.trail[0].y : this.py, dir: dirName }];
+      for (var i = 0; i < 3; i++) {
+        var cur = this.trail[i], nxt = this.trail[i + 1];
+        if (cur) newTrail.push({ x: cur.x, y: cur.y, prevX: nxt ? nxt.x : cur.x, prevY: nxt ? nxt.y : cur.y, dir: cur.dir || dirName });
+      }
+      this.trail = newTrail;
+      this.fromX = this.px; this.fromY = this.py;
+      this.toX = nx; this.toY = ny;
+      this.moving = true;
+      this.moveProgress = 0;
+      this.stepFrame++;
+      if (TSG.Audio) TSG.Audio.playSFX('step');
+      return true;
+    },
+
+    finishStep: function () {
+      this.px = this.toX; this.py = this.toY;
+      this.fromX = this.px; this.fromY = this.py;
+      this.moving = false;
+      var ch = this.getTile(this.px, this.py);
+      if (ch === 'E') {
+        TSG.Game.exitTown();
+        return;
+      }
+      var door = this.layout.doors[this.px + ',' + this.py];
+      if (door) {
+        this.openService(door.mode);
+        return;
+      }
+      if (ch === 'H') {
+        this.checkHiddenSpot(this.px, this.py);
+      }
+    },
+
+    interact: function () {
+      var dx = this.dir === 'left' ? -1 : (this.dir === 'right' ? 1 : 0);
+      var dy = this.dir === 'up' ? -1 : (this.dir === 'down' ? 1 : 0);
+      var tx = this.px + dx, ty = this.py + dy;
+      if (this.checkHiddenSpot(this.px, this.py) || this.checkHiddenSpot(tx, ty)) return;
+      var door = this.layout.doors[this.px + ',' + this.py] || this.layout.doors[tx + ',' + ty];
+      if (door) { this.openService(door.mode); return; }
+      for (var i = 0; i < this.npcs.length; i++) {
+        var npc = this.npcs[i];
+        if (Math.abs(npc.x - tx) + Math.abs(npc.y - ty) === 0) {
+          if (npc.kind === 'banter' && TSG.CAMP_BANTER) {
+            var chIdx = Math.min(TSG.CAMP_BANTER.length - 1, Math.max(0, this.state.chapterIdx || 0));
+            var lines = TSG.CAMP_BANTER[chIdx];
+            if (TSG.sanitizeDialogLines) lines = TSG.sanitizeDialogLines(lines, this.state);
+            if (lines && lines.length) {
+              this.playDialog(lines);
+              return;
+            }
+          }
+          if (npc.kind === 'info') {
+            this.playDialog(buildInfoDialog(this.town, npc.name, this.styleKey, this.state));
+            return;
+          }
+          if (npc.kind === 'hint') {
+            this.playDialog(buildHintDialog(this.town, npc.name, this.styleKey, this.state));
+            return;
+          }
+          this.playDialog([{ speaker: npc.name, text: npc.text }]);
+          return;
+        }
+      }
+    },
+
+    update: function (dt, heldKeys) {
+      if (this.mode !== 'explore') return;
+      if (this.moving) {
+        this.moveProgress += dt / this.moveDuration;
+        if (this.moveProgress >= 1) {
+          var ov = this.moveProgress - 1;
+          this.moveProgress = 0;
+          this.finishStep();
+          if (this.mode === 'explore') {
+            var started = false;
+            if (heldKeys.up) started = this.tryMove(0, -1, 'up');
+            else if (heldKeys.down) started = this.tryMove(0, 1, 'down');
+            else if (heldKeys.left) started = this.tryMove(-1, 0, 'left');
+            else if (heldKeys.right) started = this.tryMove(1, 0, 'right');
+            if (started) this.moveProgress = Math.min(0.45, ov);
+          }
+        }
+        return;
+      }
+      if (heldKeys.up) this.tryMove(0, -1, 'up');
+      else if (heldKeys.down) this.tryMove(0, 1, 'down');
+      else if (heldKeys.left) this.tryMove(-1, 0, 'left');
+      else if (heldKeys.right) this.tryMove(1, 0, 'right');
+    },
+
+    handleKey: function (action) {
+      if (this.mode === 'service') {
+        TSG.TownScene.handleKey(action);
+        return;
+      }
+      if (this.mode === 'dialog') {
+        if (action === 'confirm' || action === 'cancel') {
+          TSG.Audio.playSFX('cursor');
+          this.dialogQueue.shift();
+          if (this.dialogQueue.length === 0) {
+            var cb = this.afterDialog; this.afterDialog = null;
+            this.mode = 'explore';
+            if (cb) cb();
+          }
+        }
+        return;
+      }
+      if (action === 'confirm') {
+        this.interact();
+      } else if (action === 'cancel') {
+        this.openService('menu');
+      }
+    },
+
+    render: function (ctx) {
+      if (this.mode === 'service') {
+        TSG.TownScene.render(ctx);
+        return;
+      }
+      var W = TSG.CONFIG.WIDTH, H = TSG.CONFIG.HEIGHT;
+      var ren = R();
+      var time = Date.now();
+      var ly = this.layout;
+      var map = ly.map;
+      var rows = map.length, cols = map[0].length;
+      var offX = Math.floor((W - cols * T) / 2);
+      var offY = Math.floor((H - rows * T) / 2) + 18;
+
+      ctx.fillStyle = ly.bg || '#0f1622';
+      ctx.fillRect(0, 0, W, H);
+
+      for (var y = 0; y < rows; y++) {
+        for (var x = 0; x < cols; x++) {
+          var ch = map[y][x];
+          var sx = offX + x * T, sy = offY + y * T;
+          if (ch === '#') {
+            ctx.fillStyle = ly.wallBase;
+            ctx.fillRect(sx, sy, T, T);
+            // 砌砖与墙垛细节
+            ctx.fillStyle = ly.wallTop;
+            ctx.fillRect(sx + 2, sy + 2, 13, 10);
+            ctx.fillRect(sx + 17, sy + 2, 13, 10);
+            ctx.fillRect(sx + 8, sy + 15, 16, 10);
+            ctx.fillStyle = 'rgba(0,0,0,0.32)';
+            ctx.fillRect(sx, sy + T - 3, T, 3);
+          } else if (ch === 'W' || ch === '1' || ch === '2' || ch === '3' || ch === '4' || ch === '5') {
+            // 瓦檐屋脊 + 木柱阴影 + 店铺幡旗
+            ctx.fillStyle = ly.roofBase;
+            ctx.fillRect(sx, sy, T, T);
+            ctx.fillStyle = 'rgba(255,255,255,0.16)';
+            ctx.fillRect(sx, sy, T, 5);
+            ctx.fillStyle = 'rgba(0,0,0,0.22)';
+            for (var rx = 4; rx < T; rx += 6) ctx.fillRect(sx + rx, sy + 5, 2, T - 10);
+            ctx.fillStyle = ly.roofTrim;
+            ctx.fillRect(sx, sy + T - 5, T, 5);
+            var lbl = { '1': '宿', '2': '店', '3': '铁', '4': '酒', '5': '府' }[ch];
+            if (lbl) {
+              var bannerBg = { '1': '#2d6a4f', '2': '#3a5a98', '3': '#7c3228', '4': '#8f5a20', '5': '#5b3b8c' }[ch];
+              ctx.fillStyle = '#18141c';
+              ctx.fillRect(sx + 4, sy + 3, T - 8, T - 10);
+              ctx.fillStyle = bannerBg;
+              ctx.fillRect(sx + 6, sy + 5, T - 12, T - 14);
+              ren.drawText(ctx, lbl, sx + 16, sy + 6, '#ffe885', 14, 'center', true);
+              // 军府屋顶轻轻飘动的小旗帜
+              if (ch === '5') {
+                var fw = Math.floor(time / 220) % 2;
+                ctx.fillStyle = '#241a13';
+                ctx.fillRect(sx + T - 5, sy - 10, 2, 13);
+                ctx.fillStyle = '#3fb950';
+                ctx.fillRect(sx + T - 3, sy - 10 + fw, 8, 5);
+                ctx.fillStyle = '#e84838';
+                ctx.fillRect(sx + T + 5, sy - 9 + fw, 2, 3);
+                ctx.fillStyle = '#ffd85a';
+                ctx.fillRect(sx + T - 1, sy - 9 + fw, 2, 2);
+              }
+            }
+          } else if (ch === 'T' || ch === '~' || ch === '^' || ch === '=') {
+            ren.drawTile(ctx, ch, sx, sy, time, 'shu', x, y);
+            if (ch === '~' && (x + y + Math.floor(time / 480)) % 3 === 0) {
+              ctx.fillStyle = 'rgba(210,240,255,0.45)';
+              ctx.fillRect(sx + 6, sy + 14, 8, 2);
+            }
+          } else if (ch === 'D') {
+            ctx.fillStyle = '#24170f';
+            ctx.fillRect(sx, sy, T, T);
+            ctx.fillStyle = '#4a301e';
+            ctx.fillRect(sx + 4, sy + 4, T - 8, T - 6);
+            ctx.fillStyle = '#1a100a';
+            ctx.fillRect(sx + 8, sy + 8, T - 16, T - 10);
+            // 门口暖色灯笼光晕
+            var lg = Math.floor(time / 280 + x) % 2 ? '#ffd85a' : '#ff9f43';
+            ctx.fillStyle = lg;
+            ctx.fillRect(sx + 3, sy + 4, 4, 5);
+            ctx.fillRect(sx + T - 7, sy + 4, 4, 5);
+          } else if (ch === 'E') {
+            ren.drawTile(ctx, '=', sx, sy, time, 'shu', x, y);
+            ctx.fillStyle = 'rgba(63,185,80,0.35)';
+            ctx.fillRect(sx, sy, T, T);
+          } else {
+            ren.drawTile(ctx, '.', sx, sy, time, 'shu', x, y);
+            if (ch === 'H' && !(this.state.townHiddenFound && this.state.townHiddenFound[this.town.id])) {
+              ren.drawTreasure(ctx, sx, sy, { hidden: true }, false, time);
+            }
+          }
+        }
+      }
+
+      // 广场纯装饰点缀（像素石灯笼与古井，不影响碰撞与寻路）
+      var decos = {
+        village:  [{ kind: 'lantern', x: 8, y: 5 }, { kind: 'well', x: 13, y: 5 }],
+        capital:  [{ kind: 'lantern', x: 6, y: 10 }, { kind: 'well', x: 15, y: 10 }],
+        mountain: [{ kind: 'lantern', x: 6, y: 10 }, { kind: 'well', x: 15, y: 10 }],
+        water:    [{ kind: 'lantern', x: 8, y: 5 }, { kind: 'well', x: 13, y: 5 }],
+      }[this.styleKey] || [];
+      for (var di = 0; di < decos.length; di++) {
+        var dc = decos[di];
+        var dx = offX + dc.x * T, dy = offY + dc.y * T;
+        if (dc.kind === 'lantern') {
+          var lFlk = Math.floor(time / 300 + di) % 2;
+          ctx.fillStyle = 'rgba(0,0,0,0.3)';
+          ctx.fillRect(dx + 9, dy + 25, 14, 4);
+          ctx.fillStyle = '#6f6a64';
+          ctx.fillRect(dx + 12, dy + 17, 8, 10);
+          ctx.fillRect(dx + 10, dy + 24, 12, 3);
+          ctx.fillStyle = '#8c857d';
+          ctx.fillRect(dx + 8, dy + 9, 16, 3);
+          ctx.fillRect(dx + 10, dy + 6, 12, 3);
+          ctx.fillRect(dx + 14, dy + 4, 4, 2);
+          ctx.fillStyle = lFlk ? '#ffdf6b' : '#ffb048';
+          ctx.fillRect(dx + 12, dy + 12, 8, 5);
+          ctx.fillStyle = 'rgba(255,216,90,0.20)';
+          ctx.fillRect(dx + 8, dy + 10, 16, 10);
+        } else if (dc.kind === 'well') {
+          var wSh = Math.floor(time / 420) % 2;
+          ctx.fillStyle = 'rgba(0,0,0,0.32)';
+          ctx.fillRect(dx + 5, dy + 23, 22, 5);
+          ctx.fillStyle = '#5c5852';
+          ctx.fillRect(dx + 6, dy + 10, 20, 15);
+          ctx.fillStyle = '#8a847c';
+          ctx.fillRect(dx + 6, dy + 10, 20, 4);
+          ctx.fillRect(dx + 8, dy + 17, 6, 4);
+          ctx.fillRect(dx + 17, dy + 19, 6, 4);
+          ctx.fillStyle = '#1b477a';
+          ctx.fillRect(dx + 9, dy + 12, 14, 5);
+          ctx.fillStyle = wSh ? '#6cb8ff' : '#3e84cc';
+          ctx.fillRect(dx + 11 + wSh * 2, dy + 13, 4, 2);
+          // 井架木梁
+          ctx.fillStyle = '#4f3018';
+          ctx.fillRect(dx + 7, dy + 3, 2, 11);
+          ctx.fillRect(dx + 23, dy + 3, 2, 11);
+          ctx.fillRect(dx + 6, dy + 2, 20, 3);
+        }
+      }
+
+      // NPC 居民与随军幕僚（营地闲谈）
+      this.npcs.forEach(function (npc) {
+        var u = npc.unit || { id: npc.kind === 'banter' ? 'jianyon' : 'soldier', color: npc.color, accent: '#ffd85a' };
+        ren.drawPlayerSprite(ctx, offX + npc.x * T, offY + npc.y * T, 'down', 0, npc.color, u);
+        if (npc.kind === 'banter' && Math.floor(time / 400) % 2 === 0) {
+          ren.drawText(ctx, '谈', offX + npc.x * T + 16, offY + npc.y * T - 12, '#ffd85a', 10, 'center', true);
+        }
+      });
+
+      // 排队行军绘制
+      var t = this.moving ? Math.min(1, this.moveProgress) : 0;
+      var lwx = (this.moving ? this.fromX + (this.toX - this.fromX) * t : this.px) * T;
+      var lwy = (this.moving ? this.fromY + (this.toY - this.fromY) * t : this.py) * T;
+      for (var pi = this.state.party.length - 1; pi >= 1; pi--) {
+        var fol = this.state.party[pi];
+        var tp = this.trail[pi - 1];
+        if (!tp) continue;
+        var fx = Math.round(offX + (this.moving ? tp.prevX + (tp.x - tp.prevX) * t : tp.x) * T);
+        var fy = Math.round(offY + (this.moving ? tp.prevY + (tp.y - tp.prevY) * t : tp.y) * T);
+        ren.drawPlayerSprite(ctx, fx, fy, tp.dir || this.dir, this.stepFrame + pi, fol.color, fol);
+      }
+      ren.drawPlayerSprite(ctx, Math.round(offX + lwx), Math.round(offY + lwy), this.dir, this.stepFrame, '#3fb950', this.state.party[0]);
+
+      // 城内氛围粒子（村落桃花瓣 / 古都与山城暖色灯火 / 水城微光）
+      for (var pt = 0; pt < 10; pt++) {
+        var pxp = offX + ((pt * 73 + Math.floor(time / (this.styleKey === 'village' ? 28 : 40))) % (cols * T));
+        var pyp = offY + ((pt * 53 + Math.floor(time / 34)) % (rows * T));
+        if (this.styleKey === 'village') {
+          ctx.fillStyle = pt % 2 === 0 ? 'rgba(255,175,200,0.75)' : 'rgba(255,220,230,0.7)';
+          ctx.fillRect(pxp, pyp, 3, 3);
+        } else if (this.styleKey === 'capital' || this.styleKey === 'mountain') {
+          ctx.fillStyle = pt % 2 === 0 ? 'rgba(255,200,90,0.55)' : 'rgba(255,130,60,0.45)';
+          ctx.fillRect(pxp, pyp, 2, 2);
+        } else {
+          ctx.fillStyle = 'rgba(170,225,255,0.45)';
+          ctx.fillRect(pxp, pyp, 3, 2);
+        }
+      }
+
+      // 顶部提示
+      ren.drawBox(ctx, 12, 8, W - 24, 38);
+      ren.drawText(ctx, '【' + this.town.name + ' · ' + ly.label + '】 走入门口进店 · 找「谈」闲聊 · 角落寻宝', 28, 18, C.gold, 13, 'left', true);
+      ren.drawText(ctx, '金:' + this.state.gold + '  [X]快捷菜单', W - 28, 18, '#dbe4ff', 14, 'right');
+
+      if (this.mode === 'dialog' && this.dialogQueue.length > 0) {
+        var line = this.dialogQueue[0];
+        var speakerGen = null;
+        var gKeys = Object.keys(TSG.GENERALS || {});
+        for (var gi = 0; gi < gKeys.length; gi++) {
+          if (TSG.GENERALS[gKeys[gi]].name === line.speaker) {
+            speakerGen = TSG.GENERALS[gKeys[gi]];
+            break;
+          }
+        }
+        ren.drawBox(ctx, 20, H - 154, W - 40, 134);
+        var textX = 44;
+        var maxW = W - 108;
+        if (speakerGen && ren.drawPortrait) {
+          ren.drawPortrait(ctx, 38, H - 134, 92, speakerGen);
+          textX = 148;
+          maxW = W - 208;
+        }
+        ren.drawText(ctx, '【' + line.speaker + '】', textX, H - 136, C.gold, 16, 'left', true);
+        ren.drawWrappedText(ctx, line.text, textX, H - 102, maxW, 25, C.text, 17, false);
+        ren.drawText(ctx, '▼', W - 52, H - 48, C.gold, 15);
+      }
+    },
+  };
+})();

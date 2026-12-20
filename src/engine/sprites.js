@@ -1,0 +1,2154 @@
+(function () {
+  window.TSG = window.TSG || {};
+
+  var cache = {};
+  var assetCache = {};
+
+  TSG.Assets = TSG.Assets || {};
+  if (!TSG.Assets.get) {
+    TSG.Assets.get = function (category, key) {
+      if (!category || !key) return null;
+      if (typeof Image === 'undefined') return null;
+      var path = 'assets/' + category + '/' + key + '.png';
+      var entry = assetCache[path];
+      if (!entry) {
+        entry = { status: 'loading', img: new Image() };
+        entry.img.onload = function () { entry.status = 'ready'; };
+        entry.img.onerror = function () { entry.status = 'missing'; };
+        entry.img.src = path;
+        assetCache[path] = entry;
+      }
+      if (entry.status === 'ready' && entry.img.complete && entry.img.naturalWidth > 0) {
+        return entry.img;
+      }
+      return null;
+    };
+  }
+
+  function colorKey(pal) {
+    var keys = Object.keys(pal).sort();
+    var out = '';
+    for (var i = 0; i < keys.length; i++) out += keys[i] + pal[keys[i]];
+    return out;
+  }
+
+  function getBaked(name, rows, palette, flipX) {
+    var key = name + '|' + (flipX ? '1' : '0') + '|' + colorKey(palette);
+    if (cache[key]) return cache[key];
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    try {
+      var h = rows.length;
+      var w = rows[0].length;
+      var cv = document.createElement('canvas');
+      cv.width = w;
+      cv.height = h;
+      var g = cv.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      for (var y = 0; y < h; y++) {
+        var r = rows[y];
+        for (var x = 0; x < w; x++) {
+          var ch = r[x];
+          var col = palette[ch];
+          if (!col) continue;
+          g.fillStyle = col;
+          g.fillRect(flipX ? (w - 1 - x) : x, y, 1, 1);
+        }
+      }
+      cache[key] = cv;
+      return cv;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function blit(ctx, name, rows, palette, dx, dy, scale, flipX) {
+    var cv = getBaked(name, rows, palette, !!flipX);
+    var h = rows.length;
+    var w = rows[0].length;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    if (cv && ctx.drawImage) {
+      ctx.drawImage(cv, Math.round(dx), Math.round(dy), Math.round(w * scale), Math.round(h * scale));
+    } else {
+      for (var y = 0; y < h; y++) {
+        var r = rows[y];
+        for (var x = 0; x < w; x++) {
+          var col = palette[r[x]];
+          if (!col) continue;
+          ctx.fillStyle = col;
+          ctx.fillRect(Math.round(dx + (flipX ? (w - 1 - x) : x) * scale), Math.round(dy + y * scale), Math.ceil(scale), Math.ceil(scale));
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  // ===== 16×16 经典 FC 地形与建筑点阵 =====
+  var TILE_PAL = {
+    k: '#10121c',
+    // 草地
+    g: '#2a6b2e', G: '#38853c', l: '#56b050', d: '#1c4d20',
+    // 花朵
+    y: '#ffd85a', w: '#fff4f8',
+    // 树干/木料
+    b: '#4f3018', B: '#7c4c24', t: '#b88246', T: '#d9a462',
+    // 道路
+    r: '#9e7844', R: '#ba9258', s: '#d6b47a', D: '#75562c',
+    // 山岩/雪顶
+    m: '#3f3a34', M: '#645c50', n: '#8f8474', S: '#ece8dc',
+    // 水域
+    u: '#143c7a', U: '#2058a8', c: '#4c94e8', C: '#a8dcff',
+    // 城墙/屋瓦
+    e: '#4d4842', E: '#7a736a', h: '#b8b0a4', a: '#241a13',
+    // 城楼/桃花
+    p: '#ff88ab', P: '#ffc8da', v: '#263a62', V: '#3e5d96',
+    z: '#8a2b24', Z: '#b84238',
+    // 旗帜占位（由调用方覆盖）
+    f: '#3fb950', F: '#ffd85a',
+  };
+
+  var TILES = {
+    plain1: [
+      'GGGGGGGGGGGGGGGG',
+      'GGlGGGGGGgGGGGGG',
+      'GGGGgGGGGGGGlGGG',
+      'GGGGGGgGGGGGGGGG',
+      'GGdGGGGGGgGGGGGG',
+      'GGGGGGGlGGGGGGgG',
+      'GGgGGGGGGGGGGGGG',
+      'GGGGGGGGdGGGGGGG',
+      'GGlGGGGGGGGGlGGG',
+      'GGGGGGgGGGGGGGGG',
+      'GGGGdGGGGGGgGGGG',
+      'GGGGGGGGGlGGGGGG',
+      'GGgGGGGGGGGGGdGG',
+      'GGGGGlGGGGGGGGGG',
+      'GGGGGGGGgGGGGGGG',
+      'GGGGGGGGGGGGGGGG',
+    ],
+    plain2: [
+      'GGGGGGGGGGGGGGGG',
+      'GGgGGGGyGGGGGGGG',
+      'GGGGGGGGGGlGGGGG',
+      'GGlGGGGgGGGGGGgG',
+      'GGGGGGGGGgGGGGGG',
+      'GGdGGGlGGGGGGwGG',
+      'GGGGGGGGGGGGGGGG',
+      'GGGGgGGGGGdGGGGG',
+      'GGGGGGGGGGGGGGgG',
+      'GGwGGGGGlGGGGGGG',
+      'GGGGGGgGGGGGGGGG',
+      'GGGGdGGGGGGyGGGG',
+      'GGlGGGGGGGGGGGGG',
+      'GGGGGGGGgGGGGdGG',
+      'GGGGGlGGGGGGGGGG',
+      'GGGGGGGGGGGGGGGG',
+    ],
+    forest: [
+      'GGgGGkkkkkkGGgGG',
+      'GGGGkllllllkGGGG',
+      'GGgklGGGGGGllkGG',
+      'GGklGGlllGGGGlkG',
+      'GklGGllGllGGGGkG',
+      'GklGGGGGGGGGGdkG',
+      'kllGggGGgGggGddk',
+      'kGddggggggggdddk',
+      'kddddggGGggddddk',
+      'GkkddddddddddkkG',
+      'GGdkkkBBBBkkkdGG',
+      'GGdddBttttBdddGG',
+      'GGGGGBbbbbBGGGGG',
+      'GGdGGkbbbbkGGdGG',
+      'GGGGdkkkkkkdGGGG',
+      'GGgGGGGGGGGGGgGG',
+    ],
+    mountain: [
+      'GGGGGGkkkGGGGGGG',
+      'GGGGGkSSSkGGGGGG',
+      'GGGGkSSSSnkGGGGG',
+      'GGGkMnSSnnnkGGGG',
+      'GGkMMnMnnnnnkGGG',
+      'GkMMkMnMnnnMmkGG',
+      'GkMMkMMnnnnMMkGG',
+      'kMMMkkMMnnnMMMkG',
+      'kMMnMMkMMnnMMnkk',
+      'kMnnMMkMMnMMnnMk',
+      'kMnnMMMkMMnnnMMk',
+      'kMMMMMMkMMMMMMmk',
+      'kmmmmMmkMmmmmmmk',
+      'kmmMMmmkmmMMmmmk',
+      'kmmmmmmkmmmmmmmk',
+      'kkkkkkkkkkkkkkkk',
+    ],
+    water0: [
+      'UUUUUUUUUUUUUUUU',
+      'UccCUUUuUUUUccCU',
+      'UUUUUUUuUUUUUUUU',
+      'UUUUcUUUUUcUUUUU',
+      'uuuUUUUUUUUUUuuu',
+      'UUUUUUccCUUUUUUU',
+      'UUUUUUUUUUUUUUUU',
+      'UcuUUUUUUUUUUcuU',
+      'UUUUUUUUUUUUUUUU',
+      'UUUccCUUUUuUUUUU',
+      'UUUUUUUUUUUUUcUU',
+      'UUUUUUUuUUUUUUUU',
+      'cUUUUUUUUUUUUccC',
+      'UUUUUcuUUUUUUUUU',
+      'uuuuUUUUUUUUuuuu',
+      'UUUUUUUUUUUUUUUU',
+    ],
+    water1: [
+      'UUUUUUUUUUUUUUUU',
+      'UUUccCUUUUuUUUUU',
+      'UUUUUUUUuUUUUUUU',
+      'UUUUUUcUUUUUcUUU',
+      'UUUUuuuUUUUUUUUU',
+      'cCUUUUUUUccCUUUU',
+      'UUUUUUUUUUUUUUUU',
+      'UUUcuUUUUUUUUUUc',
+      'UUUUUUUUUUUUUUUU',
+      'UUUUUUccCUUUUuUU',
+      'UcUUUUUUUUUUUUUU',
+      'UUUUUUUUUuUUUUUU',
+      'ccCUUUUUUUUUUUCc',
+      'UUUUUUUcuUUUUUUU',
+      'UUuuuuUUUUUUuuuu',
+      'UUUUUUUUUUUUUUUU',
+    ],
+    water2: [
+      'UUUUUUUUUUUUUUUU',
+      'UUUuUUUUccCUUUUU',
+      'UUUUUUUUUUUUuUUU',
+      'UcUUUUcUUUUUUUUU',
+      'UUUUUUUUuuuUUUUU',
+      'UUUUccCUUUUUUUcc',
+      'UUUUUUUUUUUUUUUU',
+      'UUUUUUcuUUUUUUcu',
+      'UUUUUUUUUUUUUUUU',
+      'uUUUUUUUUccCUUUU',
+      'UUUUcUUUUUUUUUUU',
+      'UuUUUUUUUUUUUuUU',
+      'UUccCUUUUUUUUUcU',
+      'UUcuUUUUUUUUUUUU',
+      'uuuuUUUUuuuUUUUU',
+      'UUUUUUUUUUUUUUUU',
+    ],
+    road: [
+      'RRRRRRRRRRRRRRRR',
+      'RssssRssRRRRssRR',
+      'RsRRRRRRRRRRsRRR',
+      'RRRDDDDRRRRRRRDR',
+      'RRRRRRRRsssRRRRR',
+      'RssRRRRRssRRRssR',
+      'RRRRDRRRRRRRRRRR',
+      'RRRRRRRssssRRDRR',
+      'RsssRRRRRRRRRRRR',
+      'RRRRRDRRRRRsssRR',
+      'RRssRRRRRRRRRRRR',
+      'RRRRRRRssRRRRssR',
+      'RRRDRRRRRRDRRRRR',
+      'RsssRRRsssRRRRRR',
+      'RRRRRRRRRRRRRssR',
+      'RRRRRRRRRRRRRRRR',
+    ],
+    bridge: [
+      'UckBBBBttBBBBkcU',
+      'UukBTTBttBTTBkUU',
+      'UUkBbbBbbBbbBkUU',
+      'cUkBTTBTTBTTBkUc',
+      'UUkBbbBbbBbbBkUU',
+      'UukBTTBTTBTTBkuU',
+      'UUkBbbBbbBbbBkUU',
+      'UckBTTBTTBTTBkcU',
+      'UUkBbbBbbBbbBkUU',
+      'UUkBTTBTTBTTBkUU',
+      'cUkBbbBbbBbbBkUc',
+      'UukBTTBTTBTTBkUU',
+      'UUkBbbBbbBbbBkUU',
+      'UUkBTTBTTBTTBkUU',
+      'UckBbbBbbBbbBkcU',
+      'UUkBBBBttBBBBkUU',
+    ],
+    village: [
+      'GGgGGGGGGGGGkffk',
+      'GGkkkkGGGGGkffFk',
+      'GkPPPPkGGGGkffff',
+      'kPpPPppkGGgkBBBB',
+      'kppppppkGGgkbbbb',
+      'GkbkkbkGGkkkkkkG',
+      'GGkbbkGGkTTTTTTk',
+      'GGkkkkGkTbbbbbbk',
+      'GkkkkkkktBBTTBtk',
+      'kPppPPpkBbyyBbbk',
+      'kppppppkBbyyBbbk',
+      'GkbkkbkGBbyyBbbk',
+      'GGkbbkGGBbBBbbbk',
+      'GGkkkkGGkkkkkkkG',
+      'GGGGdGGGGGGGGdGG',
+      'GGgGGGGGGGGGGgGG',
+    ],
+    city0: [
+      'RRRRRRRRRRRRkffk',
+      'RRRRkkkkkRRRkffF',
+      'RRRkvVVVvkRRkffk',
+      'RRkvVVFVVvkRkRRR',
+      'RkkkkkkkkkkkbRRR',
+      'RkhkhkhkhkhkbRRR',
+      'RkEhEhEhEhEhbRRR',
+      'RkEEEEEEEEEEkRRR',
+      'RkEeEeEeEeEekRRR',
+      'RkEEEkkkkEEEkRRR',
+      'RkEEkaaaaEEekRRR',
+      'RkEEkaTTaEEekRRR',
+      'RkEEkaTTaEEekRRR',
+      'RkEEkaaaaEEekRRR',
+      'RkeeeeeeeeeekRRR',
+      'RRkkkkkkkkkkRRRR',
+    ],
+    city1: [
+      'RRRRRRRRRRRRkfFk',
+      'RRRRkkkkkRRRkffk',
+      'RRRkvVVVvkRRkfff',
+      'RRkvVVFVVvkRkRRR',
+      'RkkkkkkkkkkkbRRR',
+      'RkhkhkhkhkhkbRRR',
+      'RkEhEhEhEhEhbRRR',
+      'RkEEEEEEEEEEkRRR',
+      'RkEeEeEeEeEekRRR',
+      'RkEEEkkkkEEEkRRR',
+      'RkEEkaaaaEEekRRR',
+      'RkEEkaTTaEEekRRR',
+      'RkEEkaTTaEEekRRR',
+      'RkEEkaaaaEEekRRR',
+      'RkeeeeeeeeeekRRR',
+      'RRkkkkkkkkkkRRRR',
+    ],
+    gate0: [
+      'RRRRRRRRRRRRkffk',
+      'RRRkkkkkkkRRkffF',
+      'RRkzZZZZZzkRkffk',
+      'RkzZZZFZZZzkbRRR',
+      'RkkkkkkkkkkkbRRR',
+      'khkhkhkhkhkhkRRR',
+      'kEhEhEhEhEhEkRRR',
+      'kEEEEEEEEEEEkRRR',
+      'kEeEkEEEkEeEkRRR',
+      'kEEEkaaaEEEEkRRR',
+      'kEEEkaaaEEEEkRRR',
+      'kEEEkaaaEEEEkRRR',
+      'kEEEkaaaEEEEkRRR',
+      'keeeEEEEeeeekRRR',
+      'keeeeeeeeeeekRRR',
+      'kkkkkkkkkkkkkRRR',
+    ],
+    gate1: [
+      'RRRRRRRRRRRRkfFk',
+      'RRRkkkkkkkRRkffk',
+      'RRkzZZZZZzkRkfff',
+      'RkzZZZFZZZzkbRRR',
+      'RkkkkkkkkkkkbRRR',
+      'khkhkhkhkhkhkRRR',
+      'kEhEhEhEhEhEkRRR',
+      'kEEEEEEEEEEEkRRR',
+      'kEeEkEEEkEeEkRRR',
+      'kEEEkaaaEEEEkRRR',
+      'kEEEkaaaEEEEkRRR',
+      'kEEEkaaaEEEEkRRR',
+      'kEEEkaaaEEEEkRRR',
+      'keeeEEEEeeeekRRR',
+      'keeeeeeeeeeekRRR',
+      'kkkkkkkkkkkkkRRR',
+    ],
+    chestClosed: [
+      '................',
+      '................',
+      '................',
+      '...kkkkkkkkkk...',
+      '..kTTTTTTTTTTk..',
+      '.kTyyyyyyyyyyTk.',
+      '.kTBBBBBBBBBBTk.',
+      '.kkyyyyFFyyyykk.',
+      '.kBBBBBFFBBBBBk.',
+      '.kBbbbbbbbbbBBk.',
+      '.kBbbbbbbbbbbBk.',
+      '.kBBBBBBBBBBBBk.',
+      '..kkkkkkkkkkkk..',
+      '................',
+      '................',
+      '................',
+    ],
+    chestOpen: [
+      '................',
+      '................',
+      '...kkkkkkkkkk...',
+      '..kaaaaaaaaaak..',
+      '.kaBBBBBBBBBBak.',
+      '.kaBBBBBBBBBBak.',
+      '.kkkkkkkkkkkkkk.',
+      '.kBBBBBFFBBBBBk.',
+      '.kBbbbbbbbbbBBk.',
+      '.kBbbbbbbbbbbBk.',
+      '.kBBBBBBBBBBBBk.',
+      '..kkkkkkkkkkkk..',
+      '................',
+      '................',
+      '................',
+      '................',
+    ],
+    sparkle0: [
+      '................',
+      '................',
+      '.......yy.......',
+      '.......yy.......',
+      '......ywwy......',
+      '......ywwy......',
+      '..yyyywwwwyyyy..',
+      '..ywwwwwwwwwwy..',
+      '..yyyywwwwyyyy..',
+      '......ywwy......',
+      '......ywwy......',
+      '.......yy.......',
+      '.......yy.......',
+      '................',
+      '................',
+      '................',
+    ],
+    sparkle1: [
+      '................',
+      '.......cc.......',
+      '.......cc.......',
+      '.......ww.......',
+      '....c..ww..c....',
+      '.....cwwwwc.....',
+      '.cccwwwwwwwwccc.',
+      '.cccwwwwwwwwccc.',
+      '.....cwwwwc.....',
+      '....c..ww..c....',
+      '.......ww.......',
+      '.......cc.......',
+      '.......cc.......',
+      '................',
+      '................',
+      '................',
+    ],
+    cave: [
+      'GGgGGkkkkkkGGgGG',
+      'GGGkkMMMMMMkkGGG',
+      'GGkMMnnnnnnMMkGG',
+      'GkMMnnMMMMnnMMkG',
+      'GkMnMMkkkkMMnMkG',
+      'kMMnMkAAAAkMnMMk'.replace(/A/g, 'a'),
+      'kMMMkAAAAAAkMMMk'.replace(/A/g, 'a'),
+      'kMMMkAAAAAAkMMMk'.replace(/A/g, 'a'),
+      'kMMmkAAAAAAkmMMk'.replace(/A/g, 'a'),
+      'kmmmkAAAAAAkmmmk'.replace(/A/g, 'a'),
+      'kmmmkAAaaAAkmmmk'.replace(/A/g, 'a'),
+      'kmmmkAAyyAAkmmmk'.replace(/A/g, 'a'),
+      'kmmkkAAAAAAkkmmk'.replace(/A/g, 'a'),
+      'kmkRRRRRRRRRRkmk',
+      'kkkRRRRssRRRRkkk',
+      'GGgRRRRRRRRRRgGG',
+    ],
+  };
+
+  // ===== 16×16 原版 Capcom 吞食天地风格 Q版二头身 4方向行走精灵 =====
+  var OVERWORLD = {
+    down0: [
+      '.....kkkkkk.....',
+      '....kffffffk....',
+      '...kfFFaaFFfk...',
+      '...kffffffffk...',
+      '...kksssssskk...',
+      '..kssessssessk..',
+      '..kssssssssssk..',
+      '...kkssSSsskk...',
+      '..kddffffffddk..',
+      '.ksskfFFFFfkssk.',
+      '.ksskffffffkssk.',
+      '..kkkdfFFfdkkk..',
+      '...kddffffddk...',
+      '...kbbk..kbbk...',
+      '...kbbk..kkkk...',
+      '...kkkk.........',
+    ],
+    down1: [
+      '.....kkkkkk.....',
+      '....kffffffk....',
+      '...kfFFaaFFfk...',
+      '...kffffffffk...',
+      '...kksssssskk...',
+      '..kssessssessk..',
+      '..kssssssssssk..',
+      '...kkssSSsskk...',
+      '..kddffffffddk..',
+      '.ksskfFFFFfkssk.',
+      '.ksskffffffkssk.',
+      '..kkkdfFFfdkkk..',
+      '...kddffffddk...',
+      '...kbbk..kbbk...',
+      '...kkkk..kbbk...',
+      '.........kkkk...',
+    ],
+    up0: [
+      '.....kkkkkk.....',
+      '....kffffffk....',
+      '...kfFFaaFFfk...',
+      '...kffffffffk...',
+      '...kbbffffbbk...',
+      '...kbbbbbbbbk...',
+      '...kbbbbbbbbk...',
+      '...kkbbbbbbkk...',
+      '..kddffffffddk..',
+      '.kddkffffffkddk.',
+      '.kddkddffddkddk.',
+      '..kkkddddddkkk..',
+      '...kddffffddk...',
+      '...kbbk..kbbk...',
+      '...kbbk..kkkk...',
+      '...kkkk.........',
+    ],
+    up1: [
+      '.....kkkkkk.....',
+      '....kffffffk....',
+      '...kfFFaaFFfk...',
+      '...kffffffffk...',
+      '...kbbffffbbk...',
+      '...kbbbbbbbbk...',
+      '...kbbbbbbbbk...',
+      '...kkbbbbbbkk...',
+      '..kddffffffddk..',
+      '.kddkffffffkddk.',
+      '.kddkddffddkddk.',
+      '..kkkddddddkkk..',
+      '...kddffffddk...',
+      '...kbbk..kbbk...',
+      '...kkkk..kbbk...',
+      '.........kkkk...',
+    ],
+    side0: [
+      '.....kkkkkk.....',
+      '....kffffffk.k..',
+      '...kfFFaaFFfkFk.',
+      '...kffffffffkfk.',
+      '...kksssssskkw..',
+      '...kssssessskw..',
+      '...kssssssSSkw..',
+      '....kksssskkkw..',
+      '...kddffffffkw..',
+      '..kddkfFFFFfkw..',
+      '..ksskffffffk...',
+      '...kkdfFFfdkk...',
+      '....kddffddk....',
+      '...kbbk..kbbk...',
+      '...kkkk..kkkk...',
+      '................',
+    ],
+    side1: [
+      '.....kkkkkk.....',
+      '....kffffffk.k..',
+      '...kfFFaaFFfkFk.',
+      '...kffffffffkfk.',
+      '...kksssssskkw..',
+      '...kssssessskw..',
+      '...kssssssSSkw..',
+      '....kksssskkkw..',
+      '...kddffffffkw..',
+      '..kddkfFFFFfkw..',
+      '..ksskffffffk...',
+      '...kkdfFFfdkk...',
+      '....kddffddk....',
+      '....kbbkkbbk....',
+      '...kbbk..kbbk...',
+      '...kkkk..kkkk...',
+    ],
+  };
+
+  // ===== 24×24 原版 FC 吞食天地风格 Q版厚实战斗武将（大头身比例、清晰五官、霸气武器） =====
+  // c 主色  C 高光  a 辅色  s 肤色  S 暗肤  w 钢白  W 亮白  d 深甲  k 描边  b 发须/靴  r 红缨
+  var BATTLE = {
+    blade0: [
+      '....................kk..',
+      '...................kWWk.',
+      '........kkkkkk....kWWwk.',
+      '......kkccCCcckk.kWwwk..',
+      '.....kcCCaaaaCCckWwk....',
+      '.....kCCCCCCCCCCkaak....',
+      '.....kksssssssskkwk.....',
+      '....kSSsbbSSbbsskwk.....',
+      '....kSsswkeskewskwk.....',
+      '....kssssssssssskwk.....',
+      '....kSSsbbbbbbSSkwk.....',
+      '....kkSbbbbbbbbkkwk.....',
+      '...kwwkbbbbbbbbwwwak....',
+      '..kwwwkcccCCcckwwwk.....',
+      '..kddkcCCaaaaCCkddk.....',
+      '..kddkcCCCaaCCCkddk.....',
+      '...kk.kddccccddkkk......',
+      '......kddccccddk........',
+      '......kddk..kddk........',
+      '......kbbk..kbbk........',
+      '.....kbbbk..kbbbk.......',
+      '.....kkkkk..kkkkk.......',
+      '........................',
+      '........................',
+    ],
+    blade1: [
+      '.....................kk.',
+      '....................kWWk',
+      '........kkkkkk.....kWWwk',
+      '......kkccCCcckk..kWwwk.',
+      '.....kcCCaaaaCCckkWwk...',
+      '.....kCCCCCCCCCCkaak....',
+      '.....kksssssssskkwk.....',
+      '....kSSsbbSSbbsskwk.....',
+      '....kSsswkeskewskwk.....',
+      '....kssssssssssskwk.....',
+      '....kSSsbbbbbbSSkwk.....',
+      '....kkSbbbbbbbbkkwk.....',
+      '...kwwkbbbbbbbbwwwak....',
+      '..kwwwkcccCCcckwwwk.....',
+      '..kddkcCCaaaaCCkddk.....',
+      '..kddkcCCCaaCCCkddk.....',
+      '...kk.kddccccddkkk......',
+      '......kddccccddk........',
+      '.....kddk....kddk.......',
+      '.....kbbk....kbbk.......',
+      '....kbbbk....kbbbk......',
+      '....kkkkk....kkkkk......',
+      '........................',
+      '........................',
+    ],
+    spear0: [
+      '.......................k',
+      '......................kW',
+      '........kkkkkk.......kWk',
+      '......kkkrarkkk.....kWk.',
+      '.....kcCCCaaCCCk...kak..',
+      '.....kCCCCCCCCCCk.kwk...',
+      '.....kksssssssskkkwk....',
+      '....kSSsbbSSbbsskwk.....',
+      '....kSsswkeskewskwk.....',
+      '....kssssssssssskk......',
+      '....kSSssSSSSssSk.......',
+      '.....kkkccCCcckkk.......',
+      '...kkwwkccCCcckwwkk.....',
+      '..kwwwkccCaaCcckwwwk....',
+      '..kddkcCCaaaaCCckddk....',
+      '..kddkcCCCaaCCCckddk....',
+      '...kk.kddccccddkkk......',
+      '......kddccccddk........',
+      '......kddk..kddk........',
+      '......kbbk..kbbk........',
+      '.....kbbbk..kbbbk.......',
+      '.....kkkkk..kkkkk.......',
+      '........................',
+      '........................',
+    ],
+    spear1: [
+      '........................',
+      '.......................k',
+      '........kkkkkk........kW',
+      '......kkkrarkkk......kWk',
+      '.....kcCCCaaCCCk....kWk.',
+      '.....kCCCCCCCCCCk..kak..',
+      '.....kksssssssskk.kwk...',
+      '....kSSsbbSSbbsskkwk....',
+      '....kSsswkeskewskwk.....',
+      '....kssssssssssskk......',
+      '....kSSssSSSSssSk.......',
+      '.....kkkccCCcckkk.......',
+      '...kkwwkccCCcckwwkk.....',
+      '..kwwwkccCaaCcckwwwk....',
+      '..kddkcCCaaaaCCckddk....',
+      '..kddkcCCCaaCCCckddk....',
+      '...kk.kddccccddkkk......',
+      '......kddccccddk........',
+      '.....kddk....kddk.......',
+      '.....kbbk....kbbk.......',
+      '....kbbbk....kbbbk......',
+      '....kkkkk....kkkkk......',
+      '........................',
+      '........................',
+    ],
+    halberd0: [
+      '....kk........kk......kW',
+      '...krrk.kkkk.krrk....kWk',
+      '...krrkkCCaCCkrrk...kWWk',
+      '....krkCCCaaCCCk...kWwk.',
+      '.....kCCCCCCCCCCk.kaak..',
+      '.....kksssssssskkkwk....',
+      '....kSSsbbSSbbsskwk.....',
+      '....kSsswkeskewskwk.....',
+      '....kssssssssssskwk.....',
+      '....kSSssSSSSssSkwk.....',
+      '.....kkkccaaCCkkksk.....',
+      '...kkwwkcCCCCcckwwk.....',
+      '..kwwwkcCCaaCCckwwwk....',
+      '..kddkcCCaaaaCCckddk....',
+      '..kddkcCCCaaCCCckddk....',
+      '...kk.kddccccddkkk......',
+      '......kddccccddk........',
+      '......kddk..kddk........',
+      '......kbbk..kbbk........',
+      '.....kbbbk..kbbbk.......',
+      '.....kkkkk..kkkkk.......',
+      '........................',
+      '........................',
+      '........................',
+    ],
+    halberd1: [
+      '...kk..........kk.....kW',
+      '..krrk..kkkk..krrk...kWk',
+      '..krrkkCCaaCCkrrk...kWWk',
+      '...krkCCCaaCCCkk...kWwk.',
+      '.....kCCCCCCCCCCk.kaak..',
+      '.....kksssssssskkkwk....',
+      '....kSSsbbSSbbsskwk.....',
+      '....kSsswkeskewskwk.....',
+      '....kssssssssssskwk.....',
+      '....kSSssSSSSssSkwk.....',
+      '.....kkkccaaCCkkksk.....',
+      '...kkwwkcCCCCcckwwk.....',
+      '..kwwwkcCCaaCCckwwwk....',
+      '..kddkcCCaaaaCCckddk....',
+      '..kddkcCCCaaCCCckddk....',
+      '...kk.kddccccddkkk......',
+      '......kddccccddk........',
+      '.....kddk....kddk.......',
+      '.....kbbk....kbbk.......',
+      '....kbbbk....kbbbk......',
+      '....kkkkk....kkkkk......',
+      '........................',
+      '........................',
+      '........................',
+    ],
+    strategist0: [
+      '........................',
+      '........kkkkkkk.........',
+      '.......kWWWWWWWk........',
+      '......kWWcccccWWk.......',
+      '......kWcWWaWWcWk.......',
+      '.....kkssssssssskk......',
+      '....kSSsbbSSbbssSSk.....',
+      '....kSsswkeskewssSk.kkk.',
+      '....kssssssssssssSkkWWWk',
+      '....kSSssbSSbssSSkkWWwWk',
+      '.....kSSsbbbbSSSk.kWwWWk',
+      '.....kkkccWWcckkk.kWWwWk',
+      '....kWWkcCWWCckWWk.kkk..',
+      '...kWWwkccaaCckwWWk.k...',
+      '...kWWwkcCaaCckwWWk.....',
+      '...kcckcCCaaCCckcck.....',
+      '....kk.kddcccddkkk......',
+      '.......kddcccddk........',
+      '.......kddk.kddk........',
+      '.......kbbk.kbbk........',
+      '.......kkkk.kkkk........',
+      '........................',
+      '........................',
+      '........................',
+    ],
+    strategist1: [
+      '........................',
+      '........kkkkkkk.........',
+      '.......kWWWWWWWk........',
+      '......kWWcccccWWk...kk..',
+      '......kWcWWaWWcWk..kWWk.',
+      '.....kkssssssssskkkWWwWk',
+      '....kSSsbbSSbbssSkkWwWWk',
+      '....kSsswkeskewssSkWWwwk',
+      '....kssssssssssssSkkWWk.',
+      '....kSSssbSSbssSSk..kk..',
+      '.....kSSsbbbbSSSk...k...',
+      '.....kkkccWWcckkk.......',
+      '....kWWkcCWWCckWWk......',
+      '...kWWwkccaaCckwWWk.....',
+      '...kWWwkcCaaCckwWWk.....',
+      '...kcckcCCaaCCckcck.....',
+      '....kk.kddcccddkkk......',
+      '.......kddcccddk........',
+      '......kddk...kddk.......',
+      '......kbbk...kbbk.......',
+      '......kkkk...kkkk.......',
+      '........................',
+      '........................',
+      '........................',
+    ],
+    lord0: [
+      '.........kkkkkk.........',
+      '.......kkaaaaaakk.......',
+      '......kaaCCaaCCaak......',
+      '.....kCCCCCCCCCCCCk.....',
+      '.....kksssssssssskk.....',
+      '....kSSsbbSSbbssSSk.....',
+      '....kSsswkeskewssSk..kWW',
+      '....kssssssssssssSk.kWwk',
+      '....kSSssSSSSssSSk.kWwk.',
+      '.....kkkccaaCCkkkkkWwk..',
+      '...kkrrkcCCCCcckrkaak...',
+      '..krrrkcCCaaCCckrrk.....',
+      '..krrkcCCaaaaCCckrk.....',
+      '..krrkcCCCaaCCCckrk.....',
+      '...kk.kddccccddkkk......',
+      '......kddccccddk........',
+      '......kddk..kddk........',
+      '......kbbk..kbbk........',
+      '.....kbbbk..kbbbk.......',
+      '.....kkkkk..kkkkk.......',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+    ],
+    lord1: [
+      '.........kkkkkk.........',
+      '.......kkaaaaaakk.......',
+      '......kaaCCaaCCaak......',
+      '.....kCCCCCCCCCCCCk...kk',
+      '.....kksssssssssskk..kWW',
+      '....kSSsbbSSbbssSSk.kWwk',
+      '....kSsswkeskewssSkkWwk.',
+      '....kssssssssssssSkaak..',
+      '....kSSssSSSSssSSkkkk...',
+      '.....kkkccaaCCkkkkk.....',
+      '...kkrrkcCCCCcckrrk.....',
+      '..krrrkcCCaaCCckrrk.....',
+      '..krrkcCCaaaaCCckrk.....',
+      '..krrkcCCCaaCCCckrk.....',
+      '...kk.kddccccddkkk......',
+      '......kddccccddk........',
+      '.....kddk....kddk.......',
+      '.....kbbk....kbbk.......',
+      '....kbbbk....kbbbk......',
+      '....kkkkk....kkkkk......',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+    ],
+    soldier0: [
+      '........................',
+      '.........kkkkkk.........',
+      '.......kkcccccckk....kWW',
+      '......kcCCCaaCCCck..kWwk',
+      '......kcccccccccck.kWwk.',
+      '......kksssssssskkkwk...',
+      '.....kSSsbbSSbbsskwk....',
+      '.....kSsswkeskewskk.....',
+      '.....ksssssssssssk......',
+      '......kkkccCCcckk.......',
+      '....kkwwkcCCCCccwwk.....',
+      '...kwwwkcCCaaCCkwwdk....',
+      '...kddkcCCaaaaCCkddk....',
+      '....kk.kddccccddkkk.....',
+      '.......kddccccddk.......',
+      '.......kddk..kddk.......',
+      '.......kbbk..kbbk.......',
+      '......kbbbk..kbbbk......',
+      '......kkkkk..kkkkk......',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+    ],
+    soldier1: [
+      '........................',
+      '.........kkkkkk.........',
+      '.......kkcccccckk.....kW',
+      '......kcCCCaaCCCck...kWw',
+      '......kcccccccccck..kWwk',
+      '......kksssssssskk.kwk..',
+      '.....kSSsbbSSbbsskkwk...',
+      '.....kSsswkeskewskk.....',
+      '.....ksssssssssssk......',
+      '......kkkccCCcckk.......',
+      '....kkwwkcCCCCccwwk.....',
+      '...kwwwkcCCaaCCkwwdk....',
+      '...kddkcCCaaaaCCkddk....',
+      '....kk.kddccccddkkk.....',
+      '.......kddccccddk.......',
+      '......kddk....kddk......',
+      '......kbbk....kbbk......',
+      '.....kbbbk....kbbbk.....',
+      '.....kkkkk....kkkkk.....',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+      '........................',
+    ],
+  };
+
+  // ===== 11套专属高辨识度 24×24 战斗精灵（6主角团 + 5大BOSS） =====
+  // 每套含 0/1（2帧待机呼吸/披风起伏）与 2（前冲挥击/施法姿态）
+  // 严格只使用有效色板字符: . k c C d a f F s S w W e b B r
+  var BESPOKE_BATTLE = {
+    // 1. 刘备（双股剑 + 仁德金冠 + 翠绿蜀袍）
+    liubei: {
+      0: [
+        '........kkkkkkkk........',
+        '.......kFFaaaaFFk.......',
+        '......kaCCaFFaCCak......',
+        '.....kCCCCCCCCCCCCk.....',
+        '.....kksssssssssskk.....',
+        '....kSSsbbSSbbssSSk.....',
+        '....kSsswkeskewssSk..kW.',
+        '....kssssssssssssSk.kWWk',
+        '..kWkSSssSSSSssSSk.kWwk.',
+        '.kWWk.kkcaaaacckkkkWwk..',
+        '.kWwkffkccaaCCckfkaak...',
+        '..kaakffkcCCaaCCkffk....',
+        '..kkffkffcCCCCcCckffk...',
+        '..kffkddkCCaaCCkddkfk...',
+        '...kkk.kddccccddk.kk....',
+        '.......kddccccddk.......',
+        '......kddccaaCCddk......',
+        '......kddk....kddk......',
+        '......kbbk....kbbk......',
+        '.....kbbbk....kbbbk.....',
+        '.....kkkkk....kkkkk.....',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      1: [
+        '........................',
+        '........kkkkkkkk........',
+        '.......kFFaaaaFFk.......',
+        '......kaCCaFFaCCak......',
+        '.....kCCCCCCCCCCCCk...kW',
+        '.....kksssssssssskk..kWW',
+        '....kSSsbbSSbbssSSk.kWwk',
+        '....kSsswkeskewssSkkWwk.',
+        '..kWkssssssssssssSkaak..',
+        '.kWWkSSssSSSSssSSkkkk...',
+        '.kWwk.kkcaaaacckffk.....',
+        '..kaakffkccaaCCkffk.....',
+        '..kkffkffcCCaaCCkfk.....',
+        '..kffkddkcCCCCcCckk.....',
+        '...kkk.kddccccddkk......',
+        '.......kddccccddk.......',
+        '......kddccaaCCddk......',
+        '.....kddk......kddk.....',
+        '.....kbbk......kbbk.....',
+        '....kbbbk......kbbbk....',
+        '....kkkkk......kkkkk....',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      2: [
+        '........................',
+        '.........kkkkkkkk.......',
+        '........kFFaaaaFFk..kk..',
+        '.......kaCCaFFaCCakkWWk.',
+        '......kCCCCCCCCCCCkWWwk.',
+        '......kkssssssssskWwwk..',
+        '.....kSSsbbSSbbsskawk...',
+        '.....kSsswkeskewskak.kk.',
+        '.kW..kssssssssssskkkkWWk',
+        'kWWk.kSSssSSSSssSkkWWwwk',
+        'kWwk..kkcaaaacckkWwwkk..',
+        '.kaakffkccaaCCkkaakk....',
+        '.kkffkffcCCaaCCkffk.....',
+        '.kffkddkcCCCCcCckk......',
+        '..kkk.kddccccddk........',
+        '......kddccccddk........',
+        '.....kddccaaCCddk.......',
+        '....kddk......kddk......',
+        '....kbbk......kbbk......',
+        '...kbbbk......kbbbk.....',
+        '...kkkkk......kkkkk.....',
+        '........................',
+        '........................',
+        '........................',
+      ],
+    },
+    // 2. 关羽（青龙偃月刀 + 美髯 + 绿袍红脸）
+    guanyu: {
+      0: [
+        '....................kkk.',
+        '.......kkkkkkk.....kWWwk',
+        '......kcCCCCCck...kWWwwk',
+        '.....kcCCaaaCCck..kWwwk.',
+        '.....kCCCCCCCCCCk.krak..',
+        '.....kksssssssskk.kdk...',
+        '....kSSsbbSSbbsskkdak...',
+        '....kSsswkeskewskkdk....',
+        '....kssssssssssskkdk....',
+        '....kSSsbbbbbbSSkkdk....',
+        '...kffkbbbbbbbbkdkdk....',
+        '..kffkfkBBBBBBBkddk.....',
+        '..kffkfccbaabbcckdk.....',
+        '..kffkfcCCbbCCcfkdk.....',
+        '..kfkddkcCbbCCkddkk.....',
+        '...kk.kddcbbCddk.k......',
+        '......kddcbBcddk........',
+        '......kddkbbkddk........',
+        '......kbbk..kbbk........',
+        '.....kbbbk..kbbbk.......',
+        '.....kkkkk..kkkkk.......',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      1: [
+        '.....................kkk',
+        '.......kkkkkkk......kWWw',
+        '......kcCCCCCck....kWWww',
+        '.....kcCCaaaCCck...kWwwk',
+        '.....kCCCCCCCCCCk..krak.',
+        '.....kksssssssskk..kdk..',
+        '....kSSsbbSSbbsskkkdak..',
+        '....kSsswkeskewskkkdk...',
+        '....kssssssssssskkdk....',
+        '....kSSsbbbbbbSSkkdk....',
+        '..kfffkbbbbbbbbkkdk.....',
+        '.kffkfkkBBBBBBBkddk.....',
+        '.kffkffccbaabbcckdk.....',
+        '.kffkffcCCbbCCcfkdk.....',
+        '..kfkddkcCbbCCkddkk.....',
+        '...kk.kddcbbCddk.k......',
+        '......kddcbBcddk........',
+        '.....kddk.bb.kddk.......',
+        '.....kbbk....kbbk.......',
+        '....kbbbk....kbbbk......',
+        '....kkkkk....kkkkk......',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      2: [
+        '........................',
+        '........kkkkkkk.........',
+        '.......kcCCCCCck........',
+        '......kcCCaaaCCck.......',
+        '......kCCCCCCCCCCk..kkkk',
+        '......kksssssssskkkWWWWW',
+        '.....kSSsbbSSbbsskrWWWww',
+        '.....kSsswkeskewskkaWWwk',
+        '.....kssssssssssskkdakk.',
+        '.....kSSsbbbbbbSSkddk...',
+        '..kfffkbbbbbbbbkddk.....',
+        '.kffkfkkBBBBBBBddk......',
+        '.kffkffccbaabbcck.......',
+        '.kffkffcCCbbCCcfk.......',
+        '..kfkddkcCbbCCkddk......',
+        '...kk.kddcbbCddk........',
+        '......kddcbBcddk........',
+        '.....kddk.bb.kddk.......',
+        '....kbbk......kbbk......',
+        '...kbbbk......kbbbk.....',
+        '...kkkkk......kkkkk.....',
+        '........................',
+        '........................',
+        '........................',
+      ],
+    },
+    // 3. 张飞（丈八蛇矛 + 豹头环眼怒吼 + 魁梧黑须）
+    zhangfei: {
+      0: [
+        '.......................k',
+        '.......k.kkkk.k.......kW',
+        '......kbbBBBBbbk.....kWk',
+        '.....kbbbCCCCbbbk...kWk.',
+        '.....kbbssssssbbk..kWk..',
+        '....kbbssbbSSbbbk..kWk..',
+        '...kbbsswkeskewsk.krak..',
+        '...kbbsSSsWkkWsSk.kdk...',
+        '..kbbbsbbbWkkWbbk.kdk...',
+        '..kbbbbbbbbbbbbbk.kdk...',
+        '..kddkbbbbBBBBbkk.kdk...',
+        '.kddkccCcaaaaCCck.kdk...',
+        '.kddkcCCCaaaaCCCkddk....',
+        '.kddkcCCdccccdCCkddk....',
+        '..kkkddkcCCCCckddkkk....',
+        '....kddkddccddkddk......',
+        '....kddkcCaaCckddk......',
+        '....kddk.kkkk.kddk......',
+        '....kbbk......kbbk......',
+        '...kbbbk......kbbbk.....',
+        '...kkkkk......kkkkk.....',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      1: [
+        '........................',
+        '.......k.kkkk.k........k',
+        '......kbbBBBBbbk......kW',
+        '.....kbbbCCCCbbbk....kWk',
+        '.....kbbssssssbbk...kWk.',
+        '....kbbssbbSSbbbk..kWk..',
+        '...kbbsswkeskewsk..kWk..',
+        '...kbbsSSsWkkWsSk.krak..',
+        '..kbbbsbbbWkkWbbk.kdk...',
+        '..kbbbbbbbbbbbbbk.kdk...',
+        '..kddkbbbbBBBBbkk.kdk...',
+        '.kddkccCcaaaaCCckddk....',
+        '.kddkcCCCaaaaCCCkddk....',
+        '.kddkcCCdccccdCCkddk....',
+        '..kkkddkcCCCCckddkkk....',
+        '....kddkddccddkddk......',
+        '...kddkcCaaCckkddk......',
+        '...kddk.kkkk..kddk......',
+        '...kbbk.......kbbk......',
+        '..kbbbk.......kbbbk.....',
+        '..kkkkk.......kkkkk.....',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      2: [
+        '........................',
+        '........k.kkkk.k........',
+        '.......kbbBBBBbbk.......',
+        '......kbbbCCCCbbbk......',
+        '......kbbssssssbbk...kk.',
+        '.....kbbssbbSSbbbk..kWWk',
+        '....kbbsswkeskewsk.kWWk.',
+        '....kbbsSSsWkkWsSkkrWWk.',
+        '...kbbbsbbbWkkWbbkkWwk..',
+        '...kbbbbbbbbbbbbkkdakk..',
+        '...kddkbbbbBBBBbkkdk....',
+        '..kddkccCcaaaaCCkddk....',
+        '..kddkcCCCaaaaCCCddk....',
+        '..kddkcCCdccccdCCkdk....',
+        '...kkkddkcCCCCckddk.....',
+        '.....kddkddccddkddk.....',
+        '....kddkcCaaCckkddk.....',
+        '...kddk..kkkk..kddk.....',
+        '...kbbk........kbbk.....',
+        '..kbbbk........kbbbk....',
+        '..kkkkk........kkkkk....',
+        '........................',
+        '........................',
+        '........................',
+      ],
+    },
+    // 4. 赵云（银甲白缨枪 + 飘扬长白翎）
+    zhaoyun: {
+      0: [
+        '..kkkkk.kkkkkk........kW',
+        '.kWWWWwkCCWWCCk......kWW',
+        'kWWwwwkCwWaaWwCk....kWWk',
+        'kWWk..kCCCCCCCCk...kWWk.',
+        'kWk...kksssssskk..kWak..',
+        '.k...kSSsbbSSsskkkwk....',
+        '.....kSsswkeskwskwwk....',
+        '.....ksssssssssskwwk....',
+        '.....kSSssSSSSsskwwk....',
+        '...kffkkccWWcckkkfk.....',
+        '..kffkWWkcWWCCkWWfk.....',
+        '..kfkWWwkcCCaCkwWfk.....',
+        '..kfkddwkcCCaCkwddk.....',
+        '...kk.kkddccCCddkk......',
+        '......kddccWWccddk......',
+        '......kddkcccckddk......',
+        '......kddk....kddk......',
+        '......kwwk....kwwk......',
+        '.....kWWWk....kWWWk.....',
+        '.....kkkkk....kkkkk.....',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      1: [
+        '.kkkkk..kkkkkk.........k',
+        'kWWWWwk.kCCWWCCk......kW',
+        'kWWwwkk.kCwWaaWwCk...kWW',
+        'kWWk....kCCCCCCCCk..kWWk',
+        'kWwk....kksssssskk.kWWk.',
+        'kk...kSSsbbSSsskk.kWak..',
+        '.....kSsswkeskwskkwk....',
+        '.....ksssssssssskwwk....',
+        '.....kSSssSSSSsskwwk....',
+        '..kfffkkccWWcckkkfk.....',
+        '.kffkWWWkcWWCCkWWfk.....',
+        '.kffkWWwkcCCaCkwWfk.....',
+        '..kfkddwkcCCaCkwddk.....',
+        '...kk.kkddccCCddkk......',
+        '......kddccWWccddk......',
+        '.....kddk.cccc.kddk.....',
+        '.....kddk......kddk.....',
+        '.....kwwk......kwwk.....',
+        '....kWWWk......kWWWk....',
+        '....kkkkk......kkkkk....',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      2: [
+        '........................',
+        '.kkkkkk.kkkkkk..........',
+        'kWWWWWwkCCWWCCk.........',
+        'kWWwwkkCwWaaWwCk........',
+        '.kWk..kCCCCCCCCk........',
+        '......kksssssskk.....kkk',
+        '.....kSSsbbSSsskk.kkkWWW',
+        '.....kSsswkeskwskkWWWwww',
+        '.....ksssssssssskkkaWWwk',
+        '..kfffSSssSSSSsskkkdk...',
+        '.kffkWWkccWWcckkffk.....',
+        '.kffkWWkcCCaCCkffk......',
+        '..kfkddkcCCaCCkdk.......',
+        '...kk.kddccWWddk........',
+        '......kddccWWccdk.......',
+        '.....kddk.cccc.ddk......',
+        '....kddk.......kddk.....',
+        '....kwwk.......kwwk.....',
+        '...kWWWk.......kWWWk....',
+        '...kkkkk.......kkkkk....',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+      ],
+    },
+    // 5. 诸葛亮（羽扇纶巾 + 八卦鹤氅）
+    zhugeliang: {
+      0: [
+        '........................',
+        '.......kkkkkkkk.........',
+        '......kbCCCCCCbk........',
+        '......kbcCCCCcbk........',
+        '.....kbbWaaaaWbbk.......',
+        '.....kkssssssssskk......',
+        '....kSSsbbSSbbssSSk.....',
+        '....kSsswkeskewssSk.kkk.',
+        '....kssssssssssssSkkWWWk',
+        '....kSSssbSSbssSSkkWWwWk',
+        '.....kSSsbbbbSSSk.kWwWWk',
+        '....kWWkffaaFFkWWkkWWwWk',
+        '...kWWwkfcCCCCcfkWWk.kk.',
+        '..kWWwwkfcCaaCcfkwWWk...',
+        '..kWWwkkfcCffCcfkwwWk...',
+        '...kcckffcCCCCcffkcck...',
+        '...kkk.kffcWWcffk.kk....',
+        '.......kffcWWcffk.......',
+        '.......kddk..kddk.......',
+        '.......kbbk..kbbk.......',
+        '.......kkkk..kkkk.......',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      1: [
+        '........................',
+        '.......kkkkkkkk.........',
+        '......kbCCCCCCbk........',
+        '......kbcCCCCcbk....kk..',
+        '.....kbbWaaaaWbbk..kWWk.',
+        '.....kkssssssssskkkWWwWk',
+        '....kSSsbbSSbbssSkkWwWWk',
+        '....kSsswkeskewssSkWWwwk',
+        '....kssssssssssssSkkWWk.',
+        '....kSSssbSSbssSSk..kk..',
+        '.....kSSsbbbbSSSk...k...',
+        '....kWWkffaaFFkWWk......',
+        '...kWWwkfcCCCCcfkWWk....',
+        '..kWWwwkfcCaaCcfkwWWk...',
+        '..kWWwkkfcCffCcfkwwWk...',
+        '...kcckffcCCCCcffkcck...',
+        '...kkk.kffcWWcffk.kk....',
+        '......kffcCWWCcffk......',
+        '......kddk....kddk......',
+        '......kbbk....kbbk......',
+        '......kkkk....kkkk......',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      2: [
+        '........................',
+        '........kkkkkkkk........',
+        '.......kbCCCCCCbk..kkkk.',
+        '.......kbcCCCCcbk.kWWWWk',
+        '......kbbWaaaaWbbkkWWwWk',
+        '......kkssssssssskWWwWWk',
+        '.....kSSsbbSSbbsskWWwwWk',
+        '.....kSsswkeskewskkWWWWk',
+        '.....ksssssssssssk.kWWk.',
+        '.....kSSssbSSbssSk..kk..',
+        '......kSSsbbbbSSk..kak..',
+        '....kWWkffaaFFkWWk.kk...',
+        '...kWWwkfcCCCCcfkWWk....',
+        '..kWWwwkfcCaaCcfkwWWk...',
+        '..kWWwkkfcCffCcfkwwWk...',
+        '...kcckffcCCCCcffkcck...',
+        '...kkk.kffcWWcffk.kk....',
+        '......kffcCWWCcffk......',
+        '.....kddk......kddk.....',
+        '.....kbbk......kbbk.....',
+        '.....kkkk......kkkk.....',
+        '........................',
+        '........................',
+        '........................',
+      ],
+    },
+    // 6. 姜维（银玉枪 + 麒麟冠 + 英挺披风）
+    jiangwei: {
+      0: [
+        '........k.kkkk.k......kW',
+        '....kk.kaaWWWWaak....kWW',
+        '...kFFkFFaCCCcaFFk..kWWk',
+        '..kFFk.kCCCCCCCCCk.kWFk.',
+        '..kFk..kkssssssssk.kaak.',
+        '...k..kSSsbbSSbbsskwk...',
+        '......kSsswkeskewskwk...',
+        '......kssssssssssskwk...',
+        '......kSSssSSSSssSkk....',
+        '...kffkkccaaCCcckkffk...',
+        '..kffkWWkCCFFCCkWWkfk...',
+        '..kffkWWkcCCaaCCkWWkk...',
+        '..kfkddwkcCCFFCCkwddk...',
+        '...kk.kkddccCCddkk.k....',
+        '......kddccWWccddk......',
+        '......kddkccFFkddk......',
+        '......kddk....kddk......',
+        '......kbbk....kbbk......',
+        '.....kbbbk....kbbbk.....',
+        '.....kkkkk....kkkkk.....',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      1: [
+        '........................',
+        '........k.kkkk.k.......k',
+        '...kk..kaaWWWWaak.....kW',
+        '..kFFkkFFaCCCcaFFk...kWW',
+        '.kFFk..kCCCCCCCCCk..kWWk',
+        '.kFk...kkssssssssk.kWFk.',
+        '..k...kSSsbbSSbbsskaak..',
+        '......kSsswkeskewskwk...',
+        '......kssssssssssskwk...',
+        '..kfffkSSssSSSSssSkk....',
+        '.kffkWWkccaaCCcckkffk...',
+        '.kffkWWkCCFFCCkWWkfk....',
+        '..kfkddkcCCaaCCkWWkk....',
+        '...kk.kkddccFFddkwdk....',
+        '......kddccWWccddk......',
+        '.....kddk.ccFF.kddk.....',
+        '.....kddk......kddk.....',
+        '.....kbbk......kbbk.....',
+        '....kbbbk......kbbbk....',
+        '....kkkkk......kkkkk....',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      2: [
+        '........................',
+        '.........k.kkkk.k.......',
+        '....kk..kaaWWWWaak......',
+        '...kFFkkFFaCCCcaFFk.....',
+        '..kFFk..kCCCCCCCCCk.....',
+        '..kFk...kkssssssssk..kkk',
+        '...k...kSSsbbSSbbsskWWWW',
+        '.......kSsswkeskewskFFWW',
+        '.......kssssssssssskaaWk',
+        '..kfffkSSssSSSSssSkkdk..',
+        '.kffkWWkccaaCCcckkffk...',
+        '.kffkWWkCCFFCCkWWkfk....',
+        '..kfkddkcCCaaCCkWWkk....',
+        '...kk.kkddccFFddk.......',
+        '......kddccWWccdk.......',
+        '.....kddk.ccFF.ddk......',
+        '....kddk.......kddk.....',
+        '....kbbk.......kbbk.....',
+        '...kbbbk.......kbbbk....',
+        '...kkkkk.......kkkkk....',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+      ],
+    },
+    // 7. 张角（黄巾角冠道袍 + 太平天雷杖）
+    zhangjiao: {
+      0: [
+        '....................kWWk',
+        '....kk..kkkkkk..kk.kWFFW',
+        '...kaakcaCCCCackaa.kWFFW',
+        '...kaakaCCCCCCakaak.kWWk',
+        '....kkacCCCCCCcakk..kak.',
+        '.....kksssssssskk...kdk.',
+        '....kSSsBBSSBBsskk..kdk.',
+        '....kSsswkeskewskk..kdk.',
+        '....kssssssssssskk..kdk.',
+        '....kSSsbbbbbbSSkk..kdk.',
+        '....kddkBBBBBBbkk...kdk.',
+        '...kccckccaaCCcck...kdk.',
+        '..kCCCckcCCrrCCck...kdk.',
+        '..kccackcCCaaCCck...kdk.',
+        '..kddk.kddccccddk...kdk.',
+        '...kk..kddccccddk...kdk.',
+        '.......kddcaaCddk...kdk.',
+        '.......kddk..kddk...kdk.',
+        '.......kbbk..kbbk...kdk.',
+        '.......kkkk..kkkk...kkk.',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      1: [
+        '.....................kWk',
+        '....kk..kkkkkk..kk..kWFW',
+        '...kaakcaCCCCackaa.kWWFW',
+        '...kaakaCCCCCCakaak.kWWk',
+        '....kkacCCCCCCcakk..kak.',
+        '.....kksssssssskk...kdk.',
+        '....kSSsBBSSBBsskk..kdk.',
+        '....kSsswkeskewskk..kdk.',
+        '....kssssssssssskk..kdk.',
+        '....kSSsbbbbbbSSkk..kdk.',
+        '....kddkBBBBBBbkk...kdk.',
+        '..kCCCCkccaaCCcck...kdk.',
+        '..kCCCckcCCrrCCck...kdk.',
+        '..kccackcCCaaCCck...kdk.',
+        '..kddk.kddccccddk...kdk.',
+        '...kk..kddccccddk...kdk.',
+        '......kddcaaCddkk...kdk.',
+        '......kddk...kddk...kdk.',
+        '......kbbk...kbbk...kdk.',
+        '......kkkk...kkkk...kkk.',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      2: [
+        '.....................kWk',
+        '.....kk..kkkkkk..kk.kWWW',
+        '....kaakcaCCCCackaa.kWFW',
+        '....kaakaCCCCCCakaakWWFW',
+        '.....kkacCCCCCCcakk.kWWk',
+        '......kksssssssskk.kWakk',
+        '.....kSSsBBSSBBsskkWdk..',
+        '.....kSsswkeskewsk.kdk..',
+        '.....ksssssssssssk.kdk..',
+        '.....kSSsbbbbbbSSkkdk...',
+        '.....kddkBBBBBBbkkddk...',
+        '..kCCCCkccaaCCcckddk....',
+        '..kCCCckcCCrrCCckdk.....',
+        '..kccackcCCaaCCckdk.....',
+        '...kkk.kddccccddk.......',
+        '.......kddccccddk.......',
+        '......kddcaaCddkk.......',
+        '.....kddk....kddk.......',
+        '.....kbbk....kbbk.......',
+        '.....kkkk....kkkk.......',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+      ],
+    },
+    // 8. 吕布（紫金双翎雉尾冠 + 方天画戟 + 绯红魔披）
+    lvbu: {
+      0: [
+        '..kkrk..........krkk..kW',
+        '.krrWWk.kkkkkk.kWWrrk.kW',
+        '.krrak.kaCCCCak.karrkWWk',
+        '..krrkkaCCaaCCakkrrkWWwk',
+        '...kkkCCCaCCaCCCkkkWWwk.',
+        '.....kksssssssskk.kwak..',
+        '....kSSsbbSSbbsskkwdk...',
+        '....kSsswresrewskkwdk...',
+        '....kssssssssssskkwdk...',
+        '..krrSSssSSSSssSkkwdk...',
+        '.krrrkddkcaacddkrrwdk...',
+        '.krrrffkdCCCCddkrrkdk...',
+        'krrffkfkdCCaaCCkrrkdk...',
+        'krrkddfkdCCCCCCkrrkdk...',
+        '.kk.kddkkddccddkrrkdk...',
+        '.....kddkddccddk.k.k....',
+        '.....kddkddccddk........',
+        '.....kddk..kddk.........',
+        '.....kbbk..kbbk.........',
+        '....kbbbk..kbbbk........',
+        '....kkkkk..kkkkk........',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      1: [
+        '.kkrk............krkk..k',
+        'krrWWk..kkkkkk..kWWrrkkW',
+        'krrak..kaCCCCak..karrkWW',
+        '.krrkkaCCaaCCakkrrkkWWwk',
+        '..kkkCCCaCCaCCCkkk.WWwk.',
+        '.....kksssssssskk..kwak.',
+        '....kSSsbbSSbbsskkkwdk..',
+        '....kSsswresrewskkwdk...',
+        '.krrkssssssssssskkwdk...',
+        'krrrrSSssSSSSssSkkwdk...',
+        'krrffkddkcaacddkrrwdk...',
+        'krrkfffkdCCCCddkrrkdk...',
+        'krrkddfkdCCaaCCkrrkdk...',
+        '.kk.kddkdCCCCCCkrrkdk...',
+        '.....kddkddccddkrrkdk...',
+        '.....kddkddccddk.k.k....',
+        '....kddkddccddkk........',
+        '....kddk...kddk.........',
+        '....kbbk...kbbk.........',
+        '...kbbbk...kbbbk........',
+        '...kkkkk...kkkkk........',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      2: [
+        '.kkrk............krkk...',
+        'krrWWk..kkkkkk..kWWrrk..',
+        'krrak..kaCCCCak..karrk..',
+        '.krrkkaCCaaCCakkrrkk..kk',
+        '..kkkCCCaCCaCCCkkk...kWW',
+        '.....kksssssssskk...kWWW',
+        '....kSSsbbSSbbsskk.kWWwk',
+        '....kSsswresrewskkkWWwak',
+        'krrrkssssssssssskkWWdk..',
+        'krrrrSSssSSSSssSkWWdk...',
+        'krrffkddkcaacddkrwdk....',
+        'krrkfffkdCCCCddkrrk.....',
+        'krrkddfkdCCaaCCkrrk.....',
+        '.kk.kddkdCCCCCCkdk......',
+        '.....kddkddccddk........',
+        '.....kddkddccddk........',
+        '....kddkddccddk.........',
+        '...kddk....kddk.........',
+        '...kbbk....kbbk.........',
+        '..kbbbk....kbbbk........',
+        '..kkkkk....kkkkk........',
+        '........................',
+        '........................',
+        '........................',
+      ],
+    },
+    // 9. 周瑜（赤金水师披风 + 都督指挥剑/金扇）
+    zhouyu: {
+      0: [
+        '........................',
+        '........kkkkkkk.........',
+        '.......kaCCCCCak........',
+        '......kaCCaaaCCak.......',
+        '.....kCCCCFFCCCCk.......',
+        '.....kksssssssskk...kW..',
+        '....kSSsbbSSbbsskk.kWWk.',
+        '....kSsswkeskewskk.kWwk.',
+        '....kssssssssssskk.kWk..',
+        '..krrSSssSSSSssSkkkakk..',
+        '.krrfkkccaaaaCCkkfkaak..',
+        '.krrffkCCFFCCkffkffk....',
+        '.krrffkcCCaaCCkfkaak....',
+        '..kfkddkCCFFCCkddkk.....',
+        '...kk.kddccccddk.k......',
+        '......kddccaaCdk........',
+        '......kddk..kddk........',
+        '......kbbk..kbbk........',
+        '.....kbbbk..kbbbk.......',
+        '.....kkkkk..kkkkk.......',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      1: [
+        '........................',
+        '........kkkkkkk.........',
+        '.......kaCCCCCak........',
+        '......kaCCaaaCCak....kW.',
+        '.....kCCCCFFCCCCk...kWWk',
+        '.....kksssssssskk..kWwk.',
+        '....kSSsbbSSbbsskk.kWk..',
+        '....kSsswkeskewskk.kak..',
+        '.krrkssssssssssskkkak...',
+        'krrrSSssSSSSssSkkfaak...',
+        'krrffkkccaaaaCCkkffk....',
+        'krrffkCCFFCCkffkffk.....',
+        '.krrfkcCCaaCCkfkaak.....',
+        '..kfkddkCCFFCCkddkk.....',
+        '...kk.kddccccddk.k......',
+        '......kddccaaCdk........',
+        '.....kddk...kddk........',
+        '.....kbbk...kbbk........',
+        '....kbbbk...kbbbk.......',
+        '....kkkkk...kkkkk.......',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      2: [
+        '........................',
+        '.........kkkkkkk........',
+        '........kaCCCCCak.......',
+        '.......kaCCaaaCCak......',
+        '......kCCCCFFCCCCk...kk.',
+        '......kksssssssskk..kWWk',
+        '.....kSSsbbSSbbssk.kWWwk',
+        '.....kSsswkeskewskkWWwk.',
+        '.krrrkssssssssssskWwak..',
+        'krrrSSssSSSSssSkkkakk...',
+        'krrffkkccaaaaCCkkffk....',
+        'krrffkCCFFCCkffkffk.....',
+        '.krrfkcCCaaCCkfkaak.....',
+        '..kfkddkCCFFCCkddk......',
+        '...kk.kddccccddk........',
+        '......kddccaaCdk........',
+        '.....kddk...kddk........',
+        '....kbbk.....kbbk.......',
+        '...kbbbk.....kbbbk......',
+        '...kkkkk.....kkkkk......',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+      ],
+    },
+    // 10. 司马懿（玄紫暗影斗篷 + 鹰视狼顾 + 乌骨羽扇）
+    simayi: {
+      0: [
+        '........................',
+        '.......kkkkkkkkk........',
+        '......kddCCCCCddk.......',
+        '.....kdddaCCCadddk......',
+        '.....kddddCCCddddk......',
+        '.....kkssssssssskk......',
+        '....kSSsBBSSBBssSSk.....',
+        '....kSsswresrewssSk.kkk.',
+        '....kssssssssssssSkkwwwk',
+        '....kSSssbSSbssSSkkwwWwk',
+        '..kddkSSsbbbbSSSk.kwaWwk',
+        '.kdddfkkCCaaCCkkd.kwwwk.',
+        '.kdddffkCCddCCkddk.kkk..',
+        '.kddfddkCCaaCCkddk..k...',
+        '.kddkddkcCCCCckddk......',
+        '..kk.kddkddddkddk.......',
+        '.....kddkddddkddk.......',
+        '.....kddk.kk.kddk.......',
+        '.....kbbk....kbbk.......',
+        '.....kkkk....kkkk.......',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      1: [
+        '........................',
+        '.......kkkkkkkkk........',
+        '......kddCCCCCddk...kk..',
+        '.....kdddaCCCadddk.kwwwk',
+        '.....kddddCCCddddkkwwWwk',
+        '.....kkssssssssskkkwaWwk',
+        '....kSSsBBSSBBssSkkwwwkk',
+        '....kSsswresrewssSkkkk..',
+        '....kssssssssssssSk.k...',
+        '.kddkSSssbSSbssSSk......',
+        'kdddfkSSsbbbbSSSk.......',
+        'kdddffkkCCaaCCkkd.......',
+        'kdddffkCCddCCkddk.......',
+        '.kddfdkCCaaCCkddk.......',
+        '..kdkddkcCCCCckddk......',
+        '...k.kddkddddkddk.......',
+        '.....kddkddddkddk.......',
+        '....kddk..kk..kddk......',
+        '....kbbk......kbbk......',
+        '....kkkk......kkkk......',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      2: [
+        '........................',
+        '........kkkkkkkkk.......',
+        '.......kddCCCCCddk.kkkk.',
+        '......kdddaCCCadddkWWWWk',
+        '......kddddCCCddddkwwWwk',
+        '......kkssssssssskwaWWwk',
+        '.....kSSsBBSSBBsskkwWWwk',
+        '.....kSsswresrewskkwwwwk',
+        '.kdddksssssssssssk.kkkk.',
+        'kdddfkSSssbSSbssSk..k...',
+        'kdddffkSSsbbbbSSk..kak..',
+        'kdddffkkCCaaCCkkd..kk...',
+        '.kddfdkCCddCCkddk.......',
+        '..kdkdkCCaaCCkddk.......',
+        '...k.kddkccccddk........',
+        '.....kddkddddkddk.......',
+        '....kddk.dddd.kddk......',
+        '...kddk...kk...kddk.....',
+        '...kbbk........kbbk.....',
+        '...kkkk........kkkk.....',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+      ],
+    },
+    // 11. 司马炎（十二冕旒龙金帝袍 + 暗玉传国玉玺光环）
+    simayan: {
+      0: [
+        '......kkkkkkkkkkkk......',
+        '.....kaWaaCCCCaaWak.....',
+        '.....kakCCaaaaCCkak..kk.',
+        '.....k.kCCCCCCCCk.k.kFFk',
+        '.....kksssssssssskk.kWfk',
+        '....kSSsbbSSbbssSSk.kFFk',
+        '....kSsswresrewssSk..kk.',
+        '....kssssssssssssSk.....',
+        '....kSSssSSSSssSSk..kkk.',
+        '..krrkkCCaarrCCkkrrkFFak',
+        '.krrkCCkCCaaaaCCkCCkfFFk',
+        '.krrkCCkcCCaaCCckCCkaak.',
+        '.krrkddkcCCrrCCckddk.k..',
+        '..kk.kkddccaaCCddkk.....',
+        '......kddccCCccddk......',
+        '......kddccaaCCddk......',
+        '......kddk....kddk......',
+        '......kbbk....kbbk......',
+        '.....kbbbk....kbbbk.....',
+        '.....kkkkk....kkkkk.....',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      1: [
+        '......kkkkkkkkkkkk...kk.',
+        '.....kaWaaCCCCaaWak.kFFk',
+        '.....kakCCaaaaCCkak.kWfk',
+        '.....k.kCCCCCCCCk.k.kFFk',
+        '.....kksssssssssskk..kk.',
+        '....kSSsbbSSbbssSSk.....',
+        '....kSsswresrewssSk.....',
+        '....kssssssssssssSk.....',
+        '.krrkSSssSSSSssSSk..kkk.',
+        'krrkkkCCaarrCCkkrrkkFFak',
+        'krrkCCkCCaaaaCCkCCkfFFk.',
+        'krrkCCkcCCaaCCckCCkaak..',
+        '.krrkddkcCCrrCCckddkk...',
+        '..kk.kkddccaaCCddkk.....',
+        '......kddccCCccddk......',
+        '.....kddkccaaCCkddk.....',
+        '.....kddk......kddk.....',
+        '.....kbbk......kbbk.....',
+        '....kbbbk......kbbbk....',
+        '....kkkkk......kkkkk....',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      2: [
+        '.......kkkkkkkkkkkk.....',
+        '......kaWaaCCCCaaWak.kk.',
+        '......kakCCaaaaCCkakFFWk',
+        '......k.kCCCCCCCCk.kFWFk',
+        '......kksssssssssskkWFFk',
+        '.....kSSsbbSSbbssSSkFFk.',
+        '.....kSsswresrewssSkkk..',
+        '.....kssssssssssssSkkkk.',
+        '.krrrkSSssSSSSssSSkFFWWk',
+        'krrkkkCCaarrCCkkrrkfaFFk',
+        'krrkCCkCCaaaaCCkCCkaakk.',
+        'krrkCCkcCCaaCCckCCk.k...',
+        '.krrkddkcCCrrCCckddk....',
+        '..kk.kkddccaaCCddkk.....',
+        '......kddccCCccddk......',
+        '.....kddkccaaCCkddk.....',
+        '....kddk........kddk....',
+        '....kbbk........kbbk....',
+        '...kbbbk........kbbbk...',
+        '...kkkkk........kkkkk...',
+        '........................',
+        '........................',
+        '........................',
+        '........................',
+      ],
+    },
+  };
+
+  // 专属角色色板覆写（保持严格使用有效色板键 . k c C d a f F s S w W e b B r）
+  var BESPOKE_PALETTES = {
+    liubei: {
+      c: '#2f9e44', C: '#69db7c', d: '#1b5e2a', a: '#ffd43b',
+      f: '#237032', F: '#51cf66', s: '#f6cfa0', S: '#d9a474',
+      w: '#cfd8e8', W: '#ffffff', e: '#141824', b: '#1e1b22', B: '#3b3644', r: '#e03131',
+    },
+    guanyu: {
+      c: '#1f8a3c', C: '#40c057', d: '#124d23', a: '#ffd43b',
+      f: '#1a7a34', F: '#51cf66', s: '#e06d53', S: '#b04832',
+      w: '#dce6f5', W: '#ffffff', e: '#14141c', b: '#16141a', B: '#353140', r: '#e03131',
+    },
+    zhangfei: {
+      c: '#2b2f3c', C: '#525b73', d: '#151822', a: '#f0b429',
+      f: '#2f9e44', F: '#69db7c', s: '#e4a678', S: '#b8764a',
+      w: '#d5deeb', W: '#ffffff', e: '#111118', b: '#141218', B: '#322f3c', r: '#d9480f',
+    },
+    zhaoyun: {
+      c: '#b8c4d8', C: '#eef3fc', d: '#6c7a94', a: '#ffd85a',
+      f: '#2f9e44', F: '#69db7c', s: '#f6cfa0', S: '#d6a072',
+      w: '#cfd8e8', W: '#ffffff', e: '#161824', b: '#1e202c', B: '#424658', r: '#e84838',
+    },
+    zhugeliang: {
+      c: '#2c6b78', C: '#56a3b0', d: '#193e47', a: '#f5d061',
+      f: '#dce6f0', F: '#ffffff', s: '#f4cc9c', S: '#d49d6e',
+      w: '#e2eaf5', W: '#ffffff', e: '#161822', b: '#1b1d26', B: '#3f4354', r: '#e8590c',
+    },
+    jiangwei: {
+      c: '#a8b8d0', C: '#e6eefc', d: '#586a85', a: '#ffd85a',
+      f: '#20c997', F: '#63e6be', s: '#f6cfa0', S: '#d6a072',
+      w: '#cfd8e8', W: '#ffffff', e: '#141824', b: '#1c1f2b', B: '#3c4358', r: '#f03e3e',
+    },
+    zhangjiao: {
+      c: '#d9a426', C: '#ffe066', d: '#7a520c', a: '#ffd43b',
+      f: '#80e5ff', F: '#fff3bf', s: '#e8be92', S: '#c29264',
+      w: '#e0f4ff', W: '#ffffff', e: '#1b1414', b: '#cfd4df', B: '#eef2ff', r: '#c92a2a',
+    },
+    lvbu: {
+      c: '#4a2038', C: '#8c3b5e', d: '#24101c', a: '#ffd43b',
+      f: '#b81f24', F: '#ff5252', s: '#ebb88a', S: '#c0875c',
+      w: '#d8e0ee', W: '#ffffff', e: '#1a0a10', b: '#18141a', B: '#3a303e', r: '#e03131',
+    },
+    zhouyu: {
+      c: '#b02828', C: '#e85d56', d: '#691518', a: '#ffd43b',
+      f: '#d9480f', F: '#ffa94d', s: '#f5cda0', S: '#d49d6e',
+      w: '#e2eaf5', W: '#ffffff', e: '#181420', b: '#1c1a24', B: '#3e3a4a', r: '#c92a2a',
+    },
+    simayi: {
+      c: '#493175', C: '#7c55bd', d: '#23163b', a: '#c4b0e8',
+      f: '#342057', F: '#9b72e8', s: '#e8c49e', S: '#bd9268',
+      w: '#d0d6e6', W: '#f4f0ff', e: '#160c24', b: '#d0d4e0', B: '#f0f2ff', r: '#e03131',
+    },
+    simayan: {
+      c: '#c9971c', C: '#ffe066', d: '#755008', a: '#fff0a6',
+      f: '#1f7a5c', F: '#51cf96', s: '#f2c898', S: '#cc9866',
+      w: '#e8eef7', W: '#ffffff', e: '#1a1018', b: '#1a1620', B: '#3b3248', r: '#b81f24',
+    },
+  };
+
+  // ===== 24×24 光荣三国志风格精绘像素头像（26套） =====
+  var PORTRAITS = TSG.PORTRAITS || {};
+
+  function tintColor(hex, factor) {
+    if (!hex || hex[0] !== '#' || hex.length !== 7) return hex || '#888888';
+    var r = parseInt(hex.slice(1, 3), 16);
+    var g = parseInt(hex.slice(3, 5), 16);
+    var b = parseInt(hex.slice(5, 7), 16);
+    r = Math.max(0, Math.min(255, Math.round(r * factor)));
+    g = Math.max(0, Math.min(255, Math.round(g * factor)));
+    b = Math.max(0, Math.min(255, Math.round(b * factor)));
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+
+  function unitPalette(unit, flash) {
+    if (flash) {
+      return {
+        k: '#ffffff', c: '#ffffff', C: '#ffffff', a: '#ffffff', d: '#ffffff',
+        f: '#ffffff', F: '#ffffff',
+        s: '#ffffff', S: '#ffffff', w: '#ffffff', W: '#ffffff', e: '#ffffff',
+        b: '#ffffff', B: '#ffffff', r: '#ffffff',
+      };
+    }
+    var base = unit.color || '#3fb950';
+    var accent = unit.accent || '#ffd85a';
+    var isWhiteHair = unit.id === 'huangzhong' || unit.id === 'simayi' || unit.id === 'zhangjiao';
+    var isRedFace = unit.id === 'guanyu';
+    return {
+      k: '#10121c',
+      c: base,
+      C: tintColor(base, 1.32),
+      d: tintColor(base, 0.62),
+      a: accent,
+      f: base,
+      F: accent,
+      s: isRedFace ? '#e27d60' : '#f4cc9c',
+      S: isRedFace ? '#b8533b' : '#d6a072',
+      w: '#cfd6e6',
+      W: '#f7f9ff',
+      e: '#161622',
+      b: isWhiteHair ? '#cfd4df' : '#1b1a22',
+      B: isWhiteHair ? '#eef2ff' : '#32303c',
+      r: '#e84838',
+    };
+  }
+
+  var WEAPON_OVERLAYS = {
+    // 24×24 通用战斗精灵武器剪影（克制复古像素风格，面向右侧）
+    // k=#10121c 描边  b=#6e4524 木柄  B=#9e6c3c 亮木  w=#cfd6e6 钢刃  W=#f7f9ff 刃光  a=武器系微点色
+    spear: [
+      // 长枪：斜柄 + 钢锋枪尖 + 细微红缨
+      [15, 16, 'k'], [16, 15, 'b'], [17, 14, 'B'], [18, 12, 'b'],
+      [19, 10, 'B'], [20, 8, 'b'], [20, 7, 'k'], [21, 6, 'a'],
+      [21, 5, 'k'], [22, 4, 'w'], [22, 3, 'W'], [23, 2, 'W'],
+      [23, 1, 'k'], [21, 4, 'k'], [22, 5, 'k'],
+      [19, 6, 'r'], [20, 6, 'r'],
+    ],
+    blade: [
+      // 大刀：厚背弯刃 + 握柄护手
+      [16, 15, 'k'], [17, 14, 'b'], [17, 13, 'B'], [18, 12, 'k'],
+      [18, 11, 'a'], [19, 10, 'w'], [19, 9, 'W'], [20, 9, 'w'],
+      [20, 8, 'W'], [21, 8, 'w'], [20, 7, 'W'], [21, 7, 'W'],
+      [21, 6, 'W'], [22, 6, 'w'], [21, 5, 'k'], [22, 5, 'W'],
+      [23, 4, 'k'], [22, 4, 'W'], [21, 3, 'k'], [22, 3, 'k'],
+      [17, 12, 'k'], [19, 11, 'k'], [19, 12, 'k'],
+    ],
+    sword: [
+      // 佩剑：双道修长钢锋微光
+      [16, 13, 'k'], [17, 12, 'b'], [18, 11, 'a'], [19, 10, 'w'],
+      [20, 9, 'W'], [21, 8, 'W'], [22, 7, 'W'], [23, 6, 'w'],
+      [15, 15, 'k'], [16, 15, 'b'], [17, 14, 'a'], [18, 14, 'w'],
+      [19, 13, 'W'], [20, 13, 'W'], [21, 12, 'w'],
+    ],
+    bow: [
+      // 强弓：弧形木弓 + 绷直弓弦 + 羽箭尖
+      [19, 4, 'k'], [20, 5, 'b'], [21, 6, 'B'], [21, 7, 'b'],
+      [22, 8, 'b'], [22, 9, 'B'], [22, 10, 'b'], [22, 11, 'B'],
+      [22, 12, 'b'], [21, 13, 'b'], [21, 14, 'B'], [20, 15, 'b'],
+      [19, 16, 'k'],
+      // 弓弦
+      [19, 5, 'w'], [19, 6, 'w'], [19, 7, 'w'], [19, 8, 'w'],
+      [19, 9, 'w'], [19, 10, 'W'], [19, 11, 'w'], [19, 12, 'w'],
+      [19, 13, 'w'], [19, 14, 'w'], [19, 15, 'w'],
+      // 箭簇
+      [18, 10, 'a'], [20, 10, 'b'], [21, 10, 'b'], [23, 10, 'W'],
+    ],
+    fan: [
+      // 羽扇：白靛素雅小羽扇
+      [16, 14, 'k'], [17, 13, 'b'], [18, 12, 'B'],
+      [19, 11, 'k'], [20, 11, 'k'],
+      [19, 10, 'W'], [20, 10, 'w'], [21, 10, 'k'],
+      [18, 9, 'W'], [19, 9, 'W'], [20, 9, 'w'], [21, 9, 'a'],
+      [19, 8, 'W'], [20, 8, 'W'], [21, 8, 'w'], [22, 8, 'k'],
+      [19, 7, 'w'], [20, 7, 'W'], [21, 7, 'a'], [22, 7, 'k'],
+      [20, 6, 'k'], [21, 6, 'k'],
+    ],
+  };
+
+  var BESPOKE_LUNGE_GLINT = {
+    spear: [23, 3],
+    blade: [23, 5],
+    sword: [22, 7],
+    bow: [23, 10],
+    fan: [22, 5],
+  };
+
+  function getWeaponColor(wType) {
+    var wt = TSG.WEAPON_TYPES && wType && TSG.WEAPON_TYPES[wType];
+    return (wt && wt.color) || '#fff3bf';
+  }
+
+  function drawWeaponOverlay(ctx, wType, dx, dy, sc, frame, flipX, flash) {
+    var pixels = wType && WEAPON_OVERLAYS[wType];
+    if (!pixels) return;
+    var isLunge = (frame === 2 || frame === 'lunge' || frame === 'attack');
+    var offX = isLunge ? 2 : 0;
+    var offY = (typeof frame === 'number' && !isNaN(frame) && (Math.abs(Math.floor(frame)) % 2 === 1)) ? -1 : 0;
+    var accent = getWeaponColor(wType);
+    var pMap = {
+      k: '#10121c',
+      b: '#6e4524',
+      B: '#9e6c3c',
+      w: '#cfd6e6',
+      W: '#f7f9ff',
+      r: '#d9483b',
+      a: wType === 'fan' ? '#5869a3' : accent,
+    };
+    var pw = Math.ceil(sc);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    for (var i = 0; i < pixels.length; i++) {
+      var pt = pixels[i];
+      var lx = pt[0] + offX;
+      var ly = pt[1] + offY;
+      if (lx < -2 || lx > 25 || ly < 0 || ly > 23) continue;
+      ctx.fillStyle = flash ? '#ffffff' : (pMap[pt[2]] || accent);
+      ctx.fillRect(
+        Math.round(dx + (flipX ? (23 - lx) : lx) * sc),
+        Math.round(dy + ly * sc),
+        pw,
+        pw
+      );
+    }
+    ctx.restore();
+  }
+
+  function bespokeBattlePalette(unit, flash) {
+    if (flash) return unitPalette(unit, true);
+    var ov = unit && unit.id && BESPOKE_PALETTES[unit.id];
+    if (!ov) return unitPalette(unit, false);
+    return Object.assign({ k: '#10121c' }, ov);
+  }
+
+  TSG.Sprites = {
+    TILES: TILES,
+    OVERWORLD: OVERWORLD,
+    BATTLE: BATTLE,
+    BESPOKE_BATTLE: BESPOKE_BATTLE,
+    PORTRAITS: PORTRAITS,
+    TILE_PAL: TILE_PAL,
+
+    getArchetype: function (unit) {
+      if (!unit) return 'soldier';
+      var id = unit.id || '';
+      if (id === 'lvbu' || id === 'simayan') return 'halberd';
+      if (id === 'zhugeliang' || id === 'simayi' || id === 'zhouyu' || id === 'guojia' ||
+          id === 'jianyon' || id === 'chengong' || id === 'zhangjiao' || id === 'zhangbao') return 'strategist';
+      if (id === 'guanyu' || id === 'xiahoudun' || id === 'zhangliao' || id === 'huangzhong' ||
+          id === 'weiyan' || id === 'huaxiong' || id === 'zhanghe' || id === 'dengai' ||
+          id === 'duyu' || id === 'ganning') return 'blade';
+      if (id === 'zhangfei' || id === 'zhaoyun' || id === 'machao' || id === 'taishici' ||
+          id === 'jiangwei' || id === 'zhangren' || id === 'xiahouyuan' || id === 'sunce' ||
+          id === 'yanliang' || id === 'wenchou' || id === 'chengpu' || id === 'huanggai') return 'spear';
+      if (id === 'liubei' || id === 'caocao' || id === 'sunjian' || id === 'yuanshao' ||
+          id === 'dongzhuo' || id === 'simazhao' || id === 'zhonghui' || id === 'lukang') return 'lord';
+      return 'soldier';
+    },
+
+    getPortraitKey: function (unit) {
+      if (!unit) return 'warrior';
+      var id = (typeof unit === 'string') ? unit : (unit.id || '');
+      if (PORTRAITS[id]) return id;
+      if (id === 'simazhao') return 'simayi';
+      if (id === 'guojia' || id === 'chengong' || id === 'zhangbao') return 'strategist';
+      return 'warrior';
+    },
+
+    drawTile: function (ctx, key, dx, dy, scale, flagColor) {
+      var custom = TSG.Assets.get('tiles', key);
+      if (custom && ctx.drawImage) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(custom, Math.round(dx), Math.round(dy), Math.round(16 * (scale || 2)), Math.round(16 * (scale || 2)));
+        ctx.restore();
+        return;
+      }
+      var rows = TILES[key];
+      if (!rows) return;
+      var pal = flagColor ? Object.assign({}, TILE_PAL, { f: flagColor }) : TILE_PAL;
+      blit(ctx, 'tile_' + key, rows, pal, dx, dy, scale || 2, false);
+    },
+
+    drawOverworld: function (ctx, unit, dir, frame, dx, dy, scale) {
+      var f = frame % 2;
+      var key = 'down' + f;
+      var flipX = false;
+      if (dir === 'up') key = 'up' + f;
+      else if (dir === 'left') { key = 'side' + f; flipX = true; }
+      else if (dir === 'right') { key = 'side' + f; flipX = false; }
+      var rows = OVERWORLD[key] || OVERWORLD.down0;
+      var pal = unitPalette(unit || {}, false);
+      blit(ctx, 'ow_' + key, rows, pal, dx, dy, scale || 2, flipX);
+    },
+
+    drawBattle: function (ctx, unit, frame, dx, dy, scale, flipX, flash) {
+      var sc = scale || 2;
+      var wType = unit && (unit.weaponType || (TSG.getUnitWeaponType ? TSG.getUnitWeaponType(unit) : null));
+      var custom = unit && unit.id && !flash ? TSG.Assets.get('battle', unit.id) : null;
+      if (custom && ctx.drawImage) {
+        var sz = Math.round(24 * sc);
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        if (flipX) {
+          ctx.translate(Math.round(dx + sz), Math.round(dy));
+          ctx.scale(-1, 1);
+          ctx.drawImage(custom, 0, 0, sz, sz);
+        } else {
+          ctx.drawImage(custom, Math.round(dx), Math.round(dy), sz, sz);
+        }
+        ctx.restore();
+        return;
+      }
+      var bespoke = unit && unit.id && BESPOKE_BATTLE[unit.id];
+      if (bespoke) {
+        var fIdx = 0;
+        if (frame === 2 || frame === 'lunge' || frame === 'attack') fIdx = 2;
+        else if (typeof frame === 'number' && !isNaN(frame)) fIdx = Math.abs(Math.floor(frame)) % 2;
+        var bRows = bespoke[fIdx] || bespoke[0];
+        var bPal = bespokeBattlePalette(unit, flash);
+        blit(ctx, 'bt_sp_' + unit.id + '_' + fIdx + (flash ? '_f' : ''), bRows, bPal, dx, dy, sc, !!flipX);
+        // 专属战斗精灵仅在突刺帧加一点克制的 1 像素刃尖微芒
+        if (!flash && wType && (frame === 2 || frame === 'lunge')) {
+          var glintPos = BESPOKE_LUNGE_GLINT[wType];
+          if (glintPos) {
+            var gx = flipX ? (23 - glintPos[0]) : glintPos[0];
+            var gy = glintPos[1];
+            var gSz = Math.max(1, Math.round(sc));
+            ctx.save();
+            ctx.imageSmoothingEnabled = false;
+            ctx.fillStyle = getWeaponColor(wType);
+            ctx.fillRect(Math.round(dx + gx * sc), Math.round(dy + gy * sc), gSz, gSz);
+            ctx.restore();
+          }
+        }
+        return;
+      }
+      var arch = this.getArchetype(unit);
+      var fFallback = (typeof frame === 'number' && !isNaN(frame)) ? (Math.abs(Math.floor(frame)) % 2) : 0;
+      var key = arch + fFallback;
+      var rows = BATTLE[key] || BATTLE.soldier0;
+      var pal = unitPalette(unit || {}, flash);
+      blit(ctx, 'bt_' + key + (flash ? '_f' : ''), rows, pal, dx, dy, sc, !!flipX);
+      if (wType && WEAPON_OVERLAYS[wType]) {
+        drawWeaponOverlay(ctx, wType, dx, dy, sc, frame, !!flipX, !!flash);
+      }
+    },
+
+    drawPortrait: function (ctx, unit, dx, dy, scale, opts) {
+      var sc = scale || 1;
+      var isStr = (typeof unit === 'string');
+      var unitObj = isStr ? { id: unit } : (unit || {});
+      var id = unitObj.id || '';
+      var o = opts || {};
+      var sz = Math.round(24 * sc);
+
+      if (!o.pixelOnly && id && TSG.Assets && typeof TSG.Assets.drawHDPortrait === 'function') {
+        var hdOpts = {
+          clip: o.clip !== undefined ? o.clip : true,
+          radius: o.radius !== undefined ? o.radius : Math.max(2, Math.floor(sc * 1.5)),
+          breath: o.breath,
+          breathAmp: o.breathAmp,
+          shakeX: o.shakeX,
+          flipX: o.flipX,
+          alpha: o.alpha,
+          tintColor: o.tintColor,
+          tintAlpha: o.tintAlpha,
+        };
+        var drewHD = TSG.Assets.drawHDPortrait(ctx, id, Math.round(dx), Math.round(dy), sz, sz, hdOpts);
+        ctx.imageSmoothingEnabled = false;
+        if (drewHD) {
+          return true;
+        }
+      }
+
+      var custom = id && TSG.Assets && typeof TSG.Assets.get === 'function'
+        ? TSG.Assets.get('portraits', id)
+        : null;
+      if (custom && ctx.drawImage) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(custom, Math.round(dx), Math.round(dy), sz, sz);
+        ctx.restore();
+        ctx.imageSmoothingEnabled = false;
+        return true;
+      }
+      var key = this.getPortraitKey(unitObj);
+      var rows = PORTRAITS[key] || PORTRAITS.warrior;
+      if (!rows || !rows.length) return false;
+      var pal = unitPalette(unitObj, false);
+      blit(ctx, 'pt_' + key, rows, pal, dx, dy, sc, false);
+      ctx.imageSmoothingEnabled = false;
+      return true;
+    },
+  };
+})();

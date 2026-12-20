@@ -1,0 +1,181 @@
+# CURRENT_STATE — 《吞食天地：三国志改》项目现状基线
+
+> 本文档与项目根目录 `CURRENT_STATE.md` 及 Google Docs 在线协作文档保持同步，供跨平台（Gemini / Antigravity）协同架构设计与迭代使用。
+
+## 1. 技术栈与项目目录树（最多 3 层）
+
+- **技术栈**：原生 HTML5 Canvas（逻辑分辨率 `960×640`，内部 `1920×1280` 2× HiDPI 渲染缓冲）+ CSS3 + 零依赖原生 JavaScript（IIFE 挂载至全局 `window.TSG` 命名空间，无构建工具、无 ES Modules、无第三方运行时库）+ Web Audio API（程序化大河剧管弦/8-bit 合成器与音效）+ `localStorage` / JSON 文件导入导出存档。
+
+```text
+Game/
+├── index.html                      # 唯一运行入口、顶栏快捷按钮与 19 个脚本加载清单
+├── style.css                       # 街机外框、顶栏按钮、Toast 与全屏响应式样式
+├── PROJECT_SPEC.md                 # 多 Agent 部门文件归属契约与红线约束
+├── CURRENT_STATE.md                # 当前项目结构、状态与技术债基线（本文档）
+├── assets/
+│   ├── README.md                   # 本地贴图资产规范说明
+│   ├── portraits/                  # 12 张核心角色立绘 JPG（运行时离屏量化为 40×40 像素风）
+│   ├── battle/                     # 外部战斗精灵贴图扩展目录（当前仅 .keep 占位）
+│   └── tiles/                      # 外部地图图块贴图扩展目录（当前仅 .keep 占位）
+├── docs/
+│   ├── ARCHITECTURE.md             # 早期玩法循环与分层架构说明
+│   ├── CURRENT_STATE.md            # 本地 docs 同步镜像（供跨端协作归档）
+│   └── classics/                   # 公版史料库（《三国志》《华阳国志》《三国演义》文本）
+└── src/
+    ├── config.js                   # 全局常量、键位、兵种克制、天气、阵位、职能、羁绊、武器系、章节与成就
+    ├── data/
+    │   ├── skills.js               # 15 项军师计策、5 大阵型、3 系×3 阶全军共享技能树
+    │   ├── items.js                # 6 槽装备（含 5 系共 22 把武器）、8 种消耗品与 Tier 1~3 商店清单
+    │   ├── generals.js             # 54 名武将模板、5 阶官职、4 维实战磨炼、10 项专属被动与职能映射
+    │   ├── dungeons.js             # 7 座 24×18 地宫地图、7 种生态标识与肉鸽词条/奇遇构建器
+    │   ├── maps.js                 # 140×100 九州大地图、24 座据点配置、20 处野外秘宝与主线攻城对白
+    │   ├── story.js                # 开场/尾声、军帐议事、地方志、战败复盘、羁绊短剧、战略抉择、魏吴幕间、彩蛋与史官系统
+    │   └── portraits.js            # 32 张 24×24 字符色板像素头像数据
+    ├── engine/
+    │   ├── audio.js                # Web Audio 合成器（13 首 64 步四声道配乐、战斗高潮动态分层、40+ 音效）
+    │   ├── save.js                 # 自动档+3 手动档读写、存档结构向后兼容归一化、设置持久化、JSON 导入导出
+    │   ├── assets.js               # 本地立绘异步预加载与 40×40 离屏像素化缓存（无 getImageData）
+    │   ├── sprites.js              # 图块、行走小人、11 名专属+通用战斗精灵、5 系武器像素叠加与头像绘制
+    │   ├── renderer.js             # 漆金 UI 组件、2× 描边文字、5 区域大地图、微缩地图、4 战场背景、7 地宫生态、双人剧场与特写
+    │   └── battle.js               # 回合制战斗引擎（逐将/全军指令、前中后阵位、羁绊、被动、士气、天气、Boss 机制、劝降、战报）
+    └── scenes/
+        ├── town.js                 # 城池菜单交互（宿屋、商店、出售、6 格换装、锻造、技能树、编队换位、内政晋升、存档）
+        ├── town_walk.js            # 4 类 22×16 城内步行探索、NPC 地方志与军帐同伴对话
+        ├── dungeon.js              # 1~3 层轻度肉鸽地宫探索、石碑选词条/转咒、奇遇与祭坛 Boss 结算
+        ├── world.js                # 大地图平滑卷轴移动、野外遇敌、拾取秘宝、主菜单、状态/成就面板与攻城确认
+        └── main.js                 # 主循环、HiDPI 画布初始化、场景切换转场、系统设置、战略抉择、幕间剧、史官竹简与通关彩蛋
+```
+
+---
+
+## 2. 已实现的功能模块清单
+
+| 功能模块 | 状态 | 所在文件与说明 |
+| --- | --- | --- |
+| 九州大地图与 10 章主线推进 | 完整 | `maps.js`, `world.js`, `main.js`：`140×100` 地图、24 据点、咽喉关隘解锁、微缩地图 `[Tab]`、20 处野外秘宝 |
+| 城内步行与城池军务系统 | 完整 | `town_walk.js`, `town.js`：4 套城池布局、宿屋回满与净咒、商店/锻造、6 槽装备、前中后编队换位、官职晋升、隐藏名将寻访 |
+| 回合制战术战斗核心 | 完整 | `battle.js`：逐将下令/全军快捷双模式、前2/中1/后2阵位、6 大职能、5 兵种克制、5 系武器机制、4 动态天气、全军士气条 |
+| 历史羁绊与武将战术被动 | 完整 | `config.js`, `generals.js`, `battle.js`：7 大机制型羁绊（挡刀/合击/策防削弱/变天等）+ 10 名核心武将专属战术被动（无割草必杀/无觉醒） |
+| Boss 专属机制与战中演出 | 完整 | `battle.js`, `renderer.js`：张角/吕布/周瑜/司马懿/司马炎 5 套独立机制与半血变阵、8 场战中剧情事件、Cut-in 横幅、命中顿帧、战报 `[L]` |
+| 轻度肉鸽地宫探索 | 完整 | `dungeons.js`, `dungeon.js`：7 座 `24×18` 差异化生态地宫、1~3 层深入抉择、石碑 3 选 1 混合词条/转咒、4 类奇遇、跨战 3 槽 `caveEffects`、破坛削弱守军 15% |
+| 多维养成与成就系统 | 完整 | `skills.js`, `generals.js`, `config.js`：等级成长、全军 3 系×3 阶技能树、5 阶官职、4 维实战磨炼（斩敌/受击/先手/施计）、20 项成就奖励 |
+| 历史叙事、双线抉择与全景幕间 | 完整 | `story.js`, `maps.js`, `main.js`：10 章正史风攻城对白、5 大战役战前双线战略抉择、8 组羁绊短剧、6 幕魏/吴/晋双人立绘朝堂幕间剧 |
+| 动态史官系统与通关现代彩蛋 | 完整 | `story.js`, `main.js`：`[H]`《季汉本纪·史官竹简》（攻城实录、直书不讳 vs 润色粉饰及春秋夹注、动态谥评）+ 通关后《武侯的现代锦囊》4 选项彩蛋 |
+| 大河剧程序化音频系统 | 完整 | `audio.js`：13 首 64 步四声道曲目、战斗高潮铜管/太鼓动态分层 `setIntensity`、40+ 差异化音效、10% 步进音量与静音控制 |
+| 存档管理、难度与系统设置 | 完整 | `save.js`, `main.js`：自动档 + 3 手动档兼容迁移、普通/军师/史诗三档难度、1x/2x 变速、全屏切换、JSON 备份导出/导入 |
+| 40×40 复古像素化立绘管线 | 半成品 | `assets.js`, `portraits.js`：已接入 12 张核心角色 JPG 离屏 40×40 像素化立绘；余下名将（如姜维、黄忠、马超、吕布）暂自动回退至 24×24 字符像素头像（共 32 张独立像素头像） |
+| 鼠标点击交互 | 半成品 | `main.js`, `battle.js`：标题、设置、战略抉择、战后三选一、史官竹简、彩蛋及战斗指令/目标框支持鼠标点击；大地图/城内移动与城池子菜单仍以键盘操作为主 |
+| 常驻跨战军营/行军正面 Buff | 未实现 | 下一阶段计划（如战后自动回血、出征行军军令、名城风物补给）；当前跨战状态仅有地宫 `caveEffects` 与史官润色单次士气加成 |
+| 外部精灵/图块贴图目录 | 仅占位 | `assets/battle/`, `assets/tiles/` 仅含 `.keep` 文件，当前战斗精灵与地图图块均由代码内嵌矩阵与 Canvas 指令实时绘制 |
+| 全 10 章新系统平衡回归测试 | 半成品 | 各模块均已通过语法与集成冒烟校验，但叠加阵位/羁绊/士气/5 系武器/3 难度后的全 10 章数值曲线尚未做新一轮完整模拟回归 |
+
+---
+
+## 3. 当前核心数据结构与字段定义
+
+### 3.1 全局存档状态 `TSG.Game.state`（`main.js` / `save.js`）
+```js
+{
+  factionId: 'shu',                 // 固定蜀汉主角线
+  difficulty: 'normal',             // 'normal' | 'strategist' | 'epic'
+  chapterIdx: 0,                    // 当前章节索引 (0..9，对应 TSG.CHAPTERS)
+  gold: 300,                        // 全军黄金
+  sp: 20,                           // 全军共享策略点（上限由军师智力+兵书+技能树+成就决定）
+  formation: 'san',                 // 当前阵型 ID ('san' | 'heyi' | 'yulin' | 'fengshi' | 'bagua')
+  strategistId: 'liubei',           // 当前任命军师的武将 ID
+  reputation: 0,                    // 仁德声望（影响劝降率、史官谥评等）
+  skillPoints: 1,                   // 可用军略技能树点数
+  unlockedNodes: { [nodeId]: true },// 已点亮的技能树节点
+  party: [ General, ... ],          // 出战队伍（最多 5 人，数组下标 0..1 前锋、2 中军、3..4 后军）
+  reserves: [ General, ... ],       // 编外待命武将列表
+  items: { [itemId]: count },       // 消耗品背包数量映射
+  gearBag: [ { id, plus }, ... ],   // 未穿戴装备背包（支持强化等级 plus）
+  townOwners: { [townId]: faction },// 24 座据点当前归属阵营
+  playerX: 108, playerY: 11,        // 大地图玩家当前格坐标
+  taxStepsLeft: 0,                  // 税收步数冷却计数
+  recruitedHidden: { [townId]: true },
+  openedTreasures: { [key]: true },
+  clearedDungeons: { [dungeonId]: floorCleared },
+  openedDungeonChests: { [chestId]: true },
+  townHiddenFound: { [key]: true },
+  caveEffects: [                    // 跨战持久化地宫词条（最多 3 槽）
+    { id: 'beishui', battlesLeft: 4 }
+  ],
+  choices: { [townId]: 'a' | 'b' }, // 5 大历史节点双线抉择记录
+  seenBondBanters: { [banterId]: true },
+  chronicle: {                      // 史官竹简数据
+    entries: [ { townId, year, title, honestText, spinText, barbText, verdict } ],
+    honest: 0, spin: 0, pendingIdx: -1, nextMoraleBonus: 0
+  },
+  stats: {                          // 生涯统计（驱动 20 项成就）
+    killsSoldiers, killsGenerals, battlesWon, treasuresFound,
+    eventsTriggered, maxForge, flawlessSieges, noDungeonBosses, underdogWins, flawlessJianye
+  },
+  unlockedAchievements: { [achId]: true },
+  openingPlayed: true
+}
+```
+
+### 3.2 武将实例 `General`（`generals.js`）
+```js
+{
+  id: 'guanyu', name: '关羽', faction: 'shu',
+  str: 97, int: 76, spd: 82,        // 武力、智力、速度基础值
+  lv: 1, exp: 0, nextExp: 35,
+  maxSoldiers: 270, soldiers: 270,  // 兵力即生命值（HP）
+  troopType: 'cav',                 // 兵种：'cav'骑 | 'inf'步 | 'arc'弓 | 'str'策 | 'nav'水
+  weaponType: 'blade',              // 当前生效武器系：'spear' | 'blade' | 'sword' | 'bow' | 'fan'
+  rank: 0,                          // 官职阶位 0..4（校尉→大将军）
+  equip: { weapon, helmet, armor, shield, mount, book },       // 6 槽装备 itemId 或 null
+  equipPlus: { weapon, helmet, armor, shield, mount, book },   // 6 槽强化等级 (+0..+10)
+  temper: { blade: 0, guard: 0, swift: 0, mind: 0 },           // 4 维实战磨炼永久加成等级
+  temperExp: { blade: 0, guard: 0, swift: 0, mind: 0 },        // 磨炼累计熟练度
+  recruitable: true, recruitRate: 0.25, bio: '...',
+  // 以下为战斗内临时状态字段（开战/每回合重置）：
+  confused: 0, defending: false, armorBreak: 0, mDefBreak: 0, decoy: false
+}
+```
+- **派生契约函数**：`TSG.getGeneralRole(g)` 返回 6 大职能（`vanguard / bulwark / raider / archer / tactician / support`）；`TSG.getGeneralPassive(id)` 返回核心武将专属战术被动；`TSG.getSlotRow(idx)` 按队伍下标映射 `front (0,1) / mid (2) / back (3,4)`。
+
+### 3.3 大地图、据点与地宫（`maps.js` / `dungeons.js`）
+- **大地图 `TSG.WORLD_MAP`**：`100` 行 × `140` 列字符矩阵（`.`平原、`T`森林、`^`山脉、`~`水域、`=`道路、`B`桥梁、`V/C/G`村镇城关、`D`地宫入口）。
+- **据点 `TSG.TOWNS[id]`**：`{ id, name, x, y, type: 'village'|'city'|'gate', defaultOwner, tier: 1..3, tax, freeInn?, recLv, bonusGold, hiddenGeneral, hiddenCost, storyJoin?, preDialog[], postDialog[], garrison: [{ id, lv }] }`。
+- **地宫 `TSG.DUNGEONS[id]`**：`{ id, name, biome, biomeName, worldX, worldY, linkedTown, recLv, spawn: {x,y}, encounterPool, lvRange, chests: { 'x,y': { id, name, gold, itemId } }, boss: [{ id, lv }], map: string[18] (每行24字符) }`；运行时通过 `TSG.buildRogueRun()` 生成 1~3 层带 `R`（秘策碑）与 `M`（奇遇）的楼层布局。
+
+### 3.4 战斗运行时状态 `TSG.Battle`（`battle.js`）
+- 单例对象直接维护当场战局：`active`, `state`, `enemies[]`, `isSiege`, `townId`, `dungeonId`, `dungeonFloor`, `turnNum`, `phase` (`'command'|'subSkill'|'subForm'|'subItem'|'targetEnemy'|'targetAlly'|'message'|'recruit'`), `orderIdx`, `manualOrders[]`, `roundQueue[]`, `terrain` (`plain/water/mountain/siege/dungeon`), `weather` (`clear/wind/rain/fog`), `enemyFormation`, `phaseShifted`, `morale` (`0..100`), `activeSynergies[]`, `synergySet`, `taoyuanInterceptsLeft`, `caveEffects`, `shieldTurns`, `enemyBlindTurns`, `battleLog[]`, `cutin`, `hitstopTimer`, `pendingRecruits[]`。
+
+### 3.5 物品与装备 `TSG.ITEMS[id]`（`items.js`）
+- **装备项**：`{ id, name, type: 'weapon'|'helmet'|'armor'|'shield'|'mount'|'book', weaponType?, atk?, def?, intBonus?, spdBonus?, spBonus?, critBonus?, armorPierce?, lifesteal?, magicResist?, dmgReduce?, regenPct?, allPct?, spSave?, antiConfuse?, price, hidden?, desc }`。
+- **消耗品项**：`{ id, name, type: 'consumable', effect: 'heal'|'revive'|'sp'|'recruit'|'smoke'|'armorBreak'|'shiftWeather'|'decoy', power, price, desc }`。
+
+---
+
+## 4. 现有硬编码逻辑或明显的技术债
+
+1. **核心大文件职责过载**：
+   - `src/engine/renderer.js`（~3260 行）、`src/engine/battle.js`（~2860 行）、`src/scenes/main.js`（~2030 行）、`src/data/story.js`（~1130 行）体量较大。其中 `main.js` 同时承担了主循环、顶栏 DOM 绑定、系统设置、战后军政三选一、战略双线抉择、羁绊短剧、魏吴幕间剧、史官竹简与通关彩蛋 9 类状态渲染与输入分发。
+2. **缺乏统一的 Buff / 状态效果调度层（下一阶段核心重构点）**：
+   - 跨战增益/减益目前分散在 `state.caveEffects`（地宫词条）、`state.chronicle.nextMoraleBonus`（史官润色单次加成）与 `opts.strategicEffect`（战前抉择一次性参数）三处；战内状态（`confused`, `defending`, `armorBreak`, `mDefBreak`, `decoy`, `shieldTurns`, `enemyBlindTurns`）也以散装字段硬编码在回合结算各分支中，尚未抽象出统一的 `BuffEngine`（触发时机如 `onBattleStart / onTurnStart / onHit / onBattleWin` 与持续战次/回合自动递减）。
+3. **城池 ID 与武将 ID 硬编码散落引擎层**：
+   - `battle.js`、`main.js`、`dungeon.js` 内存在多处按具体 ID 判断的硬编码分支，例如：攻城削弱映射 `weakenMap`、特定城池初始天气与敌方阵型、BGM 场景路由（`chibi` / `northExp` / `finalBoss`）、5 大 Boss 专属技能（`zhangjiao / lvbu / zhouyu / simayi / simayan`）及 10 名武将被动逻辑，尚未完全收敛至 `maps.js` / `generals.js` 的声明式配置字段。
+4. **新开局状态与读档归一化双轨维护**：
+   - `main.js` 的 `startNewGame()` 初始化 `this.state` 时未显式列出后期新增的部分字段（如 `stats.flawlessSieges` 等高难统计项及 `state.chronicle`），目前依赖业务模块运行期 `ensure()` 或读档时 `TSG.Save.normalize()` 兜底补齐，建议后续令 `startNewGame()` 直接统一走一次 `TSG.Save.normalize()`。
+5. **历史遗留装备双字段并存**：
+   - 武将对象上同时存有 6 槽 `g.equip` / `g.equipPlus` 与早期 2 槽遗留字段 `g.weapon / g.armor / g.weaponPlus / g.armorPlus`，依赖 `TSG.syncLegacyEquipFields(g)` 同步，存在冗余。
+6. **UI 鼠标命中框与绘制坐标手写耦合**：
+   - `main.js` 各弹窗与菜单的 `handleCanvasClick` 依赖与 `render*` 相同的手写坐标/行高常量，修改 UI 布局时需双处同步调整。
+7. **无工程化测试入口与全局加载顺序强依赖**：
+   - 为满足零依赖 `file://` 双击运行，19 个 `<script>` 严格依赖 `index.html` 中的声明顺序挂载 `window.TSG`；仓库内尚未内置一键运行的冒烟/平衡回归脚本目录（此前测试脚本均建在临时目录）。
+
+---
+
+## 5. 当前项目的运行入口与数据加载方式
+
+- **运行入口**：
+  - 直接在浏览器双击打开根目录 `index.html`（完全支持 `file://` 本地协议，无需本地服务器或构建步骤；亦兼容任意静态 Web 容器）。
+  - 页面触发 `window.addEventListener('DOMContentLoaded', () => TSG.Game.init())`（位于 `src/scenes/main.js` 末尾），完成 `1920×1280`（2× HiDPI）Canvas 上下文初始化、键鼠/顶栏按钮事件绑定、本地设置恢复与立绘预加载后，进入 `requestAnimationFrame` 驱动的 `TSG.Game.update(dt)` / `TSG.Game.render()` 主循环。
+- **数据加载方式**：
+  1. **静态游戏数据（同步脚本注入）**：所有配置、技能、物品、武将、地宫、地图、剧本、像素头像均封装为原生 JS IIFE 文件，由 `index.html` 按 `config.js` → `src/data/*.js`（7 个）→ `src/engine/*.js`（6 个）→ `src/scenes/*.js`（5 个）的固定顺序同步加载至 `window.TSG`，全程不使用 `fetch()` 或 ES `import`，彻底规避浏览器 `file://` 跨域拦截。
+  2. **本地图像资产（异步无污染加载与自动降级）**：`TSG.Assets.preloadAll()` 通过 `new Image()` 异步读取 `assets/portraits/<id>.jpg`，加载成功后在 `40×40` 离屏 Canvas 上完成复古像素化缓存（不设置 `crossOrigin`、严禁调用 `getImageData()`，避免 `file://` Tainted Canvas 报错）；若立绘文件不存在或未加载完成，渲染层自动无损降级为 `src/data/portraits.js` 中的 `24×24` 字符色板像素头像。
+  3. **用户存档与设置（`localStorage` + JSON 文件流）**：运行期通过 `localStorage` 持久化 4 个存档栏位（`tsg_fc_save_auto`、`tsg_fc_save_1..3`）、系统设置（`tsg_fc_settings_v1`）与通关标记（`tsg_fc_cleared_v1`），读取时统一经过 `TSG.Save.normalize()` 做缺省字段迁移；系统设置内支持通过 Blob 下载导出全量 JSON 备份文件，以及通过隐藏 `<input type="file">` + `FileReader` 离线导入恢复。

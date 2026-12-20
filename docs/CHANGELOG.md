@@ -1,0 +1,88 @@
+# 《吞食天地：三国志改》版本更新规范与日志（CHANGELOG）
+
+> 与 Google Docs [GDD、ROADMAP 与版本更新规范](https://docs.google.com/document/d/1O6cfymVnzi7xb1ptbeiMyMI_rBRDE6PT-JZQ2tvfY0s/edit) 保持同步。
+
+## 版本号规则（Semantic Versioning）
+
+采用 `v主版本.次版本.修订号`（如 `v0.10.0`）：
+
+* **主版本（Major）**：`v0.x` 为开发与测试期；完成 Phase 1~3 且全 10 章平衡回归通过后发布 `v1.0.0`。
+* **次版本（Minor）**：每完成一个 Phase 或上线一个独立大系统（如 `BuffEngine`、军营常驻 Buff）递增。
+* **修订号（Patch）**：Bug 修复、数值微调、文案润色或立绘资产补充时递增。
+
+## 版本更新记录模板（每次发布必填）
+
+```markdown
+## [v0.X.Y] - YYYY-MM-DD
+### 新增 (Added)
+- 简述新功能及涉及文件
+
+### 变更与重构 (Changed)
+- 简述逻辑调整、数值改动或架构重构
+
+### 修复 (Fixed)
+- 简述修复的 Bug
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 TSG.Game.state 字段：是/否
+- 旧存档兼容策略：说明 TSG.Save.normalize() 的迁移逻辑
+```
+
+---
+
+## [v0.10.5] - 2026-12-20
+
+### 新增 (Added)
+- 同步最新定稿路线图至 `docs/ROADMAP.md`（新增全局开发红线及 Phase 1.5~4）。
+- 同步保存 `SPEC_05_P0Fixes` 规格书至 `docs/specs/p0_fixes.md`。
+- 在 `src/engine/renderer.js` 收拢低饱和古风全局界面色板常量 `TSG.UI_PALETTE`（墨黑 `rgba(14,13,12,0.88)`、漆金 `#C8A252` / `#8C6D32`、朱砂 `#B83B2A`、青玉 `#5A8F7B`、宣纸 `#E6DEC8`）。
+- 在 `src/data/story.js` 新增 `TSG.sanitizeDialogLines(lines, state)` 历史时间线与在队状态硬校验助手，并在 `src/scenes/main.js`、`src/scenes/town_walk.js` 对战败复盘与军帐闲谈接入校验。
+- 在 `tests/sim_balance.js` 新增 `checkMapCoordinates()` 静态坐标巡检（扫描 20 处野外秘宝、24 座据点及 7 座地宫入口与宝箱）。
+
+### 变更与重构 (Changed)
+- `src/config.js` / `src/engine/renderer.js`：收敛全局 UI 色板与 `drawBox` 默认暗底遮罩及细边，并扩充 `drawBattleBackdrop` 支持 `cave` / `forest` / `mountain` / `plain` / `water` / `siege`。
+- `src/data/skills.js` / `src/engine/battle.js`：重设回复计策百分比与硬上限——`chixin`（赤心计）SP 提至 5、回复 25%~35% 最大兵力（硬上限 40%）；`wanfu`（完复计）SP 提至 12、全军回复 35%~45%；`guwu`（鼓舞士气）SP 提至 8、全军回复 24%~35%。
+- `src/config.js` / `src/engine/battle.js` / `src/data/maps.js`：全局难度粗调（`normal`: HP×2.8 / ATK×1.25，`strategist`: HP×3.6 / ATK×1.50，`epic`: HP×4.5 / ATK×1.75），叠加 Ch 3~5（HP×1.35、双防×1.20）与 Ch 6~9（HP×1.80、双防×1.35）阶梯补强及 5 大 Boss 主将额外 ×1.6 兵力；补强 Ch 4 江夏守军。`normal` 平均回合拉长至 `5.00`（原 ~1.9），5 大 Boss 在 `normal` 下变阵触发率全部达 `100.00%`。
+- 战斗词条名词大减法：面向玩家的提示/浮字/战报收敛为 `增攻`、`减防`、`混乱`、`灼烧`/`中毒`、`士气` 五个直觉词（内部数值字段不变）。
+- 战斗台词硬节流：野战/地宫小怪战 0 句台词；攻城战/Boss 战最多 2 次（开战入场 + Boss 半血变阵），关闭所有被动/普攻/技能随机触发的 cut-in 与台词弹窗。
+
+### 修复 (Fixed)
+- 修复 `src/data/maps.js` 中 2 处落在树林 `T` 上的野外秘宝坐标（`t_ty_gold`: `112,9` → `112,8`；`t_yy_mount`: `119,17` → `119,16`），坐标巡检 0 报错。
+- 修复 `src/data/story.js` 官渡战败复盘与默认战败复盘中未出山诸葛亮提前发言的问题；清理 `CAMP_BANTER[0]` 与 `src/data/dungeons.js` 7 座地宫 `clearDialog` 中历史人物口中的系统玩法词并移至 `[提示]` 行。
+- 修复 `dungeon.js` / `world.js` / `battle.js` 战斗背景未强绑定场景的问题，地宫遇敌/伏兵/祭坛 Boss 强制使用 `cave` 洞窟背景。
+- 修复 `tests/sim_balance.js` 非 Boss 关仍输出变阵率的问题（现非 Boss 关输出 `N/A`）。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否
+- 旧存档兼容策略：100% 兼容既有存档与 `file://` 双击直接运行架构，无 npm 依赖。
+
+---
+
+## [v0.9.1] - 2026-12-20
+
+### 新增 (Added)
+- 同步保存 `SPEC_02_SimBalance` 规格书至 `docs/specs/sim_balance.md`。
+- 实现零依赖 Node.js `vm` 无头战斗平衡回归脚本 `tests/sim_balance.js`（仅使用内置模块 `fs`、`path`、`vm`，支持 Mulberry32 确定性种子、`basic` / `smart` 双档策略、`--with-dungeon-buffs` 对比开关、自动化平衡门禁与 `--strict` 模式）。
+- 运行 `node tests/sim_balance.js --runs=30 --seed=42` 生成首份全 10 章 × 3 难度基准回归报告 `tests/reports/balance_latest.csv`（54 组用例、1,620 场战斗，耗时 < 1 秒，同种子 SHA256 逐字节一致）。
+- 初始化本地 `docs/ROADMAP.md` 与 `docs/CHANGELOG.md`（对齐 Google Docs 协作基线），并勾选 `P1-3`。
+
+### 变更与重构 (Changed)
+- 未修改 `src/` 下任何源码文件；脚本在检测 `src/engine/buffs.js` 不存在时自动平滑回退至基线 `TSG.addCaveEffect`，为后续 `P1-1`/`P1-2` 落地预留前向兼容。
+
+### 修复 (Fixed)
+- 无。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否
+- 旧存档兼容策略：100% 兼容既有存档与 `file://` 双击运行架构，无 npm 依赖。
+
+---
+
+## [v0.9.0-baseline] - 2026-12-20
+
+### 新增 (Added)
+- 完成《吞食天地：三国志改》主体玩法闭环：10 章主线、140×100 九州大地图、24 据点、54 武将、7 座肉鸽地宫、6 槽装备与锻造、7 羁绊、10 专属被动、5 大 Boss 机制、动态史官竹简、程序化大河剧音频与 12 张 40×40 像素化立绘。
+- 建立双端协作基线文档 `CURRENT_STATE.md`、`GDD.md`、`ROADMAP.md` 与 `CHANGELOG.md`。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 确立 `TSG.Game.state` 为全局持久化基准结构，支持自动档 + 3 手动档及 JSON 导入导出。
