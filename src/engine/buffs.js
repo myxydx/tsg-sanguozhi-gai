@@ -268,10 +268,167 @@
         },
       },
     },
+
+    // P2-1 · 四大出征军令（stackGroup: 'camp_edict', 上限 1, 常驻 battlesLeft: -1）
+    edict_supply: {
+      name: '屯田休养令',
+      short: '屯田休养',
+      kind: 'buff',
+      group: 'camp_edict',
+      desc: '寓兵于农，战罢辄整。胜战后存活武将回12%兵力、全军回15%SP。',
+      hooks: {
+        onBattleWin: function (ctx) {
+          var st = ctx.state;
+          var b = ctx.battle;
+          if (!st) return;
+          if (Array.isArray(st.party)) {
+            st.party.forEach(function (al) {
+              if (al && al.soldiers > 0) {
+                al.soldiers = Math.min(al.maxSoldiers, al.soldiers + Math.floor(al.maxSoldiers * 0.12));
+              }
+            });
+          }
+          if (TSG.getMaxSP) {
+            var strategist = (b && b.getStrategist) ? b.getStrategist() : (st.party && st.party.find(function (g) { return g && g.id === st.strategistId; })) || (st.party && st.party[0]);
+            var maxSp = TSG.getMaxSP(strategist, st);
+            st.sp = Math.min(maxSp, (st.sp || 0) + Math.floor(maxSp * 0.15));
+          }
+        },
+      },
+    },
+    edict_vanguard: {
+      name: '先登陷阵令',
+      short: '先登陷阵',
+      kind: 'buff',
+      group: 'camp_edict',
+      desc: '悬赏先登，锐气逼人。开战士气+12，首回合前锋物伤×1.15。',
+      hooks: {
+        onBattleStart: function (ctx) {
+          var mCfg = TSG.MORALE || { MIN: 0, MAX: 100 };
+          ctx.battle.morale = Math.max(mCfg.MIN, Math.min(mCfg.MAX, (ctx.battle.morale || 50) + 12));
+        },
+        onDamageCalc: function (ctx) {
+          if (ctx.side === 'ally' && ctx.battle && ctx.battle.turnNum === 1 && typeof ctx.attackerSlot === 'number' && ctx.attackerSlot <= 1) {
+            ctx.damageMult *= 1.15;
+          }
+        },
+      },
+    },
+    edict_discipline: {
+      name: '严明军纪令',
+      short: '严明军纪',
+      kind: 'buff',
+      group: 'camp_edict',
+      desc: '令行禁止，稳扎稳打。我方所受物理与计策伤害统一减8%。',
+      mods: { allyMagicTakenMult: 0.92 },
+      hooks: {
+        onDamageCalc: function (ctx) {
+          if (ctx.side === 'enemy') ctx.damageMult *= 0.92;
+        },
+      },
+    },
+    edict_forage: {
+      name: '因粮于敌令',
+      short: '因粮于敌',
+      kind: 'buff',
+      group: 'camp_edict',
+      desc: '掠敌辎重，以战养战。胜战黄金+25%、经验+15%。',
+      mods: { goldMult: 1.25, expMult: 1.15 },
+    },
+
+    // P2-1 · 四大名城风物补给（stackGroup: 'town_supply', 上限 1, 持续 5 战）
+    supply_wine: {
+      name: '蜀锦椒酒',
+      short: '蜀锦椒酒',
+      kind: 'buff',
+      group: 'town_supply',
+      price: 120,
+      battles: 5,
+      desc: '巴蜀烈酒御寒壮胆。开战士气+15，每回合士气低于50时额外+5。',
+      hooks: {
+        onBattleStart: function (ctx) {
+          var mCfg = TSG.MORALE || { MIN: 0, MAX: 100 };
+          ctx.battle.morale = Math.max(mCfg.MIN, Math.min(mCfg.MAX, (ctx.battle.morale || 50) + 15));
+        },
+        onTurnStart: function (ctx) {
+          var mCfg = TSG.MORALE || { MIN: 0, MAX: 100 };
+          if ((ctx.battle.morale || 0) < 50) {
+            ctx.battle.morale = Math.min(mCfg.MAX, (ctx.battle.morale || 0) + 5);
+          }
+        },
+      },
+    },
+    supply_herbs: {
+      name: '荆襄药囊',
+      short: '荆襄药囊',
+      kind: 'buff',
+      group: 'town_supply',
+      price: 150,
+      battles: 5,
+      desc: '采江汉草药配伍随军。每回合初存活武将回复4%最大兵力。',
+      hooks: {
+        onTurnStart: function (ctx) {
+          var b = ctx.battle;
+          if (!b || !b.aliveAllies) return;
+          b.aliveAllies().forEach(function (al) {
+            var heal = Math.max(1, Math.floor(al.maxSoldiers * 0.04));
+            al.soldiers = Math.min(al.maxSoldiers, al.soldiers + heal);
+            if (b.spawnFloat && b.getAllyPos) {
+              var hp = b.getAllyPos(ctx.state.party.indexOf(al));
+              b.spawnFloat(hp.x, hp.y - 24, '+' + heal, '#5A8F7B');
+            }
+          });
+        },
+      },
+    },
+    supply_arrows: {
+      name: '幽燕强弩矢',
+      short: '幽燕强弩',
+      kind: 'buff',
+      group: 'town_supply',
+      price: 180,
+      battles: 5,
+      desc: '精铁箭簇可穿重甲。后军与弓兵普攻额外减防15%。',
+      hooks: {
+        onDamageCalc: function (ctx) {
+          if (ctx.side === 'ally') {
+            var isBack = typeof ctx.attackerSlot === 'number' && ctx.attackerSlot >= 3;
+            var isArc = ctx.battle && ctx.battle.getTroopOf && ctx.battle.getTroopOf(ctx.attacker) === 'arc';
+            if (isBack || isArc) ctx.defIgnore += 0.15;
+          }
+        },
+      },
+    },
+    supply_tea: {
+      name: '建业清茗',
+      short: '建业清茗',
+      kind: 'buff',
+      group: 'town_supply',
+      price: 160,
+      battles: 5,
+      desc: '吴越名茶清心醒脑。每回合初自动回复3点SP。',
+      hooks: {
+        onTurnStart: function (ctx) {
+          var b = ctx.battle;
+          var st = ctx.state;
+          if (!b || !st || !TSG.getMaxSP) return;
+          var mspT = TSG.getMaxSP(b.getStrategist ? b.getStrategist() : null, st);
+          st.sp = Math.min(mspT, (st.sp || 0) + 3);
+        },
+      },
+    },
   };
+
+  TSG.CAMP_EDICT_IDS = ['edict_supply', 'edict_vanguard', 'edict_discipline', 'edict_forage'];
+  TSG.TOWN_SUPPLY_IDS = ['supply_wine', 'supply_herbs', 'supply_arrows', 'supply_tea'];
 
   TSG.Buffs = {
     DUNGEON_GROUP_CAP: 3,
+    GROUP_CAPS: {
+      dungeon: 3,
+      camp_edict: 1,
+      town_supply: 1,
+    },
 
     ensure: function (state) {
       if (!state) return [];
@@ -311,22 +468,23 @@
         return entry;
       }
 
-      // dungeon 组上限 3，按 FIFO 顶替最早一条
-      if (stackGroup === 'dungeon') {
-        var dungeonCount = 0;
+      // 按分组上限执行 FIFO 顶替（dungeon 上限 3；camp_edict / town_supply 上限 1）
+      var groupCap = this.GROUP_CAPS[stackGroup];
+      if (typeof groupCap === 'number' && groupCap > 0) {
+        var groupCount = 0;
         var oldestIdx = -1;
         for (var j = 0; j < list.length; j++) {
-          if (list[j] && list[j].stackGroup === 'dungeon') {
+          if (list[j] && list[j].stackGroup === stackGroup) {
             if (oldestIdx < 0) oldestIdx = j;
-            dungeonCount++;
+            groupCount++;
           }
         }
-        while (dungeonCount >= this.DUNGEON_GROUP_CAP && oldestIdx >= 0) {
+        while (groupCount >= groupCap && oldestIdx >= 0) {
           list.splice(oldestIdx, 1);
-          dungeonCount--;
+          groupCount--;
           oldestIdx = -1;
           for (var k = 0; k < list.length; k++) {
-            if (list[k] && list[k].stackGroup === 'dungeon') {
+            if (list[k] && list[k].stackGroup === stackGroup) {
               oldestIdx = k;
               break;
             }
@@ -385,6 +543,7 @@
         magicMult: 1,
         goldMult: 1,
         expMult: 1,
+        allyMagicTakenMult: 1,
       };
       var active = this.getActive(state);
       for (var i = 0; i < active.length; i++) {
@@ -395,6 +554,7 @@
         if (typeof def.mods.magicMult === 'number') mods.magicMult *= def.mods.magicMult;
         if (typeof def.mods.goldMult === 'number') mods.goldMult *= def.mods.goldMult;
         if (typeof def.mods.expMult === 'number') mods.expMult *= def.mods.expMult;
+        if (typeof def.mods.allyMagicTakenMult === 'number') mods.allyMagicTakenMult *= def.mods.allyMagicTakenMult;
       }
       return mods;
     },

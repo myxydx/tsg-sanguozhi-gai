@@ -861,7 +861,8 @@
             var eqAl = TSG.getGeneralEquipBonuses ? TSG.getGeneralEquipBonuses(al) : { magicResist: 0 };
             var rkAl = TSG.getRankMeta ? TSG.getRankMeta(al) : { magicResist: 0 };
             var resMult = 1 - Math.min(0.45, (tree.magicResist || 0) + (eqAl.magicResist || 0) + (rkAl.magicResist || 0));
-            var d = Math.max(40, Math.floor((al.maxSoldiers * 0.10 + zj.lv * 12) * resMult));
+            var mTaken = (TSG.Buffs && TSG.Buffs.getModifiers) ? (TSG.Buffs.getModifiers(self.state).allyMagicTakenMult || 1) : 1;
+            var d = Math.max(40, Math.floor((al.maxSoldiers * 0.10 + zj.lv * 12) * resMult * mTaken));
             if (al.id === 'jiangwei') d = Math.floor(d * 0.85);
             if (self.shieldTurns > 0) d = Math.floor(d * 0.55);
             if (al.defending) d = Math.floor(d * 0.55);
@@ -924,6 +925,8 @@
         side: side,
         attacker: attacker,
         defender: defender,
+        attackerSlot: attackerSlot,
+        defenderSlot: defenderSlot,
         atkMult: 1,
         defMult: 1,
         defIgnore: 0,
@@ -1765,7 +1768,8 @@
           var eqAl = TSG.getGeneralEquipBonuses ? TSG.getGeneralEquipBonuses(al) : { magicResist: 0 };
           var rkAl = TSG.getRankMeta ? TSG.getRankMeta(al) : { magicResist: 0 };
           var alResMult = 1 - Math.min(0.45, (tree.magicResist || 0) + (eqAl.magicResist || 0) + (rkAl.magicResist || 0));
-          var d = Math.floor((140 + caster.lv * 16) * mult * alResMult * (0.85 + Math.random() * 0.25));
+          var mTakenR = (TSG.Buffs && TSG.Buffs.getModifiers) ? (TSG.Buffs.getModifiers(self.state).allyMagicTakenMult || 1) : 1;
+          var d = Math.floor((140 + caster.lv * 16) * mult * alResMult * mTakenR * (0.85 + Math.random() * 0.25));
           if (al.id === 'jiangwei') d = Math.floor(d * 0.85);
           if (self.getUnitRow(al, 'ally') === 'mid') d = Math.floor(d * 0.95);
           if (self.shieldTurns > 0) d = Math.floor(d * 0.55);
@@ -1807,7 +1811,8 @@
         var isFire = Math.random() < 0.5;
         var wObjF = this.getWeatherObj();
         var wModF = isFire ? (wObjF.fireMod || 1) : (wObjF.waterMod || 1);
-        var dmg = Math.floor((190 + caster.lv * 22) * mult * wModF * al2ResMult * (0.88 + Math.random() * 0.24));
+        var mTakenS = (TSG.Buffs && TSG.Buffs.getModifiers) ? (TSG.Buffs.getModifiers(this.state).allyMagicTakenMult || 1) : 1;
+        var dmg = Math.floor((190 + caster.lv * 22) * mult * wModF * al2ResMult * mTakenS * (0.88 + Math.random() * 0.24));
         if (al2.id === 'jiangwei') dmg = Math.floor(dmg * 0.85);
         if (this.getUnitRow(al2, 'ally') === 'mid') dmg = Math.floor(dmg * 0.95);
         if (this.shieldTurns > 0) dmg = Math.floor(dmg * 0.55);
@@ -2614,9 +2619,10 @@
 
       // 携带的地宫词条与 G2 历史羁绊胶囊提示条（顶部栏下方，不遮挡武将）
       var activeCave = (TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || [])).filter(function (e) { return e && e.battlesLeft > 0; });
+      var activeCamp = TSG.Buffs ? TSG.Buffs.getActive(this.state, { source: 'camp' }) : [];
       var activeSyns = this.activeSynergies || [];
       var allyCaveState = null;
-      if (activeCave.length > 0 || activeSyns.length > 0) {
+      if (activeCave.length > 0 || activeSyns.length > 0 || activeCamp.length > 0) {
         var hasCurse = activeCave.some(function (e) {
           var d = TSG.ROGUE_EFFECTS && TSG.ROGUE_EFFECTS[e.id];
           return d && d.kind === 'debuff';
@@ -2659,6 +2665,20 @@
             }
             ren.drawText(ctx, label, cx, 71, isCurse ? '#f080ff' : '#8ce8ff', 11, 'left', true);
             cx += approxW(label, 11) + 4;
+          });
+        }
+        if (activeCamp.length > 0 && TSG.BUFF_DEFS) {
+          if (activeCave.length > 0) cx += 10;
+          activeCamp.forEach(function (cb, idx) {
+            var cd = TSG.BUFF_DEFS[cb.id];
+            if (!cd) return;
+            var cl = (cb.stackGroup === 'camp_edict' ? '令:' : '补:') + (cd.short || cd.name) + (cb.battlesLeft > 0 ? ('(' + cb.battlesLeft + ')') : '');
+            if (idx > 0) {
+              ren.drawText(ctx, ' · ', cx, 71, C.dim, 11, 'left', false);
+              cx += approxW(' · ', 11);
+            }
+            ren.drawText(ctx, cl, cx, 71, C.gold, 11, 'left', true);
+            cx += approxW(cl, 11) + 4;
           });
         }
       }

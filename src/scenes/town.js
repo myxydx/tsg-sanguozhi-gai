@@ -14,6 +14,7 @@
     treeBranch: 0,
     treeTier: 0,
     equipUI: { focus: 'gen', genIdx: 0, slotIdx: 0, bagIdx: 0 },
+    campCol: 0,
     swapIdx: null,
     message: '',
     nextMode: 'menu',
@@ -80,7 +81,7 @@
       }
 
       if (this.mode === 'menu') {
-        var menuLen = 10;
+        var menuLen = 11;
         if (action === 'up') { this.idx = (this.idx - 1 + menuLen) % menuLen; TSG.Audio.playSFX('cursor'); }
         else if (action === 'down') { this.idx = (this.idx + 1) % menuLen; TSG.Audio.playSFX('cursor'); }
         else if (action === 'cancel') {
@@ -132,9 +133,13 @@
             this.mode = 'affairs';
             this.subIdx = 0;
           } else if (this.idx === 8) {
-            this.mode = 'saveSlot';
+            this.mode = 'campBuffs';
+            this.campCol = 0;
             this.subIdx = 0;
           } else if (this.idx === 9) {
+            this.mode = 'saveSlot';
+            this.subIdx = 0;
+          } else if (this.idx === 10) {
             TSG.Game.exitTown();
           }
         }
@@ -250,6 +255,51 @@
           var newPlus = plus + 1;
           this.say('叮叮当当！' + fg.name + ' 的' + TSG.SLOT_NAMES[sl] + '「' + eqName + '」强化至 +' + newPlus + '！', 'forge');
         }
+        return;
+      }
+
+      if (this.mode === 'campBuffs') {
+        var eIds = TSG.CAMP_EDICT_IDS || [];
+        var sIds = TSG.TOWN_SUPPLY_IDS || [];
+        var actEdict = (TSG.Buffs && TSG.Buffs.getActive(this.state, { stackGroup: 'camp_edict' })[0]) || null;
+        var actSupply = (TSG.Buffs && TSG.Buffs.getActive(this.state, { stackGroup: 'town_supply' })[0]) || null;
+        var halfW = Math.floor((rightW - 14) / 2);
+
+        ren.drawBox(ctx, rightX, 114, halfW, rightH, this.campCol === 0 ? C.gold : C.boxInner);
+        ren.drawText(ctx, '出征军令（免费·常驻）', rightX + 16, 128, C.gold, 15, 'left', true);
+        eIds.forEach(function (eid, i) {
+          var def = TSG.BUFF_DEFS[eid];
+          var isSel = self.campCol === 0 && self.subIdx === i;
+          var isOn = actEdict && actEdict.id === eid;
+          var iy = 164 + i * 74;
+          ren.drawBox(ctx, rightX + 12, iy, halfW - 24, 62, isSel ? C.gold : (isOn ? C.hpGreen : C.boxInner));
+          ren.drawText(ctx, (isSel ? '▶ ' : '') + def.name, rightX + 22, iy + 12, isSel ? C.gold : C.text, 14, 'left', isSel || isOn);
+          if (isOn) ren.drawText(ctx, '[生效中]', rightX + halfW - 20, iy + 12, C.hpGreen, 12, 'right', true);
+          ren.drawText(ctx, def.short || def.name, rightX + 22, iy + 36, C.dim, 12);
+        });
+
+        var sx = rightX + halfW + 14;
+        ren.drawBox(ctx, sx, 114, halfW, rightH, this.campCol === 1 ? C.gold : C.boxInner);
+        ren.drawText(ctx, '名城风物补给（5战）', sx + 16, 128, C.gold, 15, 'left', true);
+        sIds.forEach(function (sid, i) {
+          var def = TSG.BUFF_DEFS[sid];
+          var isSel = self.campCol === 1 && self.subIdx === i;
+          var isOn = actSupply && actSupply.id === sid;
+          var iy = 164 + i * 74;
+          ren.drawBox(ctx, sx + 12, iy, halfW - 24, 62, isSel ? C.gold : (isOn ? C.hpGreen : C.boxInner));
+          ren.drawText(ctx, (isSel ? '▶ ' : '') + def.name, sx + 22, iy + 12, isSel ? C.gold : C.text, 14, 'left', isSel || isOn);
+          ren.drawText(ctx, (def.price || 150) + 'G', sx + halfW - 20, iy + 12, C.gold, 12, 'right', true);
+          ren.drawText(ctx, isOn ? ('[生效中·剩' + actSupply.battlesLeft + '战]') : '采买后持续 5 战', sx + 22, iy + 36, isOn ? C.hpGreen : C.dim, 12);
+        });
+
+        ren.drawBox(ctx, 16, botY, W - 32, botH);
+        var selId = this.campCol === 0 ? eIds[this.subIdx] : sIds[this.subIdx];
+        var selDef = selId && TSG.BUFF_DEFS[selId];
+        if (selDef) {
+          ren.drawText(ctx, '【' + selDef.name + '】' + (this.campCol === 0 ? '  (出征军令 · 切令覆盖旧令)' : ('  (风物补给 · ' + (selDef.price || 150) + 'G / 5战)')), 34, botY + 18, C.gold, 15, 'left', true);
+          ren.drawWrappedText(ctx, selDef.desc, 34, botY + 46, W - 68, 22, C.text, 14);
+        }
+        ren.drawText(ctx, '←→ 切换栏位   ↑↓ 选择   Enter 颁布/采买   X / ESC 返回', 34, botY + 80, C.dim, 12);
         return;
       }
 
@@ -486,6 +536,59 @@
         return;
       }
 
+      if (this.mode === 'campBuffs') {
+        var edictIds = TSG.CAMP_EDICT_IDS || [];
+        var supplyIds = TSG.TOWN_SUPPLY_IDS || [];
+        var curList = this.campCol === 0 ? edictIds : supplyIds;
+        if (action === 'left' || action === 'right') {
+          this.campCol = this.campCol === 0 ? 1 : 0;
+          this.subIdx = Math.min(this.subIdx, (this.campCol === 0 ? edictIds.length : supplyIds.length) - 1);
+          TSG.Audio.playSFX('cursor');
+        } else if (action === 'up') {
+          this.subIdx = (this.subIdx - 1 + curList.length) % curList.length;
+          TSG.Audio.playSFX('cursor');
+        } else if (action === 'down') {
+          this.subIdx = (this.subIdx + 1) % curList.length;
+          TSG.Audio.playSFX('cursor');
+        } else if (action === 'cancel') {
+          this.mode = 'menu';
+          TSG.Audio.playSFX('cancel');
+        } else if (action === 'confirm' && TSG.Buffs && TSG.BUFF_DEFS) {
+          var bid = curList[this.subIdx];
+          var bdef = TSG.BUFF_DEFS[bid];
+          if (!bdef) return;
+          if (this.campCol === 0) {
+            TSG.Buffs.add(this.state, {
+              id: bid,
+              source: 'camp',
+              battlesLeft: -1,
+              stackGroup: 'camp_edict',
+              payload: {},
+            });
+            TSG.Audio.playSFX('confirm');
+            this.say('已颁布军令【' + bdef.name + '】！（全军常驻生效）', 'campBuffs');
+          } else {
+            var price = bdef.price || 150;
+            if ((this.state.gold || 0) < price) {
+              TSG.Audio.playSFX('cancel');
+              this.say('黄金不足！采买【' + bdef.name + '】需要 ' + price + 'G。', 'campBuffs');
+            } else {
+              this.state.gold -= price;
+              TSG.Buffs.add(this.state, {
+                id: bid,
+                source: 'camp',
+                battlesLeft: bdef.battles || 5,
+                stackGroup: 'town_supply',
+                payload: {},
+              });
+              TSG.Audio.playSFX('heal');
+              this.say('已采买军需【' + bdef.name + '】（-' + price + 'G，持续 ' + (bdef.battles || 5) + ' 战）！', 'campBuffs');
+            }
+          }
+        }
+        return;
+      }
+
       if (this.mode === 'saveSlot') {
         if (action === 'up') { this.subIdx = (this.subIdx + 2) % 3; TSG.Audio.playSFX('cursor'); }
         else if (action === 'down') { this.subIdx = (this.subIdx + 1) % 3; TSG.Audio.playSFX('cursor'); }
@@ -536,12 +639,57 @@
 
       // 主菜单
       var innLabel = this.town.freeInn ? '宿屋休整 (免费)' : ('宿屋休整 (' + Math.max(40, this.town.tier * 35) + 'G)');
-      var mainItems = [innLabel, '武器防具店', '装备换装', '铁匠铺强化', '军略技能树', '酒馆打听情报', '编成所 / 军师', '城池内政', '存档记录', '出城征战'];
+      var mainItems = [innLabel, '武器防具店', '装备换装', '铁匠铺强化', '军略技能树', '酒馆打听情报', '编成所 / 军师', '城池内政', '军令与补给', '存档记录', '出城征战'];
       ren.drawMenu(ctx, 16, 114, leftW, 382, mainItems, this.idx, {
-        lineH: 35, size: 15, staticCursor: this.mode !== 'menu',
+        lineH: 32, size: 15, staticCursor: this.mode !== 'menu',
       });
 
       // 右侧面板
+      if (this.mode === 'campBuffs') {
+        var eIds = TSG.CAMP_EDICT_IDS || [];
+        var sIds = TSG.TOWN_SUPPLY_IDS || [];
+        var actEdict = (TSG.Buffs && TSG.Buffs.getActive(this.state, { stackGroup: 'camp_edict' })[0]) || null;
+        var actSupply = (TSG.Buffs && TSG.Buffs.getActive(this.state, { stackGroup: 'town_supply' })[0]) || null;
+        var halfW = Math.floor((rightW - 14) / 2);
+
+        ren.drawBox(ctx, rightX, 114, halfW, rightH, this.campCol === 0 ? C.gold : C.boxInner);
+        ren.drawText(ctx, '出征军令（免费·常驻）', rightX + 16, 128, C.gold, 15, 'left', true);
+        eIds.forEach(function (eid, i) {
+          var def = TSG.BUFF_DEFS[eid];
+          var isSel = self.campCol === 0 && self.subIdx === i;
+          var isOn = actEdict && actEdict.id === eid;
+          var iy = 164 + i * 74;
+          ren.drawBox(ctx, rightX + 12, iy, halfW - 24, 62, isSel ? C.gold : (isOn ? C.hpGreen : C.boxInner));
+          ren.drawText(ctx, (isSel ? '▶ ' : '') + def.name, rightX + 22, iy + 12, isSel ? C.gold : C.text, 14, 'left', isSel || isOn);
+          if (isOn) ren.drawText(ctx, '[生效中]', rightX + halfW - 20, iy + 12, C.hpGreen, 12, 'right', true);
+          ren.drawText(ctx, def.short || def.name, rightX + 22, iy + 36, C.dim, 12);
+        });
+
+        var sx = rightX + halfW + 14;
+        ren.drawBox(ctx, sx, 114, halfW, rightH, this.campCol === 1 ? C.gold : C.boxInner);
+        ren.drawText(ctx, '名城风物补给（5战）', sx + 16, 128, C.gold, 15, 'left', true);
+        sIds.forEach(function (sid, i) {
+          var def = TSG.BUFF_DEFS[sid];
+          var isSel = self.campCol === 1 && self.subIdx === i;
+          var isOn = actSupply && actSupply.id === sid;
+          var iy = 164 + i * 74;
+          ren.drawBox(ctx, sx + 12, iy, halfW - 24, 62, isSel ? C.gold : (isOn ? C.hpGreen : C.boxInner));
+          ren.drawText(ctx, (isSel ? '▶ ' : '') + def.name, sx + 22, iy + 12, isSel ? C.gold : C.text, 14, 'left', isSel || isOn);
+          ren.drawText(ctx, (def.price || 150) + 'G', sx + halfW - 20, iy + 12, C.gold, 12, 'right', true);
+          ren.drawText(ctx, isOn ? ('[生效中·剩' + actSupply.battlesLeft + '战]') : '采买后持续 5 战', sx + 22, iy + 36, isOn ? C.hpGreen : C.dim, 12);
+        });
+
+        ren.drawBox(ctx, 16, botY, W - 32, botH);
+        var selId = this.campCol === 0 ? eIds[this.subIdx] : sIds[this.subIdx];
+        var selDef = selId && TSG.BUFF_DEFS[selId];
+        if (selDef) {
+          ren.drawText(ctx, '【' + selDef.name + '】' + (this.campCol === 0 ? '  (出征军令 · 切令覆盖旧令)' : ('  (风物补给 · ' + (selDef.price || 150) + 'G / 5战)')), 34, botY + 18, C.gold, 15, 'left', true);
+          ren.drawWrappedText(ctx, selDef.desc, 34, botY + 46, W - 68, 22, C.text, 14);
+        }
+        ren.drawText(ctx, '←→ 切换栏位   ↑↓ 选择   Enter 颁布/采买   X / ESC 返回', 34, botY + 80, C.dim, 12);
+        return;
+      }
+
       if (this.mode === 'shop') {
         var list = TSG.SHOPS[this.town.tier] || TSG.SHOPS[1];
         var sItems = list.map(function (id) {

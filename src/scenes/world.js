@@ -658,6 +658,31 @@
         });
       }
 
+      // 右下角常驻军令/风物补给紧凑角标（P2-1）
+      if (this.mode === 'explore' && TSG.Buffs && TSG.BUFF_DEFS) {
+        var campList = TSG.Buffs.getActive(this.state, { source: 'camp' });
+        if (campList.length > 0) {
+          var tags = campList.map(function (b) {
+            var d = TSG.BUFF_DEFS[b.id];
+            if (!d) return '';
+            var lbl = d.short || d.name;
+            if (b.stackGroup === 'camp_edict') return '[军令:' + lbl + ']';
+            if (b.stackGroup === 'town_supply') return '[补给:' + lbl + '(' + b.battlesLeft + ')]';
+            return '[' + lbl + ']';
+          }).filter(Boolean).join(' ');
+          if (tags) {
+            var approxW2 = function (s, sz) {
+              var w = 0;
+              for (var k = 0; k < s.length; k++) w += s.charCodeAt(k) > 127 ? sz : sz * 0.6;
+              return w;
+            };
+            var bw = Math.min(440, Math.ceil(approxW2(tags, 12) + 24));
+            ren.drawBox(ctx, W - bw - 10, H - 36, bw, 28);
+            ren.drawText(ctx, tags, W - 22, H - 28, C.gold, 12, 'right', true);
+          }
+        }
+      }
+
       // 弹窗覆盖层
       if (this.mode === 'menu') {
         ren.drawMenu(ctx, 20, 62, 236, 366, [

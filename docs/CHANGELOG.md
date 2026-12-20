@@ -30,6 +30,24 @@
 
 ---
 
+## [v0.11.0] - 2026-12-20
+
+### 新增 (Added)
+- 同步保存 `SPEC_03_CampBuffs` 规格书至 `docs/specs/camp_buffs.md`。
+- 在 `src/engine/buffs.js` 中注册 4 项免费常驻出征军令（`edict_supply` 屯田休养令、`edict_vanguard` 先登陷阵令、`edict_discipline` 严明军纪令、`edict_forage` 因粮于敌令，`stackGroup: 'camp_edict'` 上限 1，`battlesLeft: -1`）与 4 项 5 战名城风物补给（`supply_wine` 蜀锦椒酒、`supply_herbs` 荆襄药囊、`supply_arrows` 幽燕强弩矢、`supply_tea` 建业清茗，`stackGroup: 'town_supply'` 上限 1，`battlesLeft: 5`）。
+- 在 `src/scenes/town.js` 主菜单新增「军令与补给」双栏子界面（左颁布军令、右采买风物补给，支持高亮当前生效项与剩余战次显示）。
+- 在 `src/scenes/world.js` 大地图右下角与 `src/engine/battle.js` 战斗顶部词条条新增军令/补给紧凑角标展示。
+
+### 变更与重构 (Changed)
+- `src/engine/buffs.js`：`TSG.Buffs.add()` 通用化支持 `GROUP_CAPS`（`dungeon: 3, camp_edict: 1, town_supply: 1`）按组自动覆盖/FIFO；`getModifiers()` 新增 `allyMagicTakenMult` 聚合。
+- `src/engine/battle.js`：向 `onDamageCalc` 透传 `attackerSlot`/`defenderSlot`，并在敌方计策与雷劫伤害中接入 `allyMagicTakenMult`（严明军纪令减伤覆盖物理与计策）。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否（完全复用 `state.activeBuffs`）
+- 旧存档兼容策略：100% 兼容，战败不清除/不扣除 `source: 'camp'` 的军令与补给。
+
+---
+
 ## [v0.10.6] - 2026-12-20
 
 ### 新增 (Added)
