@@ -52,15 +52,6 @@
       this.toY = gameState.playerY;
       this.pendingCrush = null;
       this.crushIdx = 0;
-      // P3-2 · 同步大地图 4×4 区块战争迷雾，自动揭开玩家与己方城池周围 6 格
-      this.syncExploredSet();
-      this.revealAround(gameState.playerX, gameState.playerY, 6);
-      var selfW = this;
-      Object.keys(TSG.TOWNS || {}).forEach(function (tid) {
-        var tw = TSG.TOWNS[tid];
-        var ow = (gameState.townOwners && gameState.townOwners[tid]) || tw.defaultOwner;
-        if (ow === gameState.factionId) selfW.revealAround(tw.x, tw.y, 6);
-      });
       this.trail = [];
       for (var i = 1; i <= 4; i++) {
         var ty = gameState.playerY + i;
@@ -97,47 +88,15 @@
       return this.state.party.find(function (g) { return g.id === sid; }) || this.state.party[0];
     },
 
-    // P3-2 · 大地图 4×4 区块战争迷雾管理
+    // 兼容旧存档与外部调用：大地图已取消战争迷雾，全部区域默认可见
     syncExploredSet: function () {
-      var s = this.state;
-      if (!s) { this._exploredSet = {}; return; }
-      if (!Array.isArray(s.exploredWorld)) s.exploredWorld = [];
-      var map = {};
-      for (var i = 0; i < s.exploredWorld.length; i++) {
-        var k = s.exploredWorld[i];
-        if (typeof k === 'string' && k) map[k] = true;
-      }
-      this._exploredSet = map;
+      this._exploredSet = null;
     },
 
-    revealAround: function (cx, cy, radius) {
-      if (!this.state) return;
-      if (!this._exploredSet) this.syncExploredSet();
-      var r = (typeof radius === 'number' && radius > 0) ? radius : 6;
-      var r2 = r * r;
-      var minX = Math.max(0, Math.floor(cx - r));
-      var maxX = Math.min((TSG.MAP_WIDTH || 140) - 1, Math.ceil(cx + r));
-      var minY = Math.max(0, Math.floor(cy - r));
-      var maxY = Math.min((TSG.MAP_HEIGHT || 100) - 1, Math.ceil(cy + r));
-      if (!Array.isArray(this.state.exploredWorld)) this.state.exploredWorld = [];
-      for (var ty = minY; ty <= maxY; ty++) {
-        var dy = ty - cy;
-        for (var tx = minX; tx <= maxX; tx++) {
-          var dx = tx - cx;
-          if (dx * dx + dy * dy > r2) continue;
-          var key = Math.floor(tx / 4) + ',' + Math.floor(ty / 4);
-          if (!this._exploredSet[key]) {
-            this._exploredSet[key] = true;
-            this.state.exploredWorld.push(key);
-          }
-        }
-      }
-    },
+    revealAround: function () {},
 
-    isWorldTileExplored: function (mx, my) {
-      if (!this._exploredSet) this.syncExploredSet();
-      var key = Math.floor(mx / 4) + ',' + Math.floor(my / 4);
-      return !!this._exploredSet[key];
+    isWorldTileExplored: function () {
+      return true;
     },
 
     getOwnedTownList: function () {
@@ -203,10 +162,16 @@
       (this.state.party || []).forEach(function (g) {
         if (!g || g.soldiers <= 0) return;
         g.exp = (g.exp || 0) + expGain;
+        var didLv = false;
         while (g.lv < TSG.CONFIG.MAX_LEVEL && g.exp >= g.nextExp) {
           g.exp -= g.nextExp;
           g.lv++;
           TSG.recalcGeneral(g, self.state);
+          didLv = true;
+        }
+        if (didLv) {
+          g.soldiers = g.maxSoldiers;
+          g.wounded = false;
           leveled.push(g.name + 'Lv' + g.lv);
         }
       });
@@ -215,10 +180,15 @@
         if (!r) return;
         r.wounded = false;
         r.exp = (r.exp || 0) + reserveExp;
+        var didRLv = false;
         while (r.lv < TSG.CONFIG.MAX_LEVEL && r.exp >= r.nextExp) {
           r.exp -= r.nextExp;
           r.lv++;
           TSG.recalcGeneral(r, self.state);
+          didRLv = true;
+        }
+        if (didRLv) {
+          r.soldiers = r.maxSoldiers;
           leveled.push(r.name + '备Lv' + r.lv);
         }
       });
@@ -291,7 +261,6 @@
 
       this.stepsSinceBattle++;
       if (this.state.taxStepsLeft > 0) this.state.taxStepsLeft--;
-      this.revealAround(nx, ny, 6);
 
       // 判定野外宝箱与隐藏神兵
       var tr = TSG.getTreasureAt ? TSG.getTreasureAt(nx, ny) : null;
@@ -763,7 +732,8 @@
       var startRow = Math.max(0, Math.floor(camPxY / T));
       var endRow = Math.min(TSG.MAP_HEIGHT - 1, Math.ceil((camPxY + H) / T));
 
-      // 绘制大地图瓦片（平滑像素偏移）
+      // 绘制大地图瓦片（平滑像素偏移）并收集据点/地宫文字标签以便置顶绘制
+      var mapLabels = [];
       for (var my = startRow; my <= endRow; my++) {
         for (var mx = startCol; mx <= endCol; mx++) {
           var sx = mx * T - camPxX;
@@ -771,25 +741,33 @@
           var ch = TSG.getTile(mx, my);
           var tw = (ch === 'C' || ch === 'G' || ch === 'V') ? TSG.getTownAt(mx, my) : null;
           var owner = tw ? (this.state.townOwners[tw.id] || tw.defaultOwner) : null;
-          var explored = this.isWorldTileExplored(mx, my);
           ren.drawTile(ctx, ch, sx, sy, time, owner, mx, my, tw);
           if (tw) {
-            ren.drawText(ctx, tw.name, sx + 16, sy + 26, '#E6DEC8', 10, 'center', true);
+            mapLabels.push({
+              text: tw.name,
+              cx: sx + T / 2,
+              y: sy + T + 1,
+              color: '#E6DEC8',
+              borderColor: owner === this.state.factionId ? 'rgba(90, 143, 123, 0.75)' : 'rgba(200, 162, 82, 0.55)',
+            });
           }
-          if (ch === 'D' && TSG.getDungeonAtWorld && explored) {
+          if (ch === 'D' && TSG.getDungeonAtWorld) {
             var dgLabel = TSG.getDungeonAtWorld(mx, my);
-            if (dgLabel) ren.drawText(ctx, '[地宫]' + dgLabel.name, sx + 16, sy + 26, '#C8A252', 10, 'center', true);
+            if (dgLabel) {
+              mapLabels.push({
+                text: '[地宫]' + dgLabel.name,
+                cx: sx + T / 2,
+                y: sy + T + 1,
+                color: '#C8A252',
+                borderColor: 'rgba(200, 162, 82, 0.65)',
+              });
+            }
           }
           var tr = TSG.getTreasureAt ? TSG.getTreasureAt(mx, my) : null;
-          if (tr && ren.drawTreasure && explored) {
+          if (tr && ren.drawTreasure) {
             var opened = !!(this.state.openedTreasures && this.state.openedTreasures[tr.id]);
             var dPlayer = Math.hypot(mx - this.state.playerX, my - this.state.playerY);
             ren.drawTreasure(ctx, sx, sy, tr, opened, time, dPlayer);
-          }
-          // P3-2 · 未探索区域半透明深墨战争迷雾
-          if (!explored) {
-            ctx.fillStyle = 'rgba(14, 13, 12, 0.55)';
-            ctx.fillRect(sx, sy, T, T);
           }
         }
       }
@@ -813,6 +791,36 @@
       var px = Math.round(leaderWX - camPxX);
       var py = Math.round(leaderWY - camPxY);
       ren.drawPlayerSprite(ctx, px, py, this.dir, this.stepFrame, fCol, leader);
+
+      // 置顶绘制据点/村庄/地宫名牌，避免被相邻瓦片或行军队列遮挡截断
+      if (mapLabels.length > 0) {
+        ctx.save();
+        ctx.font = 'bold 12px ' + TSG.CONFIG.FONT;
+        for (var li = 0; li < mapLabels.length; li++) {
+          var lbl = mapLabels[li];
+          var textW = 0;
+          if (ctx.measureText) {
+            var mm = ctx.measureText(lbl.text);
+            if (mm && typeof mm.width === 'number') textW = mm.width;
+          }
+          if (!textW) {
+            for (var ciL = 0; ciL < lbl.text.length; ciL++) {
+              textW += lbl.text.charCodeAt(ciL) > 127 ? 12 : 7.2;
+            }
+          }
+          var pillW = Math.ceil(textW) + 10;
+          var pillH = 16;
+          var pillX = Math.max(4, Math.min(W - pillW - 4, Math.round(lbl.cx - pillW / 2)));
+          var pillY = Math.max(48, Math.min(H - pillH - 4, Math.round(lbl.y)));
+          ctx.fillStyle = 'rgba(14, 13, 12, 0.78)';
+          ctx.fillRect(pillX, pillY, pillW, pillH);
+          ctx.strokeStyle = lbl.borderColor;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(pillX + 0.5, pillY + 0.5, pillW - 1, pillH - 1);
+          ren.drawText(ctx, lbl.text, pillX + pillW / 2, pillY + 2, lbl.color, 12, 'center', true);
+        }
+        ctx.restore();
+      }
 
       // 飘动的高空像素云影（低透明不遮视线，提升大地图层次感）
       ctx.fillStyle = 'rgba(10, 18, 36, 0.09)';
@@ -838,7 +846,7 @@
         var tw = TSG.TOWNS[tid];
         return tw.name + '(Lv' + (tw.recLv || 1) + ')';
       }).join('、') || '全达成';
-      if (targetNames.length > 14) targetNames = targetNames.slice(0, 13) + '…';
+      if (targetNames.length > 20) targetNames = targetNames.slice(0, 19) + '…';
       ren.drawText(ctx, '第' + ch.num + '章·' + ch.year + ' ' + ch.title, 18, 17, C.gold, 13, 'left', true);
       ren.drawText(ctx, '目标:' + targetNames, 198, 17, C.danger, 12);
       ren.drawText(ctx, '金:' + this.state.gold, 412, 17, C.gold, 13);

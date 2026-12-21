@@ -653,7 +653,16 @@
       var meta = TSG.FACTION_META[this.state.factionId] || TSG.FACTION_META.shu;
       var ch = TSG.CHAPTERS[this.state.chapterIdx || 0] || TSG.CHAPTERS[0];
       ren.drawText(ctx, this.town.name, 34, 24, C.gold, 26, 'left', true);
-      ren.drawText(ctx, '[' + meta.name + '军据点]  ' + this.town.desc, 195, 32, '#dce6ff', 15);
+      var nameW = (this.town.name || '').length * 26;
+      if (ctx.measureText) {
+        ctx.save();
+        ctx.font = 'bold 26px ' + TSG.CONFIG.FONT;
+        var nm = ctx.measureText(this.town.name || '');
+        if (nm && typeof nm.width === 'number' && nm.width > 0) nameW = nm.width;
+        ctx.restore();
+      }
+      var descX = Math.max(195, 34 + Math.ceil(nameW) + 16);
+      ren.drawText(ctx, '[' + meta.name + '军据点]  ' + this.town.desc, descX, 32, '#dce6ff', 15);
       ren.drawText(ctx, '黄金: ' + this.state.gold + '    策略: ' + this.state.sp + '/' + TSG.getMaxSP(this.getStrategist(), this.state) + '    当前章节: 第' + ch.num + '章·' + ch.year + '「' + ch.title + '」', 34, 58, '#9ae6b4', 14);
 
       // 主菜单

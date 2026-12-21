@@ -201,9 +201,16 @@
         });
       }
 
-      // 难度系数缩放敌军兵力（在祭坛 -15% 削弱之前生效）
+      // 难度系数缩放敌军兵力（野外按等级柔和缩放；攻城与地宫保持基准平衡；在祭坛 -15% 削弱之前生效）
       if (this.difficulty && this.difficulty.enemyHp && this.difficulty.enemyHp !== 1) {
         var hpMult = this.difficulty.enemyHp;
+        var isWildStart = !this.isSiege && !this.dungeonId;
+        if (isWildStart && this.enemies.length > 0) {
+          var enemyAvgLv = this.enemies.reduce(function (sum, e) { return sum + (e ? e.lv : 1); }, 0) / this.enemies.length;
+          if (enemyAvgLv <= 3) hpMult = Math.max(1.0, hpMult * 0.42);
+          else if (enemyAvgLv <= 6) hpMult = Math.max(1.0, hpMult * 0.58);
+          else hpMult = Math.max(1.0, hpMult * 0.72);
+        }
         this.enemies.forEach(function (e) {
           e.maxSoldiers = Math.max(10, Math.floor(e.maxSoldiers * hpMult));
           e.soldiers = Math.max(10, Math.floor(e.soldiers * hpMult));
@@ -814,8 +821,95 @@
       return { x: TSG.CONFIG.WIDTH - 240 + stagger, y: 135 + slot * 62 };
     },
 
-    spawnFloat: function (x, y, text, color) {
-      this.floatingTexts.push({ x: x, y: y, text: text, color: color || '#ffffff', life: 0.95, maxLife: 0.95 });
+    spawnFloat: function (x, y, text, color, opts) {
+      opts = opts || {};
+      var W = (TSG.CONFIG && TSG.CONFIG.WIDTH) || 960;
+      var H = (TSG.CONFIG && TSG.CONFIG.HEIGHT) || 640;
+      var str = String(text == null ? '' : text);
+      var size = opts.size;
+      if (!size) {
+        if (str.indexOf('会心') >= 0 || str.indexOf('升级!') >= 0) {
+          size = 20;
+        } else if (/减防|仁德|闪避|五虎|二连斩|顺斩|连斩|桃园|替身|净心|识破|混乱|SP|防御|锋刃|铁骨|疾步|心谋|天气|双杰/.test(str)) {
+          size = 14;
+        } else {
+          size = 18;
+        }
+      }
+      var textW = 0;
+      for (var i = 0; i < str.length; i++) {
+        textW += str.charCodeAt(i) > 127 ? size : size * 0.62;
+      }
+      var estW = Math.ceil(textW) + 12;
+      var estH = size + 6;
+      var minX = estW / 2 + 16;
+      var maxX = W - estW / 2 - 16;
+      var minY = 76;
+      var maxY = H - 172;
+      var baseX = Math.max(minX, Math.min(maxX, x));
+      var baseY = Math.max(minY, Math.min(maxY, y));
+      var bias = baseX < W / 2 ? 1 : -1;
+
+      var list = this.floatingTexts;
+      var nearbyRecent = 0;
+      for (var j = 0; j < list.length; j++) {
+        var cur = list[j];
+        var ox = cur.originX != null ? cur.originX : cur.x;
+        var oy = cur.originY != null ? cur.originY : cur.y;
+        if (Math.abs(ox - baseX) <= 70 && Math.abs(oy - baseY) <= 48 && (cur.delay > 0 || (cur.age || 0) < 0.24)) {
+          nearbyRecent++;
+        }
+      }
+      var delay = Math.min(0.45, nearbyRecent * 0.13);
+
+      var stepY = Math.max(22, estH + 3);
+      var shiftX = Math.min(92, Math.max(54, Math.round(estW * 0.65)));
+      var candidates = [[0, 0]];
+      for (var k1 = 1; k1 <= 4; k1++) candidates.push([0, -stepY * k1]);
+      for (var k2 = 0; k2 <= 3; k2++) candidates.push([bias * shiftX, -stepY * k2]);
+      for (var k3 = 0; k3 <= 2; k3++) candidates.push([-bias * shiftX, -stepY * k3]);
+      candidates.push([0, stepY]);
+
+      var chosenX = baseX;
+      var chosenY = baseY;
+      for (var ci = 0; ci < candidates.length; ci++) {
+        var cx = Math.max(minX, Math.min(maxX, baseX + candidates[ci][0]));
+        var cy = Math.max(minY, Math.min(maxY, baseY + candidates[ci][1]));
+        var overlaps = false;
+        for (var fi = 0; fi < list.length; fi++) {
+          var ft = list[fi];
+          var ftDelay = ft.delay || 0;
+          if (Math.abs(ftDelay - delay) >= 0.25) continue;
+          var ftW = ft.estW || estW;
+          var ftH = ft.estH || estH;
+          if (Math.abs(cx - ft.x) < (estW + ftW) * 0.5 + 4 && Math.abs(cy - ft.y) < (estH + ftH) * 0.5 + 3) {
+            overlaps = true;
+            break;
+          }
+        }
+        if (!overlaps) {
+          chosenX = cx;
+          chosenY = cy;
+          break;
+        }
+      }
+
+      list.push({
+        x: chosenX,
+        y: chosenY,
+        originX: baseX,
+        originY: baseY,
+        text: str,
+        color: color || '#ffffff',
+        size: size,
+        estW: estW,
+        estH: estH,
+        delay: delay,
+        age: 0,
+        life: 1.05,
+        maxLife: 1.05,
+      });
+      if (list.length > 18) list.shift();
     },
 
     triggerShake: function (mag, dur) {
@@ -905,7 +999,7 @@
       this.logEvent(text);
       this.msgQueue.push({ text: text, nextPhase: nextPhase || null, afterFn: afterFn || null });
       this.phase = 'message';
-      this.msgTimer = 0.08;
+      this.msgTimer = this.autoRound ? 0.22 : 0.08;
     },
 
     aliveAllies: function () {
@@ -1010,9 +1104,14 @@
         atkBase = intBaseW * 0.55 + atkBase * 0.45;
       }
       var defBase = TSG.getGeneralDef(defender) * (side === 'enemy' ? (1 + (bonus.defPct || 0) + (tree.defPct || 0)) : 1);
-      // 难度与章节双防缩放（SPEC_05 2.6）
+      // 难度与章节双防缩放（野外新手期柔和缩放；攻城与地宫保持基准平衡，SPEC_05 2.6）
+      var isWild = !this.isSiege && !this.dungeonId;
       if (side === 'enemy' && this.difficulty && this.difficulty.enemyAtk) {
-        atkBase *= this.difficulty.enemyAtk;
+        if (isWild && attacker.lv <= 3) {
+          atkBase *= 1 + (this.difficulty.enemyAtk - 1) * 0.5;
+        } else {
+          atkBase *= this.difficulty.enemyAtk;
+        }
       }
       if (side === 'ally' && this.enemyDefMult && this.enemyDefMult !== 1) {
         defBase *= this.enemyDefMult;
@@ -1080,8 +1179,16 @@
 
       var soldierFactor = 0.55 + Math.sqrt(Math.max(1, attacker.soldiers)) / 36;
       var raw = (atkBase * atkMod * 2.5 - defBase * defMod * 1.15) * soldierFactor;
-      if (side === 'ally' && this.autoRound) raw *= 0.78; // 总攻为仓促冲锋，伤害低于手动集火
-      if (side === 'enemy') raw *= 1.22; // 增强敌军压迫感
+      if (side === 'ally' && this.autoRound) raw *= (this.isSiege ? 0.78 : 0.92); // 攻城总攻折损更多，野外练级更爽快
+      if (side === 'enemy') {
+        if (isWild) {
+          if (attacker.lv <= 3) raw *= 0.78;
+          else if (attacker.lv <= 6) raw *= 0.96;
+          else raw *= 1.08;
+        } else {
+          raw *= 1.22; // 攻城与地宫保持敌军压迫感
+        }
+      }
       // 五大兵种相克
       var mu = TSG.getTroopMatchup ? TSG.getTroopMatchup(this.getTroopOf(attacker), this.getTroopOf(defender)) : { mult: 1.0, label: '', code: 'neu' };
       raw *= (mu.mult || 1.0);
@@ -2208,6 +2315,24 @@
           }
         }
       }
+      var streakMsg = '';
+      var partyAvgLv = (this.state.party && this.state.party.length > 0)
+        ? this.state.party.reduce(function (sum, g) { return sum + (g ? g.lv : 1); }, 0) / this.state.party.length
+        : 1;
+      if (!this.isSiege) {
+        this.state.wildStreak = (this.state.wildStreak || 0) + 1;
+        if (!this.dungeonId) {
+          if (partyAvgLv <= 4) expGain = Math.floor(expGain * 1.25);
+          else if (partyAvgLv <= 6) expGain = Math.floor(expGain * 1.15);
+        }
+        if (this.state.wildStreak >= 2) {
+          var streakPct = Math.min(20, (this.state.wildStreak - 1) * 5);
+          var streakMult = 1 + streakPct / 100;
+          expGain = Math.floor(expGain * streakMult);
+          goldGain = Math.floor(goldGain * streakMult);
+          streakMsg = ' 连胜×' + this.state.wildStreak + '(+' + streakPct + '%)';
+        }
+      }
       var bModsWin = (TSG.Buffs && TSG.Buffs.getModifiers) ? TSG.Buffs.getModifiers(this.state) : { goldMult: 1, expMult: 1 };
       goldGain = Math.floor(
         goldGain *
@@ -2224,15 +2349,25 @@
       this.state.stats.battlesWon = (this.state.stats.battlesWon || 0) + 1;
 
       var leveled = [];
+      var leveledEntries = [];
       var prevLeadLv = this.state.party[0] ? this.state.party[0].lv : 1;
-      this.state.party.forEach(function (g) {
+      this.state.party.forEach(function (g, idx) {
         if (g.soldiers > 0) {
           g.exp += expGain;
+          var oldMax = g.maxSoldiers;
+          var didLv = false;
           while (g.lv < TSG.CONFIG.MAX_LEVEL && g.exp >= g.nextExp) {
             g.exp -= g.nextExp;
             g.lv++;
             TSG.recalcGeneral(g, self.state);
+            didLv = true;
+          }
+          if (didLv) {
+            g.soldiers = g.maxSoldiers;
+            g.wounded = false;
+            var hpGain = Math.max(0, g.maxSoldiers - oldMax);
             leveled.push(g.name + '(Lv' + g.lv + ')');
+            leveledEntries.push({ unit: g, slot: idx, lv: g.lv, hpGain: hpGain });
           }
         } else {
           // P2-5 · 战败倒地将领标记「负伤」，鼓励轮换替补或住宿屋休整
@@ -2245,16 +2380,22 @@
         if (!r) return;
         r.wounded = false;
         r.exp = (r.exp || 0) + reserveExp;
+        var didRLv = false;
         while (r.lv < TSG.CONFIG.MAX_LEVEL && r.exp >= r.nextExp) {
           r.exp -= r.nextExp;
           r.lv++;
           TSG.recalcGeneral(r, self.state);
+          didRLv = true;
+        }
+        if (didRLv) {
+          r.soldiers = r.maxSoldiers;
           leveled.push(r.name + '(备Lv' + r.lv + ')');
         }
       });
       var spGainMsg = '';
+      var spPts = 0;
       if (this.state.party[0] && this.state.party[0].lv > prevLeadLv) {
-        var spPts = this.state.party[0].lv - prevLeadLv;
+        spPts = this.state.party[0].lv - prevLeadLv;
         this.state.skillPoints = (this.state.skillPoints || 0) + spPts;
         spGainMsg = ' 军略点+' + spPts;
       }
@@ -2262,6 +2403,15 @@
       if (treeWin.spRecoverPct > 0) {
         var msp = TSG.getMaxSP(this.getStrategist(), this.state);
         this.state.sp = Math.min(msp, this.state.sp + Math.floor(msp * treeWin.spRecoverPct));
+      }
+      if (leveledEntries.length > 0) {
+        var mspLv = TSG.getMaxSP(this.getStrategist(), this.state);
+        this.state.sp = Math.min(mspLv, this.state.sp + 5);
+        leveledEntries.forEach(function (item) {
+          var pos = self.getAllyPos(item.slot);
+          self.spawnFloat(pos.x, pos.y - 34, '升级! Lv.' + item.lv, '#ffd85a', { size: 20 });
+          self.spawnFloat(pos.x, pos.y - 16, '兵力回满 +' + item.hpGain, '#7dffab', { size: 14 });
+        });
       }
 
       var ownedIds = {};
@@ -2283,15 +2433,54 @@
           this.state.gearBag.push({ id: dropId, plus: 0 });
           dropMsg = ' 缴获「' + TSG.ITEMS[dropId].name + '」';
         }
+      } else if (!this.isSiege && !this.isBranch) {
+        var wildDropChance = partyAvgLv <= 5 ? 0.35 : 0.22;
+        if (Math.random() < wildDropChance) {
+          var roll = Math.random();
+          if (partyAvgLv <= 4 && roll < 0.20) {
+            var starterGear = ['gejin', 'mudun', 'liema', 'tieqiang'];
+            var gDropId = starterGear[Math.floor(Math.random() * starterGear.length)];
+            if (TSG.ITEMS[gDropId]) {
+              this.state.gearBag = this.state.gearBag || [];
+              this.state.gearBag.push({ id: gDropId, plus: 0 });
+              dropMsg = ' 缴获「' + TSG.ITEMS[gDropId].name + '」';
+            }
+          } else if (roll < 0.52) {
+            this.state.items = this.state.items || {};
+            this.state.items.chixindan = (this.state.items.chixindan || 0) + 1;
+            dropMsg = ' 缴获「赤心丹」';
+          } else if (roll < 0.78) {
+            this.state.items = this.state.items || {};
+            this.state.items.zhifudan = (this.state.items.zhifudan || 0) + 1;
+            dropMsg = ' 缴获「智复丹」';
+          } else {
+            var bonusPouch = 40 + Math.floor(partyAvgLv * 15);
+            this.state.gold += bonusPouch;
+            dropMsg = ' 缴获「军资袋+' + bonusPouch + '金」';
+          }
+        }
       }
-      var summary = '大胜！获得经验 ' + expGain + '、黄金 ' + goldGain + '！' + spGainMsg + dropMsg;
+      var lead = this.state.party[0];
+      var expHint = (leveled.length === 0 && lead && lead.lv < TSG.CONFIG.MAX_LEVEL)
+        ? ('（距Lv.' + (lead.lv + 1) + '还差' + Math.max(1, lead.nextExp - lead.exp) + '经验）')
+        : '';
+      var summary = '大胜！获得经验 ' + expGain + '、黄金 ' + goldGain + '！' + streakMsg + dropMsg + expHint;
+      var levelMsg = null;
       if (leveled.length > 0) {
         if (TSG.Audio) TSG.Audio.playSFX('levelUp');
-        summary += ' 升级: ' + leveled.slice(0, 3).join('、');
+        levelMsg = '【升级捷报】' + leveled.slice(0, 4).join('、') + '！' + (leveledEntries.length > 0 ? '全员兵力回满、策略+5' : '兵力已回满') + (spPts > 0 ? ('、军略点+' + spPts) : '');
       }
       var newAch = TSG.checkAchievements ? TSG.checkAchievements(this.state) : [];
       var nextAfterWin = this.pendingRecruits.length > 0 ? 'recruit' : 'finishWin';
-      if (newAch.length > 0) {
+      if (levelMsg && newAch.length > 0) {
+        if (TSG.Audio) TSG.Audio.playSFX('achievement');
+        this.pushMsg(summary, null);
+        this.pushMsg(levelMsg, null);
+        this.pushMsg('成就达成「' + newAch.map(function (a) { return a.name + '(' + a.rewardText + ')'; }).join('、') + '」！', nextAfterWin);
+      } else if (levelMsg) {
+        this.pushMsg(summary, null);
+        this.pushMsg(levelMsg, nextAfterWin);
+      } else if (newAch.length > 0) {
         if (TSG.Audio) TSG.Audio.playSFX('achievement');
         this.pushMsg(summary, null);
         this.pushMsg('成就达成「' + newAch.map(function (a) { return a.name + '(' + a.rewardText + ')'; }).join('、') + '」！', nextAfterWin);
@@ -2302,6 +2491,7 @@
     },
 
     handleDefeat: function () {
+      if (this.state) this.state.wildStreak = 0;
       if (TSG.Audio) TSG.Audio.playSFX('defeat');
       this.pushMsg('全军覆没……撤回后方休整重整旗鼓！', 'finishLose');
     },
@@ -2478,7 +2668,12 @@
       if (Array.isArray(this.enemies)) this.enemies.forEach(lerpUnit);
       for (var i = this.floatingTexts.length - 1; i >= 0; i--) {
         var ft = this.floatingTexts[i];
-        ft.y -= sDt * 38;
+        if (ft.delay > 0) {
+          ft.delay = Math.max(0, ft.delay - sDt);
+          continue;
+        }
+        ft.age = (ft.age || 0) + sDt;
+        ft.y -= sDt * 24;
         ft.life -= sDt;
         if (ft.life <= 0) this.floatingTexts.splice(i, 1);
       }
@@ -2494,7 +2689,7 @@
       if (this.msgQueue.length === 0) return;
       var msg = this.msgQueue.shift();
       if (msg.afterFn) msg.afterFn();
-      if (this.msgQueue.length > 0) { this.msgTimer = 0.08; return; }
+      if (this.msgQueue.length > 0) { this.msgTimer = this.autoRound ? 0.22 : 0.08; return; }
       if (msg.nextPhase === 'turnStep') this.stepTurn();
       else if (msg.nextPhase === 'finishWin') this.finishBattle(true);
       else if (msg.nextPhase === 'finishLose') this.finishBattle(false);
@@ -2581,6 +2776,7 @@
             } else if (this.cmdIdx === 5) {
               if (this.isSiege) this.pushMsg('攻城决战，无路可退！', 'command');
               else if (Math.random() < 0.68) {
+                if (this.state) this.state.wildStreak = 0;
                 if (TSG.Audio) TSG.Audio.playSFX('flee');
                 this.finishBattle('fled');
               } else {
@@ -2615,6 +2811,7 @@
             } else if (this.cmdIdx === 5) {
               if (this.isSiege) this.pushMsg('攻城决战，无路可退！', 'command');
               else if (Math.random() < 0.68) {
+                if (this.state) this.state.wildStreak = 0;
                 if (TSG.Audio) TSG.Audio.playSFX('flee');
                 this.finishBattle('fled');
               } else {
@@ -3051,11 +3248,23 @@
 
       if (this.fx) ren.drawSpellFX(ctx, this.fx);
 
-      // 伤害飘字
+      // 伤害飘字（防重叠错峰 + 暗墨托底胶囊 + 弹出缩放）
       this.floatingTexts.forEach(function (ft) {
+        if (ft.delay > 0) return;
+        var ratio = ft.life / ft.maxLife;
+        var alpha = ratio > 0.3 ? 1 : Math.max(0, ratio / 0.3);
+        var age = ft.age || 0;
+        var pop = age < 0.10 ? (1.16 - 0.16 * (age / 0.10)) : 1;
+        var fsz = ft.size || 18;
+        var pillW = ft.estW || (fsz * 2 + 12);
+        var pillH = ft.estH || (fsz + 6);
         ctx.save();
-        ctx.globalAlpha = Math.max(0, Math.min(1, ft.life / ft.maxLife));
-        ren.drawText(ctx, ft.text, ft.x, ft.y, ft.color, 19, 'center', true);
+        ctx.globalAlpha = alpha;
+        ctx.translate(Math.round(ft.x), Math.round(ft.y));
+        if (pop !== 1) ctx.scale(pop, pop);
+        ctx.fillStyle = 'rgba(12, 11, 10, 0.68)';
+        ctx.fillRect(Math.round(-pillW / 2), Math.round(-pillH / 2), pillW, pillH);
+        ren.drawText(ctx, ft.text, 0, Math.round(-fsz / 2), ft.color, fsz, 'center', true);
         ctx.restore();
       });
 
@@ -3188,7 +3397,11 @@
       } else if (this.phase === 'message') {
         ren.drawBox(ctx, 12, boxY, W - 24, boxH);
         var txt = this.msgQueue[0] ? this.msgQueue[0].text : '';
-        ren.drawText(ctx, txt, 36, boxY + 52, C.text, 19, 'left', true);
+        if (ren.drawWrappedText) {
+          ren.drawWrappedText(ctx, txt, 36, boxY + 34, W - 96, 28, C.text, 18, true);
+        } else {
+          ren.drawText(ctx, txt, 36, boxY + 52, C.text, 18, 'left', true);
+        }
         if (Math.floor(Date.now() / 320) % 2 === 0) ren.drawText(ctx, '▼', W - 48, boxY + 106, C.gold, 16);
         this.uiRects.push({ kind: 'message', x: 12, y: boxY, w: W - 24, h: boxH });
       }
