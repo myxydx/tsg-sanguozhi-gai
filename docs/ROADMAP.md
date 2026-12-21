@@ -58,6 +58,17 @@
 - [ ] **P3-4：全 10 章数值终极平衡调优**
   * 玩法全部冻结后，基于 `sim_balance.js` 跑出最终 CSV，由 Gemini 输出全 10 章 × 3 难度精确调参方案。
 
+## Phase 3.5：移动端 H5 触控可测性适配（真机肉测支线，目标版本 v0.15.0）
+
+- [x] **P3.5-1：视口横屏自适应与防误触**（`SPEC_09_MobileTouch`，本地 `docs/specs/mobile_touch.md`）
+  * `index.html` 补充禁缩放 viewport，`style.css` 新增防误触属性与横屏紧凑布局，竖屏展示“请横屏游玩”墨黑遮罩，首次 `touchstart` 触发 `TSG.Audio.unlock()`。
+- [x] **P3.5-2：虚拟十字键与快捷键悬浮胶囊**（`src/engine/touch.js`）
+  * 仅在 `world / town / dungeon` 探索态显示左下角 136px 虚拟 D-Pad 与右下角确认/返回双圆钮（战斗/菜单自动隐藏）；右上角 `[捷]` 悬浮胶囊提供 `[H]`、`[L]`、`[Tab]`、`[R]`。
+- [x] **P3.5-3：触控热区映射与最小点击尺寸**（`src/engine/touch.js`、`src/engine/renderer.js`、`src/scenes/main.js`）
+  * `TSG.Touch.enabled === true` 时 `UIHitbox.hitTest` 垂直最小热区自动扩展至 `40px`；单指垂直拖动超 `28px` 派发 `handleWheel` 并抑制误点击。
+- [x] **P3.5-4：移动测试存档互通与校验**
+  * 保持 `TSG.Game.state` 零变更与桌面端零回归；JSON 存档导出/导入闭环通过无头验证（待 iOS Safari / Android Chrome 真机复测）。
+
 ## Phase 4：Steam 平台发行适配（P3，目标版本 v1.1.0）
 
 - [ ] **P4-1：合规与打包**（原创更名避开 IP 纠纷、AI 内容如实申报、Electron/NW.js 桌面端封装 `.exe/.app`）

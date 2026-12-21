@@ -213,9 +213,11 @@
     },
 
     hitTest: function (lx, ly) {
+      var minH = (TSG.Touch && TSG.Touch.enabled) ? 40 : 0;
       for (var i = this.zones.length - 1; i >= 0; i--) {
         var z = this.zones[i];
-        if (lx >= z.x && lx <= z.x + z.w && ly >= z.y && ly <= z.y + z.h) {
+        var padY = (minH > 0 && z.h > 0 && z.h < minH) ? (minH - z.h) * 0.5 : 0;
+        if (lx >= z.x && lx <= z.x + z.w && ly >= z.y - padY && ly <= z.y + z.h + padY) {
           return z;
         }
       }
@@ -2644,6 +2646,7 @@
         ctx.drawImage(stratTerr, innerX, innerY, innerW, innerH);
       }
 
+      var stratTownLabels = [];
       Object.keys(TSG.TOWNS).forEach(function (tid) {
         var t = TSG.TOWNS[tid];
         var owner = state.townOwners[tid] || t.defaultOwner;
@@ -2661,7 +2664,17 @@
         ctx.fillRect(tx - 5, ty - 5, 12, 12);
         ctx.fillStyle = bPalS.flag;
         ctx.fillRect(tx - 4, ty - 4, 10, 10);
-        TSG.Renderer.drawText(ctx, t.name, tx + 8, ty - 7, isTarget ? '#C8A252' : '#E6DEC8', 11, 'left', isTarget);
+        stratTownLabels.push({ name: t.name, tx: tx, ty: ty, isTarget: isTarget });
+      });
+
+      stratTownLabels.forEach(function (lbl) {
+        var estW = 0;
+        for (var ci = 0; ci < lbl.name.length; ci++) {
+          estW += lbl.name.charCodeAt(ci) > 127 ? 12 : 7;
+        }
+        var alignRight = (lbl.tx + 8 + estW) > (innerX + innerW - 4);
+        var lx = alignRight ? (lbl.tx - 8) : (lbl.tx + 8);
+        TSG.Renderer.drawText(ctx, lbl.name, lx, lbl.ty - 7, lbl.isTarget ? '#C8A252' : '#E6DEC8', 11, alignRight ? 'right' : 'left', lbl.isTarget);
       });
 
       if (blink) {

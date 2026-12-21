@@ -51,6 +51,7 @@
       this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       this.ctx.imageSmoothingEnabled = false;
       if (TSG.Assets && TSG.Assets.preloadAll) TSG.Assets.preloadAll();
+      if (TSG.Touch && TSG.Touch.init) TSG.Touch.init(this.canvas);
       this.applyLoadedSettings();
       this.bindInputs();
       this.bindUIButtons();
@@ -422,6 +423,9 @@
 
       if (this.canvas) {
         this.canvas.addEventListener('click', function (e) {
+          if (TSG.Touch && TSG.Touch.shouldIgnoreSyntheticClick && TSG.Touch.shouldIgnoreSyntheticClick()) {
+            return;
+          }
           TSG.Audio.unlock();
           var pt = self.canvasEventToLogical(e);
           if (!pt) return;
@@ -1640,18 +1644,29 @@
         return;
       }
       if (this.settingsOpen) return;
+      if (TSG.Touch && TSG.Touch.enabled && TSG.Touch.isPortrait) return;
       if (this.banterQueue && this.banterQueue.length > 0) return;
-        if (this.scene === 'world') {
-        TSG.WorldScene.update(dt, this.heldKeys);
+      var moveKeys = this.heldKeys;
+      if (TSG.Touch && TSG.Touch.enabled && TSG.Touch.getVirtualKeys) {
+        var vk = TSG.Touch.getVirtualKeys();
+        moveKeys = {
+          up: !!(this.heldKeys.up || vk.up),
+          down: !!(this.heldKeys.down || vk.down),
+          left: !!(this.heldKeys.left || vk.left),
+          right: !!(this.heldKeys.right || vk.right),
+        };
+      }
+      if (this.scene === 'world') {
+        TSG.WorldScene.update(dt, moveKeys);
       } else if (this.scene === 'chapterCard' && this.chapterCardInfo) {
         this.chapterCardInfo.elapsed = (this.chapterCardInfo.elapsed || 0) + dt;
         if (this.chapterCardInfo.elapsed >= 2.0) {
           this._exitChapterCard();
         }
       } else if (this.scene === 'town' && TSG.TownWalkScene) {
-        TSG.TownWalkScene.update(dt, this.heldKeys);
+        TSG.TownWalkScene.update(dt, moveKeys);
       } else if (this.scene === 'dungeon' && TSG.DungeonScene) {
-        TSG.DungeonScene.update(dt, this.heldKeys);
+        TSG.DungeonScene.update(dt, moveKeys);
       } else if (this.scene === 'battle') {
         TSG.Battle.update(dt);
       }
@@ -1976,6 +1991,9 @@
       }
       if (this.transition && ren.drawTransition) {
         ren.drawTransition(ctx, this.transition);
+      }
+      if (TSG.Touch && TSG.Touch.renderOverlay) {
+        TSG.Touch.renderOverlay(ctx, this.scene);
       }
     },
 

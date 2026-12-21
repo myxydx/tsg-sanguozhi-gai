@@ -8,8 +8,8 @@
 
 ```text
 Game/
-├── index.html                      # 唯一运行入口、顶栏快捷按钮与 19 个脚本加载清单
-├── style.css                       # 街机外框、顶栏按钮、Toast 与全屏响应式样式
+├── index.html                      # 唯一运行入口、顶栏快捷按钮、移动端视口与脚本加载清单
+├── style.css                       # 街机外框、顶栏按钮、Toast、全屏与移动端横屏防误触样式
 ├── PROJECT_SPEC.md                 # 多 Agent 部门文件归属契约与红线约束
 ├── CURRENT_STATE.md                # 当前项目结构、状态与技术债基线（本文档）
 ├── assets/
@@ -36,7 +36,8 @@ Game/
     │   ├── save.js                 # 自动档+3 手动档读写、存档结构向后兼容归一化（含 activeBuffs 旧档迁移）、JSON 导入导出
     │   ├── assets.js               # 本地立绘异步预加载与 40×40 离屏像素化缓存（无 getImageData）
     │   ├── sprites.js              # 图块、行走小人、11 名专属+通用战斗精灵、5 系武器像素叠加与头像绘制
-    │   ├── renderer.js             # 低饱和古风色板 TSG.UI_PALETTE、帧级 TSG.UIHitbox、漆金 UI、6 战场背景、7 地宫生态
+    │   ├── renderer.js             # 低饱和古风色板 TSG.UI_PALETTE、帧级 TSG.UIHitbox（含触控 40px 兜底）、漆金 UI、6 战场背景、7 地宫生态
+    │   ├── touch.js                # 移动端 H5 触控适配 TSG.Touch（竖屏提示、虚拟 D-Pad、双圆钮、[捷] 胶囊、拖动滚轮）
     │   ├── buffs.js                # 统一 Buff 调度层 TSG.Buffs 与 TSG.BUFF_DEFS（地宫词条/史官润色/战略抉择/军令/风物补给）
     │   └── battle.js               # 回合制战斗引擎（场景背景强绑定、回复百分比上限、词条大减法、台词硬节流、4 处 Buff 钩子）
     └── scenes/
@@ -78,6 +79,7 @@ tests/
 | 叙事与文本核心升级包（P3-1） | 已完成 | `story_assets.js`, `chronicle_ui.js`, `branch.js`, `renderer.js`, `battle.js`, `town.js`, `town_walk.js`, `main.js`：3 色富文本、2s 竖排古卷章节卡、竹简 `[本纪]/[密信]/[史注]`、离屏战史长卷导出、`TSG.Branch` 支线快照隔离、编外太守/战后民情/动态夜话与官渡剧情杀 |
 | 大地图、地宫探索与像素美术统一（P3-2） | 已完成 | `maps.js`, `renderer.js`, `world.js`, `dungeon.js`, `town.js`, `town_walk.js`, `assets.js`, `save.js`, `main.js`：自然山河切割、五区古舆图色温、三级据点 `fortTier` 易帜、微缩地图势力版图、4×4 大地图迷雾与地宫三态火把视野、`[T]` 驿站传送、遇敌警戒条、低级怪自动碾压、24 立绘 ID 与 `assets/bg/*.jpg` 静默降级管线 |
 | 音频基础打磨包（P3-3） | 已完成 | `audio.js`, `battle.js`, `config.js`, `save.js`, `main.js`, `chronicle_ui.js`, `world.js`, `town.js`, `town_walk.js`：防疲劳低通+压限母线、BGM/SFX 分轨音量与 `tsg_audio_prefs` 持久化、`0.45s` Crossfade、Lyria 3 双音源静默降级、`chronicle` 古琴留白专曲、古典器物 UI 音效与 5 系武器命中音效 |
+| 移动端 H5 触控可测性（P3.5） | 已完成 | `touch.js`, `index.html`, `style.css`, `renderer.js`, `main.js`：桌面零回归、竖屏「请横屏游玩」遮罩、探索态 D-Pad/双圆钮、`[捷]` 胶囊、40px 最小热区兜底与单指拖动滚轮（待真机复测） |
 | 全 10 章新系统平衡回归测试 | 已建立 | `tests/sim_balance.js`：零依赖一键运行 54 组用例 × N 次模拟及静态坐标巡检（`[COORD CHECK] PASS`），终极精确调参留待 Phase 3（`P3-4`） |
 
 ---

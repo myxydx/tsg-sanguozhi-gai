@@ -1,0 +1,537 @@
+(function () {
+  window.TSG = window.TSG || {};
+
+  var PALETTE = {
+    ink: 'rgba(14, 13, 12, 0.88)',
+    inkSoft: 'rgba(14, 13, 12, 0.62)',
+    inkMask: 'rgba(14, 13, 12, 0.94)',
+    gold: '#C8A252',
+    goldSoft: 'rgba(200, 162, 82, 0.45)',
+    goldFill: 'rgba(200, 162, 82, 0.24)',
+    cinnabar: '#B83B2A',
+    cinnabarSoft: 'rgba(184, 59, 42, 0.55)',
+    cinnabarFill: 'rgba(184, 59, 42, 0.22)',
+    jade: '#5A8F7B',
+    paper: '#E6DEC8',
+  };
+
+  var DPAD = { cx: 96, cy: 544, r: 68, deadzone: 16 };
+  var BTN_CONFIRM = { cx: 876, cy: 546, r: 30, label: '确认', action: 'confirm' };
+  var BTN_CANCEL = { cx: 798, cy: 560, r: 26, label: '返回', action: 'cancel' };
+  var CAPSULE = { x: 912, y: 54, w: 40, h: 32, hitX: 908, hitY: 50, hitW: 48, hitH: 40 };
+  var SHORTCUTS = [
+    { id: 'chronicle', label: '[H] 史官', x: 868, y: 92, w: 84, h: 36 },
+    { id: 'log',       label: '[L] 战报', x: 868, y: 134, w: 84, h: 36 },
+    { id: 'minimap',   label: '[Tab] 图', x: 868, y: 176, w: 84, h: 36 },
+    { id: 'repeat',    label: '[R] 复读', x: 868, y: 218, w: 84, h: 36 },
+  ];
+  var SCROLL_THRESHOLD = 28;
+  var SYNTHETIC_CLICK_GUARD_MS = 450;
+
+  function detectTouchDevice() {
+    if (typeof window === 'undefined') return false;
+    var search = (window.location && window.location.search) || '';
+    if (/[?&]touch=1\b/.test(search)) return true;
+    var hasOntouch = ('ontouchstart' in window);
+    var maxPoints = (typeof navigator !== 'undefined' && navigator.maxTouchPoints) ? navigator.maxTouchPoints : 0;
+    return !!(hasOntouch || maxPoints > 0);
+  }
+
+  function detectPortrait() {
+    if (typeof window === 'undefined') return false;
+    return (window.innerHeight || 0) > (window.innerWidth || 0);
+  }
+
+  function drawRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function inRect(lx, ly, x, y, w, h) {
+    return lx >= x && lx <= x + w && ly >= y && ly <= y + h;
+  }
+
+  function inCircle(lx, ly, cx, cy, r) {
+    var dx = lx - cx;
+    var dy = ly - cy;
+    return (dx * dx + dy * dy) <= (r * r);
+  }
+
+  TSG.Touch = {
+    enabled: detectTouchDevice(),
+    isPortrait: detectPortrait(),
+    dpadState: { up: false, down: false, left: false, right: false },
+    capsuleExpanded: false,
+    canvas: null,
+    _initialized: false,
+    _lastTouchTime: 0,
+    _dpadTouchId: null,
+    _actionTouches: {},
+    _dragTouch: null,
+
+    setEnabled: function (flag) {
+      this.enabled = !!flag;
+      if (!this.enabled) {
+        this.resetInputs();
+        this.capsuleExpanded = false;
+      }
+      this.isPortrait = detectPortrait();
+    },
+
+    resetInputs: function () {
+      this._dpadTouchId = null;
+      this.dpadState.up = false;
+      this.dpadState.down = false;
+      this.dpadState.left = false;
+      this.dpadState.right = false;
+      this._actionTouches = {};
+      this._dragTouch = null;
+    },
+
+    shouldIgnoreSyntheticClick: function () {
+      if (!this._lastTouchTime) return false;
+      return (Date.now() - this._lastTouchTime) < SYNTHETIC_CLICK_GUARD_MS;
+    },
+
+    updateOrientation: function () {
+      this.isPortrait = detectPortrait();
+      if (this.isPortrait) {
+        this.resetInputs();
+        this.capsuleExpanded = false;
+      }
+    },
+
+    init: function (canvas) {
+      this.canvas = canvas || (typeof document !== 'undefined' ? document.getElementById('gameCanvas') : null);
+      this.enabled = detectTouchDevice();
+      this.isPortrait = detectPortrait();
+      if (this._initialized) return;
+      this._initialized = true;
+
+      var self = this;
+      if (typeof window !== 'undefined' && window.addEventListener) {
+        window.addEventListener('resize', function () { self.updateOrientation(); });
+        window.addEventListener('orientationchange', function () { self.updateOrientation(); });
+      }
+      if (this.canvas && this.canvas.addEventListener) {
+        var opts = { passive: false };
+        this.canvas.addEventListener('touchstart', function (e) { self.handleTouchEvent('touchstart', e); }, opts);
+        this.canvas.addEventListener('touchmove', function (e) { self.handleTouchEvent('touchmove', e); }, opts);
+        this.canvas.addEventListener('touchend', function (e) { self.handleTouchEvent('touchend', e); }, opts);
+        this.canvas.addEventListener('touchcancel', function (e) { self.handleTouchEvent('touchcancel', e); }, opts);
+      }
+    },
+
+    getVirtualKeys: function () {
+      return {
+        up: !!this.dpadState.up,
+        down: !!this.dpadState.down,
+        left: !!this.dpadState.left,
+        right: !!this.dpadState.right,
+      };
+    },
+
+    _getSceneMode: function (sceneName) {
+      if (sceneName === 'world') return TSG.WorldScene ? TSG.WorldScene.mode : '';
+      if (sceneName === 'town') return TSG.TownWalkScene ? TSG.TownWalkScene.mode : '';
+      if (sceneName === 'dungeon') return TSG.DungeonScene ? TSG.DungeonScene.mode : '';
+      return '';
+    },
+
+    _isModalOpen: function () {
+      var g = TSG.Game;
+      if (!g) return false;
+      return !!(g.settingsOpen || g.chronicleOpen || g.transition || (g.banterQueue && g.banterQueue.length > 0));
+    },
+
+    _shouldShowDpad: function (sceneName) {
+      if (!this.enabled || this.isPortrait || this._isModalOpen()) return false;
+      if (sceneName !== 'world' && sceneName !== 'town' && sceneName !== 'dungeon') return false;
+      return this._getSceneMode(sceneName) === 'explore';
+    },
+
+    _shouldShowActionBtns: function (sceneName) {
+      if (!this.enabled || this.isPortrait) return false;
+      var g = TSG.Game;
+      if (g && (g.settingsOpen || g.chronicleOpen || g.transition)) return false;
+      if (sceneName !== 'world' && sceneName !== 'town' && sceneName !== 'dungeon') return false;
+      if (g && g.banterQueue && g.banterQueue.length > 0) return true;
+      var mode = this._getSceneMode(sceneName);
+      return mode === 'explore' || mode === 'dialog' || mode === 'message';
+    },
+
+    _shouldShowCapsule: function (sceneName) {
+      if (!this.enabled || this.isPortrait) return false;
+      var g = TSG.Game;
+      if (g && g.transition) return false;
+      return sceneName === 'world' || sceneName === 'town' || sceneName === 'dungeon' || sceneName === 'battle';
+    },
+
+    _touchToLogical: function (touch) {
+      if (!touch) return null;
+      if (TSG.Game && typeof TSG.Game.canvasEventToLogical === 'function' && this.canvas) {
+        return TSG.Game.canvasEventToLogical(touch);
+      }
+      if (!this.canvas || !this.canvas.getBoundingClientRect) return null;
+      var rect = this.canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      var W = (TSG.CONFIG && TSG.CONFIG.WIDTH) || 960;
+      var H = (TSG.CONFIG && TSG.CONFIG.HEIGHT) || 640;
+      return {
+        x: (touch.clientX - rect.left) * (W / rect.width),
+        y: (touch.clientY - rect.top) * (H / rect.height),
+      };
+    },
+
+    _updateDpadFromPoint: function (lx, ly) {
+      var dx = lx - DPAD.cx;
+      var dy = ly - DPAD.cy;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      this.dpadState.up = false;
+      this.dpadState.down = false;
+      this.dpadState.left = false;
+      this.dpadState.right = false;
+      if (dist < DPAD.deadzone) return;
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        if (dx > 0) this.dpadState.right = true;
+        else this.dpadState.left = true;
+      } else {
+        if (dy > 0) this.dpadState.down = true;
+        else this.dpadState.up = true;
+      }
+    },
+
+    _clearDpad: function () {
+      this._dpadTouchId = null;
+      this.dpadState.up = false;
+      this.dpadState.down = false;
+      this.dpadState.left = false;
+      this.dpadState.right = false;
+    },
+
+    _triggerShortcut: function (id) {
+      var g = TSG.Game;
+      if (!g) return;
+      this.capsuleExpanded = false;
+      if (id === 'chronicle') {
+        if (typeof g.toggleChronicle === 'function') g.toggleChronicle();
+      } else if (id === 'log' || id === 'minimap' || id === 'repeat') {
+        if (typeof g.handleKey === 'function') g.handleKey(id);
+      }
+    },
+
+    handleTouchEvent: function (type, e) {
+      if (!this.enabled) return;
+      if (type === 'touchstart' && TSG.Audio && typeof TSG.Audio.unlock === 'function') {
+        TSG.Audio.unlock();
+      }
+      this._lastTouchTime = Date.now();
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      if (this.isPortrait) {
+        this.resetInputs();
+        return;
+      }
+
+      var touches = (e && e.changedTouches) ? e.changedTouches : [];
+      var sceneName = (TSG.Game && TSG.Game.scene) || 'title';
+      var showDpad = this._shouldShowDpad(sceneName);
+      var showBtns = this._shouldShowActionBtns(sceneName);
+      var showCapsule = this._shouldShowCapsule(sceneName);
+
+      if (!showDpad && this._dpadTouchId !== null) {
+        this._clearDpad();
+      }
+
+      for (var i = 0; i < touches.length; i++) {
+        var t = touches[i];
+        var id = (t.identifier !== undefined) ? t.identifier : 0;
+        var pt = this._touchToLogical(t);
+        if (!pt) continue;
+
+        if (type === 'touchstart') {
+          // 1. 优先命中快捷键悬浮胶囊
+          if (showCapsule) {
+            if (inRect(pt.x, pt.y, CAPSULE.hitX, CAPSULE.hitY, CAPSULE.hitW, CAPSULE.hitH)) {
+              this.capsuleExpanded = !this.capsuleExpanded;
+              if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('cursor');
+              continue;
+            }
+            if (this.capsuleExpanded) {
+              var hitShortcut = null;
+              for (var s = 0; s < SHORTCUTS.length; s++) {
+                var sc = SHORTCUTS[s];
+                // 垂直热区兜底扩展至 40px
+                var padY = (sc.h < 40) ? (40 - sc.h) * 0.5 : 0;
+                if (inRect(pt.x, pt.y, sc.x, sc.y - padY, sc.w, sc.h + padY * 2)) {
+                  hitShortcut = sc;
+                  break;
+                }
+              }
+              if (hitShortcut) {
+                this._triggerShortcut(hitShortcut.id);
+                continue;
+              }
+              this.capsuleExpanded = false;
+            }
+          }
+
+          // 2. 虚拟 D-Pad
+          if (showDpad && this._dpadTouchId === null && inCircle(pt.x, pt.y, DPAD.cx, DPAD.cy, DPAD.r + 12)) {
+            this._dpadTouchId = id;
+            this._updateDpadFromPoint(pt.x, pt.y);
+            continue;
+          }
+
+          // 3. 右下角确认 / 返回按钮
+          if (showBtns) {
+            if (inCircle(pt.x, pt.y, BTN_CONFIRM.cx, BTN_CONFIRM.cy, BTN_CONFIRM.r + 6)) {
+              this._actionTouches[id] = 'confirm';
+              if (TSG.Game && typeof TSG.Game.handleKey === 'function') TSG.Game.handleKey('confirm');
+              continue;
+            }
+            if (inCircle(pt.x, pt.y, BTN_CANCEL.cx, BTN_CANCEL.cy, BTN_CANCEL.r + 6)) {
+              this._actionTouches[id] = 'cancel';
+              if (TSG.Game && typeof TSG.Game.handleKey === 'function') TSG.Game.handleKey('cancel');
+              continue;
+            }
+          }
+
+          // 4. 普通画面单指拖动/点击追踪
+          if (this._dragTouch === null) {
+            this._dragTouch = {
+              id: id,
+              startX: pt.x,
+              startY: pt.y,
+              lastY: pt.y,
+              moved: false,
+            };
+          }
+        } else if (type === 'touchmove') {
+          if (this._dpadTouchId === id) {
+            if (showDpad) this._updateDpadFromPoint(pt.x, pt.y);
+            else this._clearDpad();
+            continue;
+          }
+          if (this._actionTouches[id]) continue;
+          if (this._dragTouch && this._dragTouch.id === id) {
+            var totalDy = pt.y - this._dragTouch.startY;
+            var stepDy = pt.y - this._dragTouch.lastY;
+            if (!this._dragTouch.moved && Math.abs(totalDy) >= SCROLL_THRESHOLD) {
+              this._dragTouch.moved = true;
+            }
+            if (this._dragTouch.moved && Math.abs(stepDy) >= SCROLL_THRESHOLD) {
+              this._dragTouch.lastY = pt.y;
+              if (!this._isModalOpen() && TSG.UIHitbox && typeof TSG.UIHitbox.handleWheel === 'function') {
+                TSG.UIHitbox.handleWheel(stepDy > 0 ? -100 : 100);
+              }
+            }
+          }
+        } else if (type === 'touchend' || type === 'touchcancel') {
+          if (this._dpadTouchId === id) {
+            this._clearDpad();
+            continue;
+          }
+          if (this._actionTouches[id]) {
+            delete this._actionTouches[id];
+            continue;
+          }
+          if (this._dragTouch && this._dragTouch.id === id) {
+            var wasMoved = this._dragTouch.moved;
+            this._dragTouch = null;
+            if (type === 'touchend' && !wasMoved && TSG.Game) {
+              var handled = false;
+              if (!TSG.Game.transition && !TSG.Game.settingsOpen && !TSG.Game.chronicleOpen && TSG.UIHitbox) {
+                if (typeof TSG.UIHitbox.handleMove === 'function') TSG.UIHitbox.handleMove(pt.x, pt.y);
+                if (typeof TSG.UIHitbox.handleClick === 'function') handled = TSG.UIHitbox.handleClick(pt.x, pt.y);
+              }
+              if (!handled && typeof TSG.Game.handleCanvasClick === 'function') {
+                TSG.Game.handleCanvasClick(pt.x, pt.y);
+              }
+            }
+          }
+        }
+      }
+    },
+
+    _drawDpad: function (ctx) {
+      var cx = DPAD.cx;
+      var cy = DPAD.cy;
+      var r = DPAD.r;
+      var st = this.dpadState;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = PALETTE.inkSoft;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = PALETTE.goldSoft;
+      ctx.stroke();
+
+      // 内部十字底纹
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 8, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(200, 162, 82, 0.18)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      var drawArm = function (dir, ax, ay, active) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(ax, ay, 18, 0, Math.PI * 2);
+        ctx.fillStyle = active ? PALETTE.goldFill : 'rgba(14, 13, 12, 0.55)';
+        ctx.fill();
+        ctx.lineWidth = active ? 2 : 1;
+        ctx.strokeStyle = active ? PALETTE.gold : 'rgba(200, 162, 82, 0.35)';
+        ctx.stroke();
+
+        ctx.fillStyle = active ? PALETTE.paper : PALETTE.gold;
+        ctx.beginPath();
+        if (dir === 'up') {
+          ctx.moveTo(ax, ay - 7); ctx.lineTo(ax - 6, ay + 4); ctx.lineTo(ax + 6, ay + 4);
+        } else if (dir === 'down') {
+          ctx.moveTo(ax, ay + 7); ctx.lineTo(ax - 6, ay - 4); ctx.lineTo(ax + 6, ay - 4);
+        } else if (dir === 'left') {
+          ctx.moveTo(ax - 7, ay); ctx.lineTo(ax + 4, ay - 6); ctx.lineTo(ax + 4, ay + 6);
+        } else {
+          ctx.moveTo(ax + 7, ay); ctx.lineTo(ax - 4, ay - 6); ctx.lineTo(ax - 4, ay + 6);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      };
+
+      drawArm('up', cx, cy - 38, st.up);
+      drawArm('down', cx, cy + 38, st.down);
+      drawArm('left', cx - 38, cy, st.left);
+      drawArm('right', cx + 38, cy, st.right);
+
+      // 中心圆点
+      ctx.beginPath();
+      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.fillStyle = (st.up || st.down || st.left || st.right) ? PALETTE.gold : 'rgba(200, 162, 82, 0.35)';
+      ctx.fill();
+      ctx.restore();
+    },
+
+    _drawActionBtn: function (ctx, btn, primary, pressed) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(btn.cx, btn.cy, btn.r, 0, Math.PI * 2);
+      ctx.fillStyle = pressed
+        ? (primary ? PALETTE.goldFill : PALETTE.cinnabarFill)
+        : PALETTE.inkSoft;
+      ctx.fill();
+      ctx.lineWidth = primary ? 2 : 1.5;
+      ctx.strokeStyle = primary ? PALETTE.gold : PALETTE.cinnabar;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(btn.cx, btn.cy, btn.r - 4, 0, Math.PI * 2);
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = primary ? 'rgba(200, 162, 82, 0.32)' : 'rgba(184, 59, 42, 0.32)';
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.paper;
+      ctx.font = 'bold 14px "Microsoft YaHei", "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(btn.label, btn.cx, btn.cy + 1);
+      ctx.restore();
+    },
+
+    _drawCapsule: function (ctx) {
+      ctx.save();
+      drawRoundRect(ctx, CAPSULE.x, CAPSULE.y, CAPSULE.w, CAPSULE.h, 6);
+      ctx.fillStyle = this.capsuleExpanded ? PALETTE.ink : PALETTE.inkSoft;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = this.capsuleExpanded ? PALETTE.gold : PALETTE.goldSoft;
+      ctx.stroke();
+
+      ctx.fillStyle = this.capsuleExpanded ? PALETTE.paper : PALETTE.gold;
+      ctx.font = 'bold 14px "Microsoft YaHei", "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('捷', CAPSULE.x + CAPSULE.w / 2, CAPSULE.y + CAPSULE.h / 2 + 1);
+
+      if (this.capsuleExpanded) {
+        for (var i = 0; i < SHORTCUTS.length; i++) {
+          var sc = SHORTCUTS[i];
+          drawRoundRect(ctx, sc.x, sc.y, sc.w, sc.h, 5);
+          ctx.fillStyle = PALETTE.ink;
+          ctx.fill();
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = PALETTE.goldSoft;
+          ctx.stroke();
+
+          ctx.fillStyle = PALETTE.paper;
+          ctx.font = '12px "Microsoft YaHei", "PingFang SC", sans-serif';
+          ctx.fillText(sc.label, sc.x + sc.w / 2, sc.y + sc.h / 2 + 1);
+        }
+      }
+      ctx.restore();
+    },
+
+    renderOverlay: function (ctx, sceneName) {
+      if (!this.enabled || !ctx) return;
+      var W = (TSG.CONFIG && TSG.CONFIG.WIDTH) || 960;
+      var H = (TSG.CONFIG && TSG.CONFIG.HEIGHT) || 640;
+
+      if (this.isPortrait) {
+        ctx.save();
+        ctx.fillStyle = PALETTE.inkMask;
+        ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = PALETTE.gold;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(W / 2 - 190, H / 2 - 70, 380, 140);
+        ctx.fillStyle = PALETTE.gold;
+        ctx.font = 'bold 28px "Microsoft YaHei", "PingFang SC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('请横屏游玩', W / 2, H / 2 - 14);
+        ctx.fillStyle = PALETTE.paper;
+        ctx.font = '14px "Microsoft YaHei", "PingFang SC", sans-serif';
+        ctx.fillText('旋转手机至横屏以获得完整视野与触控布局', W / 2, H / 2 + 26);
+        ctx.restore();
+        return;
+      }
+
+      if (this._shouldShowDpad(sceneName)) {
+        this._drawDpad(ctx);
+      }
+      if (this._shouldShowActionBtns(sceneName)) {
+        var confirmPressed = false;
+        var cancelPressed = false;
+        var keys = Object.keys(this._actionTouches);
+        for (var i = 0; i < keys.length; i++) {
+          if (this._actionTouches[keys[i]] === 'confirm') confirmPressed = true;
+          if (this._actionTouches[keys[i]] === 'cancel') cancelPressed = true;
+        }
+        this._drawActionBtn(ctx, BTN_CONFIRM, true, confirmPressed);
+        this._drawActionBtn(ctx, BTN_CANCEL, false, cancelPressed);
+      }
+      if (this._shouldShowCapsule(sceneName)) {
+        this._drawCapsule(ctx);
+      }
+    },
+
+    LAYOUT: {
+      DPAD: DPAD,
+      BTN_CONFIRM: BTN_CONFIRM,
+      BTN_CANCEL: BTN_CANCEL,
+      CAPSULE: CAPSULE,
+      SHORTCUTS: SHORTCUTS,
+      SCROLL_THRESHOLD: SCROLL_THRESHOLD,
+    },
+  };
+})();
