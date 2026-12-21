@@ -398,13 +398,45 @@
       if (this.canvas) {
         this.canvas.addEventListener('click', function (e) {
           TSG.Audio.unlock();
-          var rect = self.canvas.getBoundingClientRect();
-          if (!rect.width || !rect.height) return;
-          var cx = (e.clientX - rect.left) * (TSG.CONFIG.WIDTH / rect.width);
-          var cy = (e.clientY - rect.top) * (TSG.CONFIG.HEIGHT / rect.height);
-          self.handleCanvasClick(cx, cy);
+          var pt = self.canvasEventToLogical(e);
+          if (!pt) return;
+          if (!self.transition && !self.settingsOpen && !self.chronicleOpen && TSG.UIHitbox && TSG.UIHitbox.handleClick(pt.x, pt.y)) {
+            return;
+          }
+          self.handleCanvasClick(pt.x, pt.y);
         });
+        this.canvas.addEventListener('mousemove', function (e) {
+          var pt = self.canvasEventToLogical(e);
+          if (!pt) return;
+          if (!self.transition && !self.settingsOpen && !self.chronicleOpen && TSG.UIHitbox) {
+            var hit = TSG.UIHitbox.handleMove(pt.x, pt.y);
+            self.canvas.style.cursor = hit ? 'pointer' : '';
+          } else {
+            self.canvas.style.cursor = '';
+          }
+        });
+        this.canvas.addEventListener('contextmenu', function (e) {
+          e.preventDefault();
+          if (!self.transition && !self.settingsOpen && !self.chronicleOpen && TSG.UIHitbox) {
+            TSG.UIHitbox.handleRightClick();
+          }
+        });
+        this.canvas.addEventListener('wheel', function (e) {
+          if (!self.transition && !self.settingsOpen && !self.chronicleOpen && TSG.UIHitbox && TSG.UIHitbox.handleWheel(e.deltaY)) {
+            e.preventDefault();
+          }
+        }, { passive: false });
       }
+    },
+
+    canvasEventToLogical: function (e) {
+      if (!this.canvas) return null;
+      var rect = this.canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      return {
+        x: (e.clientX - rect.left) * (TSG.CONFIG.WIDTH / rect.width),
+        y: (e.clientY - rect.top) * (TSG.CONFIG.HEIGHT / rect.height),
+      };
     },
 
     handleCanvasClick: function (cx, cy) {
@@ -1506,6 +1538,7 @@
       var H = TSG.CONFIG.HEIGHT;
       var ren = R();
       if (ctx.setTransform) ctx.setTransform(this.dpr || 1, 0, 0, this.dpr || 1, 0, 0);
+      if (TSG.UIHitbox && TSG.UIHitbox.beginFrame) TSG.UIHitbox.beginFrame();
       ctx.imageSmoothingEnabled = false;
 
       if (this.scene === 'title') {

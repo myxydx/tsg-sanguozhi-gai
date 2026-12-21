@@ -33,17 +33,21 @@ Game/
     │   └── portraits.js            # 32 张 24×24 字符色板像素头像数据
     ├── engine/
     │   ├── audio.js                # Web Audio 合成器（13 首 64 步四声道配乐、战斗高潮动态分层、40+ 音效）
-    │   ├── save.js                 # 自动档+3 手动档读写、存档结构向后兼容归一化、设置持久化、JSON 导入导出
+    │   ├── save.js                 # 自动档+3 手动档读写、存档结构向后兼容归一化（含 activeBuffs 旧档迁移）、JSON 导入导出
     │   ├── assets.js               # 本地立绘异步预加载与 40×40 离屏像素化缓存（无 getImageData）
     │   ├── sprites.js              # 图块、行走小人、11 名专属+通用战斗精灵、5 系武器像素叠加与头像绘制
-    │   ├── renderer.js             # 漆金 UI 组件、2× 描边文字、5 区域大地图、微缩地图、4 战场背景、7 地宫生态、双人剧场与特写
-    │   └── battle.js               # 回合制战斗引擎（逐将/全军指令、前中后阵位、羁绊、被动、士气、天气、Boss 机制、劝降、战报）
+    │   ├── renderer.js             # 低饱和古风色板 TSG.UI_PALETTE、帧级 TSG.UIHitbox、漆金 UI、6 战场背景、7 地宫生态
+    │   ├── buffs.js                # 统一 Buff 调度层 TSG.Buffs 与 TSG.BUFF_DEFS（地宫词条/史官润色/战略抉择/军令/风物补给）
+    │   └── battle.js               # 回合制战斗引擎（场景背景强绑定、回复百分比上限、词条大减法、台词硬节流、4 处 Buff 钩子）
     └── scenes/
-        ├── town.js                 # 城池菜单交互（宿屋、商店、出售、6 格换装、锻造、技能树、编队换位、内政晋升、存档）
-        ├── town_walk.js            # 4 类 22×16 城内步行探索、NPC 地方志与军帐同伴对话
-        ├── dungeon.js              # 1~3 层轻度肉鸽地宫探索、石碑选词条/转咒、奇遇与祭坛 Boss 结算
-        ├── world.js                # 大地图平滑卷轴移动、野外遇敌、拾取秘宝、主菜单、状态/成就面板与攻城确认
-        └── main.js                 # 主循环、HiDPI 画布初始化、场景切换转场、系统设置、战略抉择、幕间剧、史官竹简与通关彩蛋
+        ├── town.js                 # 城池菜单交互（全子菜单支持 TSG.UIHitbox 鼠标点选/悬停/右键返回/滚轮，含「军令与补给」）
+        ├── town_walk.js            # 4 类 22×16 城内步行探索、NPC 地方志与军帐同伴对话（含时间线校验）
+        ├── dungeon.js              # 1~3 层轻度肉鸽地宫探索、石碑选词条/转咒、奇遇与祭坛 Boss 结算（强制 cave 背景）
+        ├── world.js                # 大地图平滑卷轴移动、野外遇敌、拾取秘宝、主菜单、状态/成就面板、常驻军令/补给角标
+        └── main.js                 # 主循环、HiDPI 画布与逻辑坐标换算、startNewGame 统一归一化、设置、史官竹简与彩蛋
+tests/
+├── sim_balance.js                  # 零依赖 Node.js vm 无头战斗平衡回归脚本与静态坐标巡检
+└── reports/balance_latest.csv      # 全 10 章 × 3 难度模拟回归报告
 ```
 
 ---
@@ -64,10 +68,11 @@ Game/
 | 大河剧程序化音频系统 | 完整 | `audio.js`：13 首 64 步四声道曲目、战斗高潮铜管/太鼓动态分层 `setIntensity`、40+ 差异化音效、10% 步进音量与静音控制 |
 | 存档管理、难度与系统设置 | 完整 | `save.js`, `main.js`：自动档 + 3 手动档兼容迁移、普通/军师/史诗三档难度、1x/2x 变速、全屏切换、JSON 备份导出/导入 |
 | 40×40 复古像素化立绘管线 | 半成品 | `assets.js`, `portraits.js`：已接入 12 张核心角色 JPG 离屏 40×40 像素化立绘；余下名将（如姜维、黄忠、马超、吕布）暂自动回退至 24×24 字符像素头像（共 32 张独立像素头像） |
-| 鼠标点击交互 | 半成品 | `main.js`, `battle.js`：标题、设置、战略抉择、战后三选一、史官竹简、彩蛋及战斗指令/目标框支持鼠标点击；大地图/城内移动与城池子菜单仍以键盘操作为主 |
-| 常驻跨战军营/行军正面 Buff | 未实现 | 下一阶段计划（如战后自动回血、出征行军军令、名城风物补给）；当前跨战状态仅有地宫 `caveEffects` 与史官润色单次士气加成 |
+| 鼠标点击交互 | 已升级 | `renderer.js`, `main.js`, `town.js`, `battle.js`：引入帧级 `TSG.UIHitbox` 注册表，标题/设置/史官/战斗及全部城池子菜单均支持鼠标点击、悬停高亮、右键返回与滚轮翻页 |
+| 常驻跨战军营/行军正面 Buff | 已完成 | `buffs.js`, `town.js`, `world.js`, `battle.js`：基于 `TSG.Buffs` 实现 4 项免费常驻出征军令与 4 项 5 战名城风物补给 |
+| 统一 Buff 调度层与开局归一化 | 已完成 | `buffs.js`, `save.js`, `main.js`, `battle.js`：`activeBuffs` 统一存储与旧存档无损迁移，`startNewGame()` 接入 `TSG.Save.normalize()` |
 | 外部精灵/图块贴图目录 | 仅占位 | `assets/battle/`, `assets/tiles/` 仅含 `.keep` 文件，当前战斗精灵与地图图块均由代码内嵌矩阵与 Canvas 指令实时绘制 |
-| 全 10 章新系统平衡回归测试 | 半成品 | 各模块均已通过语法与集成冒烟校验，但叠加阵位/羁绊/士气/5 系武器/3 难度后的全 10 章数值曲线尚未做新一轮完整模拟回归 |
+| 全 10 章新系统平衡回归测试 | 已建立 | `tests/sim_balance.js`：零依赖一键运行 54 组用例 × N 次模拟及静态坐标巡检（`[COORD CHECK] PASS`），终极精确调参留待 Phase 3（`P3-4`） |
 
 ---
 
@@ -98,8 +103,9 @@ Game/
   clearedDungeons: { [dungeonId]: floorCleared },
   openedDungeonChests: { [chestId]: true },
   townHiddenFound: { [key]: true },
-  caveEffects: [                    // 跨战持久化地宫词条（最多 3 槽）
-    { id: 'beishui', battlesLeft: 4 }
+  caveEffects: [],                  // 旧版兼容字段（normalize 时自动迁移至 activeBuffs 并清空）
+  activeBuffs: [                    // 跨战/单场 Buff 唯一存储入口（P1-2 / P2-1）
+    { id: 'beishui', source: 'dungeon', battlesLeft: 4, stackGroup: 'dungeon', payload: {} }
   ],
   choices: { [townId]: 'a' | 'b' }, // 5 大历史节点双线抉择记录
   seenBondBanters: { [banterId]: true },

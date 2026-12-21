@@ -30,6 +30,27 @@
 
 ---
 
+## [v0.11.1] - 2026-12-21
+
+### 新增 (Added)
+- 同步保存 `SPEC_04_MouseHitbox` 规格书至 `docs/specs/mouse_hitbox.md`。
+- 在 `src/engine/renderer.js` 新增轻量级帧级注册表 `TSG.UIHitbox`（支持 `beginFrame`、`register`、`hitTest`、`handleMove`、`handleClick`、`handleRightClick`、`handleWheel`），逆序遍历顶层优先命中。
+- 在 `src/scenes/main.js` 新增 `canvasEventToLogical(e)` 坐标换算（兼容 2× HiDPI 与全屏缩放），并在 `render()` 每帧调用 `TSG.UIHitbox.beginFrame()`，统一路由 `click` / `mousemove` / `contextmenu`（右键返回）/ `wheel`（滚轮翻页）。
+
+### 变更与重构 (Changed)
+- `src/engine/renderer.js`：增强 `drawMenu`、`drawSkillTree`、`drawEquipScreen` 支持可选 hitbox 回调与低饱和暖金悬停高亮。
+- `src/scenes/town.js`：全部城池子菜单（主菜单、军令与补给、商店/出售、6 格换装、锻造与 6 槽直切标签栏、军略技能树、编队换位/任命军师、内政晋升、存档栏位、消息弹窗）完整接入 `TSG.UIHitbox`，与纯键盘操作 100% 共存。
+- 同步更新 `docs/CURRENT_STATE.md` 与根目录 `CURRENT_STATE.md`（纳入 `src/engine/buffs.js`、`tests/sim_balance.js`、`TSG.UIHitbox`、`activeBuffs` 及 Phase 1~2.2 完成状态）。
+
+### 修复 (Fixed)
+- 移除 `src/scenes/town.js` 中 `handleKey` 内误置的 `campBuffs` 重复绘制块。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否
+- 旧存档兼容策略：100% 兼容既有存档与 `file://` 双击运行架构。
+
+---
+
 ## [v0.11.0] - 2026-12-20
 
 ### 新增 (Added)

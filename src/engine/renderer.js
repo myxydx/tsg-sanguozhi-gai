@@ -67,6 +67,74 @@
     return cv;
   }
 
+  // 帧级 UI Hitbox 注册表（P2-2：绘制即注册热区，逆序命中顶层优先）
+  TSG.UIHitbox = {
+    zones: [],
+    hoverId: null,
+    onRightClick: null,
+    onWheel: null,
+
+    beginFrame: function () {
+      this.zones.length = 0;
+      this.onRightClick = null;
+      this.onWheel = null;
+    },
+
+    register: function (id, x, y, w, h, onClick, onHover) {
+      this.zones.push({ id: id, x: x, y: y, w: w, h: h, onClick: onClick || null, onHover: onHover || null });
+    },
+
+    setRightClick: function (fn) {
+      this.onRightClick = typeof fn === 'function' ? fn : null;
+    },
+
+    setWheel: function (fn) {
+      this.onWheel = typeof fn === 'function' ? fn : null;
+    },
+
+    hitTest: function (lx, ly) {
+      for (var i = this.zones.length - 1; i >= 0; i--) {
+        var z = this.zones[i];
+        if (lx >= z.x && lx <= z.x + z.w && ly >= z.y && ly <= z.y + z.h) {
+          return z;
+        }
+      }
+      return null;
+    },
+
+    handleMove: function (lx, ly) {
+      var hit = this.hitTest(lx, ly);
+      this.hoverId = hit ? hit.id : null;
+      if (hit && typeof hit.onHover === 'function') hit.onHover();
+      return !!hit;
+    },
+
+    handleClick: function (lx, ly) {
+      var hit = this.hitTest(lx, ly);
+      if (hit && typeof hit.onClick === 'function') {
+        hit.onClick();
+        return true;
+      }
+      return false;
+    },
+
+    handleRightClick: function () {
+      if (typeof this.onRightClick === 'function') {
+        this.onRightClick();
+        return true;
+      }
+      return false;
+    },
+
+    handleWheel: function (deltaY) {
+      if (typeof this.onWheel === 'function') {
+        this.onWheel(deltaY);
+        return true;
+      }
+      return false;
+    },
+  };
+
   TSG.Renderer = {
     drawBox: function (ctx, x, y, w, h, borderColor) {
       var opts = (borderColor && typeof borderColor === 'object') ? borderColor : { borderColor: borderColor };
@@ -332,7 +400,8 @@
       return lines.length;
     },
 
-    drawSkillTree: function (ctx, x, y, w, h, state, selBranch, selTier) {
+    drawSkillTree: function (ctx, x, y, w, h, state, selBranch, selTier, opts) {
+      opts = opts || {};
       this.drawBox(ctx, x, y, w, h, C.gold);
       var sp = state.skillPoints || 0;
       var unlocked = state.unlockedNodes || {};
@@ -385,6 +454,16 @@
           this.drawText(ctx, node.name, cx + 16, ny + 14, isU ? '#ffffff' : (canU ? '#eef2ff' : '#8a95bd'), 16, 'left', isSel || isU);
           this.drawText(ctx, tag, cx + colW - 14, ny + 16, tagCol, 12, 'right', isU || canU);
           this.drawText(ctx, '消耗 ' + node.cost + ' 点  |  第 ' + node.tier + ' 层', cx + 16, ny + 44, C.dim, 12);
+          if (TSG.UIHitbox && (opts.onSelect || opts.onActivate)) {
+            (function (bb, tt) {
+              TSG.UIHitbox.register(
+                'skilltree_' + bb + '_' + tt,
+                cx, ny, colW, 72,
+                opts.onActivate ? function () { opts.onActivate(bb, tt); } : null,
+                opts.onSelect ? function () { opts.onSelect(bb, tt); } : null
+              );
+            })(b, t);
+          }
         }
       }
 
@@ -402,7 +481,8 @@
       this.drawText(ctx, '↑↓←→ 选择   Enter / Z 点亮   X / ESC 返回', x + w / 2, y + h - 18, C.dim, 12, 'center');
     },
 
-    drawEquipScreen: function (ctx, x, y, w, h, state, ui) {
+    drawEquipScreen: function (ctx, x, y, w, h, state, ui, opts) {
+      opts = opts || {};
       this.drawBox(ctx, x, y, w, h, C.gold);
       var party = state.party || [];
       var gen = party[ui.genIdx] || party[0];
@@ -422,6 +502,9 @@
       this.drawMenu(ctx, x + 22, y + 54, 190, 224, gLabels, ui.genIdx, {
         lineH: 38, size: 15, staticCursor: ui.focus !== 'gen',
         borderColor: ui.focus === 'gen' ? C.gold : C.boxInner,
+        hitboxPrefix: 'equip_gen',
+        onItemHover: opts.onGenHover,
+        onItemClick: opts.onGenClick,
       });
 
       // 中列：6大装备槽位
@@ -434,6 +517,9 @@
       this.drawMenu(ctx, x + 226, y + 54, 290, 260, sLabels, ui.slotIdx, {
         lineH: 38, size: 14, staticCursor: ui.focus !== 'slot',
         borderColor: ui.focus === 'slot' ? C.gold : C.boxInner,
+        hitboxPrefix: 'equip_slot',
+        onItemHover: opts.onSlotHover,
+        onItemClick: opts.onSlotClick,
       });
 
       // 右列：匹配槽位的军械库物品 + 卸下
@@ -444,6 +530,9 @@
       this.drawMenu(ctx, x + 530, y + 54, w - 552, 260, bLabels.slice(0, 8), ui.bagIdx, {
         lineH: 29, size: 14, staticCursor: ui.focus !== 'bag',
         borderColor: ui.focus === 'bag' ? C.gold : C.boxInner,
+        hitboxPrefix: 'equip_bag',
+        onItemHover: opts.onBagHover,
+        onItemClick: opts.onBagClick,
       });
 
       // 底部属性与详情
@@ -495,14 +584,29 @@
         var label = typeof item === 'string' ? item : item.label;
         var disabled = typeof item === 'object' && item.disabled;
         var color = disabled ? '#687088' : (i === selectedIdx ? C.gold : C.text);
+        var zoneId = (opts.hitboxPrefix || 'menu') + '_' + i;
+        var isHover = !!(TSG.UIHitbox && TSG.UIHitbox.hoverId === zoneId);
         if (i === selectedIdx) {
-          ctx.fillStyle = 'rgba(255, 216, 90, 0.12)';
+          ctx.fillStyle = 'rgba(200, 162, 82, 0.14)';
+          ctx.fillRect(ix - 4, iy - 2, colW - 4, lineH - 4);
+        } else if (isHover) {
+          ctx.fillStyle = 'rgba(200, 162, 82, 0.08)';
           ctx.fillRect(ix - 4, iy - 2, colW - 4, lineH - 4);
         }
         if (i === selectedIdx && (blink || opts.staticCursor)) {
           this.drawText(ctx, '▶', ix - 1, iy, C.gold, size - 1);
         }
         this.drawText(ctx, label, ix + 15, iy, color, size, 'left', i === selectedIdx);
+        if (TSG.UIHitbox && (opts.onItemClick || opts.onItemHover)) {
+          (function (idx) {
+            TSG.UIHitbox.register(
+              zoneId,
+              ix - 4, iy - 2, colW - 4, lineH - 2,
+              opts.onItemClick ? function () { opts.onItemClick(idx); } : null,
+              opts.onItemHover ? function () { opts.onItemHover(idx); } : null
+            );
+          })(i);
+        }
       }
     },
 

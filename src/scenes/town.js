@@ -258,51 +258,6 @@
         return;
       }
 
-      if (this.mode === 'campBuffs') {
-        var eIds = TSG.CAMP_EDICT_IDS || [];
-        var sIds = TSG.TOWN_SUPPLY_IDS || [];
-        var actEdict = (TSG.Buffs && TSG.Buffs.getActive(this.state, { stackGroup: 'camp_edict' })[0]) || null;
-        var actSupply = (TSG.Buffs && TSG.Buffs.getActive(this.state, { stackGroup: 'town_supply' })[0]) || null;
-        var halfW = Math.floor((rightW - 14) / 2);
-
-        ren.drawBox(ctx, rightX, 114, halfW, rightH, this.campCol === 0 ? C.gold : C.boxInner);
-        ren.drawText(ctx, '出征军令（免费·常驻）', rightX + 16, 128, C.gold, 15, 'left', true);
-        eIds.forEach(function (eid, i) {
-          var def = TSG.BUFF_DEFS[eid];
-          var isSel = self.campCol === 0 && self.subIdx === i;
-          var isOn = actEdict && actEdict.id === eid;
-          var iy = 164 + i * 74;
-          ren.drawBox(ctx, rightX + 12, iy, halfW - 24, 62, isSel ? C.gold : (isOn ? C.hpGreen : C.boxInner));
-          ren.drawText(ctx, (isSel ? '▶ ' : '') + def.name, rightX + 22, iy + 12, isSel ? C.gold : C.text, 14, 'left', isSel || isOn);
-          if (isOn) ren.drawText(ctx, '[生效中]', rightX + halfW - 20, iy + 12, C.hpGreen, 12, 'right', true);
-          ren.drawText(ctx, def.short || def.name, rightX + 22, iy + 36, C.dim, 12);
-        });
-
-        var sx = rightX + halfW + 14;
-        ren.drawBox(ctx, sx, 114, halfW, rightH, this.campCol === 1 ? C.gold : C.boxInner);
-        ren.drawText(ctx, '名城风物补给（5战）', sx + 16, 128, C.gold, 15, 'left', true);
-        sIds.forEach(function (sid, i) {
-          var def = TSG.BUFF_DEFS[sid];
-          var isSel = self.campCol === 1 && self.subIdx === i;
-          var isOn = actSupply && actSupply.id === sid;
-          var iy = 164 + i * 74;
-          ren.drawBox(ctx, sx + 12, iy, halfW - 24, 62, isSel ? C.gold : (isOn ? C.hpGreen : C.boxInner));
-          ren.drawText(ctx, (isSel ? '▶ ' : '') + def.name, sx + 22, iy + 12, isSel ? C.gold : C.text, 14, 'left', isSel || isOn);
-          ren.drawText(ctx, (def.price || 150) + 'G', sx + halfW - 20, iy + 12, C.gold, 12, 'right', true);
-          ren.drawText(ctx, isOn ? ('[生效中·剩' + actSupply.battlesLeft + '战]') : '采买后持续 5 战', sx + 22, iy + 36, isOn ? C.hpGreen : C.dim, 12);
-        });
-
-        ren.drawBox(ctx, 16, botY, W - 32, botH);
-        var selId = this.campCol === 0 ? eIds[this.subIdx] : sIds[this.subIdx];
-        var selDef = selId && TSG.BUFF_DEFS[selId];
-        if (selDef) {
-          ren.drawText(ctx, '【' + selDef.name + '】' + (this.campCol === 0 ? '  (出征军令 · 切令覆盖旧令)' : ('  (风物补给 · ' + (selDef.price || 150) + 'G / 5战)')), 34, botY + 18, C.gold, 15, 'left', true);
-          ren.drawWrappedText(ctx, selDef.desc, 34, botY + 46, W - 68, 22, C.text, 14);
-        }
-        ren.drawText(ctx, '←→ 切换栏位   ↑↓ 选择   Enter 颁布/采买   X / ESC 返回', 34, botY + 80, C.dim, 12);
-        return;
-      }
-
       if (this.mode === 'shop') {
         var list = TSG.SHOPS[this.town.tier] || TSG.SHOPS[1];
         var totalOpt = list.length + 1;
@@ -612,6 +567,10 @@
       var rightH = 382;
       var botY = H - 126;
       var botH = 110;
+      if (TSG.UIHitbox) {
+        TSG.UIHitbox.setRightClick(function () { self.handleKey('cancel'); });
+        TSG.UIHitbox.setWheel(function (dy) { if (self.mode !== 'message') self.handleKey(dy > 0 ? 'down' : 'up'); });
+      }
 
       // 城内复古背景
       ctx.fillStyle = '#181e30';
@@ -642,6 +601,14 @@
       var mainItems = [innLabel, '武器防具店', '装备换装', '铁匠铺强化', '军略技能树', '酒馆打听情报', '编成所 / 军师', '城池内政', '军令与补给', '存档记录', '出城征战'];
       ren.drawMenu(ctx, 16, 114, leftW, 382, mainItems, this.idx, {
         lineH: 32, size: 15, staticCursor: this.mode !== 'menu',
+        hitboxPrefix: 'town_main',
+        onItemHover: function (i) { if (self.mode === 'menu') self.idx = i; },
+        onItemClick: function (i) {
+          if (self.mode === 'message') { self.handleKey('confirm'); return; }
+          self.mode = 'menu';
+          self.idx = i;
+          self.handleKey('confirm');
+        },
       });
 
       // 右侧面板
@@ -663,6 +630,15 @@
           ren.drawText(ctx, (isSel ? '▶ ' : '') + def.name, rightX + 22, iy + 12, isSel ? C.gold : C.text, 14, 'left', isSel || isOn);
           if (isOn) ren.drawText(ctx, '[生效中]', rightX + halfW - 20, iy + 12, C.hpGreen, 12, 'right', true);
           ren.drawText(ctx, def.short || def.name, rightX + 22, iy + 36, C.dim, 12);
+          if (TSG.UIHitbox) {
+            (function (idx) {
+              TSG.UIHitbox.register(
+                'camp_edict_' + idx, rightX + 12, iy, halfW - 24, 62,
+                function () { self.campCol = 0; self.subIdx = idx; self.handleKey('confirm'); },
+                function () { self.campCol = 0; self.subIdx = idx; }
+              );
+            })(i);
+          }
         });
 
         var sx = rightX + halfW + 14;
@@ -677,6 +653,15 @@
           ren.drawText(ctx, (isSel ? '▶ ' : '') + def.name, sx + 22, iy + 12, isSel ? C.gold : C.text, 14, 'left', isSel || isOn);
           ren.drawText(ctx, (def.price || 150) + 'G', sx + halfW - 20, iy + 12, C.gold, 12, 'right', true);
           ren.drawText(ctx, isOn ? ('[生效中·剩' + actSupply.battlesLeft + '战]') : '采买后持续 5 战', sx + 22, iy + 36, isOn ? C.hpGreen : C.dim, 12);
+          if (TSG.UIHitbox) {
+            (function (idx) {
+              TSG.UIHitbox.register(
+                'camp_supply_' + idx, sx + 12, iy, halfW - 24, 62,
+                function () { self.campCol = 1; self.subIdx = idx; self.handleKey('confirm'); },
+                function () { self.campCol = 1; self.subIdx = idx; }
+              );
+            })(i);
+          }
         });
 
         ren.drawBox(ctx, 16, botY, W - 32, botH);
@@ -699,7 +684,15 @@
         });
         sItems.push('[出售军械库装备]');
         var pg = Math.max(0, Math.min(Math.max(0, sItems.length - 11), this.subIdx - 5));
-        ren.drawMenu(ctx, rightX, 114, rightW, rightH, sItems.slice(pg, pg + 11), this.subIdx - pg, { lineH: 31, size: 15 });
+        ren.drawMenu(ctx, rightX, 114, rightW, rightH, sItems.slice(pg, pg + 11), this.subIdx - pg, {
+          lineH: 31, size: 15, hitboxPrefix: 'town_shop',
+          onItemHover: function (i) { self.subIdx = pg + i; },
+          onItemClick: function (i) {
+            var idx = pg + i;
+            if (self.subIdx === idx) self.handleKey('confirm');
+            else { self.subIdx = idx; if (TSG.Audio) TSG.Audio.playSFX('cursor'); }
+          },
+        });
         var cur = this.subIdx < list.length ? TSG.ITEMS[list[this.subIdx]] : null;
         ren.drawBox(ctx, 16, botY, W - 32, botH);
         if (cur) {
@@ -709,9 +702,17 @@
             this.drawWeaponBadgeLine(ctx, ren, cur, 290, botY + 20);
           }
           ren.drawText(ctx, cur.desc, 36, botY + 50, C.text, 16);
-          ren.drawText(ctx, '购买后装备自动存入军械库 | Enter 购买 | X 返回', 36, botY + 80, C.dim, 13);
+          ren.drawText(ctx, '购买后装备自动存入军械库 | Enter/双击 购买 | 右键/X 返回', 36, botY + 80, C.dim, 13);
         } else {
           ren.drawText(ctx, '出售军械库中的多余装备（半价回收，含强化折价）', 36, botY + 38, C.gold, 16, 'left', true);
+        }
+        ren.drawBox(ctx, W - 156, botY + 20, 120, 34, C.gold);
+        ren.drawText(ctx, cur ? '确认购买' : '进入出售', W - 96, botY + 29, C.gold, 13, 'center', true);
+        ren.drawBox(ctx, W - 156, botY + 62, 120, 30, C.boxInner);
+        ren.drawText(ctx, '返回', W - 96, botY + 70, C.text, 12, 'center', false);
+        if (TSG.UIHitbox) {
+          TSG.UIHitbox.register('shop_buy', W - 156, botY + 20, 120, 34, function () { self.handleKey('confirm'); });
+          TSG.UIHitbox.register('shop_back', W - 156, botY + 62, 120, 30, function () { self.handleKey('cancel'); });
         }
       } else if (this.mode === 'sellGear') {
         var bList = (this.state.gearBag || []).map(function (ent) {
@@ -719,9 +720,24 @@
           var val = it && it.price ? Math.floor(it.price * 0.5) + (ent.plus || 0) * 50 : 120;
           return self.getWeaponShortTag(it) + (it ? it.name : ent.id) + (ent.plus ? '+' + ent.plus : '') + '  回收 ' + val + 'G';
         });
-        ren.drawMenu(ctx, rightX, 114, rightW, rightH, bList.length ? bList.slice(0, 11) : ['军械库空空如也'], this.subIdx, { lineH: 31, size: 15 });
+        ren.drawMenu(ctx, rightX, 114, rightW, rightH, bList.length ? bList.slice(0, 11) : ['军械库空空如也'], this.subIdx, {
+          lineH: 31, size: 15, hitboxPrefix: 'town_sell',
+          onItemHover: function (i) { if (bList.length) self.subIdx = i; },
+          onItemClick: function (i) {
+            if (!bList.length) return;
+            if (self.subIdx === i) self.handleKey('confirm');
+            else { self.subIdx = i; if (TSG.Audio) TSG.Audio.playSFX('cursor'); }
+          },
+        });
         ren.drawBox(ctx, 16, botY, W - 32, botH);
-        ren.drawText(ctx, 'Enter 出售选中装备 | 按 X 返回商店', 36, botY + 40, C.gold, 16, 'left', true);
+        ren.drawText(ctx, 'Enter/双击 出售选中装备 | 右键/X 返回商店', 36, botY + 40, C.gold, 16, 'left', true);
+        if (bList.length) {
+          ren.drawBox(ctx, W - 156, botY + 34, 120, 36, C.gold);
+          ren.drawText(ctx, '出售选中', W - 96, botY + 44, C.gold, 13, 'center', true);
+          if (TSG.UIHitbox) {
+            TSG.UIHitbox.register('sell_confirm', W - 156, botY + 34, 120, 36, function () { self.handleKey('confirm'); });
+          }
+        }
       } else if (this.mode === 'forge') {
         var slots6 = TSG.EQUIP_SLOTS;
         var fList = this.state.party.map(function (g) {
@@ -733,7 +749,32 @@
           var nm = eIt ? (self.getWeaponShortTag(eIt) + eIt.name + (epl ? '+' + epl : '')) : '（空）';
           return g.name + '   [' + TSG.SLOT_NAMES[sl] + ']  ' + nm;
         });
-        ren.drawMenu(ctx, rightX, 114, rightW, 270, fList, this.subIdx, { lineH: 42, size: 15 });
+        ren.drawMenu(ctx, rightX, 114, rightW, 270, fList, this.subIdx, {
+          lineH: 42, size: 15, hitboxPrefix: 'town_forge',
+          onItemHover: function (i) { self.subIdx = i; },
+          onItemClick: function (i) {
+            if (self.subIdx === i) self.handleKey('confirm');
+            else { self.subIdx = i; if (TSG.Audio) TSG.Audio.playSFX('cursor'); }
+          },
+        });
+        // 6 格槽位点击标签栏（支持鼠标直切锻造部位）
+        var pillGap = 8;
+        var pillW = Math.floor((rightW - pillGap * (slots6.length - 1)) / slots6.length);
+        slots6.forEach(function (sl, si) {
+          var px = rightX + si * (pillW + pillGap);
+          var py = 398;
+          var activeSl = self.forgeSlot === si;
+          ren.drawBox(ctx, px, py, pillW, 38, activeSl ? C.gold : C.boxInner);
+          ren.drawText(ctx, TSG.SLOT_NAMES[sl], px + pillW / 2, py + 11, activeSl ? C.gold : C.text, 13, 'center', activeSl);
+          if (TSG.UIHitbox) {
+            (function (idx) {
+              TSG.UIHitbox.register('forge_slot_' + idx, px, py, pillW, 38, function () {
+                self.forgeSlot = idx;
+                if (TSG.Audio) TSG.Audio.playSFX('cursor');
+              });
+            })(si);
+          }
+        });
         var selG = this.state.party[this.subIdx];
         var slName = slots6[this.forgeSlot];
         var eq = selG ? selG.equip[slName] : null;
@@ -772,10 +813,19 @@
           var swapMark = (self.swapIdx !== null && pIdx === self.swapIdx) ? '★' : '';
           return swapMark + rowTag + (isSt ? '[师]' : '') + ' ' + g.name + (rShort ? '·' + rShort : '') + ' Lv' + g.lv + ' 武' + g.str + ' 智' + g.int + ' 速' + g.spd;
         });
-        ren.drawMenu(ctx, rightX, 114, rightW, rightH, fItems, this.subIdx - pageStart, { lineH: 29, size: 13 });
+        ren.drawMenu(ctx, rightX, 114, rightW, rightH, fItems, this.subIdx - pageStart, {
+          lineH: 29, size: 13, hitboxPrefix: 'town_form',
+          onItemHover: function (i) { self.subIdx = pageStart + i; },
+          onItemClick: function (i) { self.subIdx = pageStart + i; self.handleKey('confirm'); },
+        });
         ren.drawBox(ctx, 16, botY, W - 32, botH);
         var curF = all[this.subIdx];
         var curPIdx = curF ? this.state.party.findIndex(function (p) { return p.id === curF.id; }) : -1;
+        ren.drawBox(ctx, W - 156, botY + 14, 120, 30, C.gold);
+        ren.drawText(ctx, '任命军师', W - 96, botY + 22, C.gold, 12, 'center', true);
+        if (TSG.UIHitbox) {
+          TSG.UIHitbox.register('form_strategist', W - 156, botY + 14, 120, 30, function () { self.handleKey('right'); });
+        }
         var curRole = (curF && TSG.getGeneralRole) ? TSG.getGeneralRole(curF) : null;
         var curPass = (curF && TSG.getGeneralPassive) ? TSG.getGeneralPassive(curF.id) : null;
         var syns = TSG.getActiveSynergies ? TSG.getActiveSynergies(this.state.party) : [];
@@ -811,7 +861,11 @@
           hidLabel,
           '官职晋升 (全员通用4阶)',
           '返回',
-        ], this.subIdx, { lineH: 46, size: 16 });
+        ], this.subIdx, {
+          lineH: 46, size: 16, hitboxPrefix: 'town_affairs',
+          onItemHover: function (i) { self.subIdx = i; },
+          onItemClick: function (i) { self.subIdx = i; self.handleKey('confirm'); },
+        });
         ren.drawBox(ctx, 16, botY, W - 32, botH);
         ren.drawText(ctx, '城池内政：征税扩军、寻访名将、晋升官职（偏将军→镇军→车骑→大将军）。', 36, botY + 40, '#dbe4ff', 15);
       } else if (this.mode === 'promote') {
@@ -821,7 +875,11 @@
           var nxt = rIdx < TSG.RANKS.length - 1 ? TSG.RANKS[rIdx + 1] : null;
           return g.name + '  Lv' + g.lv + '  [' + rk.name + ']  → ' + (nxt ? (nxt.name + ' (Lv' + nxt.reqLv + '/' + nxt.cost + 'G)') : '已封顶');
         });
-        ren.drawMenu(ctx, rightX, 114, rightW, 270, pList, this.subIdx, { lineH: 42, size: 14 });
+        ren.drawMenu(ctx, rightX, 114, rightW, 270, pList, this.subIdx, {
+          lineH: 42, size: 14, hitboxPrefix: 'town_promote',
+          onItemHover: function (i) { self.subIdx = i; },
+          onItemClick: function (i) { self.subIdx = i; self.handleKey('confirm'); },
+        });
         var selP = this.state.party[this.subIdx];
         var rkCur = selP ? TSG.getRankMeta(selP) : TSG.RANKS[0];
         var rTier = selP && typeof selP.rank === 'number' ? selP.rank : 0;
@@ -842,7 +900,11 @@
             ? ('栏位' + s + ': 第' + sum.chapterNum + '章 ' + sum.chapterTitle + '  ' + sum.owned + '/' + sum.totalTowns + '城  ' + sum.gold + 'G')
             : ('栏位' + s + ': 空');
         });
-        ren.drawMenu(ctx, rightX, 114, rightW, 200, slots, this.subIdx, { lineH: 48, size: 15 });
+        ren.drawMenu(ctx, rightX, 114, rightW, 200, slots, this.subIdx, {
+          lineH: 48, size: 15, hitboxPrefix: 'town_save',
+          onItemHover: function (i) { self.subIdx = i; },
+          onItemClick: function (i) { self.subIdx = i; self.handleKey('confirm'); },
+        });
         ren.drawBox(ctx, 16, botY, W - 32, botH);
         ren.drawText(ctx, '请选择存档栏位（覆盖保存）', 36, botY + 40, C.gold, 17, 'left', true);
       } else {
@@ -876,15 +938,28 @@
         if (this.mode === 'message') {
           ren.drawWrappedText(ctx, this.message, 36, botY + 20, W - 96, 26, C.text, 16, false);
           ren.drawText(ctx, '▼', W - 48, botY + 76, C.gold, 15);
+          if (TSG.UIHitbox) {
+            TSG.UIHitbox.register('town_msg_dismiss', 0, 0, W, H, function () { self.handleKey('confirm'); });
+          }
         } else {
           ren.drawText(ctx, this.town.name + '太守：「欢迎主公回城休整，若有需要随时吩咐。」', 36, botY + 38, '#dbe4ff', 16);
         }
       }
       if (this.mode === 'skillTree') {
-        ren.drawSkillTree(ctx, 44, 52, W - 88, H - 104, this.state, this.treeBranch, this.treeTier);
+        ren.drawSkillTree(ctx, 44, 52, W - 88, H - 104, this.state, this.treeBranch, this.treeTier, {
+          onSelect: function (b, t) { self.treeBranch = b; self.treeTier = t; },
+          onActivate: function (b, t) { self.treeBranch = b; self.treeTier = t; self.handleKey('confirm'); },
+        });
       }
       if (this.mode === 'equip') {
-        ren.drawEquipScreen(ctx, 44, 52, W - 88, H - 104, this.state, this.equipUI);
+        ren.drawEquipScreen(ctx, 44, 52, W - 88, H - 104, this.state, this.equipUI, {
+          onGenHover: function (i) { self.equipUI.genIdx = i; },
+          onGenClick: function (i) { self.equipUI.genIdx = i; self.equipUI.focus = 'slot'; self.equipUI.bagIdx = 0; if (TSG.Audio) TSG.Audio.playSFX('cursor'); },
+          onSlotHover: function (i) { self.equipUI.slotIdx = i; },
+          onSlotClick: function (i) { self.equipUI.slotIdx = i; self.equipUI.focus = 'bag'; self.equipUI.bagIdx = 0; if (TSG.Audio) TSG.Audio.playSFX('cursor'); },
+          onBagHover: function (i) { self.equipUI.bagIdx = i; self.equipUI.focus = 'bag'; },
+          onBagClick: function (i) { self.equipUI.bagIdx = i; self.equipUI.focus = 'bag'; self.handleKey('confirm'); },
+        });
         var eqUi = this.equipUI;
         var eqGen = this.state.party[eqUi.genIdx] || this.state.party[0];
         var eqSlot = (TSG.EQUIP_SLOTS || [])[eqUi.slotIdx] || 'weapon';
