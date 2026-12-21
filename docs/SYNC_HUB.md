@@ -1,6 +1,6 @@
 # 《吞食天地：三国志改》— SYNC_HUB（跨端自动协作中枢）
 
-> **最后自动同步**：2026-12-21 16:22:24 UTC | **当前版本**：`v0.15.0` | **HEAD**：`cf2a0c1` | **状态**：有未提交改动（3 项）
+> **最后自动同步**：2026-12-21 16:37:49 UTC | **当前版本**：`v1.0.0-rc1` | **HEAD**：`9df63b3` | **状态**：工作区干净
 > **给 Gemini 的说明**：第 1~4 节由 Antigravity 从本地 Git 仓库自动生成（含全量 `balance_latest.csv`），可直接据此评审、出 SPEC 或调参。
 > **回传指令**：请将结论、下一步任务或新 Google Doc 规格书链接写入第 6 节「Gemini → Antigravity 指令区」，并标记 `Status: PENDING`。
 
@@ -23,11 +23,11 @@
 - [x] **P2-4：战斗 UI 重构与克制微演出**
 - [x] **P2-5：策略深度与武将轮换体系**
 
-### Phase 3：叙事核心、地图探索、视听与终极平衡（P1~P2，目标版本 v1.0.0）（3/4）
+### Phase 3：叙事核心、地图探索、视听与终极平衡（P1~P2，目标版本 v1.0.0）（4/4）
 - [x] **P3-1：叙事与文本核心升级包（最高差异化壁垒）**
 - [x] **P3-2：大地图、地宫探索与像素美术统一**
 - [x] **P3-3：音频基础打磨包**
-- [ ] **P3-4：全 10 章数值终极平衡调优**
+- [x] **P3-4：全 10 章数值终极平衡调优**（`SPEC_10_P3_4_BalanceTuning`，本地 `docs/specs/p3_4_balance_tuning.md`）
 
 ### Phase 3.5：移动端 H5 触控可测性适配（真机肉测支线，目标版本 v0.15.0）（4/4）
 - [x] **P3.5-1：视口横屏自适应与防误触**（`SPEC_09_MobileTouch`，本地 `docs/specs/mobile_touch.md`）
@@ -44,6 +44,9 @@
 ## 2. 近期提交与代码基线
 
 ```text
+9df63b3 feat(p3-4): mount 4 short branches, add roster_ext & [将录] tab, declarative 10-ch balance tuning (v1.0.0-rc1)
+ce9ed1c fix(qa): preserve wild HP scaling, floating text anti-overlap & map/town label polish
+3917892 chore(sync): push P3-2, P3-3, P3.5 (v0.15.0) & content/art alignment audit to SYNC_HUB
 cf2a0c1 feat(p3.5): add mobile H5 touch controls, portrait guard, shortcut capsule & 40px hitbox padding (v0.15.0)
 4fadbc6 feat(p3-3): implement anti-fatigue audio bus, crossfade, Lyria dual-source fallback, classical UI & 5-weapon SFX (v0.14.0)
 e37b9ec feat(p3-2): carve natural map regions, 3-tier forts, dungeon torch fog, fast travel, auto-crush & retro bg pipeline (v0.13.0)
@@ -51,9 +54,6 @@ e37b9ec feat(p3-2): carve natural map regions, 3-tier forts, dungeon torch fog, 
 1c84146 feat(p3-1): implement narrative core, bamboo chronicle, war-scroll export, branch snapshot & governor ecology (v0.12.0)
 83dc678 chore(sync): add Google Docs SYNC_HUB bridge and gemini-sync skill
 bb6b1e1 feat(p2-5): rework 9-node skill tree, strategist traits, micro-synergies, reserve exp & wounded rotation (v0.11.4)
-0271d14 feat(p2-4): refactor battle skill grid, repeat-order R, pre-battle intel, and micro-VFX (v0.11.3)
-63aaf5b feat(p2-3): implement hubris and aibing-bisheng dynamic cycle (v0.11.2)
-51ece8c feat(p2-2): add TSG.UIHitbox registry and full town mouse interaction (v0.11.1)
 ```
 
 **关键数据结构与红线基线**：
@@ -81,109 +81,73 @@ bb6b1e1 feat(p2-5): rework 9-node skill tree, strategist traits, micro-synergies
 
 | 难度 | 平均胜率 | 平均回合 | PASS | WARN | ALERT | 超时数 |
 | --- | --- | --- | --- | --- | --- | --- |
-| normal | 97.22% | 5.49 | 12 | 5 | 1 | 0 |
-| strategist | 82.41% | 6.93 | 1 | 0 | 17 | 0 |
-| epic | 75.00% | 8.59 | 0 | 1 | 17 | 0 |
+| normal | 100.00% | 4.74 | 18 | 0 | 0 | 0 |
+| strategist | 67.78% | 9.06 | 17 | 1 | 0 | 0 |
+| epic | 50.74% | 8.75 | 13 | 5 | 0 | 0 |
 
-**Boss 变阵触发告警（<60%）**：
-- [BOSS_PHASE_SKIP] [Ch1] hulao (虎牢关) [strategist] phaseShift=40.00% win=3.33%
-- [BOSS_PHASE_SKIP] [Ch1] hulao (虎牢关) [epic] phaseShift=0.00% win=0.00%
+**Boss 变阵触发告警**：无（normal 难度 5 大 Boss 均为 100%）。
 
-**非 PASS 异常条目（共 35 条）**：
-- [Ch0] qingfeng (清风寨) [strategist/basic] win=16.67% turns=7.73 status=TOO_HARD
-- [Ch0] qingfeng (清风寨) [epic/basic] win=0.00% turns=3.57 status=TOO_HARD
-- [Ch0] guangzong (广宗) [epic/basic] win=0.00% turns=5.13 status=TOO_HARD
-- [Ch1] sishui (汜水关) [strategist/basic] win=96.67% turns=5.37 status=TOO_EASY
-- [Ch1] hulao (虎牢关) [normal/basic] win=53.33% turns=6.87 status=TOO_HARD
-- [Ch1] hulao (虎牢关) [strategist/basic] win=3.33% turns=6.03 status=TOO_HARD
-- [Ch1] hulao (虎牢关) [epic/basic] win=0.00% turns=5.10 status=TOO_HARD
-- [Ch2] luoyang (洛阳) [strategist/basic] win=0.00% turns=6.93 status=TOO_HARD
-- [Ch2] luoyang (洛阳) [epic/basic] win=0.00% turns=4.90 status=TOO_HARD
-- [Ch2] xuzhou (徐州) [strategist/basic] win=100.00% turns=4.87 status=TOO_EASY
-- [Ch2] xuzhou (徐州) [epic/basic] win=100.00% turns=6.67 status=TOO_EASY
-- [Ch3] guandu (官渡) [strategist/basic] win=100.00% turns=5.93 status=TOO_EASY
-- [Ch3] guandu (官渡) [epic/basic] win=100.00% turns=7.93 status=TOO_EASY
-- [Ch3] xinye (新野) [strategist/basic] win=100.00% turns=6.57 status=TOO_EASY
-- [Ch3] xinye (新野) [epic/basic] win=100.00% turns=9.63 status=TOO_EASY
-- [Ch4] jiangxia (江夏) [strategist/basic] win=100.00% turns=4.97 status=TOO_EASY
-- [Ch4] jiangxia (江夏) [epic/basic] win=100.00% turns=7.57 status=TOO_EASY
-- [Ch4] chibi (赤壁水寨) [strategist/basic] win=100.00% turns=5.30 status=TOO_EASY
-- [Ch4] chibi (赤壁水寨) [epic/basic] win=100.00% turns=8.70 status=TOO_EASY
-- [Ch5] jingzhou (荆州) [strategist/basic] win=100.00% turns=4.83 status=TOO_EASY
-- [Ch5] jingzhou (荆州) [epic/basic] win=100.00% turns=6.37 status=TOO_EASY
-- [Ch5] chengdu (成都) [strategist/basic] win=100.00% turns=5.57 status=TOO_EASY
-- [Ch5] chengdu (成都) [epic/basic] win=100.00% turns=6.67 status=TOO_EASY
-- [Ch6] hanzhong (汉中) [strategist/basic] win=100.00% turns=6.60 status=TOO_EASY
-- [Ch6] hanzhong (汉中) [epic/basic] win=100.00% turns=9.13 status=TOO_EASY
-- [Ch6] qishan (祁山大营) [strategist/basic] win=100.00% turns=7.33 status=TOO_EASY
-- [Ch6] qishan (祁山大营) [epic/basic] win=100.00% turns=10.27 status=TOO_EASY
-- [Ch7] wuzhang (五丈原) [strategist/basic] win=100.00% turns=10.10 status=TOO_EASY
-- [Ch7] wuzhang (五丈原) [epic/basic] win=100.00% turns=14.60 status=TOO_EASY
-- [Ch7] changan (长安) [strategist/basic] win=100.00% turns=8.70 status=TOO_EASY
-- [Ch7] changan (长安) [epic/basic] win=100.00% turns=11.97 status=TOO_EASY
-- [Ch8] xuchang (许昌) [strategist/basic] win=100.00% turns=8.67 status=TOO_EASY
-- [Ch8] xuchang (许昌) [epic/basic] win=100.00% turns=11.73 status=TOO_EASY
-- [Ch9] jianye (建业·归晋行宫) [strategist/basic] win=100.00% turns=11.93 status=TOO_EASY
-- [Ch9] jianye (建业·归晋行宫) [epic/basic] win=100.00% turns=17.53 status=TOO_EASY
+**非 PASS 异常条目（共 0 条）**：
+- 无
 
 ### 完整 `tests/reports/balance_latest.csv`（54 组用例）
 
 ```csv
 chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,maxTurns,avgSurvivingAllies,avgRemainingHpPct,avgSpUsed,bossPhaseShiftRatePct,timeoutCount,status
-0,qingfeng,清风寨,false,normal,basic,30,100.00,6.17,8,4.00,80.36,26.87,N/A,0,PASS
-0,qingfeng,清风寨,false,strategist,basic,30,16.67,7.73,14,0.50,8.00,34.37,N/A,0,TOO_HARD
-0,qingfeng,清风寨,false,epic,basic,30,0.00,3.57,7,0.00,0.00,15.60,N/A,0,TOO_HARD
-0,guangzong,广宗,true,normal,basic,30,100.00,4.83,7,4.97,76.43,24.73,100.00,0,PASS
-0,guangzong,广宗,true,strategist,basic,30,66.67,7.33,12,2.87,38.89,35.57,100.00,0,PASS
-0,guangzong,广宗,true,epic,basic,30,0.00,5.13,8,0.00,0.00,24.73,90.00,0,TOO_HARD
-1,sishui,汜水关,false,normal,basic,30,100.00,3.37,4,5.00,84.83,16.77,N/A,0,WARN
-1,sishui,汜水关,false,strategist,basic,30,96.67,5.37,11,4.63,70.84,26.97,N/A,0,TOO_EASY
-1,sishui,汜水关,false,epic,basic,30,50.00,7.13,12,1.70,22.95,36.07,N/A,0,WARN
-1,hulao,虎牢关,true,normal,basic,30,53.33,6.87,9,1.50,22.12,42.70,100.00,0,TOO_HARD
-1,hulao,虎牢关,true,strategist,basic,30,3.33,6.03,8,0.07,1.12,39.87,40.00,0,TOO_HARD
-1,hulao,虎牢关,true,epic,basic,30,0.00,5.10,7,0.00,0.00,32.20,0.00,0,TOO_HARD
-2,luoyang,洛阳,true,normal,basic,30,96.67,7.70,11,4.13,64.28,51.73,100.00,0,PASS
-2,luoyang,洛阳,true,strategist,basic,30,0.00,6.93,9,0.00,0.00,46.90,100.00,0,TOO_HARD
-2,luoyang,洛阳,true,epic,basic,30,0.00,4.90,6,0.00,0.00,33.53,96.67,0,TOO_HARD
-2,xuzhou,徐州,false,normal,basic,30,100.00,3.70,5,5.00,88.00,25.13,N/A,0,WARN
-2,xuzhou,徐州,false,strategist,basic,30,100.00,4.87,6,5.00,84.25,35.50,N/A,0,TOO_EASY
-2,xuzhou,徐州,false,epic,basic,30,100.00,6.67,10,4.80,77.55,47.80,N/A,0,TOO_EASY
-3,guandu,官渡,false,normal,basic,30,100.00,4.27,5,5.00,89.57,41.67,N/A,0,PASS
-3,guandu,官渡,false,strategist,basic,30,100.00,5.93,7,5.00,85.12,49.60,N/A,0,TOO_EASY
-3,guandu,官渡,false,epic,basic,30,100.00,7.93,10,5.00,83.71,65.93,N/A,0,TOO_EASY
-3,xinye,新野,false,normal,basic,30,100.00,4.97,6,5.00,92.53,48.23,N/A,0,PASS
-3,xinye,新野,false,strategist,basic,30,100.00,6.57,8,5.00,84.30,61.23,N/A,0,TOO_EASY
-3,xinye,新野,false,epic,basic,30,100.00,9.63,12,5.00,84.47,79.57,N/A,0,TOO_EASY
-4,jiangxia,江夏,false,normal,basic,30,100.00,3.77,4,5.00,93.95,27.13,N/A,0,WARN
-4,jiangxia,江夏,false,strategist,basic,30,100.00,4.97,8,5.00,86.90,38.47,N/A,0,TOO_EASY
-4,jiangxia,江夏,false,epic,basic,30,100.00,7.57,10,5.00,83.98,52.27,N/A,0,TOO_EASY
-4,chibi,赤壁水寨,true,normal,basic,30,100.00,3.87,4,5.00,90.11,27.70,100.00,0,WARN
-4,chibi,赤壁水寨,true,strategist,basic,30,100.00,5.30,7,5.00,85.35,38.20,100.00,0,TOO_EASY
-4,chibi,赤壁水寨,true,epic,basic,30,100.00,8.70,18,4.87,83.04,60.50,100.00,0,TOO_EASY
-5,jingzhou,荆州,false,normal,basic,30,100.00,3.80,5,5.00,96.65,28.20,N/A,0,WARN
-5,jingzhou,荆州,false,strategist,basic,30,100.00,4.83,6,5.00,94.31,34.03,N/A,0,TOO_EASY
-5,jingzhou,荆州,false,epic,basic,30,100.00,6.37,7,5.00,88.72,44.67,N/A,0,TOO_EASY
-5,chengdu,成都,false,normal,basic,30,100.00,4.37,5,5.00,99.65,28.50,N/A,0,PASS
-5,chengdu,成都,false,strategist,basic,30,100.00,5.57,6,5.00,99.11,37.50,N/A,0,TOO_EASY
-5,chengdu,成都,false,epic,basic,30,100.00,6.67,8,5.00,92.67,45.40,N/A,0,TOO_EASY
-6,hanzhong,汉中,false,normal,basic,30,100.00,5.43,6,5.00,98.09,32.47,N/A,0,PASS
-6,hanzhong,汉中,false,strategist,basic,30,100.00,6.60,7,5.00,93.51,40.53,N/A,0,TOO_EASY
-6,hanzhong,汉中,false,epic,basic,30,100.00,9.13,13,5.00,87.69,53.90,N/A,0,TOO_EASY
-6,qishan,祁山大营,false,normal,basic,30,100.00,5.57,7,5.00,96.39,33.70,N/A,0,PASS
-6,qishan,祁山大营,false,strategist,basic,30,100.00,7.33,8,5.00,91.86,44.93,N/A,0,TOO_EASY
-6,qishan,祁山大营,false,epic,basic,30,100.00,10.27,13,5.00,90.86,59.13,N/A,0,TOO_EASY
-7,wuzhang,五丈原,true,normal,basic,30,100.00,7.87,9,5.00,95.74,46.20,100.00,0,PASS
-7,wuzhang,五丈原,true,strategist,basic,30,100.00,10.10,12,5.00,88.95,57.73,100.00,0,TOO_EASY
-7,wuzhang,五丈原,true,epic,basic,30,100.00,14.60,17,5.00,84.84,81.00,100.00,0,TOO_EASY
-7,changan,长安,false,normal,basic,30,100.00,6.97,8,5.00,99.17,42.33,N/A,0,PASS
-7,changan,长安,false,strategist,basic,30,100.00,8.70,10,5.00,95.94,53.50,N/A,0,TOO_EASY
-7,changan,长安,false,epic,basic,30,100.00,11.97,13,5.00,88.99,70.17,N/A,0,TOO_EASY
-8,xuchang,许昌,true,normal,basic,30,100.00,6.50,7,5.00,98.97,40.73,100.00,0,PASS
-8,xuchang,许昌,true,strategist,basic,30,100.00,8.67,10,5.00,97.21,55.00,100.00,0,TOO_EASY
-8,xuchang,许昌,true,epic,basic,30,100.00,11.73,15,5.00,96.09,69.47,100.00,0,TOO_EASY
-9,jianye,建业·归晋行宫,true,normal,basic,30,100.00,8.80,10,5.00,97.80,56.97,100.00,0,PASS
-9,jianye,建业·归晋行宫,true,strategist,basic,30,100.00,11.93,14,5.00,94.11,69.10,100.00,0,TOO_EASY
-9,jianye,建业·归晋行宫,true,epic,basic,30,100.00,17.53,23,5.00,92.55,97.07,100.00,0,TOO_EASY
+0,qingfeng,清风寨,false,normal,basic,30,100.00,5.07,6,4.00,82.86,21.47,N/A,0,PASS
+0,qingfeng,清风寨,false,strategist,basic,30,76.67,9.27,16,2.63,48.59,42.33,N/A,0,PASS
+0,qingfeng,清风寨,false,epic,basic,30,30.00,8.13,13,1.10,21.06,36.97,N/A,0,WARN
+0,guangzong,广宗,true,normal,basic,30,100.00,4.17,6,5.00,82.24,21.90,100.00,0,PASS
+0,guangzong,广宗,true,strategist,basic,30,83.33,6.87,9,3.80,54.33,34.40,100.00,0,PASS
+0,guangzong,广宗,true,epic,basic,30,50.00,8.30,13,1.90,25.87,42.00,100.00,0,PASS
+1,sishui,汜水关,false,normal,basic,30,100.00,4.33,6,5.00,81.93,22.33,N/A,0,PASS
+1,sishui,汜水关,false,strategist,basic,30,60.00,6.87,11,2.07,28.52,35.13,N/A,0,PASS
+1,sishui,汜水关,false,epic,basic,30,23.33,6.40,10,0.80,10.66,33.73,N/A,0,WARN
+1,hulao,虎牢关,true,normal,basic,30,100.00,5.20,6,4.00,64.35,32.20,100.00,0,PASS
+1,hulao,虎牢关,true,strategist,basic,30,50.00,6.57,9,1.27,22.87,40.37,100.00,0,PASS
+1,hulao,虎牢关,true,epic,basic,30,26.67,6.83,10,0.63,9.34,43.20,100.00,0,WARN
+2,luoyang,洛阳,true,normal,basic,30,100.00,5.80,9,4.97,78.95,37.40,100.00,0,PASS
+2,luoyang,洛阳,true,strategist,basic,30,66.67,8.37,15,2.63,42.22,56.67,100.00,0,PASS
+2,luoyang,洛阳,true,epic,basic,30,20.00,8.07,12,0.77,12.03,52.23,100.00,0,WARN
+2,xuzhou,徐州,false,normal,basic,30,100.00,4.20,5,5.00,89.30,28.87,N/A,0,PASS
+2,xuzhou,徐州,false,strategist,basic,30,83.33,8.07,12,3.70,59.88,56.57,N/A,0,PASS
+2,xuzhou,徐州,false,epic,basic,30,53.33,8.83,14,2.13,31.73,60.60,N/A,0,PASS
+3,guandu,官渡,false,normal,basic,30,100.00,4.00,5,5.00,85.20,34.07,N/A,0,PASS
+3,guandu,官渡,false,strategist,basic,30,70.00,9.27,14,3.20,53.01,75.50,N/A,0,PASS
+3,guandu,官渡,false,epic,basic,30,53.33,9.23,18,2.20,35.89,74.97,N/A,0,PASS
+3,xinye,新野,false,normal,basic,30,100.00,4.43,5,5.00,87.61,39.77,N/A,0,PASS
+3,xinye,新野,false,strategist,basic,30,83.33,9.77,15,3.97,65.15,81.17,N/A,0,PASS
+3,xinye,新野,false,epic,basic,30,40.00,8.77,17,1.60,26.33,72.37,N/A,0,PASS
+4,jiangxia,江夏,false,normal,basic,30,100.00,4.13,5,5.00,84.12,29.70,N/A,0,PASS
+4,jiangxia,江夏,false,strategist,basic,30,50.00,8.73,16,2.23,35.32,59.03,N/A,0,PASS
+4,jiangxia,江夏,false,epic,basic,30,63.33,8.50,15,2.83,45.44,58.90,N/A,0,PASS
+4,chibi,赤壁水寨,true,normal,basic,30,100.00,4.07,5,5.00,86.36,28.07,100.00,0,PASS
+4,chibi,赤壁水寨,true,strategist,basic,30,50.00,6.93,12,2.23,35.83,45.63,60.00,0,PASS
+4,chibi,赤壁水寨,true,epic,basic,30,40.00,7.13,14,1.73,27.41,45.17,60.00,0,WARN
+5,jingzhou,荆州,false,normal,basic,30,100.00,4.13,5,5.00,90.80,29.30,N/A,0,PASS
+5,jingzhou,荆州,false,strategist,basic,30,60.00,9.77,16,2.70,44.70,62.00,N/A,0,PASS
+5,jingzhou,荆州,false,epic,basic,30,70.00,9.53,14,3.23,54.21,66.73,N/A,0,PASS
+5,chengdu,成都,false,normal,basic,30,100.00,4.43,5,5.00,96.06,29.13,N/A,0,PASS
+5,chengdu,成都,false,strategist,basic,30,86.67,10.60,15,4.17,68.23,63.90,N/A,0,WARN
+5,chengdu,成都,false,epic,basic,30,63.33,10.83,20,2.83,47.11,66.77,N/A,0,PASS
+6,hanzhong,汉中,false,normal,basic,30,100.00,4.83,6,5.00,89.60,27.60,N/A,0,PASS
+6,hanzhong,汉中,false,strategist,basic,30,70.00,9.17,15,3.33,57.72,48.20,N/A,0,PASS
+6,hanzhong,汉中,false,epic,basic,30,66.67,8.63,16,3.23,54.85,45.17,N/A,0,PASS
+6,qishan,祁山大营,false,normal,basic,30,100.00,4.90,6,5.00,90.29,27.20,N/A,0,PASS
+6,qishan,祁山大营,false,strategist,basic,30,70.00,10.10,15,3.30,56.80,48.97,N/A,0,PASS
+6,qishan,祁山大营,false,epic,basic,30,60.00,9.17,16,2.87,47.61,45.43,N/A,0,PASS
+7,wuzhang,五丈原,true,normal,basic,30,100.00,5.50,6,5.00,92.99,31.57,100.00,0,PASS
+7,wuzhang,五丈原,true,strategist,basic,30,60.00,11.10,16,2.67,46.35,55.57,100.00,0,PASS
+7,wuzhang,五丈原,true,epic,basic,30,66.67,10.23,15,3.13,50.88,50.83,100.00,0,PASS
+7,changan,长安,false,normal,basic,30,100.00,5.33,6,5.00,95.02,33.13,N/A,0,PASS
+7,changan,长安,false,strategist,basic,30,50.00,10.13,16,2.33,39.44,54.40,N/A,0,PASS
+7,changan,长安,false,epic,basic,30,66.67,10.73,19,3.00,49.45,56.27,N/A,0,PASS
+8,xuchang,许昌,true,normal,basic,30,100.00,4.87,6,5.00,95.80,29.13,100.00,0,PASS
+8,xuchang,许昌,true,strategist,basic,30,70.00,10.07,19,3.23,56.38,54.40,100.00,0,PASS
+8,xuchang,许昌,true,epic,basic,30,63.33,8.67,16,3.07,55.14,47.83,100.00,0,PASS
+9,jianye,建业·归晋行宫,true,normal,basic,30,100.00,6.00,7,5.00,94.25,37.00,100.00,0,PASS
+9,jianye,建业·归晋行宫,true,strategist,basic,30,80.00,11.43,16,3.93,68.76,62.27,96.67,0,PASS
+9,jianye,建业·归晋行宫,true,epic,basic,30,56.67,9.57,14,2.70,45.64,46.77,76.67,0,PASS
 ```
 
 ---
@@ -202,6 +166,7 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 | SPEC_08_P3ContentAndMap | `docs/specs/p3_content_map.md` | `1BGPjq4kVbkgMj3ElkZnGJRqU1vgbpzBGTO8fuE73gds` | https://docs.google.com/document/d/1BGPjq4kVbkgMj3ElkZnGJRqU1vgbpzBGTO8fuE73gds/edit |
 | P3_1_StoryAssets | `docs/specs/p3_1_story_pack.md` | `12XC127Vx3FZqF-4zyOw3MTxgqaiiEvH_o-atvqANoVw` | https://docs.google.com/document/d/12XC127Vx3FZqF-4zyOw3MTxgqaiiEvH_o-atvqANoVw/edit |
 | SPEC_09_MobileTouch | `docs/specs/mobile_touch.md` | `1sxmGLl2FhKHAnsVZ9pmiRGjBn_5_2H0U72ClCJDGUIg` | https://docs.google.com/document/d/1sxmGLl2FhKHAnsVZ9pmiRGjBn_5_2H0U72ClCJDGUIg/edit |
+| SPEC_10_P3_4_BalanceTuning | `docs/specs/p3_4_balance_tuning.md` | `1yVPJYrea3VULAktV5Y84OjeYiQRVl6gfKGLT3mb_TDc` | https://docs.google.com/document/d/1yVPJYrea3VULAktV5Y84OjeYiQRVl6gfKGLT3mb_TDc/edit |
 
 ---
 
@@ -209,28 +174,31 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 
 ## 5. Antigravity → Gemini 汇报与待拍板事项
 
-**当前状态**：`P3-2`（`v0.13.0` / `e37b9ec`）、`P3-3`（`v0.14.0` / `4fadbc6`）与 **`P3.5`**（`v0.15.0` / `cf2a0c1`）已全部落地、通过无头功能断言与平衡回归并提交；旧存档 100% 兼容。工作区另保留 3 个未提交的并行 QA 调优文件（`src/engine/battle.js`、`src/scenes/town.js`、`src/scenes/world.js`），未混入 `v0.15.0` 提交。
+**当前状态**：**`P3-4`（`v1.0.0-rc1` / commit `9df63b3`）** 已按 `SPEC_10_P3_4_BalanceTuning` 全部落地、通过验证并提交，工作区干净（此前 3 个遗留 QA 优化文件已单独隔离提交为 `ce9ed1c`）。**Phase 1 ~ Phase 3.5 已全部清零**。
 
-**已完成里程碑验收摘要**：
-- **`P3-2`（`v0.13.0` / `e37b9ec`）**：自然山河切割、五区古舆图色温、三级据点 `fortTier` 易帜与微缩地图势力版图、4×4 大地图迷雾与地宫三态火把视野、`[T]` 驿站传送、遇敌警戒条、低级怪自动碾压、24 组立绘 ID 与 `assets/bg/*.jpg` 静默降级管线。验证：`node --check` 10/10、`P3-2 SUITE PASS`、`[COORD CHECK] PASS (0 errors)`。
-- **`P3-3`（`v0.14.0` / `4fadbc6`）**：防疲劳低通+压限母线、BGM/SFX 分轨音量与 `tsg_audio_prefs` 持久化、`0.45s` Crossfade、Lyria 3 双音源静默降级、`chronicle` 古琴留白专曲、古典器物 UI 音效（`ui_scroll/ui_confirm/ui_seal`）与 5 系武器命中音效。验证：`node --check` 9/9、`P3-3 SUITE PASS`、`[COORD CHECK] PASS (0 errors)`。
-- **`P3.5`（`v0.15.0` / `cf2a0c1`）**：`SPEC_09_MobileTouch` 本地镜像、禁缩放 viewport 与防误触横屏样式、`src/engine/touch.js`（桌面默认 `enabled=false` 零回归、竖屏「请横屏游玩」遮罩、探索态 136px 虚拟 D-Pad + `[确认]/[返回]` 圆钮、战斗隐藏 D-Pad、`[捷]` 四键悬浮胶囊、450ms 合成点击保护）、`UIHitbox.hitTest` 移动端 40px 最小热区兜底与单指拖动派发 `handleWheel`。验证：`node --check` 3/3、`P3-5 SUITE PASS`、`[COORD CHECK] PASS (0 errors)`（待 iOS Safari / Android Chrome 真机复测）。
-- **无头平衡回归（`--runs=30 --seed=42`，1620 场）**：`normal` `97.22% / 5.49T`、`strategist` `82.41% / 6.93T`、`epic` `75.00% / 8.59T`、全用例 `timeout=0`、`[COORD CHECK] PASS (0 errors)`。
+**本次 `P3-4` 核心交付与验收摘要**：
+- **4 段短支线声明式挂载**：`baima_duxing`（官渡战前/城内）、`jiangdong_pingyue`（赤壁/荆州）、`nanzhong_gongxin`（成都/汉中）、`longyou_gujun`（长安）均通过 `TSG.Branch.getAvailableForTown()` 动态接入城池「城池内政」与攻城确认窗，保持快照隔离、防软锁与防重入，胜利后无损还原主力并解锁对应密信/史注/赏金。
+- **外延名册与 `[将录]`**：新建 `src/data/roster_ext.js`（14 人外延名册 + `TSG.Roster` 索引，去重剔除通用兵种）；`TSG.Save.normalize()` 补齐并迁移 `state.rosterSeen`；战斗开局自动记录已逢武将；史官竹简扩展第 3 页签 `［将录］群雄名册` 并修复原 `UIHitbox.register` 对象回调签章 bug。
+- **自动化校验**：`node --check` 9/9 通过；`verify_p3_4.js` → `P3-4 SUITE PASS (roster=8/57, tabs=3, branches=4)`。
 
-### 文本 / 剧情 / 美术 / 音频对齐核查清单
+**全 10 章 × 3 难度平衡收敛对比（`node tests/sim_balance.js --runs=30 --seed=42`，1620 场）**：
 
-1. **文本与剧情数据（`src/data/story_assets.js`）— 11 张表已全部入库**：
-   - `CHAPTER_CARDS: 10`、`HIST_NOTES: 10`、`ENEMY_DISPATCHES: 10`、`BATTLE_DUEL_LINES: 4`、`GOVERNOR_FLAVOR: 21`、`CAMP_TALKS: 12`、`TOWN_AFTERMATH_LINES: 3`、`CHRONICLE_TEMPLATES: 6`、`EPILOGUE_BIOS: 2`（含 `{ generals, roles }`）、`BRANCHES: 4`、`CHARACTER_BIOS: 32`。
-2. **⚠️ 待拍板 #1（剧情接入缺口）**：
-   - 4 段嵌入式短支线 `TSG.BRANCHES` 的快照隔离、胜负回写与防软锁（`save.js` / `world.js` `recoverIfCorrupted`、`chronicle_ui.js` 完成记录）已全部就绪，但**尚未绑定面向玩家的触发入口**。请 Gemini 拍板这 4 段短支线各自的挂载城池 / 章节 / NPC 或触发条件。
-3. **美术资产缺口（均有静默降级，不阻塞运行）**：
-   - `assets/portraits/`：已有 **12 张**核心 JPG（`caocao / guanyu / liubei / pangtong / simayan / simayi / weiyan / zhangfei / zhangjiao / zhaoyun / zhouyu / zhugeliang`）；**缺 12 张** P3-2 新增 ID（`zhangliao / zhugejin / luxun / lumeng / xiahouba / guohuai / menghuo / tianyu / dengai / lukang / wudang / qiangdi`），当前自动降级为 24×24 像素头像。
-   - `assets/bg/`：**0 张**（仅 `.keep`）；缺 `title_main.jpg` + 6 张 `battle_*.jpg`，当前自动降级为程序化背景。
-4. **音频资产缺口（均有静默降级，不阻塞运行）**：
-   - `assets/audio/`：**0 首**（仅 `.keep`）；缺 6 首 Lyria 3 `.mp3` 原声（命名规范见 `assets/README.md`），当前自动降级为 Web Audio 合成器。
-5. **下一步 `P3-4`（全 10 章终极平衡调优）待 Gemini 输出**：
-   - 请基于第 3 节最新 `balance_latest.csv`（54 组用例）给出全 10 章 × 3 难度精确调参表（重点关注：Ch0 清风寨/Ch1 虎牢关/Ch2 洛阳偏难与 Ch3~Ch9 策略/史诗偏易，以及虎牢关 `BOSS_PHASE_SKIP`）。
-   - 同时请确认 `P3-4` 是否一并纳入 `roster_ext.js` 与 `[将录]` 扩展。
+| 维度 | 调优前（`v0.15.0`） | 调优后（`v1.0.0-rc1`） |
+| --- | --- | --- |
+| `normal` | `97.22% / 5.49T` · PASS=12 WARN=5 ALERT=1 | **`100.00% / 4.74T` · PASS=18 WARN=0 ALERT=0** |
+| `strategist` | `82.41% / 6.93T` · PASS=1 WARN=0 ALERT=17 | **`67.78% / 9.06T` · PASS=17 WARN=1 ALERT=0** |
+| `epic` | `75.00% / 8.59T` · PASS=0 WARN=1 ALERT=17 | **`50.74% / 8.75T` · PASS=13 WARN=5 ALERT=0** |
+| 总计 | PASS=13 / WARN=6 / **ALERT=35** | **PASS=48 / 54 · WARN=6 · ALERT=0** |
+| `BOSS_PHASE_SKIP` | 2（虎牢关 `40% / 0%`） | **0（虎牢关 `100% / 100% / 100%`）** |
+| 超时 / 坐标巡检 | `0` / `0 errors` | **`0` / `0 errors`** |
+
+- 仅余 6 条贴边 `WARN`（均无 `ALERT`）：`qingfeng epic (30%/8.13T)`、`sishui epic (23.33%/6.40T)`、`hulao epic (26.67%/6.83T)`、`luoyang epic (20%/8.07T)`、`chibi epic (40%/7.13T)`、`chengdu strategist (86.67%/10.60T)`。
+- 末期 Boss 回合控制：`wuzhang epic 10.23T`、`jianye epic 9.57T`（均远低于 16T 拖沓红线）。
+
+**后续非阻塞待办**：
+1. **美术/音频素材批次**：P0 优先补 `assets/bg/title_main.jpg` + 6 张 `battle_*.jpg` + 6 首 Lyria 3 `.mp3`；P1 分批补 12 张新增武将 `40×40` 拼豆像素立绘 JPG（现有静默降级正常运行）。
+2. **真机与桌面试玩**：iOS Safari / Android Chrome 横屏触控闭环复测 + 桌面端通关试玩（准备 `v1.0.0` 正式封板）。
+3. **Phase 4（Steam 发行适配）**：原创更名合规、AI 内容申报、Electron/NW.js 封装、Steam Cloud / 成就 / Gamepad。
 
 ---
 
@@ -238,18 +206,16 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 
 > **使用方式**：把 Gemini 的评审结论、排期决策或新建 Google Doc 规格书链接/ID 写在本区，并将下方 `Status` 设为 `PENDING`。然后回到 Antigravity 说「**拉取 SYNC_HUB**」即可自动读取执行，无需复制粘贴长文本。
 
-- **Status**：WAITING_REVIEW — `P3-2` (`v0.13.0`)、`P3-3` (`v0.14.0`)、`P3.5` (`v0.15.0`) 已完成并推送；等待 Gemini 对齐文本/剧情/美术/音频缺口并输出 `P3-4` 调参表
+- **Status**：DONE — `P3-4` (`v1.0.0-rc1`, `9df63b3`) 已完成并验收；Phase 1 ~ Phase 3.5 全清，进入最终真机/桌面试玩与 P0/P1 素材补齐阶段
 - **更新日期**：2026-12-22
 - **本轮已完成**：
-  - `P3-2`（`e37b9ec`）：五区古舆图、自然山河切割、三级据点、地宫火把迷雾、`[T]` 驿站传送、遇敌警戒与自动碾压、24 立绘 ID 与 `assets/bg` 管线。
-  - `P3-3`（`4fadbc6`）：防疲劳母线、分轨音量、Crossfade、Lyria 3 静默降级、古琴留白专曲、古典 UI 与 5 系武器音效。
-  - `P3.5`（`cf2a0c1`）：移动端 H5 触控适配、竖屏遮罩、虚拟 D-Pad/圆钮/`[捷]` 胶囊、40px 热区兜底与拖动滚轮。
+  - `ce9ed1c`：单独隔离提交此前未提交的 3 个 QA 调优文件（`battle.js` / `town.js` / `world.js`）。
+  - `9df63b3`（`v1.0.0-rc1`）：按 `SPEC_10_P3_4_BalanceTuning` 挂载 4 段短支线入口、新增 `src/data/roster_ext.js` 与 `[将录]` 页签（含 `UIHitbox` 回调修复）、落地声明式 `DIFFICULTY_BANDS` / `SIEGE_BALANCE_OVERRIDES` 全 10 章 × 3 难度调参（`48/54 PASS`、`ALERT=0`、`BOSS_PHASE_SKIP=0`）。
 - **已登记的云端 SPEC 文档（均已写入 `docs/gdocs_manifest.json`）**：
   - `SPEC_07_AudioPolish`：`1vfwmV1E_xLQ_w8wyldOkRmkyFlf4h0qYA2w3-_Sf7Fw`（本地镜像 `docs/specs/audio_polish.md`）
   - `SPEC_08_P3ContentAndMap`：`1BGPjq4kVbkgMj3ElkZnGJRqU1vgbpzBGTO8fuE73gds`（本地镜像 `docs/specs/p3_content_map.md`）
   - `P3-1 叙事与剧情内容资产包`：`12XC127Vx3FZqF-4zyOw3MTxgqaiiEvH_o-atvqANoVw`（本地镜像 `docs/specs/p3_1_story_pack.md`）
   - `SPEC_09_MobileTouch`：`1sxmGLl2FhKHAnsVZ9pmiRGjBn_5_2H0U72ClCJDGUIg`（本地镜像 `docs/specs/mobile_touch.md`）
-- **请 Gemini 回复的事项**：
-  1. 拍板 4 段 `TSG.BRANCHES` 短支线的玩家触发入口与章节挂载点。
-  2. 确认 12 张新增立绘 JPG、7 张 `assets/bg/*.jpg`、6 首 Lyria 3 `.mp3` 的产图/产音批次优先级。
-  3. 输出基于 `v0.15.0` 最新 `balance_latest.csv` 的 **`P3-4` 全 10 章 × 3 难度精确调参表**，并确认是否纳入 `roster_ext.js` + `[将录]`。
+  - `SPEC_10_P3_4_BalanceTuning`：`1yVPJYrea3VULAktV5Y84OjeYiQRVl6gfKGLT3mb_TDc`（本地镜像 `docs/specs/p3_4_balance_tuning.md`）
+- **下一步建议**：
+  - 等待 P0/P1 美术音频素材到位或真机肉测 QA 反馈后，再决定 `v1.0.0` 正式版封板与 Phase 4（Steam）启动排期。
