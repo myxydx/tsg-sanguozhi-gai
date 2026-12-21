@@ -98,6 +98,17 @@
       d.unitStats = (d.unitStats && typeof d.unitStats === 'object' && !Array.isArray(d.unitStats)) ? d.unitStats : {};
       d.branchSnapshot = (d.branchSnapshot && typeof d.branchSnapshot === 'object' && !Array.isArray(d.branchSnapshot)) ? d.branchSnapshot : null;
       d.completedBranches = Array.isArray(d.completedBranches) ? d.completedBranches.filter(function (id) { return typeof id === 'string' && id; }) : [];
+      // P3-4 · [将录] 已见/已录名册向后兼容归一化
+      var rsClean = {};
+      if (d.rosterSeen && typeof d.rosterSeen === 'object' && !Array.isArray(d.rosterSeen)) {
+        Object.keys(d.rosterSeen).forEach(function (rid) {
+          if (d.rosterSeen[rid]) rsClean[rid] = true;
+        });
+      }
+      d.rosterSeen = rsClean;
+      if (TSG.Roster && typeof TSG.Roster.syncFromState === 'function') {
+        TSG.Roster.syncFromState(d);
+      }
       // P3-2 · 大地图与地宫战争迷雾持久化字段归一化
       if (Array.isArray(d.exploredWorld)) {
         var ewSeen = {};

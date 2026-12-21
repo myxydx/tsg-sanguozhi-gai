@@ -55,8 +55,8 @@
 - [x] **P3-3：音频基础打磨包**
   * Web Audio 防疲劳压限与 BGM/音效分轨音量 + 场景切歌无缝淡入淡出。
   * 古典器物 UI 音效 + 5 系武器命中音效 + 史官/朝堂古琴留白专曲 + 8-bit 合成器 / Lyria 3 高清原声双音源切换。
-- [ ] **P3-4：全 10 章数值终极平衡调优**
-  * 玩法全部冻结后，基于 `sim_balance.js` 跑出最终 CSV，由 Gemini 输出全 10 章 × 3 难度精确调参方案。
+- [x] **P3-4：全 10 章数值终极平衡调优**（`SPEC_10_P3_4_BalanceTuning`，本地 `docs/specs/p3_4_balance_tuning.md`）
+  * 挂载 4 段 `TSG.BRANCHES` 短支线城池/战前入口（快照隔离与防软锁）、新增 `src/data/roster_ext.js` 与史官竹简 `[将录]` 页签、落地 `DIFFICULTY_BANDS` / `SIEGE_BALANCE_OVERRIDES` 声明式全 10 章 × 3 难度调参（54 组回归：`normal 18/18 PASS`、`strategist 17/18 PASS`、`epic 13/18 PASS`、`ALERT=0`、`BOSS_PHASE_SKIP=0`）。
 
 ## Phase 3.5：移动端 H5 触控可测性适配（真机肉测支线，目标版本 v0.15.0）
 

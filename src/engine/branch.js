@@ -77,11 +77,29 @@
       return done.indexOf(branchId) < 0;
     },
 
-    start: function (state, branchId, onComplete) {
+    getAvailableForTown: function (state, townId, isPreSiege) {
+      if (!state || !townId || !TSG.BRANCHES) return [];
+      var self = this;
+      var out = [];
+      Object.keys(TSG.BRANCHES).forEach(function (bid) {
+        var br = TSG.BRANCHES[bid];
+        if (!br || !self.canStart(state, br.id || bid)) return;
+        var towns = Array.isArray(br.triggerTowns) && br.triggerTowns.length > 0
+          ? br.triggerTowns
+          : (br.triggerTown ? [br.triggerTown] : []);
+        if (towns.indexOf(townId) < 0) return;
+        if (isPreSiege && br.requireOwned) return;
+        out.push(br);
+      });
+      return out;
+    },
+
+    start: function (state, branchId, onComplete, opts) {
       if (!this.canStart(state, branchId)) {
         if (onComplete) onComplete(false);
         return false;
       }
+      opts = opts || {};
       var br = TSG.BRANCHES[branchId];
       // 深拷贝快照
       state.branchSnapshot = {
@@ -97,6 +115,8 @@
         stageIdx: 0,
         state: state,
         onComplete: onComplete || null,
+        returnScene: opts.returnScene || (TSG.Game && TSG.Game.scene) || 'world',
+        returnTown: opts.returnTown || (TSG.TownScene && TSG.TownScene.town) || null,
       };
       this._launchStage(0);
       return true;
@@ -131,7 +151,9 @@
           });
         }
       };
-      if (lines && lines.length > 0 && TSG.WorldScene && TSG.WorldScene.playDialog && TSG.Game && TSG.Game.scene === 'world') {
+      if (lines && lines.length > 0 && TSG.Game && typeof TSG.Game.playBanterOverlay === 'function') {
+        TSG.Game.playBanterOverlay('支线 · ' + br.title, lines, startBattleFn);
+      } else if (lines && lines.length > 0 && TSG.WorldScene && TSG.WorldScene.playDialog && TSG.Game && TSG.Game.scene === 'world') {
         TSG.WorldScene.playDialog(lines, startBattleFn);
       } else {
         startBattleFn();
@@ -187,8 +209,42 @@
           }
         }
         if (br.goldBonus) state.gold = (state.gold || 0) + br.goldBonus;
+        if (TSG.Roster && typeof TSG.Roster.syncFromState === 'function') {
+          TSG.Roster.syncFromState(state);
+        }
       }
-      if (cb) cb(!!won);
+      var retScene = sess ? (sess.returnScene || 'world') : 'world';
+      var retTown = sess ? (sess.returnTown || null) : null;
+      var restoreScene = function () {
+        if (TSG.Save && typeof TSG.Save.save === 'function') TSG.Save.save('auto', state);
+        if (TSG.Game) {
+          if (retScene === 'town' && retTown) {
+            TSG.Game.scene = 'town';
+            if (TSG.TownWalkScene && typeof TSG.TownWalkScene.enter === 'function') {
+              TSG.TownWalkScene.enter(state, retTown, true);
+              TSG.TownWalkScene.mode = 'explore';
+            } else if (TSG.TownScene && typeof TSG.TownScene.enter === 'function') {
+              TSG.TownScene.enter(state, retTown, true);
+            }
+            if (TSG.Audio && typeof TSG.Audio.playBGM === 'function') TSG.Audio.playBGM('town');
+          } else {
+            TSG.Game.scene = 'world';
+            if (TSG.WorldScene && typeof TSG.WorldScene.enter === 'function') TSG.WorldScene.enter(state);
+            if (typeof TSG.Game.syncWorldBGM === 'function') TSG.Game.syncWorldBGM();
+          }
+          if (typeof TSG.Game.toast === 'function' && br) {
+            TSG.Game.toast(won
+              ? ('支线「' + br.title + '」已完成！解锁密信与史注' + (br.goldBonus ? (' · +' + br.goldBonus + 'G') : ''))
+              : ('支线「' + br.title + '」撤回，已无损还原主力阵容'));
+          }
+        }
+        if (cb) cb(!!won);
+      };
+      if (won && br && br.outroLines && br.outroLines.length > 0 && TSG.Game && typeof TSG.Game.playBanterOverlay === 'function') {
+        TSG.Game.playBanterOverlay('支线 · ' + br.title, br.outroLines, restoreScene);
+      } else {
+        restoreScene();
+      }
       return true;
     },
   };

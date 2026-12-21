@@ -41,6 +41,38 @@
       return this.state.party.find(function (g) { return g.id === sid; }) || this.state.party[0];
     },
 
+    getAffairsItems: function () {
+      var self = this;
+      var hid = this.town ? this.town.hiddenGeneral : null;
+      var hidLabel = '寻访在野名将';
+      if (hid) {
+        var ownedH = this.getAllGenerals().some(function (g) { return g.id === hid; }) ||
+          (this.state.recruitedHidden && this.state.recruitedHidden[hid]);
+        hidLabel += ownedH ? ' (已招募)' : ' (' + (this.town.hiddenCost || 300) + 'G)';
+      }
+      var govCurId = this.state.governors && this.town && this.state.governors[this.town.id];
+      var govCurName = '空缺';
+      if (govCurId) {
+        var govFound = this.getAllGenerals().find(function (g) { return g.id === govCurId; });
+        govCurName = govFound ? govFound.name : govCurId;
+      }
+      var items = [
+        { kind: 'tax', label: '征收各城军饷' + (this.state.taxStepsLeft > 0 ? ' (冷却:' + this.state.taxStepsLeft + '步)' : ' (可征收)') },
+        { kind: 'train', label: '操练扩军 (-180G, 满兵+120EXP)' },
+        { kind: 'recruit', label: hidLabel },
+        { kind: 'promote', label: '官职晋升 (全员通用4阶)' },
+        { kind: 'governor', label: '委任太守 (现任: ' + govCurName + ' · 无战斗加成)' },
+      ];
+      if (TSG.Branch && typeof TSG.Branch.getAvailableForTown === 'function' && this.town) {
+        var brList = TSG.Branch.getAvailableForTown(this.state, this.town.id, false);
+        brList.forEach(function (br) {
+          items.push({ kind: 'branch', branch: br, label: '［支线］' + (br.entryLabel || br.title) });
+        });
+      }
+      items.push({ kind: 'back', label: '返回' });
+      return items;
+    },
+
     getAllGenerals: function () {
       return this.state.party.concat(this.state.reserves || []);
     },
@@ -404,13 +436,17 @@
       }
 
       if (this.mode === 'affairs') {
-        var opts = 6;
+        var afItems = this.getAffairsItems();
+        var opts = afItems.length;
+        if (this.subIdx >= opts) this.subIdx = opts - 1;
         if (action === 'up') { this.subIdx = (this.subIdx - 1 + opts) % opts; TSG.Audio.playSFX('cursor'); }
         else if (action === 'down') { this.subIdx = (this.subIdx + 1) % opts; TSG.Audio.playSFX('cursor'); }
         else if (action === 'cancel') { this.mode = 'menu'; TSG.Audio.playSFX('cancel'); }
         else if (action === 'confirm') {
+          var pickedAf = afItems[this.subIdx];
+          if (!pickedAf) return;
           TSG.Audio.playSFX('confirm');
-          if (this.subIdx === 0) {
+          if (pickedAf.kind === 'tax') {
             // 征收军饷
             if (this.state.taxStepsLeft > 0) {
               this.say('税收尚在筹备中，请外出征战或移动 ' + this.state.taxStepsLeft + ' 步后再来。', 'affairs');
@@ -426,7 +462,7 @@
             this.state.taxStepsLeft = 24;
             TSG.Audio.playSFX('buy');
             this.say('征收各城赋税完毕！获得军饷 ' + income + ' 金！', 'affairs');
-          } else if (this.subIdx === 1) {
+          } else if (pickedAf.kind === 'train') {
             // 操练扩军
             var trainCost = 180;
             if (this.state.gold < trainCost) {
@@ -449,7 +485,7 @@
             var msg = '操练完成！全军满编并各获 120 经验！';
             if (leveled.length) msg += ' 升级: ' + leveled.slice(0, 3).join('、');
             this.say(msg, 'affairs');
-          } else if (this.subIdx === 2) {
+          } else if (pickedAf.kind === 'recruit') {
             // 寻访在野名将
             var hid = this.town.hiddenGeneral;
             if (!hid) {
@@ -481,13 +517,15 @@
               TSG.Audio.playSFX('recruit');
               this.say('「' + ng.name + '」欣然归附！已前往编成所待命。', 'affairs');
             }
-          } else if (this.subIdx === 3) {
+          } else if (pickedAf.kind === 'promote') {
             this.mode = 'promote';
             this.subIdx = 0;
-          } else if (this.subIdx === 4) {
+          } else if (pickedAf.kind === 'governor') {
             this.mode = 'governor';
             this.subIdx = 0;
-          } else if (this.subIdx === 5) {
+          } else if (pickedAf.kind === 'branch' && pickedAf.branch && TSG.Branch) {
+            TSG.Branch.start(this.state, pickedAf.branch.id, null, { returnScene: 'town', returnTown: this.town });
+          } else if (pickedAf.kind === 'back') {
             this.mode = 'menu';
           }
         }
@@ -919,33 +957,16 @@
           : '激活羁绊：暂无（尝试组合桃园/五虎/卧龙传承/双璧等阵容）';
         ren.drawText(ctx, synTxt.length > 74 ? (synTxt.slice(0, 74) + '…') : synTxt, 34, botY + 76, syns.length > 0 ? '#fbbf24' : '#9aa4c8', 12);
       } else if (this.mode === 'affairs') {
-        var hid = this.town.hiddenGeneral;
-        var hidLabel = '寻访在野名将';
-        if (hid) {
-          var ownedH = this.getAllGenerals().some(function (g) { return g.id === hid; }) ||
-            (this.state.recruitedHidden && this.state.recruitedHidden[hid]);
-          hidLabel += ownedH ? ' (已招募)' : ' (' + (this.town.hiddenCost || 300) + 'G)';
-        }
-        var govCurId = this.state.governors && this.state.governors[this.town.id];
-        var govCurName = '空缺';
-        if (govCurId) {
-          var govFound = this.getAllGenerals().find(function (g) { return g.id === govCurId; });
-          govCurName = govFound ? govFound.name : govCurId;
-        }
-        ren.drawMenu(ctx, rightX, 114, rightW, 316, [
-          '征收各城军饷' + (this.state.taxStepsLeft > 0 ? ' (冷却:' + this.state.taxStepsLeft + '步)' : ' (可征收)'),
-          '操练扩军 (-180G, 满兵+120EXP)',
-          hidLabel,
-          '官职晋升 (全员通用4阶)',
-          '委任太守 (现任: ' + govCurName + ' · 无战斗加成)',
-          '返回',
-        ], this.subIdx, {
-          lineH: 44, size: 15, hitboxPrefix: 'town_affairs',
+        var afList = this.getAffairsItems();
+        if (this.subIdx >= afList.length) this.subIdx = afList.length - 1;
+        var afLineH = afList.length > 6 ? 38 : 44;
+        ren.drawMenu(ctx, rightX, 114, rightW, Math.max(316, afList.length * afLineH + 28), afList.map(function (it) { return it.label; }), this.subIdx, {
+          lineH: afLineH, size: 15, hitboxPrefix: 'town_affairs',
           onItemHover: function (i) { self.subIdx = i; },
           onItemClick: function (i) { self.subIdx = i; self.handleKey('confirm'); },
         });
         ren.drawBox(ctx, 16, botY, W - 32, botH);
-        ren.drawText(ctx, '城池内政：征税扩军、寻访名将、晋升官职、委任编外太守（仅影响城内民情）。', 36, botY + 40, '#dbe4ff', 15);
+        ren.drawText(ctx, '城池内政：征税扩军、寻访名将、晋升官职、委任编外太守（仅影响城内民情）与支线告示。', 36, botY + 40, '#dbe4ff', 15);
       } else if (this.mode === 'governor') {
         var rGovs = this.state.reserves || [];
         var curGovTown = this.state.governors && this.state.governors[this.town.id];

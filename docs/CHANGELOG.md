@@ -30,6 +30,23 @@
 
 ---
 
+## [v1.0.0-rc1] - 2026-12-22
+
+### 新增 (Added)
+- **SPEC_10 本地镜像与清单登记**：新增 `docs/specs/p3_4_balance_tuning.md` 并登记至 `docs/gdocs_manifest.json`。
+- **4 段短支线声明式城池/战前挂载**（`src/data/story_assets.js`、`src/engine/branch.js`、`src/scenes/town.js`、`src/scenes/world.js`）：为 `baima_duxing`（官渡战前/城内）、`jiangdong_pingyue`（赤壁/荆州）、`nanzhong_gongxin`（成都/汉中）、`longyou_gujun`（长安）补充 `triggerTowns / minChapter / entryLabel / requireOwned`；城池「城池内政」与攻城确认窗动态接入，完成后无损还原快照并返回原场景，自动解锁密信、史注与赏金。
+- **外延名册与 `[将录]` 页签**（`src/data/roster_ext.js`、`index.html`、`src/engine/save.js`、`src/engine/battle.js`、`src/scenes/chronicle_ui.js`）：新建 `TSG.ROSTER_EXT`（14 位外延/支线/后期人物）与 `TSG.Roster` 索引（去重并剔除通用兵种）；`TSG.Save.normalize()` 补齐并迁移 `state.rosterSeen`；战斗开局自动记录已逢武将；史官竹简扩展第 3 页签 `［将录］群雄名册`（支持滚轮/拖动/键盘浏览与立绘降级展示）。
+- **声明式全 10 章 × 3 难度平衡调参**（`src/config.js`、`src/engine/battle.js`）：新增 `TSG.DIFFICULTY_BANDS`、`TSG.SIEGE_BALANCE_OVERRIDES` 与 `TSG.getBattleBalanceTuning()`（含 `bossHpMult`、`earlyTurnDmgCap`）；消除旧版 `chHpMult × enemyHp` 双重乘算与虎牢关 `BOSS_PHASE_SKIP`。54 组回归（`--runs=30 --seed=42`）：`ALERT` 由 `35` 降至 **`0`**，`PASS` 由 `13` 升至 **`48/54`**（`normal 18/18`、`strategist 17/18`、`epic 13/18`、`timeout=0`、`[COORD CHECK] PASS`）。
+
+### 修复 (Fixed)
+- **史官竹简热区回调签章修复**（`src/scenes/chronicle_ui.js`）：将原误传 `{ onClick: fn }` 对象的 `TSG.UIHitbox.register` 调用统一修正为函数签章，恢复 `[本纪]`/`[密信]`/`[将录]`/`[史注]` 全部鼠标与触控点击响应。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：是（新增 `rosterSeen: Record<string, true>`）
+- 旧存档兼容策略：`TSG.Save.normalize()` 自动补齐空对象并从 `party / reserves / governors / completedBranches` 回填已见武将，100% 兼容旧档。
+
+---
+
 ## [v0.15.0] - 2026-12-22
 
 ### 新增 (Added)

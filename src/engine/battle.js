@@ -119,6 +119,10 @@
       this.roguePerks = this.caveEffects;
       this.isBranch = !!opts.isBranch;
       this.branchId = opts.branchId || null;
+      if (TSG.Roster && typeof TSG.Roster.markSeen === 'function' && this.state) {
+        var seenIds = (this.state.party || []).concat(this.enemies || []).map(function (u) { return u && u.id; });
+        TSG.Roster.markSeen(this.state, seenIds);
+      }
       this.battleUnitStats = {};
       if (!this.isBranch && this.state) {
         this.state.unitStats = (this.state.unitStats && typeof this.state.unitStats === 'object') ? this.state.unitStats : {};
@@ -179,41 +183,42 @@
         else this.enemyFormation = 'heyi';
       }
 
-      // 章节阶梯防剪刀差补强 + 5 大 Boss 主将兵力额外强化（SPEC_05 2.6）
+      // P3-4 · 声明式章节分段倍率与逐章单点修正（SPEC_10 4.1 / 4.2）
       var chIdxScale = (this.state && typeof this.state.chapterIdx === 'number') ? this.state.chapterIdx : 0;
-      this.enemyDefMult = 1.0;
+      this.balanceTuning = (TSG.getBattleBalanceTuning)
+        ? TSG.getBattleBalanceTuning(chIdxScale, this.difficulty ? this.difficulty.id : 'normal', this.townId, this.isSiege)
+        : {
+          enemyHp: (this.difficulty && this.difficulty.enemyHp) || 1.0,
+          enemyAtk: (this.difficulty && this.difficulty.enemyAtk) || 1.0,
+          enemyDef: this.isSiege ? (chIdxScale >= 6 ? 1.35 : (chIdxScale >= 3 ? 1.20 : 1.0)) : 1.0,
+          bossHpMult: 1.0,
+          earlyTurnDmgCap: 0,
+        };
+      this.enemyDefMult = this.isSiege ? (this.balanceTuning.enemyDef || 1.0) : 1.0;
+      var MAJOR_BOSSES = { zhangjiao: 1, lvbu: 1, zhouyu: 1, simayi: 1, simayan: 1 };
+      var hpMult = this.balanceTuning.enemyHp || 1.0;
       if (this.isSiege) {
-        var chHpMult = 1.0;
-        if (chIdxScale >= 6) {
-          chHpMult = 1.80;
-          this.enemyDefMult = 1.35;
-        } else if (chIdxScale >= 3) {
-          chHpMult = 1.35;
-          this.enemyDefMult = 1.20;
-        }
-        var MAJOR_BOSSES = { zhangjiao: 1, lvbu: 1, zhouyu: 1, simayi: 1, simayan: 1 };
-        this.enemies.forEach(function (e) {
-          var m = chHpMult * (MAJOR_BOSSES[e.id] ? 1.6 : 1.0);
+        var bossExtra = this.balanceTuning.bossHpMult || 1.0;
+        this.enemies.forEach(function (e, idx) {
+          var m = hpMult * (MAJOR_BOSSES[e.id] ? 1.6 : 1.0) * (idx === 0 ? bossExtra : 1.0);
           if (m !== 1.0) {
             e.maxSoldiers = Math.max(10, Math.floor(e.maxSoldiers * m));
             e.soldiers = Math.max(10, Math.floor(e.soldiers * m));
           }
         });
-      }
-
-      // 难度系数缩放敌军兵力（野外按等级柔和缩放；攻城与地宫保持基准平衡；在祭坛 -15% 削弱之前生效）
-      if (this.difficulty && this.difficulty.enemyHp && this.difficulty.enemyHp !== 1) {
-        var hpMult = this.difficulty.enemyHp;
-        var isWildStart = !this.isSiege && !this.dungeonId;
+      } else if (hpMult !== 1.0) {
+        // 野外与地宫保持既有柔和缩放
+        var isWildStart = !this.dungeonId;
+        var wildHpMult = hpMult;
         if (isWildStart && this.enemies.length > 0) {
           var enemyAvgLv = this.enemies.reduce(function (sum, e) { return sum + (e ? e.lv : 1); }, 0) / this.enemies.length;
-          if (enemyAvgLv <= 3) hpMult = Math.max(1.0, hpMult * 0.42);
-          else if (enemyAvgLv <= 6) hpMult = Math.max(1.0, hpMult * 0.58);
-          else hpMult = Math.max(1.0, hpMult * 0.72);
+          if (enemyAvgLv <= 3) wildHpMult = Math.max(1.0, hpMult * 0.42);
+          else if (enemyAvgLv <= 6) wildHpMult = Math.max(1.0, hpMult * 0.58);
+          else wildHpMult = Math.max(1.0, hpMult * 0.72);
         }
         this.enemies.forEach(function (e) {
-          e.maxSoldiers = Math.max(10, Math.floor(e.maxSoldiers * hpMult));
-          e.soldiers = Math.max(10, Math.floor(e.soldiers * hpMult));
+          e.maxSoldiers = Math.max(10, Math.floor(e.maxSoldiers * wildHpMult));
+          e.soldiers = Math.max(10, Math.floor(e.soldiers * wildHpMult));
         });
       }
 
@@ -1104,17 +1109,22 @@
         atkBase = intBaseW * 0.55 + atkBase * 0.45;
       }
       var defBase = TSG.getGeneralDef(defender) * (side === 'enemy' ? (1 + (bonus.defPct || 0) + (tree.defPct || 0)) : 1);
-      // 难度与章节双防缩放（野外新手期柔和缩放；攻城与地宫保持基准平衡，SPEC_05 2.6）
+      // 难度与章节双防缩放（野外新手期柔和缩放；攻城与地宫读取 P3-4 声明式分段表）
       var isWild = !this.isSiege && !this.dungeonId;
-      if (side === 'enemy' && this.difficulty && this.difficulty.enemyAtk) {
+      var diffAtk = (this.balanceTuning && this.balanceTuning.enemyAtk) ? this.balanceTuning.enemyAtk : ((this.difficulty && this.difficulty.enemyAtk) || 1);
+      if (side === 'enemy' && diffAtk && diffAtk !== 1) {
         if (isWild && attacker.lv <= 3) {
-          atkBase *= 1 + (this.difficulty.enemyAtk - 1) * 0.5;
+          atkBase *= 1 + (diffAtk - 1) * 0.5;
         } else {
-          atkBase *= this.difficulty.enemyAtk;
+          atkBase *= diffAtk;
         }
       }
       if (side === 'ally' && this.enemyDefMult && this.enemyDefMult !== 1) {
-        defBase *= this.enemyDefMult;
+        var effDefMult = this.enemyDefMult;
+        if (this.isSiege && this.turnNum <= 2 && this.balanceTuning && this.balanceTuning.earlyTurnDmgCap > 0 && defender === this.enemies[0]) {
+          effDefMult = Math.min(effDefMult, 1 + this.balanceTuning.earlyTurnDmgCap);
+        }
+        defBase *= effDefMult;
       }
       // 魏延被动：奇袭子午（兵力低于 50% 时攻击 +18%、暴击 +10%）
       var weiyanLowHp = (side === 'ally' && attacker.id === 'weiyan' && attacker.maxSoldiers > 0 && (attacker.soldiers / attacker.maxSoldiers) < 0.5);
@@ -1144,6 +1154,10 @@
       }
       if (side === 'ally') {
         defBase *= (ef.def || 1);
+        if (this.isSiege && this.turnNum <= 2 && this.balanceTuning && this.balanceTuning.earlyTurnDmgCap > 0 && defender === this.enemies[0]) {
+          var maxEarlyDef = TSG.getGeneralDef(defender) * (1 + this.balanceTuning.earlyTurnDmgCap);
+          if (defBase > maxEarlyDef) defBase = maxEarlyDef;
+        }
       }
       atkBase *= dmgCtx.atkMult;
       defBase *= dmgCtx.defMult;
@@ -2012,7 +2026,8 @@
       var intel = TSG.getGeneralInt(caster);
       var tree = TSG.getTreeBonuses ? TSG.getTreeBonuses(this.state) : {};
       var resMult = 1 - Math.min(0.5, tree.magicResist || 0);
-      var mult = (0.55 + intel / 115) * ((this.difficulty && this.difficulty.enemyAtk) ? this.difficulty.enemyAtk : 1);
+      var skillDiffAtk = (this.balanceTuning && this.balanceTuning.enemyAtk) ? this.balanceTuning.enemyAtk : ((this.difficulty && this.difficulty.enemyAtk) ? this.difficulty.enemyAtk : 1);
+      var mult = (0.55 + intel / 115) * skillDiffAtk;
       var injured = this.aliveEnemies().filter(function (e) { return e.soldiers / e.maxSoldiers < 0.55; });
       if (injured.length > 0 && Math.random() < 0.45) {
         var tgt = injured[0];

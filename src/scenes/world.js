@@ -424,8 +424,17 @@
       }
 
       if (this.mode === 'siegeConfirm') {
-        if (action === 'up' || action === 'down') {
-          this.confirmIdx = (this.confirmIdx + 1) % 2;
+        var preBrList = (TSG.Branch && typeof TSG.Branch.getAvailableForTown === 'function' && this.pendingTown)
+          ? TSG.Branch.getAvailableForTown(this.state, this.pendingTown.id, true)
+          : [];
+        var preBr = preBrList[0] || null;
+        var optCount = preBr ? 3 : 2;
+        if (this.confirmIdx >= optCount) this.confirmIdx = 0;
+        if (action === 'up') {
+          this.confirmIdx = (this.confirmIdx - 1 + optCount) % optCount;
+          TSG.Audio.playSFX('cursor');
+        } else if (action === 'down') {
+          this.confirmIdx = (this.confirmIdx + 1) % optCount;
           TSG.Audio.playSFX('cursor');
         } else if (action === 'left' || action === 'right' || action === 'quickForm') {
           var fOrd = TSG.FORMATION_ORDER || ['san'];
@@ -461,7 +470,10 @@
           this.pendingTown = null;
           this.moving = false;
           this.moveProgress = 0;
-          if (this.confirmIdx === 0 && pt) {
+          if (preBr && this.confirmIdx === 1 && pt) {
+            this.mode = 'explore';
+            TSG.Branch.start(this.state, preBr.id, null, { returnScene: 'world', returnTown: pt });
+          } else if (this.confirmIdx === 0 && pt) {
             var enemies = pt.garrison.map(function (entry) {
               return TSG.createGeneral(entry.id, entry.lv);
             });
@@ -1049,21 +1061,37 @@
           return (tpl ? tpl.name : ge.id) + '[' + ts + ']';
         }).join(' · ');
         var curFmObj = (TSG.FORMATIONS && TSG.FORMATIONS[this.state.formation]) || { name: '散开阵' };
+        var scPreList = (TSG.Branch && typeof TSG.Branch.getAvailableForTown === 'function')
+          ? TSG.Branch.getAvailableForTown(this.state, pt.id, true)
+          : [];
+        var scPreBr = scPreList[0] || null;
+        var scMenuH = scPreBr ? 182 : 146;
+        var scMenuY = H - scMenuH - 20;
+        var scItems = ['挥师攻城（开始决战）', '一键换阵（' + curFmObj.name + '）'];
+        if (scPreBr) scItems.push('［支线］' + (scPreBr.entryLabel || scPreBr.title));
+        scItems.push('暂且退兵（稍后再战）');
+        var scHighlight = this.confirmIdx === 0 ? 0 : (scPreBr ? (this.confirmIdx === 1 ? 2 : 3) : 2);
         ren.drawBox(ctx, 20, H - 166, W - 360, 146);
         ren.drawText(ctx, '攻打【' + pt.name + '】 推荐Lv.' + (pt.recLv || 1) + '  (' + warn + ')', 40, H - 144, C.gold, 16, 'left', true);
         ren.drawText(ctx, '敌阵：' + (garSummary || '未知'), 40, H - 110, C.text, 13);
         ren.drawText(ctx, '我阵：' + curFmObj.name + '  （[Q]/←→ 或点击右侧一键换阵）', 40, H - 78, C.hpGreen, 13);
         ren.drawText(ctx, pt.desc, 40, H - 48, C.dim, 12);
-        ren.drawMenu(ctx, W - 328, H - 166, 308, 146, [
-          '挥师攻城（开始决战）',
-          '一键换阵（' + curFmObj.name + '）',
-          '暂且退兵（稍后再战）',
-        ], this.confirmIdx, {
-          lineH: 40, size: 15, hitboxPrefix: 'siege_confirm',
-          onItemHover: function (i) { if (i !== 1) TSG.WorldScene.confirmIdx = i === 0 ? 0 : 1; },
+        ren.drawMenu(ctx, W - 328, scMenuY, 308, scMenuH, scItems, scHighlight, {
+          lineH: 38, size: 14, hitboxPrefix: 'siege_confirm',
+          onItemHover: function (i) {
+            if (i === 0) TSG.WorldScene.confirmIdx = 0;
+            else if (i === 1) return;
+            else if (scPreBr && i === 2) TSG.WorldScene.confirmIdx = 1;
+            else TSG.WorldScene.confirmIdx = scPreBr ? 2 : 1;
+          },
           onItemClick: function (i) {
             if (i === 1) TSG.WorldScene.handleKey('quickForm');
-            else { TSG.WorldScene.confirmIdx = i === 0 ? 0 : 1; TSG.WorldScene.handleKey('confirm'); }
+            else {
+              if (i === 0) TSG.WorldScene.confirmIdx = 0;
+              else if (scPreBr && i === 2) TSG.WorldScene.confirmIdx = 1;
+              else TSG.WorldScene.confirmIdx = scPreBr ? 2 : 1;
+              TSG.WorldScene.handleKey('confirm');
+            }
           },
         });
       } else if (this.mode === 'fastTravel') {

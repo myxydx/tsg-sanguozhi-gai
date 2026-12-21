@@ -1,0 +1,198 @@
+(function () {
+  window.TSG = window.TSG || {};
+
+  // ══════════════════════════════════════════════════════════════
+  // P3-4 · 外延名册与 [将录] 索引（零破坏旧存档、复用既有立绘/头像降级管线）
+  // ══════════════════════════════════════════════════════════════
+  var GENERIC_TROOP_IDS = {
+    shanzei: true,
+    huangjin: true,
+    xiliang: true,
+    jingbing: true,
+    shuijun: true,
+    jinbing: true,
+    hubao: true,
+    qibing: true,
+    shanyue_sub: true,
+  };
+
+  TSG.ROSTER_EXT = {
+    zhugejin: {
+      id: 'zhugejin', name: '诸葛瑾', courtesy: '字子瑜 · 大将军', faction: 'wu', era: '赤壁/江东',
+      str: 56, int: 86, spd: 68, troopType: 'str', weaponType: 'fan', color: '#45b868',
+      bio: '诸葛亮长兄，仕吴厚重弘雅，公私分明，维系孙刘微薄旧谊。', isExt: true,
+    },
+    luxun: {
+      id: 'luxun', name: '陆逊', courtesy: '字伯言 · 丞相', faction: 'wu', era: '江东/夷陵',
+      str: 70, int: 96, spd: 84, troopType: 'str', weaponType: 'sword', color: '#38bdf8',
+      bio: '吴郡大族，早年平丹阳山越，夷陵火烧连营破刘备，石亭再破曹休。', isExt: true,
+    },
+    lumeng: {
+      id: 'lumeng', name: '吕蒙', courtesy: '字子明 · 南郡太守', faction: 'wu', era: '江东/荆州',
+      str: 84, int: 86, spd: 78, troopType: 'nav', weaponType: 'blade', color: '#2e8f48',
+      bio: '汝南富陂人，折节读书成大将，白衣渡江奇袭荆州，使东吴达疆域巅峰。', isExt: true,
+    },
+    xiahouba: {
+      id: 'xiahouba', name: '夏侯霸', courtesy: '字仲权 · 车骑将军', faction: 'shu', era: '陇右/北伐',
+      str: 86, int: 68, spd: 78, troopType: 'cav', weaponType: 'spear', color: '#C8A252',
+      bio: '夏侯渊次子，高平陵之变后南奔归蜀，助姜维北伐陇右。', isExt: true,
+    },
+    guohuai: {
+      id: 'guohuai', name: '郭淮', courtesy: '字伯济 · 车骑将军', faction: 'wei', era: '雍凉/北伐',
+      str: 80, int: 84, spd: 76, troopType: 'inf', weaponType: 'spear', color: '#5C7699',
+      bio: '太原阳曲人，镇守雍凉三十余年，极擅抚定羌胡，曹魏关陇支柱。', isExt: true,
+    },
+    menghuo: {
+      id: 'menghuo', name: '孟获', courtesy: '南中夷帅 · 御史中丞', faction: 'qun', era: '南中',
+      str: 88, int: 54, spd: 70, troopType: 'inf', weaponType: 'blade', color: '#B83B2A',
+      bio: '建宁豪强，随雍闿叛蜀，武侯攻心收服后自治南中，终蜀之世不复反。', isExt: true,
+    },
+    tianyu: {
+      id: 'tianyu', name: '田豫', courtesy: '字国让 · 护乌丸校尉', faction: 'wei', era: '幽燕/北疆',
+      str: 78, int: 82, spd: 76, troopType: 'cav', weaponType: 'spear', color: '#6E8FA3',
+      bio: '渔阳雍奴人，早年曾随刘备，后守北疆破鲜卑、乌桓，清节闻名曹魏。', isExt: true,
+    },
+    dengai: {
+      id: 'dengai', name: '邓艾', courtesy: '字士载 · 太尉', faction: 'wei', era: '陇右/入蜀',
+      str: 82, int: 92, spd: 82, troopType: 'cav', weaponType: 'spear', color: '#5C7699',
+      bio: '义阳棘阳人，精水利屯田，陇右屡破姜维，孤军偷渡阴平直逼成都。', isExt: true,
+    },
+    lukang: {
+      id: 'lukang', name: '陆抗', courtesy: '字幼节 · 大司马', faction: 'wu', era: '西陵/归晋',
+      str: 76, int: 92, spd: 80, troopType: 'nav', weaponType: 'sword', color: '#5A8F7B',
+      bio: '陆逊次子，西陵大破晋军，与羊祜互赠药酒，留“羊陆之交”佳话。', isExt: true,
+    },
+    wudang: {
+      id: 'wudang', name: '无当飞军', courtesy: '南中精锐 · 劲旅', faction: 'shu', era: '南中/北伐',
+      str: 82, int: 66, spd: 84, troopType: 'arc', weaponType: 'bow', color: '#5A8F7B',
+      bio: '诸葛亮平定南中后择夷汉壮勇编练，善山战守险，由王平统领镇守汉中。', isExt: true,
+    },
+    qiangdi: {
+      id: 'qiangdi', name: '羌氐义军', courtesy: '陇右援骑 · 劲旅', faction: 'shu', era: '陇右/北伐',
+      str: 84, int: 56, spd: 88, troopType: 'cav', weaponType: 'spear', color: '#C8A252',
+      bio: '姜维北伐时联络的关陇羌氐部曲，往来险道如飞，屡扰曹魏西线防备。', isExt: true,
+    },
+    duyu: {
+      id: 'duyu', name: '杜预', courtesy: '字元凯 · 镇南大将军', faction: 'jin', era: '归晋',
+      str: 66, int: 94, spd: 76, troopType: 'str', weaponType: 'sword', color: '#7E6B99',
+      bio: '京兆杜陵人，号“杜武库”，太康元年力主伐吴，终结三国百年分裂。', isExt: true,
+    },
+    shanyue: {
+      id: 'shanyue', name: '山越首领', courtesy: '丹阳山豪 · 地方', faction: 'qun', era: '江东平越',
+      str: 78, int: 52, spd: 76, troopType: 'inf', weaponType: 'blade', color: '#8C6D32',
+      bio: '盘踞丹阳、会稽群山的古越部族首领，与东吴拉锯数十年。', isExt: true,
+    },
+    yongkai: {
+      id: 'yongkai', name: '雍闿', courtesy: '益州郡豪强 · 南中', faction: 'qun', era: '南中',
+      str: 72, int: 68, spd: 70, troopType: 'inf', weaponType: 'sword', color: '#8C6D32',
+      bio: '汉末益州郡豪族，先主崩后联络孟获起兵南中，终为夷帅高定部所杀。', isExt: true,
+    },
+  };
+
+  TSG.Roster = {
+    isGenericId: function (id) {
+      return !!(id && GENERIC_TROOP_IDS[id]);
+    },
+
+    getAllEntries: function () {
+      var list = [];
+      var seen = {};
+      var bios = TSG.CHARACTER_BIOS || {};
+      var core = TSG.GENERALS || {};
+      Object.keys(core).forEach(function (id) {
+        if (GENERIC_TROOP_IDS[id] || seen[id]) return;
+        var g = core[id];
+        if (!g || !g.name) return;
+        seen[id] = true;
+        var bioObj = bios[id] || {};
+        list.push({
+          id: id,
+          name: g.name,
+          courtesy: bioObj.title || '',
+          faction: g.faction || 'qun',
+          str: g.str || 60,
+          int: g.int || 60,
+          spd: g.spd || 60,
+          troopType: (TSG.getTroopType ? TSG.getTroopType(g) : (g.troopType || 'inf')),
+          weaponType: g.weaponType || 'sword',
+          color: g.color || '#C8A252',
+          bio: bioObj.bio || g.bio || '史册略载其名，待后世补注。',
+          isExt: false,
+        });
+      });
+      var ext = TSG.ROSTER_EXT || {};
+      Object.keys(ext).forEach(function (id) {
+        if (seen[id]) return;
+        var e = ext[id];
+        if (!e || !e.name) return;
+        seen[id] = true;
+        var bioObj = bios[id] || {};
+        list.push({
+          id: id,
+          name: e.name,
+          courtesy: e.courtesy || bioObj.title || '',
+          faction: e.faction || 'qun',
+          era: e.era || '',
+          str: e.str || 60,
+          int: e.int || 60,
+          spd: e.spd || 60,
+          troopType: e.troopType || 'inf',
+          weaponType: e.weaponType || 'sword',
+          color: e.color || '#C8A252',
+          bio: bioObj.bio || e.bio || '史册略载其名，待后世补注。',
+          isExt: true,
+        });
+      });
+      return list;
+    },
+
+    markSeen: function (state, ids) {
+      if (!state || !ids) return 0;
+      state.rosterSeen = (state.rosterSeen && typeof state.rosterSeen === 'object' && !Array.isArray(state.rosterSeen))
+        ? state.rosterSeen
+        : {};
+      var arr = Array.isArray(ids) ? ids : [ids];
+      var added = 0;
+      arr.forEach(function (id) {
+        if (typeof id === 'string' && id && !GENERIC_TROOP_IDS[id] && !state.rosterSeen[id]) {
+          state.rosterSeen[id] = true;
+          added++;
+        }
+      });
+      return added;
+    },
+
+    syncFromState: function (state) {
+      if (!state) return 0;
+      var ids = [];
+      (state.party || []).forEach(function (g) { if (g && g.id) ids.push(g.id); });
+      (state.reserves || []).forEach(function (g) { if (g && g.id) ids.push(g.id); });
+      if (state.governors && typeof state.governors === 'object') {
+        Object.keys(state.governors).forEach(function (tid) {
+          if (state.governors[tid]) ids.push(state.governors[tid]);
+        });
+      }
+      if (Array.isArray(state.completedBranches) && TSG.BRANCHES) {
+        state.completedBranches.forEach(function (bid) {
+          var br = TSG.BRANCHES[bid];
+          if (!br || !Array.isArray(br.stages)) return;
+          br.stages.forEach(function (st) {
+            (st.party || []).forEach(function (u) { if (u && u.id) ids.push(u.id); });
+            (st.enemies || []).forEach(function (u) { if (u && u.id) ids.push(u.id); });
+          });
+        });
+      }
+      return this.markSeen(state, ids);
+    },
+
+    getCounts: function (state) {
+      var all = this.getAllEntries();
+      var seenMap = (state && state.rosterSeen) || {};
+      var seenCount = 0;
+      for (var i = 0; i < all.length; i++) {
+        if (seenMap[all[i].id]) seenCount++;
+      }
+      return { seen: seenCount, total: all.length };
+    },
+  };
+})();

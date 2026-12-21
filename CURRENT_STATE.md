@@ -27,6 +27,7 @@ Game/
     │   ├── skills.js               # 15 项军师计策、5 大阵型、3 系×3 阶全军共享技能树
     │   ├── items.js                # 6 槽装备（含 5 系共 22 把武器）、8 种消耗品与 Tier 1~3 商店清单
     │   ├── generals.js             # 54 名武将模板、5 阶官职、4 维实战磨炼、10 项专属被动与职能映射
+    │   ├── roster_ext.js           # P3-4 外延名册 TSG.ROSTER_EXT（14 人）与 [将录] 索引 TSG.Roster
     │   ├── dungeons.js             # 7 座 24×18 地宫地图、7 种生态标识与肉鸽词条/奇遇构建器
     │   ├── maps.js                 # 140×100 九州大地图、24 座据点配置、20 处野外秘宝与主线攻城对白
     │   ├── story.js                # 开场/尾声、军帐议事、地方志、战败复盘、羁绊短剧、战略抉择、魏吴幕间、彩蛋与史官系统
@@ -80,7 +81,8 @@ tests/
 | 大地图、地宫探索与像素美术统一（P3-2） | 已完成 | `maps.js`, `renderer.js`, `world.js`, `dungeon.js`, `town.js`, `town_walk.js`, `assets.js`, `save.js`, `main.js`：自然山河切割、五区古舆图色温、三级据点 `fortTier` 易帜、微缩地图势力版图、4×4 大地图迷雾与地宫三态火把视野、`[T]` 驿站传送、遇敌警戒条、低级怪自动碾压、24 立绘 ID 与 `assets/bg/*.jpg` 静默降级管线 |
 | 音频基础打磨包（P3-3） | 已完成 | `audio.js`, `battle.js`, `config.js`, `save.js`, `main.js`, `chronicle_ui.js`, `world.js`, `town.js`, `town_walk.js`：防疲劳低通+压限母线、BGM/SFX 分轨音量与 `tsg_audio_prefs` 持久化、`0.45s` Crossfade、Lyria 3 双音源静默降级、`chronicle` 古琴留白专曲、古典器物 UI 音效与 5 系武器命中音效 |
 | 移动端 H5 触控可测性（P3.5） | 已完成 | `touch.js`, `index.html`, `style.css`, `renderer.js`, `main.js`：桌面零回归、竖屏「请横屏游玩」遮罩、探索态 D-Pad/双圆钮、`[捷]` 胶囊、40px 最小热区兜底与单指拖动滚轮（待真机复测） |
-| 全 10 章新系统平衡回归测试 | 已建立 | `tests/sim_balance.js`：零依赖一键运行 54 组用例 × N 次模拟及静态坐标巡检（`[COORD CHECK] PASS`），终极精确调参留待 Phase 3（`P3-4`） |
+| 全 10 章新系统平衡回归测试 | 已完成 (P3-4) | `config.js`, `battle.js`, `tests/sim_balance.js`：声明式分段与逐章调参落地，`--runs=30 --seed=42` 达成 `48/54 PASS / 6 WARN / 0 ALERT / 0 BOSS_PHASE_SKIP / 0 timeout` |
+| 短支线入口挂载与外延名册 `[将录]` | 已完成 (P3-4) | `story_assets.js`, `branch.js`, `town.js`, `world.js`, `roster_ext.js`, `chronicle_ui.js`, `save.js`：4 段短支线挂载城池/战前入口，新增 14 人外延名册与史官竹简第 3 页签 `[将录]` |
 
 ---
 
@@ -103,6 +105,7 @@ tests/
   unitStats: {},                    // P3-1 武将生涯战绩 { [id]: { battles, kills, dmgDealt, dmgTaken } }
   branchSnapshot: null,             // P3-1 嵌入式短支线快照（退出/读档自动恢复并置空）
   completedBranches: [],            // P3-1 已完成支线 ID 列表
+  rosterSeen: {},                   // P3-4 [将录] 已逢武将 ID 映射 { [id]: true }
   exploredWorld: [],                // P3-2 大地图 4×4 区块已探索列表 ["bx,by"]
   exploredDungeon: {},              // P3-2 地宫已探索格映射 { ["dungeonId_floor"]: ["x,y"] }
   skillPoints: 1,                   // 可用军略技能树点数
