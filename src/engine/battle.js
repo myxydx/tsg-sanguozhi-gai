@@ -1283,8 +1283,9 @@
       }
       if (res.crit) this.triggerShake(7, 0.22);
       if (TSG.Audio) {
-        var wSfxRaw = aWDef.sfx || (TSG.getWeaponSFX ? TSG.getWeaponSFX(attacker) : 'hit');
-        var wSfx = wSfxRaw === 'magic' ? 'magic' : wSfxRaw;
+        var wSfxMap = { spear: 'hit_spear', blade: 'hit_blade', sword: 'hit_sword', bow: 'hit_bow', fan: 'hit_fan' };
+        var wTypeKey = aWInfo && (aWInfo.type || (aWDef && aWDef.id));
+        var wSfx = wSfxMap[wTypeKey] || aWDef.sfx || (TSG.getWeaponSFX ? TSG.getWeaponSFX(attacker) : 'hit');
         TSG.Audio.playSFX(wSfx);
         if (res.crit) TSG.Audio.playSFX('crit');
       }
@@ -1462,6 +1463,7 @@
       }
       var self = this;
       if (TSG.Audio) {
+        TSG.Audio.playSFX('hit_fan');
         if (skill.type === 'weather') {
           TSG.Audio.playSFX('magic');
         } else {

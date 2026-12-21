@@ -260,11 +260,11 @@
 
   // 五大武器系（克制差异化，非武将专属套装）
   TSG.WEAPON_TYPES = {
-    spear: { id: 'spear', name: '长枪', short: '枪', color: '#60a5fa', sfx: 'thrustSpear', fx: 'thrust', defIgnore: 0.15, desc: '普攻无视15%防御' },
-    blade: { id: 'blade', name: '大刀', short: '刀', color: '#f97316', sfx: 'heavySmash', fx: 'slash', critDmgBonus: 0.20, killMorale: 4, desc: '暴击伤害+20%，斩敌额外士气+4' },
-    sword: { id: 'sword', name: '佩剑', short: '剑', color: '#e2e8f0', sfx: 'slashBlade', fx: 'slash', evadeBonus: 0.05, doubleChance: 0.22, doubleMult: 0.45, desc: '闪避+5%，22%概率二连轻斩' },
-    bow:   { id: 'bow',   name: '强弓', short: '弓', color: '#38bdf8', sfx: 'bowShot', fx: 'thrust', ranged: true, accBonus: 0.10, desc: '远程无视后军衰减，命中+10%' },
-    fan:   { id: 'fan',   name: '羽扇', short: '扇', color: '#c084fc', sfx: 'magic', fx: 'mind', ranged: true, skillBonus: 0.12, hitSpRegen: 2, desc: '计策威力+12%，普攻策击并回2SP' },
+    spear: { id: 'spear', name: '长枪', short: '枪', color: '#60a5fa', sfx: 'hit_spear', fx: 'thrust', defIgnore: 0.15, desc: '普攻无视15%防御' },
+    blade: { id: 'blade', name: '大刀', short: '刀', color: '#f97316', sfx: 'hit_blade', fx: 'slash', critDmgBonus: 0.20, killMorale: 4, desc: '暴击伤害+20%，斩敌额外士气+4' },
+    sword: { id: 'sword', name: '佩剑', short: '剑', color: '#e2e8f0', sfx: 'hit_sword', fx: 'slash', evadeBonus: 0.05, doubleChance: 0.22, doubleMult: 0.45, desc: '闪避+5%，22%概率二连轻斩' },
+    bow:   { id: 'bow',   name: '强弓', short: '弓', color: '#38bdf8', sfx: 'hit_bow', fx: 'thrust', ranged: true, accBonus: 0.10, desc: '远程无视后军衰减，命中+10%' },
+    fan:   { id: 'fan',   name: '羽扇', short: '扇', color: '#c084fc', sfx: 'hit_fan', fx: 'mind', ranged: true, skillBonus: 0.12, hitSpRegen: 2, desc: '计策威力+12%，普攻策击并回2SP' },
   };
 
   // 三档难度（写入存档 state.difficulty，默认 normal）
@@ -298,8 +298,10 @@
 
   // 全局系统设置（通过 TSG.Save.saveSettings / loadSettings 持久化）
   TSG.SETTINGS = {
-    bgmVol: 1.0,
+    bgmVol: 0.7,
+    sfxVol: 0.8,
     sfxMuted: false,
+    audioMode: 'hd', // 'hd' 高清原声 (Lyria) | 'synth' 复古合成 (8-bit)
     battleSpeed: 1,
     difficulty: 'normal',
     commandMode: 'manual', // 'manual' 逐将下令 | 'squad' 全军快捷

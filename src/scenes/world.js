@@ -486,7 +486,8 @@
           this.pendingTown = null;
           this.mode = 'explore';
         } else if (action === 'confirm') {
-          TSG.Audio.playSFX('confirm');
+          if (this.confirmIdx === 0 && this.pendingTown) TSG.Audio.playSFX('ui_seal');
+          else TSG.Audio.playSFX('confirm');
           var pt = this.pendingTown;
           this.pendingTown = null;
           this.moving = false;

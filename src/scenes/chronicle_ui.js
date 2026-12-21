@@ -267,7 +267,7 @@
                   onClick: function () {
                     var res = TSG.Chronicle.applyVerdict(state, idxV === 0 ? 'honest' : 'spin');
                     if (TSG.Game && TSG.Game.toast) TSG.Game.toast(res.msg);
-                    if (TSG.Audio) TSG.Audio.playSFX('confirm');
+                    if (TSG.Audio) TSG.Audio.playSFX('ui_seal');
                     if (TSG.Save) TSG.Save.save('auto', state);
                   },
                 });
@@ -357,26 +357,26 @@
       if (this.tab === 'chronicle' && ch && ch.pendingIdx >= 0) {
         if (action === 'left' || action === 'right') {
           this.verdictIdx = (this.verdictIdx + 1) % 2;
-          if (TSG.Audio) TSG.Audio.playSFX('cursor');
+          if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
           return true;
         }
         if (action === 'confirm') {
           var res = TSG.Chronicle.applyVerdict(state, this.verdictIdx === 0 ? 'honest' : 'spin');
           if (TSG.Game && TSG.Game.toast) TSG.Game.toast(res.msg);
-          if (TSG.Audio) TSG.Audio.playSFX('confirm');
+          if (TSG.Audio) TSG.Audio.playSFX('ui_seal');
           if (TSG.Save) TSG.Save.save('auto', state);
           return true;
         }
       } else if (action === 'left' || action === 'right') {
         this.tab = this.tab === 'chronicle' ? 'dispatches' : 'chronicle';
-        if (TSG.Audio) TSG.Audio.playSFX('cursor');
+        if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
         return true;
       }
       if (this.tab === 'dispatches') {
         var list = this.getDispatchesList(state);
         if (list.length > 0) {
-          if (action === 'up') { this.dispatchIdx = (this.dispatchIdx - 1 + list.length) % list.length; if (TSG.Audio) TSG.Audio.playSFX('cursor'); }
-          else if (action === 'down') { this.dispatchIdx = (this.dispatchIdx + 1) % list.length; if (TSG.Audio) TSG.Audio.playSFX('cursor'); }
+          if (action === 'up') { this.dispatchIdx = (this.dispatchIdx - 1 + list.length) % list.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
+          else if (action === 'down') { this.dispatchIdx = (this.dispatchIdx + 1) % list.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
         }
       }
       return true;

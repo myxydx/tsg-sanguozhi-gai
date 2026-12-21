@@ -562,7 +562,7 @@
               stackGroup: 'camp_edict',
               payload: {},
             });
-            TSG.Audio.playSFX('confirm');
+            TSG.Audio.playSFX('ui_seal');
             this.say('已颁布军令【' + bdef.name + '】！（全军常驻生效）', 'campBuffs');
           } else {
             var price = bdef.price || 150;

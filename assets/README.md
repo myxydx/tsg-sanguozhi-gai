@@ -25,3 +25,7 @@
 
 5. **P3-2 新增 12 组立绘命名约定**：`assets/portraits/<id>.jpg`
    - `zhangliao`（张辽）、`zhugejin`（诸葛瑾）、`luxun`（陆逊）、`lumeng`（吕蒙）、`xiahouba`（夏侯霸）、`guohuai`（郭淮）、`menghuo`（孟获）、`tianyu`（田豫）、`dengai`（邓艾）、`lukang`（陆抗）、`wudang`（无当飞军）、`qiangdi`（羌氐义军）。缺失时自动降级为 `24×24` 像素头像。
+
+6. **可选高清原声音乐（P3-3 · Lyria 3）**：`assets/audio/bgm_<曲目>.mp3`
+   - 原生 `<audio>` 循环加载，兼容 `file://`；文件缺失或加载失败时自动静默回退至 Web Audio 复古合成器。
+   - 支持的文件名：`bgm_title.mp3`（标题）、`bgm_chronicle.mp3`（史官竹简/朝堂/抉择）、`bgm_world.mp3`（大地图/城内）、`bgm_dungeon.mp3`（地宫）、`bgm_battle.mp3`（常规战）、`bgm_boss.mp3`（Boss 战）。

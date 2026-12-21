@@ -558,7 +558,7 @@
       }
       if (this.mode === 'dialog') {
         if (action === 'confirm' || action === 'cancel') {
-          TSG.Audio.playSFX('cursor');
+          TSG.Audio.playSFX(action === 'confirm' ? 'ui_confirm' : 'ui_scroll');
           this.dialogQueue.shift();
           if (this.dialogQueue.length === 0) {
             var cb = this.afterDialog; this.afterDialog = null;

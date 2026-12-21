@@ -239,8 +239,10 @@
     saveSettings: function (s) {
       try {
         var clean = {
-          bgmVol: typeof s.bgmVol === 'number' ? Math.max(0, Math.min(1, s.bgmVol)) : 1.0,
+          bgmVol: typeof s.bgmVol === 'number' ? Math.max(0, Math.min(1, s.bgmVol)) : 0.7,
+          sfxVol: typeof s.sfxVol === 'number' ? Math.max(0, Math.min(1, s.sfxVol)) : 0.8,
           sfxMuted: !!s.sfxMuted,
+          audioMode: s.audioMode === 'synth' ? 'synth' : 'hd',
           battleSpeed: s.battleSpeed === 2 ? 2 : 1,
           difficulty: (s.difficulty && TSG.DIFFICULTIES && TSG.DIFFICULTIES[s.difficulty]) ? s.difficulty : 'normal',
           commandMode: s.commandMode === 'squad' ? 'squad' : 'manual',
@@ -259,8 +261,10 @@
         var s = JSON.parse(raw);
         if (!s || typeof s !== 'object') return null;
         return {
-          bgmVol: typeof s.bgmVol === 'number' ? Math.max(0, Math.min(1, s.bgmVol)) : 1.0,
+          bgmVol: typeof s.bgmVol === 'number' ? Math.max(0, Math.min(1, s.bgmVol)) : 0.7,
+          sfxVol: typeof s.sfxVol === 'number' ? Math.max(0, Math.min(1, s.sfxVol)) : 0.8,
           sfxMuted: !!s.sfxMuted,
+          audioMode: s.audioMode === 'synth' ? 'synth' : 'hd',
           battleSpeed: s.battleSpeed === 2 ? 2 : 1,
           difficulty: (s.difficulty && TSG.DIFFICULTIES && TSG.DIFFICULTIES[s.difficulty]) ? s.difficulty : 'normal',
           commandMode: s.commandMode === 'squad' ? 'squad' : 'manual',

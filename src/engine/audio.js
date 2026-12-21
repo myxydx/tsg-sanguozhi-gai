@@ -569,6 +569,43 @@
         1, 0, 3, 0, 2, 0, 3, 0, 1, 0, 0, 0, 3, 0, 0, 0,
       ],
     },
+
+    // P3-3 · 史官竹简/朝堂极稀疏五声慢板古琴留白循环（>65% 静默，无打击乐）
+    chronicle: {
+      tempo: 64,
+      style: 'guqin',
+      lead: [
+        'D4', 'R',  'R',  'R',  'R',  'R',  'E4', 'R',
+        'G4', 'R',  'R',  'R',  'R',  'R',  'R',  'R',
+        'A4', 'R',  'R',  'R',  'R',  'G4', 'R',  'R',
+        'E4', 'R',  'R',  'R',  'R',  'R',  'R',  'R',
+        'B4', 'R',  'R',  'R',  'R',  'R',  'A4', 'R',
+        'D5', 'R',  'R',  'R',  'R',  'R',  'R',  'R',
+        'G4', 'R',  'R',  'R',  'E4', 'R',  'R',  'R',
+        'D4', 'R',  'R',  'R',  'R',  'R',  'R',  'R',
+      ],
+      harmony: [
+        'R',  'R',  'R',  'R',  'R',  'R',  'R',  'R',
+        'D4', 'R',  'R',  'R',  'R',  'R',  'R',  'R',
+        'R',  'R',  'R',  'R',  'R',  'R',  'R',  'R',
+        'R',  'R',  'R',  'R',  'R',  'R',  'R',  'R',
+        'R',  'R',  'R',  'R',  'R',  'R',  'R',  'R',
+        'A4', 'R',  'R',  'R',  'R',  'R',  'R',  'R',
+        'R',  'R',  'R',  'R',  'R',  'R',  'R',  'R',
+        'R',  'R',  'R',  'R',  'R',  'R',  'R',  'R',
+      ],
+      bass: [
+        'D3', 'R',  'R',  'R',  'R',  'R',  'R',  'R',
+        'R',  'R',  'R',  'R',  'R',  'R',  'R',  'R',
+        'A2', 'R',  'R',  'R',  'R',  'R',  'R',  'R',
+        'R',  'R',  'R',  'R',  'R',  'R',  'R',  'R',
+        'G3', 'R',  'R',  'R',  'R',  'R',  'R',  'R',
+        'R',  'R',  'R',  'R',  'R',  'R',  'R',  'R',
+        'A2', 'R',  'R',  'R',  'R',  'R',  'R',  'R',
+        'D3', 'R',  'R',  'R',  'R',  'R',  'R',  'R',
+      ],
+      drum: new Array(64).fill(0),
+    },
   };
 
   var BATTLE_TRACKS = {
@@ -579,27 +616,130 @@
     northExp: true,
   };
 
+  var HD_TRACK_MAP = {
+    title: 'assets/audio/bgm_title.mp3',
+    chronicle: 'assets/audio/bgm_chronicle.mp3',
+    council: 'assets/audio/bgm_chronicle.mp3',
+    weiCourt: 'assets/audio/bgm_chronicle.mp3',
+    wuCourt: 'assets/audio/bgm_chronicle.mp3',
+    epilogue: 'assets/audio/bgm_chronicle.mp3',
+    world: 'assets/audio/bgm_world.mp3',
+    town: 'assets/audio/bgm_world.mp3',
+    northExp: 'assets/audio/bgm_world.mp3',
+    dungeon: 'assets/audio/bgm_dungeon.mp3',
+    battle: 'assets/audio/bgm_battle.mp3',
+    chibi: 'assets/audio/bgm_battle.mp3',
+    boss: 'assets/audio/bgm_boss.mp3',
+    finalBoss: 'assets/audio/bgm_boss.mp3',
+  };
+
+  var PREFS_KEY = 'tsg_audio_prefs';
+  var CROSSFADE_SEC = 0.45;
+
   TSG.Audio = {
     ctx: null,
     master: null,
+    bgmGain: null,
+    sfxGain: null,
+    _routingBus: 'sfx',
     reverbBus: null,
     noiseBuffer: null,
     muted: false,
     bgmMuted: false,
-    bgmVolume: 1.0,
+    bgmVolume: 0.7,
+    sfxVolume: 0.8,
     sfxMuted: false,
+    audioMode: 'hd', // 'hd' (Lyria 3 .mp3) | 'synth' (Web Audio 8-bit)
     bgmName: null,
     bgmTimer: null,
     tempoScale: 1.0,
     intensity: 0,
     step: 0,
+    _hdStatus: {},
+    _hdCurrent: null,
+    _hdCurrentPath: null,
+    _hdFaders: [],
+    _synthFadeTimer: null,
+    _pendingHdRetry: false,
     NOTE: NOTE,
     TRACKS: TRACKS,
+    HD_TRACK_MAP: HD_TRACK_MAP,
+
+    loadPrefs: function () {
+      try {
+        if (typeof localStorage === 'undefined' || !localStorage.getItem) return this.getPrefs();
+        var raw = localStorage.getItem(PREFS_KEY);
+        if (!raw) return this.getPrefs();
+        var p = JSON.parse(raw);
+        if (p && typeof p === 'object') {
+          if (typeof p.bgmVolume === 'number' && isFinite(p.bgmVolume)) {
+            this.bgmVolume = Math.max(0, Math.min(1, p.bgmVolume));
+            this.bgmMuted = this.bgmVolume === 0;
+          }
+          if (typeof p.sfxVolume === 'number' && isFinite(p.sfxVolume)) {
+            this.sfxVolume = Math.max(0, Math.min(1, p.sfxVolume));
+            this.sfxMuted = this.sfxVolume === 0;
+          }
+          if (typeof p.sfxMuted === 'boolean') {
+            this.sfxMuted = p.sfxMuted;
+          }
+          if (p.audioMode === 'hd' || p.audioMode === 'synth') {
+            this.audioMode = p.audioMode;
+          }
+        }
+      } catch (e) {}
+      this._applyGainTargets();
+      return this.getPrefs();
+    },
+
+    getPrefs: function () {
+      return {
+        bgmVolume: this.bgmVolume,
+        sfxVolume: this.sfxVolume,
+        sfxMuted: this.sfxMuted,
+        audioMode: this.audioMode,
+      };
+    },
+
+    savePrefs: function () {
+      try {
+        if (typeof localStorage === 'undefined' || !localStorage.setItem) return;
+        localStorage.setItem(PREFS_KEY, JSON.stringify(this.getPrefs()));
+      } catch (e) {}
+    },
+
+    _applyGainTargets: function () {
+      if (!this.ctx) return;
+      var now = this.ctx.currentTime || 0;
+      if (this.bgmGain && this.bgmGain.gain) {
+        var bTarget = (this.muted || this.bgmMuted) ? 0 : this.bgmVolume;
+        try {
+          this.bgmGain.gain.cancelScheduledValues(now);
+          this.bgmGain.gain.setValueAtTime(bTarget, now);
+        } catch (e) {
+          this.bgmGain.gain.value = bTarget;
+        }
+      }
+      if (this.sfxGain && this.sfxGain.gain) {
+        var sTarget = (this.muted || this.sfxMuted) ? 0 : this.sfxVolume;
+        try {
+          this.sfxGain.gain.cancelScheduledValues(now);
+          this.sfxGain.gain.setValueAtTime(sTarget, now);
+        } catch (e) {
+          this.sfxGain.gain.value = sTarget;
+        }
+      }
+    },
 
     unlock: function () {
       if (this.ctx) {
         if (this.ctx.state === 'suspended') {
           try { this.ctx.resume(); } catch (e) {}
+        }
+        if (this._pendingHdRetry && this.audioMode === 'hd' && this.bgmName && !this.muted && !this.bgmMuted) {
+          this._pendingHdRetry = false;
+          var rName = this.bgmName;
+          this.playBGM(rName, true);
         }
         return true;
       }
@@ -610,6 +750,10 @@
         if (this.ctx.state === 'suspended') this.ctx.resume();
         this.setupMaster();
         this.buildNoiseBuffer();
+        if (this._pendingHdRetry && this.audioMode === 'hd' && this.bgmName && !this.muted && !this.bgmMuted) {
+          this._pendingHdRetry = false;
+          this.playBGM(this.bgmName, true);
+        }
         return true;
       } catch (e) {
         return false;
@@ -619,26 +763,45 @@
     setupMaster: function () {
       if (!this.ctx) return;
       this.reverbBus = null;
+      this.bgmGain = null;
+      this.sfxGain = null;
       try {
-        var now = this.ctx.currentTime;
-        var gain = this.ctx.createGain();
-        gain.gain.setValueAtTime(0.92, now);
+        var now = this.ctx.currentTime || 0;
+        var master = this.ctx.createGain();
+        master.gain.setValueAtTime(0.92, now);
+        // P3-3 防疲劳总母线：master -> lowpass(5200Hz, Q=0.7) -> compressor(-14, 18, 6, 0.005, 0.15) -> destination
         if (this.ctx.createBiquadFilter && this.ctx.createDynamicsCompressor) {
-          var comp = this.ctx.createDynamicsCompressor();
-          comp.threshold.setValueAtTime(-16, now);
-          comp.knee.setValueAtTime(14, now);
-          comp.ratio.setValueAtTime(6, now);
           var lp = this.ctx.createBiquadFilter();
           lp.type = 'lowpass';
-          lp.frequency.setValueAtTime(4800, now);
+          lp.frequency.setValueAtTime(5200, now);
           lp.Q.setValueAtTime(0.7, now);
-          gain.connect(comp);
-          comp.connect(lp);
-          lp.connect(this.ctx.destination);
+          var comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.setValueAtTime(-14, now);
+          comp.knee.setValueAtTime(18, now);
+          comp.ratio.setValueAtTime(6, now);
+          if (comp.attack && comp.attack.setValueAtTime) comp.attack.setValueAtTime(0.005, now);
+          if (comp.release && comp.release.setValueAtTime) comp.release.setValueAtTime(0.15, now);
+          master.connect(lp);
+          lp.connect(comp);
+          comp.connect(this.ctx.destination);
         } else {
-          gain.connect(this.ctx.destination);
+          master.connect(this.ctx.destination);
         }
-        // 音乐厅混响总线：DelayNode(0.17s) -> Lowpass(2200Hz) -> GainNode(0.22) 反馈，湿声(0.24)汇入 master
+
+        // 独立分轨子母线：bgmGain / sfxGain
+        if (this.ctx.createGain) {
+          var bgmGain = this.ctx.createGain();
+          bgmGain.gain.setValueAtTime((this.muted || this.bgmMuted) ? 0 : this.bgmVolume, now);
+          bgmGain.connect(master);
+          this.bgmGain = bgmGain;
+
+          var sfxGain = this.ctx.createGain();
+          sfxGain.gain.setValueAtTime((this.muted || this.sfxMuted) ? 0 : this.sfxVolume, now);
+          sfxGain.connect(master);
+          this.sfxGain = sfxGain;
+        }
+
+        // 音乐厅混响总线湿声汇入 bgmGain，随 BGM 同步淡入淡出
         if (this.ctx.createDelay && this.ctx.createBiquadFilter && this.ctx.createGain) {
           try {
             var reverbBus = this.ctx.createGain();
@@ -659,16 +822,18 @@
             rlp.connect(fb);
             fb.connect(delay);
             rlp.connect(wet);
-            wet.connect(gain);
+            wet.connect(this.bgmGain || master);
 
             this.reverbBus = reverbBus;
           } catch (re) {
             this.reverbBus = null;
           }
         }
-        this.master = gain;
+        this.master = master;
       } catch (e) {
         this.master = this.ctx.destination;
+        this.bgmGain = null;
+        this.sfxGain = null;
         this.reverbBus = null;
       }
     },
@@ -683,8 +848,10 @@
       } catch (e) {}
     },
 
-    dest: function () {
-      return this.master || (this.ctx && this.ctx.destination);
+    dest: function (bus) {
+      var target = bus || this._routingBus || 'sfx';
+      if (target === 'bgm') return this.bgmGain || this.master || (this.ctx && this.ctx.destination);
+      return this.sfxGain || this.master || (this.ctx && this.ctx.destination);
     },
 
     buildNoiseBuffer: function () {
@@ -702,22 +869,25 @@
 
     toggleMute: function () {
       this.muted = !this.muted;
+      this._applyGainTargets();
       if (this.muted) {
         this.stopBGM();
-      } else if (!this.bgmMuted && this.bgmVolume > 0 && this.bgmName && TRACKS[this.bgmName]) {
-        this._startBGMTimer();
+      } else if (!this.bgmMuted && this.bgmVolume > 0 && this.bgmName) {
+        this.playBGM(this.bgmName, true);
       }
       return this.muted;
     },
 
     toggleBGM: function () {
       this.bgmMuted = !this.bgmMuted;
+      this._applyGainTargets();
       if (this.bgmMuted) {
         this.stopBGM();
       } else {
-        if (this.bgmVolume === 0) this.bgmVolume = 1.0;
-        if (!this.muted && this.bgmName && TRACKS[this.bgmName]) {
-          this._startBGMTimer();
+        if (this.bgmVolume === 0) this.bgmVolume = 0.7;
+        this.savePrefs();
+        if (!this.muted && this.bgmName) {
+          this.playBGM(this.bgmName, true);
         }
       }
       return this.bgmMuted;
@@ -728,16 +898,22 @@
       if (!isFinite(v)) return this.bgmVolume;
       if (v < 0) v = 0;
       if (v > 1) v = 1;
+      v = Math.round(v * 100) / 100;
       this.bgmVolume = v;
       if (v === 0) {
         this.bgmMuted = true;
+        this._applyGainTargets();
         this.stopBGM();
       } else {
         this.bgmMuted = false;
-        if (!this.muted && this.bgmName && TRACKS[this.bgmName] && !this.bgmTimer) {
-          this._startBGMTimer();
+        this._applyGainTargets();
+        if (this._hdCurrent && !this._hdCurrent.paused) {
+          this._hdCurrent.volume = this.muted ? 0 : v;
+        } else if (!this.muted && this.bgmName && !this.bgmTimer && !this._hdCurrent) {
+          this.playBGM(this.bgmName, true);
         }
       }
+      this.savePrefs();
       return this.bgmVolume;
     },
 
@@ -745,20 +921,60 @@
       return this.bgmVolume;
     },
 
+    setSFXVolume: function (vol) {
+      var v = Number(vol);
+      if (!isFinite(v)) return this.sfxVolume;
+      if (v < 0) v = 0;
+      if (v > 1) v = 1;
+      v = Math.round(v * 100) / 100;
+      this.sfxVolume = v;
+      this.sfxMuted = (v === 0);
+      this._applyGainTargets();
+      this.savePrefs();
+      return this.sfxVolume;
+    },
+
+    getSFXVolume: function () {
+      return this.sfxVolume;
+    },
+
+    setAudioMode: function (mode) {
+      var m = mode === 'synth' ? 'synth' : 'hd';
+      if (this.audioMode === m) return this.audioMode;
+      this.audioMode = m;
+      this.savePrefs();
+      if (this.bgmName && !this.muted && !this.bgmMuted && this.bgmVolume > 0) {
+        var curName = this.bgmName;
+        this.playBGM(curName, true);
+      }
+      return this.audioMode;
+    },
+
+    getAudioMode: function () {
+      return this.audioMode;
+    },
+
+    toggleAudioMode: function () {
+      return this.setAudioMode(this.audioMode === 'hd' ? 'synth' : 'hd');
+    },
+
     cycleBGMVolume: function () {
       var next;
-      if (this.bgmVolume > 0.75) {
-        next = 0.5;
-      } else if (this.bgmVolume > 0.1) {
+      if (this.bgmVolume > 0.65) {
+        next = 0.4;
+      } else if (this.bgmVolume > 0.05) {
         next = 0;
       } else {
-        next = 1.0;
+        next = 0.7;
       }
       return this.setBGMVolume(next);
     },
 
     toggleSFX: function () {
       this.sfxMuted = !this.sfxMuted;
+      if (!this.sfxMuted && this.sfxVolume === 0) this.sfxVolume = 0.8;
+      this._applyGainTargets();
+      this.savePrefs();
       return this.sfxMuted;
     },
 
@@ -875,6 +1091,84 @@
         gain.connect(this.dest());
         src.start(t0);
         src.stop(t0 + duration + 0.02);
+      } catch (e) {}
+    },
+
+    lowpassNoise: function (duration, gainVal, cutoffFreq, delay, qVal) {
+      if (this.muted) return;
+      if (!this.ctx && !this.unlock()) return;
+      if (!this.noiseBuffer) this.buildNoiseBuffer();
+      if (!this.noiseBuffer || !this.ctx.createBufferSource) return;
+      try {
+        var t0 = this.ctx.currentTime + (delay || 0);
+        var src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        var filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(Math.max(60, cutoffFreq || 600), t0);
+        filter.Q.setValueAtTime(qVal || 0.8, t0);
+        var gain = this.ctx.createGain();
+        var vol = gainVal || 0.045;
+        gain.gain.setValueAtTime(0.0005, t0);
+        gain.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.004, duration * 0.15));
+        gain.gain.exponentialRampToValueAtTime(0.0008, t0 + duration);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.dest());
+        src.start(t0);
+        src.stop(t0 + duration + 0.015);
+      } catch (e) {}
+    },
+
+    // 古琴留白音色（低音量三角波 + 柔八度泛音 + 1800Hz 低通 + 长衰减）
+    playGuqin: function (freq, dur, vol, delay) {
+      if (this.muted || !freq) return;
+      if (!this.ctx && !this.unlock()) return;
+      try {
+        var d = Math.max(0.8, dur || 2.0);
+        var t0 = this.ctx.currentTime + (delay || 0);
+        var peak = Math.max(0.0008, vol || 0.028);
+        var mix = this.ctx.createGain();
+        mix.gain.setValueAtTime(1.0, t0);
+
+        var osc = this.ctx.createOscillator();
+        var env = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t0);
+        env.gain.setValueAtTime(0.0005, t0);
+        env.gain.linearRampToValueAtTime(peak, t0 + 0.012);
+        env.gain.exponentialRampToValueAtTime(peak * 0.25, t0 + d * 0.45);
+        env.gain.exponentialRampToValueAtTime(0.0006, t0 + d);
+        osc.connect(env);
+        env.connect(mix);
+
+        var harm = this.ctx.createOscillator();
+        var hEnv = this.ctx.createGain();
+        var hDur = Math.min(0.55, d * 0.32);
+        harm.type = 'sine';
+        harm.frequency.setValueAtTime(freq * 2, t0);
+        hEnv.gain.setValueAtTime(0.0005, t0);
+        hEnv.gain.linearRampToValueAtTime(peak * 0.28, t0 + 0.008);
+        hEnv.gain.exponentialRampToValueAtTime(0.0006, t0 + hDur);
+        harm.connect(hEnv);
+        hEnv.connect(mix);
+
+        if (this.ctx.createBiquadFilter) {
+          var lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(1800, t0);
+          lp.Q.setValueAtTime(0.65, t0);
+          mix.connect(lp);
+          lp.connect(this.dest('bgm'));
+          this._sendReverb(lp, 0.48);
+        } else {
+          mix.connect(this.dest('bgm'));
+          this._sendReverb(mix, 0.48);
+        }
+        osc.start(t0);
+        harm.start(t0);
+        osc.stop(t0 + d + 0.03);
+        harm.stop(t0 + hDur + 0.03);
       } catch (e) {}
     },
 
@@ -1160,21 +1454,69 @@
     },
 
     playSFX: function (name) {
-      if (this.muted || this.sfxMuted) return;
+      if (this.muted || this.sfxMuted || this.sfxVolume <= 0) return;
       switch (name) {
         case 'step':
           this.noise(0.028, 0.014, 480, 0, 1.2);
           break;
+        // P3-3 · 古典器物 UI 交互音效
+        case 'ui_scroll':
         case 'cursor':
-          this.sweepTone(760, 920, 0.038, 'square', 0.028, 0);
+          this.noise(0.045, 0.032, 1800, 0, 2.2);
           break;
+        case 'ui_confirm':
         case 'confirm':
-          this.tone(523.25, 0.05, 'square', 0.036, 0);
-          this.tone(783.99, 0.09, 'square', 0.04, 0.045);
-          this.tone(1046.5, 0.07, 'triangle', 0.03, 0.045);
+          this.tone(880, 0.09, 'sine', 0.045, 0);
+          this.tone(1320, 0.09, 'sine', 0.028, 0);
+          break;
+        case 'ui_seal':
+          this.sweepTone(160, 55, 0.12, 'sine', 0.075, 0);
+          this.lowpassNoise(0.06, 0.045, 420, 0, 0.8);
           break;
         case 'cancel':
-          this.sweepTone(420, 210, 0.09, 'square', 0.032, 0);
+          this.sweepTone(360, 220, 0.075, 'triangle', 0.032, 0);
+          break;
+        // P3-3 · 5 系武器差异化命中音效
+        case 'hit_spear':
+          this.noise(0.055, 0.05, 2800, 0, 2.0);
+          this.sweepTone(1400, 420, 0.07, 'triangle', 0.048, 0);
+          break;
+        case 'hit_blade':
+          // 900Hz 低通厚重锯齿 + 低音闷击（220Hz -> 70Hz, 0.11s）
+          if (!this.ctx && !this.unlock()) return;
+          try {
+            var bt0 = this.ctx.currentTime;
+            var bOsc = this.ctx.createOscillator();
+            var bLp = this.ctx.createBiquadFilter();
+            var bGain = this.ctx.createGain();
+            bOsc.type = 'sawtooth';
+            bOsc.frequency.setValueAtTime(180, bt0);
+            bOsc.frequency.exponentialRampToValueAtTime(85, bt0 + 0.11);
+            bLp.type = 'lowpass';
+            bLp.frequency.setValueAtTime(900, bt0);
+            bGain.gain.setValueAtTime(0.0005, bt0);
+            bGain.gain.linearRampToValueAtTime(0.055, bt0 + 0.006);
+            bGain.gain.exponentialRampToValueAtTime(0.0008, bt0 + 0.11);
+            bOsc.connect(bLp);
+            bLp.connect(bGain);
+            bGain.connect(this.dest('sfx'));
+            bOsc.start(bt0);
+            bOsc.stop(bt0 + 0.125);
+          } catch (be) {}
+          this.sweepTone(220, 70, 0.11, 'sine', 0.068, 0);
+          break;
+        case 'hit_sword':
+          this.tone(1200, 0.09, 'triangle', 0.042, 0);
+          this.tone(1860, 0.09, 'triangle', 0.030, 0);
+          this.tone(1876, 0.085, 'triangle', 0.018, 0.005);
+          break;
+        case 'hit_bow':
+          this.tone(320, 0.03, 'triangle', 0.052, 0);
+          this.lowpassNoise(0.06, 0.055, 600, 0.04, 0.9);
+          break;
+        case 'hit_fan':
+          this.noiseSweep(400, 1600, 0.07, 0.044, 0, 1.4);
+          this.noiseSweep(1600, 500, 0.07, 0.038, 0.07, 1.4);
           break;
         case 'enterTown':
           this.tone(392.0, 0.07, 'triangle', 0.05, 0);
@@ -1481,8 +1823,94 @@
       }
     },
 
+    playSfx: function (name) {
+      return this.playSFX(name);
+    },
+
+    playBgm: function (name, force) {
+      return this.playBGM(name, force);
+    },
+
+    _clearSynthFadeTimer: function () {
+      if (this._synthFadeTimer) {
+        clearTimeout(this._synthFadeTimer);
+        this._synthFadeTimer = null;
+      }
+    },
+
+    _fadeSynthGainTo: function (targetVal, durationSec, onDone) {
+      this._clearSynthFadeTimer();
+      var dur = Math.max(0.02, durationSec || CROSSFADE_SEC);
+      if (this.ctx && this.bgmGain && this.bgmGain.gain) {
+        var now = this.ctx.currentTime || 0;
+        var cur = typeof this.bgmGain.gain.value === 'number' ? this.bgmGain.gain.value : targetVal;
+        try {
+          this.bgmGain.gain.cancelScheduledValues(now);
+          this.bgmGain.gain.setValueAtTime(Math.max(0, cur), now);
+          this.bgmGain.gain.linearRampToValueAtTime(Math.max(0, targetVal), now + dur);
+        } catch (e) {
+          this.bgmGain.gain.value = Math.max(0, targetVal);
+        }
+      }
+      if (onDone) {
+        this._synthFadeTimer = setTimeout(function () {
+          TSG.Audio._synthFadeTimer = null;
+          onDone();
+        }, Math.round(dur * 1000));
+      }
+    },
+
+    _fadeAudioElement: function (el, fromVol, toVol, durationSec, onDone) {
+      if (!el) { if (onDone) onDone(); return; }
+      var steps = 12;
+      var durMs = Math.max(40, Math.round((durationSec || CROSSFADE_SEC) * 1000));
+      var stepMs = Math.max(12, Math.round(durMs / steps));
+      var i = 0;
+      var startV = Math.max(0, Math.min(1, fromVol));
+      var endV = Math.max(0, Math.min(1, toVol));
+      try { el.volume = startV; } catch (e) {}
+      var self = this;
+      var fid = setInterval(function () {
+        i++;
+        var p = Math.min(1, i / steps);
+        var v = startV + (endV - startV) * p;
+        try { el.volume = Math.max(0, Math.min(1, v)); } catch (e) {}
+        if (i >= steps) {
+          clearInterval(fid);
+          var pos = self._hdFaders.indexOf(fid);
+          if (pos >= 0) self._hdFaders.splice(pos, 1);
+          if (onDone) onDone();
+        }
+      }, stepMs);
+      this._hdFaders.push(fid);
+    },
+
+    _clearHdFaders: function () {
+      for (var i = 0; i < this._hdFaders.length; i++) {
+        clearInterval(this._hdFaders[i]);
+      }
+      this._hdFaders = [];
+    },
+
+    _stopHdElement: function (fadeSec) {
+      var oldEl = this._hdCurrent;
+      this._hdCurrent = null;
+      this._hdCurrentPath = null;
+      if (!oldEl) return;
+      if (fadeSec && fadeSec > 0 && !oldEl.paused) {
+        this._fadeAudioElement(oldEl, oldEl.volume || 0, 0, fadeSec, function () {
+          try { oldEl.pause(); oldEl.currentTime = 0; } catch (e) {}
+        });
+      } else {
+        try { oldEl.pause(); oldEl.currentTime = 0; } catch (e) {}
+      }
+    },
+
     _startBGMTimer: function () {
-      this.stopBGM();
+      if (this.bgmTimer) {
+        clearInterval(this.bgmTimer);
+        this.bgmTimer = null;
+      }
       if (this.muted || this.bgmMuted || this.bgmVolume <= 0 || !this.bgmName || !TRACKS[this.bgmName]) return;
       var track = TRACKS[this.bgmName];
       var style = track.style || 'heroic';
@@ -1492,7 +1920,8 @@
       var self = this;
       this.bgmTimer = setInterval(function () {
         if (self.muted || self.bgmMuted || self.bgmVolume <= 0 || !self.ctx || self.ctx.state !== 'running') return;
-        var bVol = self.bgmVolume;
+        // 音量与淡入淡出由 bgmGain 统一控制，步进音符使用归一化增益 1.0
+        var bVol = 1.0;
         var len = track.lead.length;
         var idx = self.step % len;
         var lNote = NOTE[track.lead[idx]] || 0;
@@ -1500,199 +1929,324 @@
         var bNote = NOTE[track.bass[idx]] || 0;
         var dBeat = track.drum ? track.drum[idx] : 0;
 
-        if (style === 'weiCourt') {
-          // 魏廷暗涌：冷峻大提琴固定低音 + 克制长弦铺底 + 稀疏闷响深太鼓（weiCourt）
-          if (lNote) {
-            self.playStrings(lNote, stepSec * 3.2, 0.019 * bVol);
-            if (lNote >= 260) self.playCello(lNote * 0.5, stepSec * 2.8, 0.011 * bVol);
-          }
-          if (hNote) self.playStrings(hNote, stepSec * 4.8, 0.015 * bVol);
-          if (bNote) self.playCello(bNote, stepSec * 2.1, 0.027 * bVol);
-          if (dBeat === 1) {
-            self.playTaiko(0.028 * bVol);
-          } else if (dBeat === 2) {
-            self.playTaiko(0.018 * bVol);
-          } else if (dBeat === 3) {
-            self.noise(0.028, 0.004 * bVol, 720, 0, 1.8);
-          }
-        } else if (style === 'wuCourt') {
-          // 江东丝竹：清雅五声古筝琶音 + 柔美长弦 + 轻盈木鱼/丝竹脉冲（wuCourt）
-          if (lNote) self.playKoto(lNote, stepSec * 2.5, 0.030 * bVol);
-          if (hNote) self.playStrings(hNote, stepSec * 3.8, 0.014 * bVol);
-          if (bNote) self.playCello(bNote, stepSec * 2.4, 0.020 * bVol);
-          if (dBeat === 1) {
-            self.tone(587.33, 0.032, 'triangle', 0.012 * bVol);
-            self.noise(0.016, 0.005 * bVol, 1850, 0, 4.2);
-          } else if (dBeat === 2) {
-            self.tone(880.00, 0.024, 'triangle', 0.008 * bVol);
-            self.noise(0.012, 0.004 * bVol, 2400, 0, 4.6);
-          } else if (dBeat === 3) {
-            self.noise(0.020, 0.004 * bVol, 3100, 0, 3.0);
-          }
-        } else if (style === 'chamber') {
-          // 室内雅乐：古琴主奏 + 长弦铺底 + 温润大提琴（council）
-          if (lNote) self.playKoto(lNote, stepSec * 2.8, 0.033 * bVol);
-          if (hNote) self.playStrings(hNote, stepSec * 4.4, 0.017 * bVol);
-          if (bNote) self.playCello(bNote, stepSec * 3.4, 0.028 * bVol);
-          if (dBeat === 1) {
-            self.playTaiko(0.026 * bVol);
-          } else if (dBeat === 3) {
-            self.noise(0.024, 0.005 * bVol, 1650, 0, 2.5);
-          }
-        } else if (style === 'crusade') {
-          // 北伐长征：庄严古琴 + 昂扬弦乐群 + 沉稳太鼓进行曲（northExp）
-          if (lNote) {
-            self.playKoto(lNote, stepSec * 2.1, 0.032 * bVol);
-            self.playStrings(lNote, stepSec * 2.2, 0.013 * bVol);
-          }
-          if (hNote) self.playStrings(hNote, stepSec * 3.1, 0.020 * bVol);
-          if (bNote) self.playCello(bNote, stepSec * 2.1, 0.030 * bVol);
-          if (dBeat === 1) {
-            self.playTaiko(0.050 * bVol);
-          } else if (dBeat === 2) {
-            self.playTaiko(0.032 * bVol);
-            self.noise(0.05, 0.012 * bVol, 920, 0, 1.1);
-          } else if (dBeat === 3) {
-            self.noise(0.028, 0.008 * bVol, 1950, 0, 1.8);
-          }
-        } else if (style === 'inferno') {
-          // 赤壁火海：雄壮铜管号角 + 翻涌急弦 + 滚奏太鼓（chibi）
-          if (lNote) {
-            self.playBrass(lNote, stepSec * 1.12, 0.028 * bVol);
-            self.playStrings(lNote, stepSec * 1.4, 0.013 * bVol);
-          }
-          if (hNote) self.playStrings(hNote, stepSec * 1.35, 0.020 * bVol);
-          if (bNote) self.playCello(bNote, stepSec * 1.15, 0.032 * bVol);
-          if (dBeat === 1) {
-            self.playTaiko(0.058 * bVol);
-          } else if (dBeat === 2) {
-            self.playTaiko(0.030 * bVol);
-            self.noise(0.06, 0.022 * bVol, 1750, 0, 0.9);
-          } else if (dBeat === 3) {
-            self.playTaiko(0.024 * bVol);
-            self.noise(0.024, 0.008 * bVol, 3800, 0, 1.3);
-          }
-        } else if (style === 'court' || style === 'chronicle') {
-          // 雅乐古琴 + 弦乐铺底 + 大提琴（town / epilogue）
-          var isEnd = style === 'chronicle';
-          if (lNote) self.playKoto(lNote, stepSec * (isEnd ? 2.5 : 2.2), (isEnd ? 0.032 : 0.034) * bVol);
-          if (hNote) self.playStrings(hNote, stepSec * (isEnd ? 3.4 : 3.0), (isEnd ? 0.016 : 0.015) * bVol);
-          if (bNote) self.playCello(bNote, stepSec * (isEnd ? 2.6 : 2.2), 0.024 * bVol);
-          if (dBeat === 3) {
-            self.noise(isEnd ? 0.03 : 0.025, (isEnd ? 0.006 : 0.007) * bVol, isEnd ? 1900 : 2100, 0, isEnd ? 2.4 : 2.2);
-          } else if (dBeat === 1) {
-            self.playTaiko(0.032 * bVol);
-          }
-        } else if (style === 'omen') {
-          // 阴沉弦乐 + 低音铜管 + 深沉太鼓（dungeon）
-          if (lNote) {
-            self.playBrass(lNote, stepSec * 1.3, 0.020 * bVol);
-            if (lNote >= 180) self.playCello(lNote * 0.5, stepSec * 1.5, 0.012 * bVol);
-          }
-          if (hNote) self.playStrings(hNote, stepSec * 2.6, 0.017 * bVol);
-          if (bNote) self.playCello(bNote, stepSec * 1.75, 0.030 * bVol);
-          if (dBeat === 1) {
-            self.playTaiko(0.056 * bVol);
-          } else if (dBeat === 2) {
-            self.playTaiko(0.034 * bVol);
-            self.noise(0.07, 0.014 * bVol, 680, 0, 1.0);
-          } else if (dBeat === 3) {
-            self.noise(0.032, 0.007 * bVol, 1200, 0, 1.6);
-          }
-        } else if (style === 'assault') {
-          // 疾风铜管 + 弦乐 + 急促太鼓军鼓（battle）
-          if (lNote) self.playBrass(lNote, stepSec * 0.92, 0.025 * bVol);
-          if (hNote) self.playStrings(hNote, stepSec * 1.35, 0.016 * bVol);
-          if (bNote) self.playCello(bNote, stepSec * 1.05, 0.028 * bVol);
-          if (dBeat === 1) {
-            self.playTaiko(0.048 * bVol);
-          } else if (dBeat === 2) {
-            self.noise(0.06, 0.022 * bVol, 1850, 0, 0.9);
-            self.noise(0.03, 0.010 * bVol, 3100, 0, 1.2);
-          } else if (dBeat === 3) {
-            self.noise(0.024, 0.009 * bVol, 4200, 0, 1.4);
-          }
-        } else if (style === 'warlord' || style === 'finale') {
-          // 史诗霸主/终战：铜管齐鸣 + 辽阔弦乐 + 厚重大提琴 + 雷鸣太鼓（boss / finalBoss）
-          var isFinal = style === 'finale';
-          if (lNote) {
-            self.playBrass(lNote, stepSec * (isFinal ? 1.05 : 0.98), (isFinal ? 0.030 : 0.028) * bVol);
-            self.playStrings(lNote, stepSec * (isFinal ? 1.45 : 1.25), (isFinal ? 0.013 : 0.011) * bVol);
-          }
-          if (hNote) self.playStrings(hNote, stepSec * (isFinal ? 1.7 : 1.5), (isFinal ? 0.019 : 0.018) * bVol);
-          if (bNote) self.playCello(bNote, stepSec * (isFinal ? 1.2 : 1.15), (isFinal ? 0.034 : 0.032) * bVol);
-          if (dBeat === 1) {
-            self.playTaiko((isFinal ? 0.060 : 0.056) * bVol);
-          } else if (dBeat === 2) {
-            self.playTaiko((isFinal ? 0.028 : 0.026) * bVol);
-            self.noise(0.066, (isFinal ? 0.025 : 0.024) * bVol, 1780, 0, 0.85);
-          } else if (dBeat === 3) {
-            self.noise(0.026, (isFinal ? 0.011 : 0.010) * bVol, isFinal ? 4600 : 4400, 0, 1.3);
-          }
-        } else {
-          // 辽阔大河主题：铜管主旋律 + 弦乐铺底 + 大提琴 + 太鼓（title / world）
-          var isTitle = style === 'heroic';
-          if (lNote) {
-            self.playBrass(lNote, stepSec * (isTitle ? 1.15 : 1.08), (isTitle ? 0.028 : 0.024) * bVol);
-            if (isTitle) self.playStrings(lNote, stepSec * 1.45, 0.011 * bVol);
-          }
-          if (hNote) self.playStrings(hNote, stepSec * (isTitle ? 2.1 : 1.9), (isTitle ? 0.019 : 0.018) * bVol);
-          if (bNote) self.playCello(bNote, stepSec * (isTitle ? 1.6 : 1.35), (isTitle ? 0.032 : 0.030) * bVol);
-          if (dBeat === 1) {
-            self.playTaiko((isTitle ? 0.052 : 0.046) * bVol);
-          } else if (dBeat === 2) {
-            if (isTitle) self.playTaiko(0.026 * bVol);
-            self.noise(0.055, (isTitle ? 0.019 : 0.017) * bVol, 1680, 0, 0.9);
-          } else if (dBeat === 3) {
-            self.noise(0.024, (isTitle ? 0.008 : 0.007) * bVol, 4400, 0, 1.4);
-          }
-        }
-        // === M1: 战况高潮动态叠加层（不打断/不重置步进位置） ===
-        if (self.intensity >= 1 && BATTLE_TRACKS[self.bgmName]) {
-          // 强拍额外英勇铜管重音
-          if (idx % 4 === 0 || dBeat === 1) {
-            var accentNote = lNote || hNote || bNote;
-            if (accentNote) {
-              var brassFreq = accentNote >= 440 ? accentNote * 0.5 : accentNote;
-              self.playBrass(brassFreq, stepSec * 1.15, 0.018 * bVol);
+        self._routingBus = 'bgm';
+        try {
+          if (style === 'guqin') {
+            if (lNote) self.playGuqin(lNote, stepSec * 4.6, 0.030 * bVol);
+            if (hNote) self.playGuqin(hNote, stepSec * 4.0, 0.018 * bVol);
+            if (bNote) self.playGuqin(bNote, stepSec * 5.2, 0.022 * bVol);
+          } else if (style === 'weiCourt') {
+            if (lNote) {
+              self.playStrings(lNote, stepSec * 3.2, 0.019 * bVol);
+              if (lNote >= 260) self.playCello(lNote * 0.5, stepSec * 2.8, 0.011 * bVol);
+            }
+            if (hNote) self.playStrings(hNote, stepSec * 4.8, 0.015 * bVol);
+            if (bNote) self.playCello(bNote, stepSec * 2.1, 0.027 * bVol);
+            if (dBeat === 1) {
+              self.playTaiko(0.028 * bVol);
+            } else if (dBeat === 2) {
+              self.playTaiko(0.018 * bVol);
+            } else if (dBeat === 3) {
+              self.noise(0.028, 0.004 * bVol, 720, 0, 1.8);
+            }
+          } else if (style === 'wuCourt') {
+            if (lNote) self.playKoto(lNote, stepSec * 2.5, 0.030 * bVol);
+            if (hNote) self.playStrings(hNote, stepSec * 3.8, 0.014 * bVol);
+            if (bNote) self.playCello(bNote, stepSec * 2.4, 0.020 * bVol);
+            if (dBeat === 1) {
+              self.tone(587.33, 0.032, 'triangle', 0.012 * bVol);
+              self.noise(0.016, 0.005 * bVol, 1850, 0, 4.2);
+            } else if (dBeat === 2) {
+              self.tone(880.00, 0.024, 'triangle', 0.008 * bVol);
+              self.noise(0.012, 0.004 * bVol, 2400, 0, 4.6);
+            } else if (dBeat === 3) {
+              self.noise(0.020, 0.004 * bVol, 3100, 0, 3.0);
+            }
+          } else if (style === 'chamber') {
+            if (lNote) self.playKoto(lNote, stepSec * 2.8, 0.033 * bVol);
+            if (hNote) self.playStrings(hNote, stepSec * 4.4, 0.017 * bVol);
+            if (bNote) self.playCello(bNote, stepSec * 3.4, 0.028 * bVol);
+            if (dBeat === 1) {
+              self.playTaiko(0.026 * bVol);
+            } else if (dBeat === 3) {
+              self.noise(0.024, 0.005 * bVol, 1650, 0, 2.5);
+            }
+          } else if (style === 'crusade') {
+            if (lNote) {
+              self.playKoto(lNote, stepSec * 2.1, 0.032 * bVol);
+              self.playStrings(lNote, stepSec * 2.2, 0.013 * bVol);
+            }
+            if (hNote) self.playStrings(hNote, stepSec * 3.1, 0.020 * bVol);
+            if (bNote) self.playCello(bNote, stepSec * 2.1, 0.030 * bVol);
+            if (dBeat === 1) {
+              self.playTaiko(0.050 * bVol);
+            } else if (dBeat === 2) {
+              self.playTaiko(0.032 * bVol);
+              self.noise(0.05, 0.012 * bVol, 920, 0, 1.1);
+            } else if (dBeat === 3) {
+              self.noise(0.028, 0.008 * bVol, 1950, 0, 1.8);
+            }
+          } else if (style === 'inferno') {
+            if (lNote) {
+              self.playBrass(lNote, stepSec * 1.12, 0.028 * bVol);
+              self.playStrings(lNote, stepSec * 1.4, 0.013 * bVol);
+            }
+            if (hNote) self.playStrings(hNote, stepSec * 1.35, 0.020 * bVol);
+            if (bNote) self.playCello(bNote, stepSec * 1.15, 0.032 * bVol);
+            if (dBeat === 1) {
+              self.playTaiko(0.058 * bVol);
+            } else if (dBeat === 2) {
+              self.playTaiko(0.030 * bVol);
+              self.noise(0.06, 0.022 * bVol, 1750, 0, 0.9);
+            } else if (dBeat === 3) {
+              self.playTaiko(0.024 * bVol);
+              self.noise(0.024, 0.008 * bVol, 3800, 0, 1.3);
+            }
+          } else if (style === 'court' || style === 'chronicle') {
+            var isEnd = style === 'chronicle';
+            if (lNote) self.playKoto(lNote, stepSec * (isEnd ? 2.5 : 2.2), (isEnd ? 0.032 : 0.034) * bVol);
+            if (hNote) self.playStrings(hNote, stepSec * (isEnd ? 3.4 : 3.0), (isEnd ? 0.016 : 0.015) * bVol);
+            if (bNote) self.playCello(bNote, stepSec * (isEnd ? 2.6 : 2.2), 0.024 * bVol);
+            if (dBeat === 3) {
+              self.noise(isEnd ? 0.03 : 0.025, (isEnd ? 0.006 : 0.007) * bVol, isEnd ? 1900 : 2100, 0, isEnd ? 2.4 : 2.2);
+            } else if (dBeat === 1) {
+              self.playTaiko(0.032 * bVol);
+            }
+          } else if (style === 'omen') {
+            if (lNote) {
+              self.playBrass(lNote, stepSec * 1.3, 0.020 * bVol);
+              if (lNote >= 180) self.playCello(lNote * 0.5, stepSec * 1.5, 0.012 * bVol);
+            }
+            if (hNote) self.playStrings(hNote, stepSec * 2.6, 0.017 * bVol);
+            if (bNote) self.playCello(bNote, stepSec * 1.75, 0.030 * bVol);
+            if (dBeat === 1) {
+              self.playTaiko(0.056 * bVol);
+            } else if (dBeat === 2) {
+              self.playTaiko(0.034 * bVol);
+              self.noise(0.07, 0.014 * bVol, 680, 0, 1.0);
+            } else if (dBeat === 3) {
+              self.noise(0.032, 0.007 * bVol, 1200, 0, 1.6);
+            }
+          } else if (style === 'assault') {
+            if (lNote) self.playBrass(lNote, stepSec * 0.92, 0.025 * bVol);
+            if (hNote) self.playStrings(hNote, stepSec * 1.35, 0.016 * bVol);
+            if (bNote) self.playCello(bNote, stepSec * 1.05, 0.028 * bVol);
+            if (dBeat === 1) {
+              self.playTaiko(0.048 * bVol);
+            } else if (dBeat === 2) {
+              self.noise(0.06, 0.022 * bVol, 1850, 0, 0.9);
+              self.noise(0.03, 0.010 * bVol, 3100, 0, 1.2);
+            } else if (dBeat === 3) {
+              self.noise(0.024, 0.009 * bVol, 4200, 0, 1.4);
+            }
+          } else if (style === 'warlord' || style === 'finale') {
+            var isFinal = style === 'finale';
+            if (lNote) {
+              self.playBrass(lNote, stepSec * (isFinal ? 1.05 : 0.98), (isFinal ? 0.030 : 0.028) * bVol);
+              self.playStrings(lNote, stepSec * (isFinal ? 1.45 : 1.25), (isFinal ? 0.013 : 0.011) * bVol);
+            }
+            if (hNote) self.playStrings(hNote, stepSec * (isFinal ? 1.7 : 1.5), (isFinal ? 0.019 : 0.018) * bVol);
+            if (bNote) self.playCello(bNote, stepSec * (isFinal ? 1.2 : 1.15), (isFinal ? 0.034 : 0.032) * bVol);
+            if (dBeat === 1) {
+              self.playTaiko((isFinal ? 0.060 : 0.056) * bVol);
+            } else if (dBeat === 2) {
+              self.playTaiko((isFinal ? 0.028 : 0.026) * bVol);
+              self.noise(0.066, (isFinal ? 0.025 : 0.024) * bVol, 1780, 0, 0.85);
+            } else if (dBeat === 3) {
+              self.noise(0.026, (isFinal ? 0.011 : 0.010) * bVol, isFinal ? 4600 : 4400, 0, 1.3);
+            }
+          } else {
+            var isTitle = style === 'heroic';
+            if (lNote) {
+              self.playBrass(lNote, stepSec * (isTitle ? 1.15 : 1.08), (isTitle ? 0.028 : 0.024) * bVol);
+              if (isTitle) self.playStrings(lNote, stepSec * 1.45, 0.011 * bVol);
+            }
+            if (hNote) self.playStrings(hNote, stepSec * (isTitle ? 2.1 : 1.9), (isTitle ? 0.019 : 0.018) * bVol);
+            if (bNote) self.playCello(bNote, stepSec * (isTitle ? 1.6 : 1.35), (isTitle ? 0.032 : 0.030) * bVol);
+            if (dBeat === 1) {
+              self.playTaiko((isTitle ? 0.052 : 0.046) * bVol);
+            } else if (dBeat === 2) {
+              if (isTitle) self.playTaiko(0.026 * bVol);
+              self.noise(0.055, (isTitle ? 0.019 : 0.017) * bVol, 1680, 0, 0.9);
+            } else if (dBeat === 3) {
+              self.noise(0.024, (isTitle ? 0.008 : 0.007) * bVol, 4400, 0, 1.4);
             }
           }
-          // 倍速驱动太鼓/军鼓律动（半步切分叠加）
-          if (idx % 2 === 0) {
-            self.playTaiko(0.028 * bVol, stepSec * 0.5);
-          } else {
-            self.noise(0.030, 0.015 * bVol, 2150, stepSec * 0.5, 1.0);
-            self.noise(0.018, 0.008 * bVol, 4600, stepSec * 0.5, 1.6);
+          if (self.intensity >= 1 && BATTLE_TRACKS[self.bgmName]) {
+            if (idx % 4 === 0 || dBeat === 1) {
+              var accentNote = lNote || hNote || bNote;
+              if (accentNote) {
+                var brassFreq = accentNote >= 440 ? accentNote * 0.5 : accentNote;
+                self.playBrass(brassFreq, stepSec * 1.15, 0.018 * bVol);
+              }
+            }
+            if (idx % 2 === 0) {
+              self.playTaiko(0.028 * bVol, stepSec * 0.5);
+            } else {
+              self.noise(0.030, 0.015 * bVol, 2150, stepSec * 0.5, 1.0);
+              self.noise(0.018, 0.008 * bVol, 4600, stepSec * 0.5, 1.6);
+            }
+            var liftBase = lNote || hNote;
+            if (liftBase) {
+              var upperFreq = liftBase <= 784 ? liftBase * 2 : liftBase;
+              self.playStrings(upperFreq, stepSec * 1.18, 0.0085 * bVol);
+            }
           }
-          // 细腻高八度弦乐辉光铺底
-          var liftBase = lNote || hNote;
-          if (liftBase) {
-            var upperFreq = liftBase <= 784 ? liftBase * 2 : liftBase;
-            self.playStrings(upperFreq, stepSec * 1.18, 0.0085 * bVol);
-          }
+        } finally {
+          self._routingBus = 'sfx';
         }
         self.step++;
       }, stepMs);
     },
 
-    playBGM: function (name) {
+    _startSynthTrack: function (name, fadeIn) {
+      var self = this;
+      if (!TRACKS[name] || this.muted || this.bgmMuted || this.bgmVolume <= 0) {
+        this._clearSynthFadeTimer();
+        if (this.bgmTimer) { clearInterval(this.bgmTimer); this.bgmTimer = null; }
+        return;
+      }
+      this._stopHdElement(CROSSFADE_SEC);
+      var hadTimer = !!this.bgmTimer;
+      if (hadTimer && fadeIn !== false) {
+        this._fadeSynthGainTo(0.0001, 0.22, function () {
+          if (self.bgmName !== name || self.muted || self.bgmMuted || self.bgmVolume <= 0) return;
+          self.step = 0;
+          self._startBGMTimer();
+          self._fadeSynthGainTo(self.bgmVolume, 0.23);
+        });
+      } else {
+        this.step = 0;
+        if (this.ctx && this.bgmGain && this.bgmGain.gain && fadeIn !== false) {
+          var now = this.ctx.currentTime || 0;
+          try {
+            this.bgmGain.gain.cancelScheduledValues(now);
+            this.bgmGain.gain.setValueAtTime(0.0001, now);
+          } catch (e) {}
+        }
+        this._startBGMTimer();
+        if (fadeIn !== false) this._fadeSynthGainTo(this.bgmVolume, CROSSFADE_SEC);
+        else this._applyGainTargets();
+      }
+    },
+
+    playBGM: function (name, force) {
       if (!BATTLE_TRACKS[name]) {
         this.intensity = 0;
       }
-      if (this.bgmName === name && this.bgmTimer) return;
-      this.stopBGM();
+      var targetHdPath = HD_TRACK_MAP[name] || null;
+      var canTryHd = (this.audioMode === 'hd' && targetHdPath && this._hdStatus[targetHdPath] !== 'failed' && typeof Audio !== 'undefined');
+
+      // 防重复重头播：同曲目且正在播放时直接忽略
+      if (!force) {
+        if (canTryHd && this._hdCurrent && this._hdCurrentPath === targetHdPath && !this._hdCurrent.paused) {
+          this.bgmName = name;
+          return;
+        }
+        if (!canTryHd && this.bgmName === name && this.bgmTimer) {
+          return;
+        }
+      }
+
       this.bgmName = name;
       this.tempoScale = 1.0;
-      this.step = 0;
-      if (this.muted || this.bgmMuted || this.bgmVolume <= 0 || !TRACKS[name]) return;
-      this._startBGMTimer();
+
+      if (this.muted || this.bgmMuted || this.bgmVolume <= 0) {
+        this.stopBGM();
+        return;
+      }
+
+      if (canTryHd) {
+        var self = this;
+        // 若当前是 synth，平滑淡出并停止 synth timer
+        if (this.bgmTimer) {
+          this._fadeSynthGainTo(0.0001, CROSSFADE_SEC, function () {
+            if (self.bgmTimer && self._hdCurrent) {
+              clearInterval(self.bgmTimer);
+              self.bgmTimer = null;
+            }
+          });
+        }
+        // 若当前正在播另一首 HD mp3，平滑淡出旧元素
+        if (this._hdCurrent && this._hdCurrentPath !== targetHdPath) {
+          this._stopHdElement(CROSSFADE_SEC);
+        } else if (force && this._hdCurrent) {
+          this._stopHdElement(0);
+        }
+
+        var el;
+        try {
+          el = new Audio(targetHdPath);
+        } catch (ce) {
+          this._hdStatus[targetHdPath] = 'failed';
+          this._startSynthTrack(name, true);
+          return;
+        }
+        el.loop = true;
+        el.volume = 0;
+        this._hdCurrent = el;
+        this._hdCurrentPath = targetHdPath;
+
+        var fallbackDone = false;
+        var handleFail = function () {
+          if (fallbackDone) return;
+          fallbackDone = true;
+          self._hdStatus[targetHdPath] = 'failed';
+          if (self._hdCurrent === el) {
+            self._hdCurrent = null;
+            self._hdCurrentPath = null;
+          }
+          try { el.pause(); } catch (e) {}
+          if (self.bgmName === name && !self.muted && !self.bgmMuted && self.bgmVolume > 0) {
+            self._startSynthTrack(name, true);
+          }
+        };
+
+        el.onerror = handleFail;
+        el.oncanplay = function () {
+          self._hdStatus[targetHdPath] = 'ready';
+        };
+        try {
+          var playPromise = el.play();
+          if (playPromise && typeof playPromise.then === 'function') {
+            playPromise.then(function () {
+              if (self._hdCurrent !== el || fallbackDone) return;
+              self._hdStatus[targetHdPath] = 'ready';
+              self._pendingHdRetry = false;
+              self._fadeAudioElement(el, 0, self.bgmVolume, CROSSFADE_SEC);
+            }).catch(function (err) {
+              if (err && err.name === 'NotAllowedError') {
+                self._pendingHdRetry = true;
+                return;
+              }
+              handleFail();
+            });
+          } else {
+            this._fadeAudioElement(el, 0, this.bgmVolume, CROSSFADE_SEC);
+          }
+        } catch (pe) {
+          handleFail();
+        }
+        return;
+      }
+
+      if (!TRACKS[name]) {
+        this.stopBGM();
+        return;
+      }
+      this._startSynthTrack(name, true);
     },
 
     stopBGM: function () {
+      this._clearSynthFadeTimer();
+      this._clearHdFaders();
       if (this.bgmTimer) {
         clearInterval(this.bgmTimer);
         this.bgmTimer = null;
       }
+      this._stopHdElement(0);
     },
   };
+
+  TSG.Audio.loadPrefs();
 })();

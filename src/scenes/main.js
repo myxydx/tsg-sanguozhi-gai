@@ -74,11 +74,21 @@
           Object.assign(TSG.SETTINGS, loaded);
         }
       }
-      var s = TSG.SETTINGS || { bgmVol: 1.0, sfxMuted: false, battleSpeed: 1, difficulty: 'normal', commandMode: 'manual' };
+      var prefs = (TSG.Audio && TSG.Audio.loadPrefs) ? TSG.Audio.loadPrefs() : null;
+      var s = TSG.SETTINGS || { bgmVol: 0.7, sfxVol: 0.8, sfxMuted: false, audioMode: 'hd', battleSpeed: 1, difficulty: 'normal', commandMode: 'manual' };
+      if (prefs && TSG.SETTINGS) {
+        TSG.SETTINGS.bgmVol = prefs.bgmVolume;
+        TSG.SETTINGS.sfxVol = prefs.sfxVolume;
+        TSG.SETTINGS.sfxMuted = prefs.sfxMuted;
+        TSG.SETTINGS.audioMode = prefs.audioMode;
+      }
       TSG.CONFIG.BATTLE_SPEED = s.battleSpeed === 2 ? 2 : 1;
       if (TSG.Audio) {
-        if (TSG.Audio.setBGMVolume) TSG.Audio.setBGMVolume(typeof s.bgmVol === 'number' ? s.bgmVol : 1.0);
+        if (TSG.Audio.setBGMVolume) TSG.Audio.setBGMVolume(typeof s.bgmVol === 'number' ? s.bgmVol : 0.7);
+        if (TSG.Audio.setSFXVolume) TSG.Audio.setSFXVolume(typeof s.sfxVol === 'number' ? s.sfxVol : 0.8);
         TSG.Audio.sfxMuted = !!s.sfxMuted;
+        if (TSG.Audio.setAudioMode) TSG.Audio.setAudioMode(s.audioMode === 'synth' ? 'synth' : 'hd');
+        if (TSG.Audio._applyGainTargets) TSG.Audio._applyGainTargets();
       }
     },
 
@@ -95,7 +105,8 @@
       }
       if (btnSfx) {
         var sm = TSG.Audio ? !!TSG.Audio.sfxMuted : !!s.sfxMuted;
-        btnSfx.textContent = sm ? '🔇 音效关' : '🔊 音效';
+        var sVol = (TSG.Audio && TSG.Audio.getSFXVolume) ? TSG.Audio.getSFXVolume() : (typeof s.sfxVol === 'number' ? s.sfxVol : 0.8);
+        btnSfx.textContent = (sm || sVol === 0) ? '🔇 音效关' : ('🔊 ' + Math.round(sVol * 100) + '%');
       }
       if (btnFs) {
         var isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -141,12 +152,23 @@
       if (this.chronicleOpen) {
         this.chronicleOpen = false;
         if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('cancel');
+        if (TSG.Audio && this._preChronicleBgm && this._preChronicleBgm !== 'chronicle') {
+          var prevB = this._preChronicleBgm;
+          this._preChronicleBgm = null;
+          TSG.Audio.playBGM(prevB);
+        }
       } else {
         this.settingsOpen = false;
         this.chronicleOpen = true;
         this.chronicleIdx = 0;
         if (TSG.Chronicle) TSG.Chronicle.ensure(this.state);
-        if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('confirm');
+        if (TSG.Audio) {
+          if (TSG.Audio.bgmName && TSG.Audio.bgmName !== 'chronicle') {
+            this._preChronicleBgm = TSG.Audio.bgmName;
+          }
+          TSG.Audio.playBGM('chronicle');
+          if (TSG.Audio.playSFX) TSG.Audio.playSFX('ui_scroll');
+        }
       }
     },
 
@@ -460,17 +482,17 @@
       }
       if (this.settingsOpen) {
         var W = TSG.CONFIG.WIDTH;
-        var boxX = 180, boxY = 74, boxW = W - 360;
-        var startY = boxY + 68, rowH = 44;
-        if (cx >= boxX + 20 && cx <= boxX + boxW - 20 && cy >= startY && cy < startY + rowH * 9) {
+        var boxX = 164, boxY = 56, boxW = W - 328, boxH = 528;
+        var startY = boxY + 60, rowH = 42;
+        if (cx >= boxX + 20 && cx <= boxX + boxW - 20 && cy >= startY && cy < startY + rowH * 10) {
           var row = Math.floor((cy - startY) / rowH);
           this.settingsIdx = row;
-          if (row === 3) {
+          if (row === 3 || row === 4 || row === 5) {
             this.adjustSetting(row, cx < W / 2 ? -1 : 1);
           } else {
             this.adjustSetting(row, 1);
           }
-        } else if (cx < boxX || cx > boxX + boxW || cy < boxY || cy > boxY + 506) {
+        } else if (cx < boxX || cx > boxX + boxW || cy < boxY || cy > boxY + boxH) {
           this.toggleSettings();
         }
         return;
@@ -557,7 +579,7 @@
     },
 
     adjustSetting: function (idx, dir) {
-      if (!TSG.SETTINGS) TSG.SETTINGS = { bgmVol: 1.0, sfxMuted: false, battleSpeed: 1, difficulty: 'normal', commandMode: 'manual' };
+      if (!TSG.SETTINGS) TSG.SETTINGS = { bgmVol: 0.7, sfxVol: 0.8, sfxMuted: false, audioMode: 'hd', battleSpeed: 1, difficulty: 'normal', commandMode: 'manual' };
       var s = TSG.SETTINGS;
       if (idx === 0) {
         var ord = TSG.DIFFICULTY_ORDER || ['normal', 'strategist', 'epic'];
@@ -566,43 +588,53 @@
         s.difficulty = ord[(ci + dir + ord.length) % ord.length];
         if (this.state) this.state.difficulty = s.difficulty;
         this.saveSettingsNow();
-        if (TSG.Audio) TSG.Audio.playSFX('cursor');
+        if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
       } else if (idx === 1) {
         s.commandMode = s.commandMode === 'squad' ? 'manual' : 'squad';
         this.saveSettingsNow();
-        if (TSG.Audio) TSG.Audio.playSFX('cursor');
+        if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
       } else if (idx === 2) {
         s.battleSpeed = s.battleSpeed === 2 ? 1 : 2;
         TSG.CONFIG.BATTLE_SPEED = s.battleSpeed;
         this.saveSettingsNow();
-        if (TSG.Audio) TSG.Audio.playSFX('cursor');
+        if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
       } else if (idx === 3) {
-        var curV = (TSG.Audio && TSG.Audio.getBGMVolume) ? TSG.Audio.getBGMVolume() : (typeof s.bgmVol === 'number' ? s.bgmVol : 1.0);
+        var curV = (TSG.Audio && TSG.Audio.getBGMVolume) ? TSG.Audio.getBGMVolume() : (typeof s.bgmVol === 'number' ? s.bgmVol : 0.7);
         var nextV = Math.round(Math.max(0, Math.min(1, curV + dir * 0.1)) * 10) / 10;
         s.bgmVol = nextV;
         if (TSG.Audio && TSG.Audio.setBGMVolume) TSG.Audio.setBGMVolume(nextV);
         this.saveSettingsNow();
       } else if (idx === 4) {
-        s.sfxMuted = !s.sfxMuted;
-        if (TSG.Audio) TSG.Audio.sfxMuted = s.sfxMuted;
+        var curSV = (TSG.Audio && TSG.Audio.getSFXVolume) ? TSG.Audio.getSFXVolume() : (typeof s.sfxVol === 'number' ? s.sfxVol : 0.8);
+        var nextSV = Math.round(Math.max(0, Math.min(1, curSV + dir * 0.1)) * 10) / 10;
+        s.sfxVol = nextSV;
+        s.sfxMuted = (nextSV === 0);
+        if (TSG.Audio && TSG.Audio.setSFXVolume) TSG.Audio.setSFXVolume(nextSV);
         this.saveSettingsNow();
-        if (!s.sfxMuted && TSG.Audio) TSG.Audio.playSFX('cursor');
+        if (nextSV > 0 && TSG.Audio) TSG.Audio.playSFX('ui_confirm');
       } else if (idx === 5) {
-        this.toggleFullscreen();
+        var nextMode = (TSG.Audio && TSG.Audio.toggleAudioMode)
+          ? TSG.Audio.toggleAudioMode()
+          : (s.audioMode === 'synth' ? 'hd' : 'synth');
+        s.audioMode = nextMode;
+        this.saveSettingsNow();
+        if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
       } else if (idx === 6) {
-        this.exportSavesJSON();
+        this.toggleFullscreen();
       } else if (idx === 7) {
-        this.triggerImportSaves();
+        this.exportSavesJSON();
       } else if (idx === 8) {
+        this.triggerImportSaves();
+      } else if (idx === 9) {
         this.settingsOpen = false;
         if (TSG.Audio) TSG.Audio.playSFX('cancel');
       }
     },
 
     handleSettingsKey: function (action) {
-      var totalRows = 9;
-      if (action === 'up') { this.settingsIdx = (this.settingsIdx + totalRows - 1) % totalRows; if (TSG.Audio) TSG.Audio.playSFX('cursor'); }
-      else if (action === 'down') { this.settingsIdx = (this.settingsIdx + 1) % totalRows; if (TSG.Audio) TSG.Audio.playSFX('cursor'); }
+      var totalRows = 10;
+      if (action === 'up') { this.settingsIdx = (this.settingsIdx + totalRows - 1) % totalRows; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
+      else if (action === 'down') { this.settingsIdx = (this.settingsIdx + 1) % totalRows; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
       else if (action === 'left') this.adjustSetting(this.settingsIdx, -1);
       else if (action === 'right') this.adjustSetting(this.settingsIdx, 1);
       else if (action === 'confirm') this.adjustSetting(this.settingsIdx, 1);
@@ -1196,7 +1228,7 @@
       var aftermath = opt.aftermathLines || [];
       var title = info.choice.title;
       this.choiceInfo = null;
-      if (TSG.Audio) TSG.Audio.playSFX('confirm');
+      if (TSG.Audio) TSG.Audio.playSFX('ui_seal');
       var self = this;
       var launch = function () {
         self.startBattle(enemies, battleOpts);
@@ -1308,7 +1340,7 @@
           };
           this.choiceIdx = 0;
           this.scene = 'strategicChoice';
-          if (TSG.Audio) TSG.Audio.playBGM('council');
+          if (TSG.Audio) TSG.Audio.playBGM('chronicle');
           return;
         }
       }
@@ -2110,49 +2142,52 @@
       ctx.save();
       ctx.fillStyle = 'rgba(4, 6, 14, 0.72)';
       ctx.fillRect(0, 0, W, H);
-      var boxX = 180, boxY = 74, boxW = W - 360, boxH = 506;
+      var boxX = 164, boxY = 56, boxW = W - 328, boxH = 528;
       ren.drawBox(ctx, boxX, boxY, boxW, boxH, C.gold);
-      ren.drawText(ctx, '系 统 设 置', W / 2, boxY + 20, C.gold, 24, 'center', true);
+      ren.drawText(ctx, '系 统 设 置', W / 2, boxY + 18, C.gold, 24, 'center', true);
 
-      var s = TSG.SETTINGS || { bgmVol: 1.0, sfxMuted: false, battleSpeed: 1, difficulty: 'normal', commandMode: 'manual' };
+      var s = TSG.SETTINGS || { bgmVol: 0.7, sfxVol: 0.8, sfxMuted: false, audioMode: 'hd', battleSpeed: 1, difficulty: 'normal', commandMode: 'manual' };
       var diffMeta = (TSG.DIFFICULTIES && TSG.DIFFICULTIES[s.difficulty || 'normal']) || { name: '普通', desc: '' };
-      var bgmPct = Math.round(((TSG.Audio && TSG.Audio.getBGMVolume) ? TSG.Audio.getBGMVolume() : (typeof s.bgmVol === 'number' ? s.bgmVol : 1.0)) * 100);
-      var sfxOn = !(TSG.Audio ? TSG.Audio.sfxMuted : s.sfxMuted);
+      var bgmPct = Math.round(((TSG.Audio && TSG.Audio.getBGMVolume) ? TSG.Audio.getBGMVolume() : (typeof s.bgmVol === 'number' ? s.bgmVol : 0.7)) * 100);
+      var sfxPct = (TSG.Audio && TSG.Audio.sfxMuted) ? 0 : Math.round(((TSG.Audio && TSG.Audio.getSFXVolume) ? TSG.Audio.getSFXVolume() : (typeof s.sfxVol === 'number' ? s.sfxVol : 0.8)) * 100);
+      var aMode = (TSG.Audio && TSG.Audio.getAudioMode) ? TSG.Audio.getAudioMode() : (s.audioMode || 'hd');
+      var aModeLabel = aMode === 'synth' ? '复古合成 (8-bit)' : '高清原声 (Lyria)';
       var isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
 
       var rows = [
         { label: '游戏难度', value: '◀  ' + diffMeta.name + '  ▶', desc: diffMeta.desc || '' },
         { label: '战斗指令', value: s.commandMode === 'squad' ? '全军快捷' : '逐将下令', desc: '逐将可分别攻击/防御/计策/道具' },
         { label: '战斗速度', value: (TSG.CONFIG.BATTLE_SPEED || 1) + 'x', desc: '快捷键 V' },
-        { label: '背景音乐', value: '◀  ' + bgmPct + '%  ▶', desc: '10% 步进调节' },
-        { label: '游戏音效', value: sfxOn ? '开' : '关', desc: '打击/技能/界面提示音' },
+        { label: 'BGM 音量', value: '◀  ' + bgmPct + '%  ▶', desc: '10% 步进调节（持久化至本地偏好）' },
+        { label: '音效音量', value: '◀  ' + sfxPct + '%  ▶', desc: '10% 步进调节，0% 即静音' },
+        { label: '音源模式', value: '◀  ' + aModeLabel + '  ▶', desc: '缺失 MP3 时自动静默回退复古合成器' },
         { label: '全屏模式', value: isFs ? '退出全屏' : '进入全屏', desc: '切换浏览器全屏显示' },
         { label: '导出存档', value: 'JSON 备份', desc: '下载 tsg_saves_backup.json' },
         { label: '导入存档', value: '读取备份文件', desc: '覆盖并恢复存档栏位与设置' },
         { label: '返回游戏', value: '', desc: '' },
       ];
 
-      var startY = boxY + 68;
-      var rowH = 44;
+      var startY = boxY + 60;
+      var rowH = 42;
       for (var i = 0; i < rows.length; i++) {
         var r = rows[i];
         var ry = startY + i * rowH;
         var sel = i === this.settingsIdx;
         if (sel) {
-          ctx.fillStyle = 'rgba(255, 216, 90, 0.16)';
+          ctx.fillStyle = 'rgba(200, 162, 82, 0.16)';
           ctx.fillRect(boxX + 20, ry, boxW - 40, rowH - 6);
           ctx.strokeStyle = C.gold;
           ctx.lineWidth = 1;
           ctx.strokeRect(boxX + 20.5, ry + 0.5, boxW - 41, rowH - 7);
         }
-        ren.drawText(ctx, (sel ? '▶ ' : '  ') + r.label, boxX + 34, ry + 9, sel ? C.gold : C.text, 16, 'left', sel);
+        ren.drawText(ctx, (sel ? '▶ ' : '  ') + r.label, boxX + 34, ry + 8, sel ? C.gold : C.text, 15, 'left', sel);
         if (r.value) {
-          ren.drawText(ctx, r.value, boxX + boxW - 38, ry + 9, sel ? '#7dffab' : '#8ce8ff', 15, 'right', sel);
+          ren.drawText(ctx, r.value, boxX + boxW - 38, ry + 8, sel ? '#5A8F7B' : '#E6DEC8', 14, 'right', sel);
         }
       }
 
       var cur = rows[this.settingsIdx];
-      ren.drawText(ctx, (cur && cur.desc) ? cur.desc : '↑↓ 选择   ←→ / Enter 调整   O/F2/Esc 关闭', W / 2, boxY + boxH - 36, C.dim, 13, 'center');
+      ren.drawText(ctx, (cur && cur.desc) ? cur.desc : '↑↓ 选择   ←→ / Enter 调整   O/F2/Esc 关闭', W / 2, boxY + boxH - 32, C.dim, 12, 'center');
       ctx.restore();
     },
 

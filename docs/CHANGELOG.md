@@ -30,6 +30,22 @@
 
 ---
 
+## [v0.14.0] - 2026-12-22
+
+### 新增 (Added)
+- **SPEC_07 本地镜像与音频资源目录**：新增 `docs/specs/audio_polish.md`、`assets/audio/.keep` 及 `assets/README.md` 6 首 Lyria 3 高清原声曲目命名规范。
+- **防疲劳总母线与分轨音量持久化**（`src/engine/audio.js`、`src/config.js`、`src/engine/save.js`）：总母线串联 `BiquadFilterNode(lowpass, 5200Hz, Q=0.7)` → `DynamicsCompressorNode(threshold:-14, knee:18, ratio:6, attack:0.005, release:0.15)` → `ctx.destination`；拆分独立 `bgmGain` / `sfxGain` 子母线，默认 BGM `70%` / SFX `80%` / `audioMode: 'hd'`，独立持久化至 `localStorage['tsg_audio_prefs']` 并与 `TSG.Save.saveSettings` 同步。
+- **双音源切换与 0.45s 无缝 Crossfade**（`src/engine/audio.js`）：新增 `HD_TRACK_MAP`（原生 `new Audio(path)` + `loop=true`，严禁 `fetch()`）、`setAudioMode('hd'|'synth')`、`toggleAudioMode()` 与 `playBgm`/`playSfx` 别名；同曲目不重头播，切歌 `0.45s` 平滑淡出/淡入；`.mp3` 缺失或 `onerror` 时自动静默回退 Web Audio 合成器（含 `NotAllowedError` 自动解锁重试）。
+- **史官/朝堂古琴留白专曲**（`src/engine/audio.js`、`src/scenes/main.js`）：新增 `TRACKS.chronicle`（`tempo: 64`, `style: 'guqin'`，>65% 留白休止，无打击乐）及 `playGuqin()`；开启 `[H]` 史官竹简时自动切换并在关闭后恢复原 BGM，重大抉择场景同步切至 `chronicle`。
+- **古典器物 UI 音效与 5 系武器命中音效**（`src/engine/audio.js`、`src/config.js`、`src/engine/battle.js`、`src/scenes/chronicle_ui.js`、`src/scenes/world.js`、`src/scenes/town.js`、`src/scenes/town_walk.js`）：程序化实现 `ui_scroll`（竹片轻擦）、`ui_confirm`（玉石/木筹泛音）、`ui_seal`（朱砂篆印闷响）并柔化 `cancel`；实现 `hit_spear / hit_blade / hit_sword / hit_bow / hit_fan`，在战斗攻击结算中按武器系别精确路由，计策起手附带 `hit_fan` 拂风音。
+- **系统设置菜单扩展**（`src/scenes/main.js`）：升级为 10 行（新增 `BGM 音量`、`音效音量` 滑块与 `音源模式` 切换），顶栏音效按钮实时显示音量百分比。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否
+- 旧存档/设置兼容策略：`localStorage['tsg_audio_prefs']` 与 `TSG.Save.loadSettings()` 均提供默认值回退，100% 兼容旧档与旧设置。
+
+---
+
 ## [v0.13.0] - 2026-12-21
 
 ### 新增 (Added)
