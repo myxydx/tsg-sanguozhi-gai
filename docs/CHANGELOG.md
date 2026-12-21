@@ -30,6 +30,24 @@
 
 ---
 
+## [v0.11.2] - 2026-12-21
+
+### 新增 (Added)
+- 在 `TSG.Game.state` 新增显性刻度 `hubris`（`0..100`），在 `src/engine/buffs.js` 新增 `TSG.Hubris` 辅助模块（`0..59` 沉稳、`60..89` 轻敌士气 -5、`90..100` 骄兵士气 -10 且敌方暴击 +5%）。
+- 在 `TSG.BUFF_DEFS` 注册 `aibing_bisheng`（哀兵必胜）：攻城/Boss 战战败重开时清零骄心、开战士气 +15、全军攻防 +8%（含计策减伤 8%），胜战后自动消散；野外战败不触发。
+- 在 `src/scenes/world.js` 右下角与 `src/engine/battle.js` 顶部次行显示 `骄心`、`[轻敌]`/`[骄兵]` 与 `[哀兵必胜]` 紧凑角标。
+
+### 变更与重构 (Changed)
+- `src/data/story.js`：史官“直书”裁定泄压骄心 `-20`。
+- `src/engine/buffs.js`：`edict_discipline`（严明军纪令）胜战泄压骄心 `-15`。
+- `src/engine/battle.js`：普通胜战骄心 `+6`，高余兵（>80%）攻城胜战骄心 `+12`（启用严明军纪令时改为泄压）。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：是（新增 `hubris: 0`）
+- 旧存档兼容策略：`TSG.Save.normalize()` 自动补齐并钳制 `hubris` 至 `0..100`。
+
+---
+
 ## [v0.11.1] - 2026-12-21
 
 ### 新增 (Added)

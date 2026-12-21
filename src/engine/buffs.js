@@ -319,11 +319,32 @@
       short: '严明军纪',
       kind: 'buff',
       group: 'camp_edict',
-      desc: '令行禁止，稳扎稳打。我方所受物理与计策伤害统一减8%。',
+      desc: '令行禁止，稳扎稳打。我方所受物理与计策伤害统一减8%，胜战泄压骄心-15。',
       mods: { allyMagicTakenMult: 0.92 },
       hooks: {
         onDamageCalc: function (ctx) {
           if (ctx.side === 'enemy') ctx.damageMult *= 0.92;
+        },
+        onBattleWin: function (ctx) {
+          if (ctx.state && TSG.Hubris) TSG.Hubris.adjust(ctx.state, -15);
+        },
+      },
+    },
+    aibing_bisheng: {
+      name: '哀兵必胜',
+      short: '哀兵必胜',
+      kind: 'buff',
+      group: 'aibing',
+      desc: '败而复振，清零骄心。开战士气+15，全军攻防+8%，胜战后消散。',
+      mods: { allyMagicTakenMult: 0.92 },
+      hooks: {
+        onBattleStart: function (ctx) {
+          var mCfg = TSG.MORALE || { MIN: 0, MAX: 100 };
+          ctx.battle.morale = Math.max(mCfg.MIN, Math.min(mCfg.MAX, (ctx.battle.morale || 50) + 15));
+        },
+        onDamageCalc: function (ctx) {
+          if (ctx.side === 'ally') ctx.atkMult *= 1.08;
+          else if (ctx.side === 'enemy') ctx.defMult *= 1.08;
         },
       },
     },
@@ -422,12 +443,34 @@
   TSG.CAMP_EDICT_IDS = ['edict_supply', 'edict_vanguard', 'edict_discipline', 'edict_forage'];
   TSG.TOWN_SUPPLY_IDS = ['supply_wine', 'supply_herbs', 'supply_arrows', 'supply_tea'];
 
+  // P2-3 · 显性骄心刻度（0..59 安全，60..89 轻敌，90..100 骄兵）
+  TSG.Hubris = {
+    getValue: function (state) {
+      if (!state || typeof state.hubris !== 'number' || !isFinite(state.hubris)) return 0;
+      return Math.max(0, Math.min(100, Math.round(state.hubris)));
+    },
+    getTier: function (val) {
+      var v = typeof val === 'number' ? val : 0;
+      if (v >= 90) return { id: 'arrogant', label: '骄兵', color: '#B83B2A', moralePenalty: -10, enemyCritBonus: 0.05 };
+      if (v >= 60) return { id: 'careless', label: '轻敌', color: '#C8A252', moralePenalty: -5, enemyCritBonus: 0 };
+      return { id: 'safe', label: '沉稳', color: '#5A8F7B', moralePenalty: 0, enemyCritBonus: 0 };
+    },
+    adjust: function (state, delta) {
+      if (!state) return 0;
+      var cur = this.getValue(state);
+      var nxt = Math.max(0, Math.min(100, Math.round(cur + (delta || 0))));
+      state.hubris = nxt;
+      return nxt;
+    },
+  };
+
   TSG.Buffs = {
     DUNGEON_GROUP_CAP: 3,
     GROUP_CAPS: {
       dungeon: 3,
       camp_edict: 1,
       town_supply: 1,
+      aibing: 1,
     },
 
     ensure: function (state) {

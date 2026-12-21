@@ -658,27 +658,40 @@
         });
       }
 
-      // 右下角常驻军令/风物补给紧凑角标（P2-1）
-      if (this.mode === 'explore' && TSG.Buffs && TSG.BUFF_DEFS) {
-        var campList = TSG.Buffs.getActive(this.state, { source: 'camp' });
-        if (campList.length > 0) {
-          var tags = campList.map(function (b) {
+      // 右下角常驻军令/风物补给/骄心/哀兵必胜紧凑角标（P2-1 / P2-3）
+      if (this.mode === 'explore') {
+        var brParts = [];
+        if (TSG.Hubris) {
+          var hv = TSG.Hubris.getValue(this.state);
+          var ht = TSG.Hubris.getTier(hv);
+          brParts.push({ text: '骄心:' + hv + (ht.id !== 'safe' ? '(' + ht.label + ')' : ''), color: ht.color });
+        }
+        if (TSG.Buffs && TSG.BUFF_DEFS) {
+          if (TSG.Buffs.has(this.state, 'aibing_bisheng')) {
+            brParts.push({ text: '[哀兵必胜]', color: '#5A8F7B' });
+          }
+          TSG.Buffs.getActive(this.state, { source: 'camp' }).forEach(function (b) {
             var d = TSG.BUFF_DEFS[b.id];
-            if (!d) return '';
+            if (!d) return;
             var lbl = d.short || d.name;
-            if (b.stackGroup === 'camp_edict') return '[军令:' + lbl + ']';
-            if (b.stackGroup === 'town_supply') return '[补给:' + lbl + '(' + b.battlesLeft + ')]';
-            return '[' + lbl + ']';
-          }).filter(Boolean).join(' ');
-          if (tags) {
-            var approxW2 = function (s, sz) {
-              var w = 0;
-              for (var k = 0; k < s.length; k++) w += s.charCodeAt(k) > 127 ? sz : sz * 0.6;
-              return w;
-            };
-            var bw = Math.min(440, Math.ceil(approxW2(tags, 12) + 24));
-            ren.drawBox(ctx, W - bw - 10, H - 36, bw, 28);
-            ren.drawText(ctx, tags, W - 22, H - 28, C.gold, 12, 'right', true);
+            if (b.stackGroup === 'camp_edict') brParts.push({ text: '[军令:' + lbl + ']', color: C.gold });
+            else if (b.stackGroup === 'town_supply') brParts.push({ text: '[补给:' + lbl + '(' + b.battlesLeft + ')]', color: C.gold });
+          });
+        }
+        if (brParts.length > 0) {
+          var approxW2 = function (s, sz) {
+            var w = 0;
+            for (var k = 0; k < s.length; k++) w += s.charCodeAt(k) > 127 ? sz : sz * 0.6;
+            return w;
+          };
+          var fullStr = brParts.map(function (p) { return p.text; }).join(' ');
+          var bw = Math.min(540, Math.ceil(approxW2(fullStr, 12) + 26));
+          ren.drawBox(ctx, W - bw - 10, H - 36, bw, 28);
+          var rxCursor = W - 22;
+          for (var bi = brParts.length - 1; bi >= 0; bi--) {
+            var part = brParts[bi];
+            ren.drawText(ctx, part.text, rxCursor, H - 28, part.color, 12, 'right', true);
+            rxCursor -= approxW2(part.text, 12) + 10;
           }
         }
       }

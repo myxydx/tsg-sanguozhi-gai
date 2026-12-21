@@ -1104,8 +1104,10 @@
       entry.verdict = 'honest';
       ch.honest++;
       state.reputation = (state.reputation || 0) + 10;
+      if (TSG.Hubris) TSG.Hubris.adjust(state, -20);
+      else state.hubris = Math.max(0, (state.hubris || 0) - 20);
       ch.pendingIdx = -1;
-      return { ok: true, msg: '史官直笔录实：声望+10，青史留清名。' };
+      return { ok: true, msg: '史官直笔录实：声望+10，骄心-20，青史留清名。' };
     },
 
     getEpithet: function (state) {

@@ -85,6 +85,9 @@
       if (d.reserves) d.reserves.forEach(migrateGen);
       if (typeof d.taxStepsLeft !== 'number') d.taxStepsLeft = 0;
       if (typeof d.reputation !== 'number') d.reputation = 0;
+      d.hubris = (typeof d.hubris === 'number' && isFinite(d.hubris))
+        ? Math.max(0, Math.min(100, Math.round(d.hubris)))
+        : 0;
       d.difficulty = (d.difficulty && TSG.DIFFICULTIES && TSG.DIFFICULTIES[d.difficulty]) ? d.difficulty : 'normal';
       d.choices = d.choices && typeof d.choices === 'object' ? d.choices : {};
       d.seenBondBanters = d.seenBondBanters && typeof d.seenBondBanters === 'object' ? d.seenBondBanters : {};

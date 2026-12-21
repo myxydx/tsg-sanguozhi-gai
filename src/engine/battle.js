@@ -269,6 +269,11 @@
       var startMorale = mCfg.START;
       if (sSet.shuhan_shuangbi) startMorale += 15;
       if (sSet.yijun_xiongshi) startMorale += 10;
+      // P2-3 · 骄心刻度影响开战士气（0..59 无惩罚，60..89 轻敌-5，>=90 骄兵-10）
+      if (TSG.Hubris) {
+        var hTierStart = TSG.Hubris.getTier(TSG.Hubris.getValue(this.state));
+        if (hTierStart.moralePenalty) startMorale += hTierStart.moralePenalty;
+      }
       this.morale = Math.max(mCfg.MIN, Math.min(mCfg.MAX, startMorale));
       // 触发统一 Buff 调度层：onBattleStart
       if (TSG.Buffs && TSG.Buffs.trigger) {
@@ -1009,7 +1014,8 @@
       if (weiyanLowHp) passiveCrit += 0.10;
       var moraleCrit = (side === 'ally' && this.morale >= mHigh) ? 0.08 : 0;
       var midCritDef = this.hasAliveMid(defSide) ? 0.05 : 0;
-      var critChance = 0.06 + spdVal * 0.0008 + passiveCrit + moraleCrit - midCritDef + (side === 'ally' ? ((bonus.critBonus || 0) + (eqAtk.critBonus || 0) + (rkAtk.critBonus || 0) + dmgCtx.critBonus + (this.autoRound ? 0 : (tree.manualCrit || 0))) : 0);
+      var hubrisEnemyCrit = (side === 'enemy' && TSG.Hubris) ? (TSG.Hubris.getTier(TSG.Hubris.getValue(this.state)).enemyCritBonus || 0) : 0;
+      var critChance = 0.06 + spdVal * 0.0008 + passiveCrit + moraleCrit - midCritDef + hubrisEnemyCrit + (side === 'ally' ? ((bonus.critBonus || 0) + (eqAtk.critBonus || 0) + (rkAtk.critBonus || 0) + dmgCtx.critBonus + (this.autoRound ? 0 : (tree.manualCrit || 0))) : 0);
       critChance = Math.max(0.01, critChance);
       var crit = Math.random() < critChance;
       if (crit) raw *= (1.65 + (side === 'ally' ? (tree.critMultBonus || 0) : 0) + (wDef.critDmgBonus || 0));
@@ -2168,9 +2174,26 @@
       }
       if (TSG.Buffs && TSG.Buffs.trigger) {
         if (won === true || won === 'fled') {
+          if (won === true && TSG.Hubris && !TSG.Buffs.has(this.state, 'edict_discipline')) {
+            var totalMaxHpH = this.state.party.reduce(function (a, g) { return a + Math.max(1, g.maxSoldiers || 1); }, 0);
+            var totalCurHpH = this.state.party.reduce(function (a, g) { return a + Math.max(0, g.soldiers || 0); }, 0);
+            var hDelta = (this.isSiege && totalCurHpH / Math.max(1, totalMaxHpH) > 0.80) ? 12 : 6;
+            TSG.Hubris.adjust(this.state, hDelta);
+          }
           TSG.Buffs.trigger('onBattleWin', { state: this.state, battle: this, won: won });
         } else if (won === false) {
           TSG.Buffs.clearTransientOnDefeat(this.state);
+          // 攻城/Boss 战战败重开触发「哀兵必胜」并清零骄心（野外战败不触发）
+          if (this.isSiege) {
+            if (TSG.Hubris) this.state.hubris = 0;
+            TSG.Buffs.add(this.state, {
+              id: 'aibing_bisheng',
+              source: 'aibing',
+              battlesLeft: 1,
+              stackGroup: 'aibing',
+              payload: {},
+            });
+          }
         }
       }
       if (this.state && Array.isArray(this.state.caveEffects) && this.state.caveEffects.length > 0) {
@@ -2580,9 +2603,17 @@
         ren.drawBar(ctx, 394, 38, 138, 8, mVal / 100, mColor);
       }
 
-      // 次行微状态提示（护盾 / 刚柔玺）
+      // 次行微状态提示（护盾 / 刚柔玺 / 骄心 / 哀兵必胜）
       var subBadges = [];
       if (this.shieldTurns > 0) subBadges.push('护盾:' + this.shieldTurns + 'T');
+      if (TSG.Hubris) {
+        var hValTop = TSG.Hubris.getValue(this.state);
+        var hTierTop = TSG.Hubris.getTier(hValTop);
+        if (hTierTop.id !== 'safe') subBadges.push('[' + hTierTop.label + ':' + hValTop + ']');
+      }
+      if (TSG.Buffs && TSG.Buffs.has(this.state, 'aibing_bisheng')) {
+        subBadges.push('[哀兵必胜]');
+      }
       var hasSmy = this.enemies.some(function (en) { return en.id === 'simayan' && en.soldiers > 0; });
       if (hasSmy) {
         subBadges.push(this.turnNum % 2 === 0 ? '[刚玺:物-20%]' : '[柔玺:策-25%]');

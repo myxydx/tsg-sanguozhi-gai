@@ -863,6 +863,7 @@
         unlockedAchievements: {},
         skillPoints: 1,
         reputation: 0,
+        hubris: 0,
         unlockedNodes: {},
         gearBag: [
           { id: 'gejin', plus: 0 },
