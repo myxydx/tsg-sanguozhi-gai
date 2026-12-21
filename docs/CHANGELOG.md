@@ -30,6 +30,21 @@
 
 ---
 
+## [v0.13.0] - 2026-12-21
+
+### 新增 (Added)
+- **大地图自然地理切割与五区古舆图**（`src/data/maps.js`、`src/engine/renderer.js`）：新增 `TSG.MAP_REGIONS` / `TSG.getMapRegion()`，在不改变 `140×100` 尺寸与 24 城/20 宝/7 地宫坐标的前提下雕刻不规则边疆山脉、渤海/东海/杭州湾海岸线、太行/大巴山/秦岭支脊、黄河/长江自然河湾与洞庭/鄱阳/太湖水网；为平地/林地/山地应用北疆、中原、荆楚、巴蜀、江东 5 套低饱和古舆图色板。
+- **据点三级建筑轮廓与微缩地图势力版图**（`src/data/maps.js`、`src/engine/renderer.js`）：保留既有数字 `tier (1..3)` 供商店/宿屋使用，新增 `fortTier ('village'|'city'|'pass')` 与 `TSG.getTownFortTier()`；重绘村寨/重镇/雄关 3 种像素轮廓及 0.6s 2 帧易帜旗帜；新增离屏 `getTerritoryOverlayCanvas()`，在 `[Tab]` 微缩地图与天下大势图按 `state.townOwners` 实时着色势力版图并附简化图例。
+- **大地图/地宫战争迷雾与隐藏弱提示**（`src/scenes/world.js`、`src/scenes/dungeon.js`、`src/engine/renderer.js`）：大地图按 `4×4` 区块记录 `state.exploredWorld`（行军及己方据点自动揭开 6 格半径，未探叠加半透明深墨迷雾）；地宫按 `dungeonId_floor` 记录 `state.exploredDungeon`，实现三态火把视野（`<=3.5` 明亮区 / 已探 `>3.5` 压暗 65% 并隐藏动态实体 / 未探纯墨黑）；隐藏秘宝在 3 格内以 1.2s 周期微弱暗金星点提示。
+- **驿站传送、遇敌警戒条与低级怪自动碾压**（`src/config.js`、`src/scenes/main.js`、`src/scenes/world.js`、`src/scenes/town.js`、`src/scenes/town_walk.js`）：新增 `[T]` 快捷键与城池「驿站传送」菜单（`TSG.Game.fastTravelToTown` 仅限已占领城池，接入 `TSG.UIHitbox`）；顶栏加入三色遇敌警戒条（青玉→暗金→朱砂）；野外遇敌均级低于我方 ≥5 级时弹出快捷条支持免战「铁骑碾压」（直获 80% 经验/黄金与后备 60% 经验）。
+- **可选复古背景位图管线与 12 组新立绘 ID**（`src/engine/assets.js`、`src/engine/renderer.js`、`assets/bg/.keep`、`assets/README.md`）：`PORTRAIT_IDS` 增补至 24 组（缺图降级 24×24 像素头像）；新增 `BG_FILES`（`title_main` + 6 战场地形）与 `drawRetroBackground()`（强制最近邻、cover 等比裁切、无 `getImageData`），`assets/bg/` 为空时静默回退程序化背景。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：是（新增 `exploredWorld: string[]` 与 `exploredDungeon: Record<string, string[]>`）
+- 旧存档兼容策略：`TSG.Save.normalize()` 自动补齐并去重迁移旧档，`startNewGame()` 显式初始化。
+
+---
+
 ## [v0.12.0] - 2026-12-21
 
 ### 新增 (Added)

@@ -28,6 +28,8 @@
     dir: 'up',
     stepFrame: 0,
     moving: false,
+    _exploredSet: null,
+    _exploredFloorKey: '',
     moveProgress: 0,
     moveDuration: 0.15,
     stepsSinceBattle: 0,
@@ -75,6 +77,8 @@
       this.bossDefeatedThisRun = false;
       this.isRepeatRun = !!(gameState.clearedDungeons && gameState.clearedDungeons[dungeon.id]);
       this.switchOn = false;
+      this.syncDungeonFog();
+      this.revealTorchAround(this.px, this.py, 3.5);
       // 每次入洞动态生成秘策碑(R)与奇遇点(M)，构成风险收益 Roguelike 探索循环
       if (TSG.buildRogueRun) {
         var run = TSG.buildRogueRun(dungeon, this.isRepeatRun, this.floor);
@@ -117,6 +121,8 @@
       this.steleLore = '';
       this.switchOn = false;
       this.bossDefeatedThisRun = false;
+      this.syncDungeonFog();
+      this.revealTorchAround(this.px, this.py, 3.5);
       this.trail = [];
       for (var i = 1; i <= 4; i++) {
         this.trail.push({ x: this.px, y: this.py, prevX: this.px, prevY: this.py, dir: 'up' });
@@ -189,6 +195,65 @@
       this.dialogQueue = lines.slice();
       this.afterDialog = afterFn || null;
       this.mode = 'dialog';
+    },
+
+    getFloorFogKey: function () {
+      var did = (this.dungeon && this.dungeon.id) || 'cave';
+      return did + '_' + (this.floor || 1);
+    },
+
+    syncDungeonFog: function () {
+      var fk = this.getFloorFogKey();
+      this._exploredFloorKey = fk;
+      var map = {};
+      if (this.state) {
+        if (!this.state.exploredDungeon || typeof this.state.exploredDungeon !== 'object' || Array.isArray(this.state.exploredDungeon)) {
+          this.state.exploredDungeon = {};
+        }
+        var arr = this.state.exploredDungeon[fk];
+        if (!Array.isArray(arr)) {
+          arr = [];
+          this.state.exploredDungeon[fk] = arr;
+        }
+        for (var i = 0; i < arr.length; i++) {
+          if (typeof arr[i] === 'string' && arr[i]) map[arr[i]] = true;
+        }
+      }
+      this._exploredSet = map;
+    },
+
+    revealTorchAround: function (cx, cy, radius) {
+      if (!this.state || !this.dungeon) return;
+      var fk = this.getFloorFogKey();
+      if (!this._exploredSet || this._exploredFloorKey !== fk) this.syncDungeonFog();
+      var r = (typeof radius === 'number' && radius > 0) ? radius : 3.5;
+      var r2 = r * r;
+      var m = this.runMap || this.dungeon.map;
+      if (!m || !m.length) return;
+      var rows = m.length, cols = m[0].length;
+      var minX = Math.max(0, Math.floor(cx - r));
+      var maxX = Math.min(cols - 1, Math.ceil(cx + r));
+      var minY = Math.max(0, Math.floor(cy - r));
+      var maxY = Math.min(rows - 1, Math.ceil(cy + r));
+      var arr = this.state.exploredDungeon[fk];
+      for (var ty = minY; ty <= maxY; ty++) {
+        var dy = ty - cy;
+        for (var tx = minX; tx <= maxX; tx++) {
+          var dx = tx - cx;
+          if (dx * dx + dy * dy > r2) continue;
+          var tk = tx + ',' + ty;
+          if (!this._exploredSet[tk]) {
+            this._exploredSet[tk] = true;
+            arr.push(tk);
+          }
+        }
+      }
+    },
+
+    isDungeonTileExplored: function (x, y) {
+      var fk = this.getFloorFogKey();
+      if (!this._exploredSet || this._exploredFloorKey !== fk) this.syncDungeonFog();
+      return !!this._exploredSet[x + ',' + y];
     },
 
     getTile: function (x, y) {
@@ -358,6 +423,7 @@
       this.fromX = this.px; this.fromY = this.py;
       this.moving = false;
       this.stepsSinceBattle++;
+      this.revealTorchAround(this.px, this.py, 3.5);
       var ch = this.getTile(this.px, this.py);
       var key = this.px + ',' + this.py;
 
@@ -600,51 +666,71 @@
       var offX = Math.floor((W - cols * T) / 2);
       var offY = Math.floor((H - rows * T) / 2) + 12;
 
-      ctx.fillStyle = '#0c0b12';
+      ctx.fillStyle = '#0A090B';
       ctx.fillRect(0, 0, W, H);
       var biome = (this.dungeon && this.dungeon.biome) || 'cave';
       var useBiomeTiles = !!(ren && ren.drawDungeonTile);
+      var t = this.moving ? Math.min(1, this.moveProgress) : 0;
+      var curPx = this.moving ? (this.fromX + (this.toX - this.fromX) * t) : this.px;
+      var curPy = this.moving ? (this.fromY + (this.toY - this.fromY) * t) : this.py;
+      var torchRadius = 3.5;
 
       for (var y = 0; y < rows; y++) {
         for (var x = 0; x < cols; x++) {
           var ch = map[y][x];
           var sx = offX + x * T, sy = offY + y * T;
           var key = x + ',' + y;
+          var dist = Math.hypot(x - curPx, y - curPy);
+          var isLit = dist <= torchRadius;
+          var isMem = !isLit && this.isDungeonTileExplored(x, y);
+
+          // 三态视野 1：未探索区域 -> 纯墨黑迷雾
+          if (!isLit && !isMem) {
+            ctx.fillStyle = '#0A090B';
+            ctx.fillRect(sx, sy, T, T);
+            continue;
+          }
+
           if (useBiomeTiles) {
             var tileCh = ch;
             if (ch === 'L') tileCh = this.switchOn ? '.' : 'D';
             else if (ch === 'F' || ch === 'T') tileCh = '.';
-            else if (ch === 'R' && this.usedNodes[key]) tileCh = '.';
-            else if (ch === 'M' && this.usedNodes[key]) tileCh = '.';
-            else if (ch === 'B' && this.bossDefeatedThisRun) tileCh = '.';
+            else if (ch === 'R' && (this.usedNodes[key] || !isLit)) tileCh = '.';
+            else if (ch === 'M' && (this.usedNodes[key] || !isLit)) tileCh = '.';
+            else if (ch === 'B' && (this.bossDefeatedThisRun || !isLit)) tileCh = '.';
             ren.drawDungeonTile(ctx, biome, tileCh, sx, sy, T, time);
             if (ch === 'E') {
-              ren.drawText(ctx, '出', sx + 16, sy + 9, '#fff', 12, 'center', true);
+              ren.drawText(ctx, '出', sx + 16, sy + 9, '#E6DEC8', 12, 'center', true);
             } else if (ch === 'S') {
               if (this.switchOn) {
-                ctx.fillStyle = 'rgba(76, 217, 100, 0.72)';
+                ctx.fillStyle = 'rgba(90, 143, 123, 0.72)';
                 ctx.fillRect(sx + 6, sy + 6, T - 12, T - 12);
               }
               ren.drawText(ctx, this.switchOn ? '开' : '机', sx + 16, sy + 9, '#10121c', 12, 'center', true);
-            } else if (ch === 'R' && !this.usedNodes[key]) {
+            } else if (isLit && ch === 'R' && !this.usedNodes[key]) {
               ren.drawText(ctx, '策', sx + 16, sy + 9, '#fff', 12, 'center', true);
-            } else if (ch === 'M' && !this.usedNodes[key]) {
+            } else if (isLit && ch === 'M' && !this.usedNodes[key]) {
               ren.drawText(ctx, '奇', sx + 16, sy + 9, '#fff', 12, 'center', true);
-            } else if (ch === 'F') {
+            } else if (isLit && ch === 'F') {
               var flickB = Math.floor(time / 160) % 2;
               ctx.fillStyle = '#5e3c1e';
               ctx.fillRect(sx + 13, sy + 16, 6, 12);
-              ctx.fillStyle = flickB ? '#ff8a24' : '#ffd84d';
+              ctx.fillStyle = flickB ? '#C8A252' : '#E6C270';
               ctx.fillRect(sx + 11, sy + 7, 10, 10);
-              ctx.fillStyle = '#fff5c0';
+              ctx.fillStyle = '#E6DEC8';
               ctx.fillRect(sx + 14, sy + 9, 4, 6);
-            } else if (ch === 'T') {
+            } else if (isLit && ch === 'T') {
               var chObjB = this.dungeon.chests && this.dungeon.chests[key];
               var permOpenB = chObjB && this.state.openedDungeonChests && this.state.openedDungeonChests[chObjB.id];
               var openedB = (this.isRepeatRun || this.floor > 1) ? !!this.openedRunChests[key] : !!permOpenB;
-              ren.drawTreasure(ctx, sx, sy, { hidden: false }, openedB, time);
-            } else if (ch === 'B' && !this.bossDefeatedThisRun) {
-              ctx.fillStyle = this.isRepeatRun ? 'rgba(220, 120, 40, 0.28)' : 'rgba(180, 60, 220, 0.28)';
+              ren.drawTreasure(ctx, sx, sy, { hidden: false }, openedB, time, dist);
+              if (!openedB && dist <= 3 && (time % 1200) < 180) {
+                ctx.fillStyle = '#C8A252';
+                ctx.fillRect(sx + 15, sy + 3, 2, 5);
+                ctx.fillRect(sx + 13, sy + 5, 6, 1);
+              }
+            } else if (isLit && ch === 'B' && !this.bossDefeatedThisRun) {
+              ctx.fillStyle = this.isRepeatRun ? 'rgba(200, 162, 82, 0.22)' : 'rgba(184, 59, 42, 0.26)';
               ctx.fillRect(sx + 2, sy + 2, T - 4, T - 4);
               var bGenB = TSG.GENERALS[this.dungeon.boss[0].id];
               if (bGenB) ren.drawPlayerSprite(ctx, sx, sy, 'down', Math.floor(time / 400) % 2, bGenB.color, bGenB);
@@ -660,21 +746,21 @@
             ctx.fillStyle = (x + y) % 2 === 0 ? '#1b1822' : '#201c28';
             ctx.fillRect(sx, sy, T, T);
             if (ch === 'E') {
-              ctx.fillStyle = '#3fb950';
+              ctx.fillStyle = '#5A8F7B';
               ctx.fillRect(sx + 4, sy + 6, T - 8, T - 12);
               ren.drawText(ctx, '出', sx + 16, sy + 9, '#fff', 12, 'center', true);
             } else if (ch === 'S') {
-              ctx.fillStyle = this.switchOn ? '#4cd964' : '#ffd85a';
+              ctx.fillStyle = this.switchOn ? '#5A8F7B' : '#C8A252';
               ctx.fillRect(sx + 7, sy + 7, T - 14, T - 14);
               ren.drawText(ctx, this.switchOn ? '开' : '机', sx + 16, sy + 9, '#10121c', 12, 'center', true);
-            } else if (ch === 'R' && !this.usedNodes[key]) {
+            } else if (isLit && ch === 'R' && !this.usedNodes[key]) {
               var pulseR = Math.floor(time / 220) % 2;
               ctx.fillStyle = pulseR ? '#246c9e' : '#3296d8';
               ctx.fillRect(sx + 6, sy + 4, T - 12, T - 8);
               ctx.fillStyle = '#c8f2ff';
               ctx.fillRect(sx + 8, sy + 6, T - 16, 4);
               ren.drawText(ctx, '策', sx + 16, sy + 10, '#fff', 12, 'center', true);
-            } else if (ch === 'M' && !this.usedNodes[key]) {
+            } else if (isLit && ch === 'M' && !this.usedNodes[key]) {
               var pulseM = Math.floor(time / 260) % 2;
               ctx.fillStyle = pulseM ? '#b56e18' : '#e09a24';
               ctx.fillRect(sx + 6, sy + 6, T - 12, T - 12);
@@ -686,33 +772,41 @@
                 ctx.fillStyle = '#24262e';
                 for (var bx = 4; bx < T; bx += 8) ctx.fillRect(sx + bx, sy, 3, T);
               }
-            } else if (ch === 'F') {
+            } else if (isLit && ch === 'F') {
               var flick = Math.floor(time / 160) % 2;
               ctx.fillStyle = '#5e3c1e';
               ctx.fillRect(sx + 13, sy + 16, 6, 12);
-              ctx.fillStyle = flick ? '#ff8a24' : '#ffd84d';
+              ctx.fillStyle = flick ? '#C8A252' : '#E6C270';
               ctx.fillRect(sx + 11, sy + 7, 10, 10);
-              ctx.fillStyle = '#fff5c0';
+              ctx.fillStyle = '#E6DEC8';
               ctx.fillRect(sx + 14, sy + 9, 4, 6);
-            } else if (ch === 'T') {
+            } else if (isLit && ch === 'T') {
               var chObj = this.dungeon.chests && this.dungeon.chests[key];
               var permOpen = chObj && this.state.openedDungeonChests && this.state.openedDungeonChests[chObj.id];
               var opened = (this.isRepeatRun || this.floor > 1) ? !!this.openedRunChests[key] : !!permOpen;
-              ren.drawTreasure(ctx, sx, sy, { hidden: false }, opened, time);
-            } else if (ch === 'B' && !this.bossDefeatedThisRun) {
-              ctx.fillStyle = this.isRepeatRun ? 'rgba(220, 120, 40, 0.38)' : 'rgba(180, 60, 220, 0.35)';
+              ren.drawTreasure(ctx, sx, sy, { hidden: false }, opened, time, dist);
+            } else if (isLit && ch === 'B' && !this.bossDefeatedThisRun) {
+              ctx.fillStyle = this.isRepeatRun ? 'rgba(200, 162, 82, 0.28)' : 'rgba(184, 59, 42, 0.30)';
               ctx.fillRect(sx + 2, sy + 2, T - 4, T - 4);
               var bGen = TSG.GENERALS[this.dungeon.boss[0].id];
               if (bGen) ren.drawPlayerSprite(ctx, sx, sy, 'down', Math.floor(time / 400) % 2, bGen.color, bGen);
             }
           }
+
+          // 三态视野 2 & 3：暗影记忆区压暗 65%（隐藏动态实体）；火把外圈微弱墨影过渡
+          if (isMem) {
+            ctx.fillStyle = 'rgba(10, 9, 12, 0.65)';
+            ctx.fillRect(sx, sy, T, T);
+          } else if (dist > 2.75) {
+            ctx.fillStyle = 'rgba(10, 9, 12, 0.24)';
+            ctx.fillRect(sx, sy, T, T);
+          }
         }
       }
 
-      // 排队行军绘制
-      var t = this.moving ? Math.min(1, this.moveProgress) : 0;
-      var lwx = (this.moving ? this.fromX + (this.toX - this.fromX) * t : this.px) * T;
-      var lwy = (this.moving ? this.fromY + (this.toY - this.fromY) * t : this.py) * T;
+      // 排队行军绘制（位于火把明亮区内）
+      var lwx = curPx * T;
+      var lwy = curPy * T;
       for (var pi = this.state.party.length - 1; pi >= 1; pi--) {
         var fol = this.state.party[pi];
         var tp = this.trail[pi - 1];

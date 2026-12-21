@@ -98,6 +98,41 @@
       d.unitStats = (d.unitStats && typeof d.unitStats === 'object' && !Array.isArray(d.unitStats)) ? d.unitStats : {};
       d.branchSnapshot = (d.branchSnapshot && typeof d.branchSnapshot === 'object' && !Array.isArray(d.branchSnapshot)) ? d.branchSnapshot : null;
       d.completedBranches = Array.isArray(d.completedBranches) ? d.completedBranches.filter(function (id) { return typeof id === 'string' && id; }) : [];
+      // P3-2 · 大地图与地宫战争迷雾持久化字段归一化
+      if (Array.isArray(d.exploredWorld)) {
+        var ewSeen = {};
+        var ewClean = [];
+        for (var ewi = 0; ewi < d.exploredWorld.length; ewi++) {
+          var ewk = d.exploredWorld[ewi];
+          if (typeof ewk === 'string' && ewk && !ewSeen[ewk]) {
+            ewSeen[ewk] = true;
+            ewClean.push(ewk);
+          }
+        }
+        d.exploredWorld = ewClean;
+      } else {
+        d.exploredWorld = [];
+      }
+      if (d.exploredDungeon && typeof d.exploredDungeon === 'object' && !Array.isArray(d.exploredDungeon)) {
+        var edClean = {};
+        Object.keys(d.exploredDungeon).forEach(function (dk) {
+          var arr = d.exploredDungeon[dk];
+          if (!Array.isArray(arr)) return;
+          var dSeen = {};
+          var dList = [];
+          for (var edi = 0; edi < arr.length; edi++) {
+            var ek = arr[edi];
+            if (typeof ek === 'string' && ek && !dSeen[ek]) {
+              dSeen[ek] = true;
+              dList.push(ek);
+            }
+          }
+          edClean[dk] = dList;
+        });
+        d.exploredDungeon = edClean;
+      } else {
+        d.exploredDungeon = {};
+      }
       d.chronicle = (d.chronicle && typeof d.chronicle === 'object' && Array.isArray(d.chronicle.entries))
         ? d.chronicle
         : { entries: [], honest: 0, spin: 0, pendingIdx: -1, nextMoraleBonus: 0 };

@@ -7,8 +7,22 @@
       'liubei', 'guanyu', 'zhangfei', 'zhaoyun',
       'zhugeliang', 'pangtong', 'weiyan', 'zhangjiao',
       'caocao', 'zhouyu', 'simayi', 'simayan',
+      // P3-2 · 支线与后期新增 12 组角色 ID（缺图自动静默降级至 24×24 像素头像）
+      'zhangliao', 'zhugejin', 'luxun', 'lumeng',
+      'xiahouba', 'guohuai', 'menghuo', 'tianyu',
+      'dengai', 'lukang', 'wudang', 'qiangdi',
     ],
+    BG_FILES: {
+      title_main: 'assets/bg/title_main.jpg',
+      battle_siege: 'assets/bg/battle_siege.jpg',
+      battle_cave: 'assets/bg/battle_cave.jpg',
+      battle_plain: 'assets/bg/battle_plain.jpg',
+      battle_forest: 'assets/bg/battle_forest.jpg',
+      battle_mountain: 'assets/bg/battle_mountain.jpg',
+      battle_water: 'assets/bg/battle_water.jpg',
+    },
     portraits: {},
+    backgrounds: {},
     pixelCache: {},
     PIXEL_PORTRAIT_SIZE: 40,
     loadedCount: 0,
@@ -23,7 +37,8 @@
       this._started = true;
       var self = this;
       var ids = this.PORTRAIT_IDS;
-      var remaining = ids.length;
+      var bgKeys = Object.keys(this.BG_FILES || {});
+      var remaining = ids.length + bgKeys.length;
       if (remaining === 0) {
         if (onDone) onDone(0);
         return;
@@ -53,6 +68,63 @@
         };
         img.src = 'assets/portraits/' + id + '.jpg';
       });
+      bgKeys.forEach(function (bk) {
+        if (typeof Image === 'undefined') {
+          self.backgrounds[bk] = null;
+          finishOne();
+          return;
+        }
+        var bgImg = new Image();
+        bgImg.onload = function () {
+          self.backgrounds[bk] = bgImg;
+          self.loadedCount++;
+          finishOne();
+        };
+        bgImg.onerror = function () {
+          self.backgrounds[bk] = null;
+          finishOne();
+        };
+        bgImg.src = self.BG_FILES[bk];
+      });
+    },
+
+    getBackground: function (key) {
+      if (!key) return null;
+      var img = this.backgrounds && this.backgrounds[key];
+      if (img && img.complete && img.naturalWidth > 0) return img;
+      return null;
+    },
+
+    // P3-2 · 可选复古背景位图绘制（强制最近邻，无 getImageData，100% 兼容 file:// 与缺图静默降级）
+    drawRetroBackground: function (ctx, key, x, y, w, h, opts) {
+      var img = this.getBackground(key);
+      if (!img || !ctx || !ctx.drawImage) return false;
+      opts = opts || {};
+      var iw = img.naturalWidth || img.width || w;
+      var ih = img.naturalHeight || img.height || h;
+      if (iw <= 0 || ih <= 0) return false;
+
+      // cover 等比裁切
+      var targetRatio = w / Math.max(1, h);
+      var srcRatio = iw / ih;
+      var sx = 0, sy = 0, sw = iw, sh = ih;
+      if (srcRatio > targetRatio) {
+        sw = ih * targetRatio;
+        sx = (iw - sw) * 0.5;
+      } else if (srcRatio < targetRatio) {
+        sh = iw / targetRatio;
+        sy = (ih - sh) * 0.5;
+      }
+
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, sx, sy, sw, sh, Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      if (opts.scrimAlpha && opts.scrimAlpha > 0) {
+        ctx.fillStyle = 'rgba(14, 13, 12, ' + opts.scrimAlpha + ')';
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      }
+      ctx.restore();
+      return true;
     },
 
     getPortrait: function (id) {

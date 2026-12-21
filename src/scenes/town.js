@@ -81,7 +81,7 @@
       }
 
       if (this.mode === 'menu') {
-        var menuLen = 11;
+        var menuLen = 12;
         if (action === 'up') { this.idx = (this.idx - 1 + menuLen) % menuLen; TSG.Audio.playSFX('cursor'); }
         else if (action === 'down') { this.idx = (this.idx + 1) % menuLen; TSG.Audio.playSFX('cursor'); }
         else if (action === 'cancel') {
@@ -138,9 +138,12 @@
             this.campCol = 0;
             this.subIdx = 0;
           } else if (this.idx === 9) {
-            this.mode = 'saveSlot';
+            this.mode = 'fastTravel';
             this.subIdx = 0;
           } else if (this.idx === 10) {
+            this.mode = 'saveSlot';
+            this.subIdx = 0;
+          } else if (this.idx === 11) {
             TSG.Game.exitTown();
           }
         }
@@ -583,6 +586,24 @@
         return;
       }
 
+      if (this.mode === 'fastTravel') {
+        var ownedTowns = Object.keys(TSG.TOWNS || {}).filter(function (tid) {
+          var tw = TSG.TOWNS[tid];
+          return ((self.state.townOwners && self.state.townOwners[tid]) || tw.defaultOwner) === self.state.factionId;
+        }).map(function (tid) { return TSG.TOWNS[tid]; });
+        if (ownedTowns.length === 0) { this.mode = 'menu'; return; }
+        if (action === 'up') { this.subIdx = (this.subIdx - 1 + ownedTowns.length) % ownedTowns.length; TSG.Audio.playSFX('cursor'); }
+        else if (action === 'down') { this.subIdx = (this.subIdx + 1) % ownedTowns.length; TSG.Audio.playSFX('cursor'); }
+        else if (action === 'cancel') { this.mode = 'menu'; TSG.Audio.playSFX('cancel'); }
+        else if (action === 'confirm') {
+          var ftT = ownedTowns[this.subIdx];
+          if (ftT && TSG.Game && TSG.Game.fastTravelToTown) {
+            TSG.Game.fastTravelToTown(ftT.id);
+          }
+        }
+        return;
+      }
+
       if (this.mode === 'saveSlot') {
         if (action === 'up') { this.subIdx = (this.subIdx + 2) % 3; TSG.Audio.playSFX('cursor'); }
         else if (action === 'down') { this.subIdx = (this.subIdx + 1) % 3; TSG.Audio.playSFX('cursor'); }
@@ -637,9 +658,9 @@
 
       // 主菜单
       var innLabel = this.town.freeInn ? '宿屋休整 (免费)' : ('宿屋休整 (' + Math.max(40, this.town.tier * 35) + 'G)');
-      var mainItems = [innLabel, '武器防具店', '装备换装', '铁匠铺强化', '军略技能树', '酒馆打听情报', '编成所 / 军师', '城池内政', '军令与补给', '存档记录', '出城征战'];
+      var mainItems = [innLabel, '武器防具店', '装备换装', '铁匠铺强化', '军略技能树', '酒馆打听情报', '编成所 / 军师', '城池内政', '军令与补给', '驿站传送', '存档记录', '出城征战'];
       ren.drawMenu(ctx, 16, 114, leftW, 382, mainItems, this.idx, {
-        lineH: 32, size: 15, staticCursor: this.mode !== 'menu',
+        lineH: 30, size: 14, staticCursor: this.mode !== 'menu',
         hitboxPrefix: 'town_main',
         onItemHover: function (i) { if (self.mode === 'menu') self.idx = i; },
         onItemClick: function (i) {
@@ -955,6 +976,28 @@
           ren.drawText(ctx, '当前已达最高官职「大将军」：四维+' + rkCur.statBonus + '  兵力+' + Math.round(rkCur.hpPct * 100) + '%  暴击+3%  策防+5%', 36, botY + 46, '#ffd85a', 14);
         }
         ren.drawText(ctx, '现有黄金: ' + this.state.gold, 36, botY + 78, C.dim, 13);
+      } else if (this.mode === 'fastTravel') {
+        var ftTowns = Object.keys(TSG.TOWNS || {}).filter(function (tid) {
+          var tw = TSG.TOWNS[tid];
+          return ((self.state.townOwners && self.state.townOwners[tid]) || tw.defaultOwner) === self.state.factionId;
+        }).map(function (tid) { return TSG.TOWNS[tid]; });
+        var ftPage = 10;
+        var ftPgStart = Math.max(0, Math.min(Math.max(0, ftTowns.length - ftPage), this.subIdx - 4));
+        if (ftTowns.length <= ftPage) ftPgStart = 0;
+        var ftLabels = ftTowns.slice(ftPgStart, ftPgStart + ftPage).map(function (tw) {
+          var rk = TSG.getMapRegion ? TSG.getMapRegion(tw.x, tw.y) : 'central';
+          var rName = (TSG.MAP_REGIONS && TSG.MAP_REGIONS[rk]) ? TSG.MAP_REGIONS[rk].name : '九州';
+          var curMark = (self.town && tw.id === self.town.id) ? ' [当前]' : '';
+          return '[' + rName + '] ' + tw.name + '  Lv.' + (tw.recLv || 1) + curMark;
+        });
+        ren.drawMenu(ctx, rightX, 114, rightW, rightH, ftLabels, this.subIdx - ftPgStart, {
+          lineH: 34, size: 14, hitboxPrefix: 'town_ft',
+          onItemHover: function (i) { self.subIdx = ftPgStart + i; },
+          onItemClick: function (i) { self.subIdx = ftPgStart + i; self.handleKey('confirm'); },
+        });
+        ren.drawBox(ctx, 16, botY, W - 32, botH);
+        ren.drawText(ctx, '驿站传送：免费直达任意已占领据点城门外（共 ' + ftTowns.length + ' 座）。', 36, botY + 30, C.gold, 15, 'left', true);
+        ren.drawText(ctx, '↑↓ / 滚轮 选择 · Enter / 点击 出发 · X / 右键 返回', 36, botY + 66, C.dim, 13);
       } else if (this.mode === 'saveSlot') {
         var slots = [1, 2, 3].map(function (s) {
           var sum = TSG.Save.getSummary(s);

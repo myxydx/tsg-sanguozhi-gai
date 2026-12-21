@@ -54,6 +54,7 @@
       CHRONICLE: ['KeyH'],
       REPEAT: ['KeyR'],
       QUICK_FORM: ['KeyQ'],
+      FAST_TRAVEL: ['KeyT'],
     },
   };
 

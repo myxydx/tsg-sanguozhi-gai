@@ -76,6 +76,7 @@ tests/
 | 战斗 UI 重构与克制微演出 | 已完成 | `battle.js`, `renderer.js`, `world.js`, `main.js`：双栏计策网格、`[R]` 重复上回合指令、悬停预览、攻城战前情报与 `[Q]` 换阵、血条缓降、`hitFlashTimer` 闪白、低饱和 6 系像素动画 |
 | 策略深度与武将轮换体系 | 已完成 | `skills.js`, `generals.js`, `config.js`, `save.js`, `battle.js`, `town.js`, `town_walk.js`：9 节点机制化技能树、军师特质 `STRATEGIST_TRAITS`、6 组微羁绊、后备 60% 经验共享与战后 `[伤]` 轮换机制 |
 | 叙事与文本核心升级包（P3-1） | 已完成 | `story_assets.js`, `chronicle_ui.js`, `branch.js`, `renderer.js`, `battle.js`, `town.js`, `town_walk.js`, `main.js`：3 色富文本、2s 竖排古卷章节卡、竹简 `[本纪]/[密信]/[史注]`、离屏战史长卷导出、`TSG.Branch` 支线快照隔离、编外太守/战后民情/动态夜话与官渡剧情杀 |
+| 大地图、地宫探索与像素美术统一（P3-2） | 已完成 | `maps.js`, `renderer.js`, `world.js`, `dungeon.js`, `town.js`, `town_walk.js`, `assets.js`, `save.js`, `main.js`：自然山河切割、五区古舆图色温、三级据点 `fortTier` 易帜、微缩地图势力版图、4×4 大地图迷雾与地宫三态火把视野、`[T]` 驿站传送、遇敌警戒条、低级怪自动碾压、24 立绘 ID 与 `assets/bg/*.jpg` 静默降级管线 |
 | 全 10 章新系统平衡回归测试 | 已建立 | `tests/sim_balance.js`：零依赖一键运行 54 组用例 × N 次模拟及静态坐标巡检（`[COORD CHECK] PASS`），终极精确调参留待 Phase 3（`P3-4`） |
 
 ---
@@ -99,6 +100,8 @@ tests/
   unitStats: {},                    // P3-1 武将生涯战绩 { [id]: { battles, kills, dmgDealt, dmgTaken } }
   branchSnapshot: null,             // P3-1 嵌入式短支线快照（退出/读档自动恢复并置空）
   completedBranches: [],            // P3-1 已完成支线 ID 列表
+  exploredWorld: [],                // P3-2 大地图 4×4 区块已探索列表 ["bx,by"]
+  exploredDungeon: {},              // P3-2 地宫已探索格映射 { ["dungeonId_floor"]: ["x,y"] }
   skillPoints: 1,                   // 可用军略技能树点数
   unlockedNodes: { [nodeId]: true },// 已点亮的技能树节点
   party: [ General, ... ],          // 出战队伍（最多 5 人，数组下标 0..1 前锋、2 中军、3..4 后军）

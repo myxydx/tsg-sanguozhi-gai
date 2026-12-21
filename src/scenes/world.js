@@ -17,9 +17,13 @@
     toX: 0,
     toY: 0,
     stepsSinceBattle: 0,
-    mode: 'explore', // explore, menu, status, equip, skillTree, achievements, map, loadSlot, message, dialog, siegeConfirm
+    mode: 'explore', // explore, menu, status, equip, skillTree, achievements, map, loadSlot, message, dialog, siegeConfirm, fastTravel, crushPrompt
     menuIdx: 0,
     subIdx: 0,
+    fastTravelIdx: 0,
+    pendingCrush: null,
+    crushIdx: 0,
+    _exploredSet: null,
     treeBranch: 0,
     treeTier: 0,
     equipUI: { focus: 'gen', genIdx: 0, slotIdx: 0, bagIdx: 0 },
@@ -46,6 +50,17 @@
       this.fromY = gameState.playerY;
       this.toX = gameState.playerX;
       this.toY = gameState.playerY;
+      this.pendingCrush = null;
+      this.crushIdx = 0;
+      // P3-2 · 同步大地图 4×4 区块战争迷雾，自动揭开玩家与己方城池周围 6 格
+      this.syncExploredSet();
+      this.revealAround(gameState.playerX, gameState.playerY, 6);
+      var selfW = this;
+      Object.keys(TSG.TOWNS || {}).forEach(function (tid) {
+        var tw = TSG.TOWNS[tid];
+        var ow = (gameState.townOwners && gameState.townOwners[tid]) || tw.defaultOwner;
+        if (ow === gameState.factionId) selfW.revealAround(tw.x, tw.y, 6);
+      });
       this.trail = [];
       for (var i = 1; i <= 4; i++) {
         var ty = gameState.playerY + i;
@@ -80,6 +95,142 @@
     getStrategist: function () {
       var sid = this.state.strategistId;
       return this.state.party.find(function (g) { return g.id === sid; }) || this.state.party[0];
+    },
+
+    // P3-2 · 大地图 4×4 区块战争迷雾管理
+    syncExploredSet: function () {
+      var s = this.state;
+      if (!s) { this._exploredSet = {}; return; }
+      if (!Array.isArray(s.exploredWorld)) s.exploredWorld = [];
+      var map = {};
+      for (var i = 0; i < s.exploredWorld.length; i++) {
+        var k = s.exploredWorld[i];
+        if (typeof k === 'string' && k) map[k] = true;
+      }
+      this._exploredSet = map;
+    },
+
+    revealAround: function (cx, cy, radius) {
+      if (!this.state) return;
+      if (!this._exploredSet) this.syncExploredSet();
+      var r = (typeof radius === 'number' && radius > 0) ? radius : 6;
+      var r2 = r * r;
+      var minX = Math.max(0, Math.floor(cx - r));
+      var maxX = Math.min((TSG.MAP_WIDTH || 140) - 1, Math.ceil(cx + r));
+      var minY = Math.max(0, Math.floor(cy - r));
+      var maxY = Math.min((TSG.MAP_HEIGHT || 100) - 1, Math.ceil(cy + r));
+      if (!Array.isArray(this.state.exploredWorld)) this.state.exploredWorld = [];
+      for (var ty = minY; ty <= maxY; ty++) {
+        var dy = ty - cy;
+        for (var tx = minX; tx <= maxX; tx++) {
+          var dx = tx - cx;
+          if (dx * dx + dy * dy > r2) continue;
+          var key = Math.floor(tx / 4) + ',' + Math.floor(ty / 4);
+          if (!this._exploredSet[key]) {
+            this._exploredSet[key] = true;
+            this.state.exploredWorld.push(key);
+          }
+        }
+      }
+    },
+
+    isWorldTileExplored: function (mx, my) {
+      if (!this._exploredSet) this.syncExploredSet();
+      var key = Math.floor(mx / 4) + ',' + Math.floor(my / 4);
+      return !!this._exploredSet[key];
+    },
+
+    getOwnedTownList: function () {
+      var s = this.state;
+      if (!s || !TSG.TOWNS) return [];
+      var owners = s.townOwners || {};
+      var res = [];
+      Object.keys(TSG.TOWNS).forEach(function (tid) {
+        var t = TSG.TOWNS[tid];
+        if ((owners[tid] || t.defaultOwner) === s.factionId) res.push(t);
+      });
+      return res;
+    },
+
+    openFastTravel: function () {
+      var owned = this.getOwnedTownList();
+      if (owned.length === 0) {
+        this.say('暂无已占领城池可供驿站传送。');
+        return;
+      }
+      this.fastTravelIdx = 0;
+      this.mode = 'fastTravel';
+      if (TSG.Audio) TSG.Audio.playSFX('confirm');
+    },
+
+    startNormalEncounter: function (info) {
+      if (!info) return;
+      TSG.Game.startBattle(info.foes, {
+        isSiege: false,
+        bgType: info.wildBg || 'plain',
+        sceneSource: 'world',
+        introText: '在' + info.zoneName + '遭遇敌军巡逻队！',
+      });
+    },
+
+    executeAutoCrush: function () {
+      var info = this.pendingCrush;
+      this.pendingCrush = null;
+      this.mode = 'explore';
+      if (!info || !this.state) return;
+      var self = this;
+      var bonus = TSG.getAchievementBonuses ? TSG.getAchievementBonuses(this.state) : { goldPct: 0 };
+      var expGain = 0;
+      var goldGain = 0;
+      var killsSoldiers = 0;
+      (info.foes || []).forEach(function (e) {
+        expGain += 38 + e.lv * 28;
+        goldGain += 32 + e.lv * 24;
+        killsSoldiers += (e.maxSoldiers || e.soldiers || 0);
+      });
+      var bMods = (TSG.Buffs && TSG.Buffs.getModifiers) ? TSG.Buffs.getModifiers(this.state) : { goldMult: 1, expMult: 1 };
+      var diffObj = (TSG.DIFFICULTIES && TSG.DIFFICULTIES[this.state.difficulty || 'normal']) || { expMult: 1 };
+      goldGain = Math.floor(goldGain * (1 + (bonus.goldPct || 0)) * (bMods.goldMult || 1) * 0.80);
+      expGain = Math.floor(expGain * (bMods.expMult || 1) * (diffObj.expMult || 1) * 0.80);
+      this.state.gold += goldGain;
+      this.state.stats = this.state.stats || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0 };
+      this.state.stats.battlesWon = (this.state.stats.battlesWon || 0) + 1;
+      this.state.stats.killsSoldiers = (this.state.stats.killsSoldiers || 0) + killsSoldiers;
+      this.state.stats.killsGenerals = (this.state.stats.killsGenerals || 0) + (info.foes ? info.foes.length : 0);
+
+      var prevLeadLv = this.state.party[0] ? this.state.party[0].lv : 1;
+      var leveled = [];
+      (this.state.party || []).forEach(function (g) {
+        if (!g || g.soldiers <= 0) return;
+        g.exp = (g.exp || 0) + expGain;
+        while (g.lv < TSG.CONFIG.MAX_LEVEL && g.exp >= g.nextExp) {
+          g.exp -= g.nextExp;
+          g.lv++;
+          TSG.recalcGeneral(g, self.state);
+          leveled.push(g.name + 'Lv' + g.lv);
+        }
+      });
+      var reserveExp = Math.floor(expGain * 0.60);
+      (this.state.reserves || []).forEach(function (r) {
+        if (!r) return;
+        r.wounded = false;
+        r.exp = (r.exp || 0) + reserveExp;
+        while (r.lv < TSG.CONFIG.MAX_LEVEL && r.exp >= r.nextExp) {
+          r.exp -= r.nextExp;
+          r.lv++;
+          TSG.recalcGeneral(r, self.state);
+          leveled.push(r.name + '备Lv' + r.lv);
+        }
+      });
+      if (this.state.party[0] && this.state.party[0].lv > prevLeadLv) {
+        this.state.skillPoints = (this.state.skillPoints || 0) + (this.state.party[0].lv - prevLeadLv);
+      }
+      if (TSG.checkAchievements) TSG.checkAchievements(this.state);
+      if (TSG.Audio) TSG.Audio.playSFX('confirm');
+      var lvTail = leveled.length > 0 ? (' · 升级:' + leveled.slice(0, 3).join('、')) : '';
+      if (TSG.Game && TSG.Game.toast) {
+        TSG.Game.toast('铁骑碾压！获经验 ' + expGain + '、黄金 ' + goldGain + '（80%免战）' + lvTail);
+      }
     },
 
     tryMove: function (dx, dy, dirName) {
@@ -140,6 +291,7 @@
 
       this.stepsSinceBattle++;
       if (this.state.taxStepsLeft > 0) this.state.taxStepsLeft--;
+      this.revealAround(nx, ny, 6);
 
       // 判定野外宝箱与隐藏神兵
       var tr = TSG.getTreasureAt ? TSG.getTreasureAt(nx, ny) : null;
@@ -244,12 +396,19 @@
           else if (TSG.getTile && (TSG.getTile(nx - 1, ny) === '^' || TSG.getTile(nx + 1, ny) === '^' || TSG.getTile(nx, ny - 1) === '^' || TSG.getTile(nx, ny + 1) === '^')) {
             wildBg = 'mountain';
           }
-          TSG.Game.startBattle(foes, {
-            isSiege: false,
-            bgType: wildBg,
-            sceneSource: 'world',
-            introText: '在' + TSG.getZoneAt(nx, ny).name + '遭遇敌军巡逻队！',
-          });
+          var zName = TSG.getZoneAt(nx, ny).name;
+          var partyArr = this.state.party || [];
+          var allyAvgLv = partyArr.reduce(function (s, g) { return s + (g ? g.lv : 1); }, 0) / Math.max(1, partyArr.length);
+          var enemyAvgLv = foes.reduce(function (s, e) { return s + (e ? e.lv : 1); }, 0) / Math.max(1, foes.length);
+          var encInfo = { foes: foes, wildBg: wildBg, zoneName: zName, allyAvgLv: Math.round(allyAvgLv), enemyAvgLv: Math.round(enemyAvgLv) };
+          if (allyAvgLv - enemyAvgLv >= 5) {
+            this.pendingCrush = encInfo;
+            this.crushIdx = 0;
+            this.mode = 'crushPrompt';
+            if (TSG.Audio) TSG.Audio.playSFX('cursor');
+            return;
+          }
+          this.startNormalEncounter(encInfo);
         }
       }
     },
@@ -367,10 +526,52 @@
         return;
       }
 
+      if (this.mode === 'crushPrompt') {
+        if (action === 'left' || action === 'right' || action === 'up' || action === 'down') {
+          this.crushIdx = this.crushIdx === 0 ? 1 : 0;
+          if (TSG.Audio) TSG.Audio.playSFX('cursor');
+        } else if (action === 'cancel') {
+          var encCancel = this.pendingCrush;
+          this.pendingCrush = null;
+          this.mode = 'explore';
+          if (TSG.Audio) TSG.Audio.playSFX('confirm');
+          this.startNormalEncounter(encCancel);
+        } else if (action === 'confirm') {
+          if (this.crushIdx === 0) {
+            this.executeAutoCrush();
+          } else {
+            var encFight = this.pendingCrush;
+            this.pendingCrush = null;
+            this.mode = 'explore';
+            if (TSG.Audio) TSG.Audio.playSFX('confirm');
+            this.startNormalEncounter(encFight);
+          }
+        }
+        return;
+      }
+
+      if (this.mode === 'fastTravel') {
+        var ftList = this.getOwnedTownList();
+        if (ftList.length === 0) { this.mode = 'explore'; return; }
+        if (action === 'up') { this.fastTravelIdx = (this.fastTravelIdx - 1 + ftList.length) % ftList.length; TSG.Audio.playSFX('cursor'); }
+        else if (action === 'down') { this.fastTravelIdx = (this.fastTravelIdx + 1) % ftList.length; TSG.Audio.playSFX('cursor'); }
+        else if (action === 'cancel') { this.mode = 'explore'; TSG.Audio.playSFX('cancel'); }
+        else if (action === 'confirm') {
+          var ftTown = ftList[this.fastTravelIdx];
+          if (ftTown) {
+            this.mode = 'explore';
+            TSG.Game.fastTravelToTown(ftTown.id);
+          }
+        }
+        return;
+      }
+
       if (this.mode === 'explore') {
         if (action === 'minimap') {
           this.showMinimap = !this.showMinimap;
           if (TSG.Audio) TSG.Audio.playSFX('cursor');
+        } else if (action === 'fastTravel') {
+          this.openFastTravel();
         } else if (action === 'cancel') {
           this.mode = 'menu';
           this.menuIdx = 0;
@@ -569,18 +770,25 @@
           var ch = TSG.getTile(mx, my);
           var tw = (ch === 'C' || ch === 'G' || ch === 'V') ? TSG.getTownAt(mx, my) : null;
           var owner = tw ? (this.state.townOwners[tw.id] || tw.defaultOwner) : null;
-          ren.drawTile(ctx, ch, sx, sy, time, owner, mx, my);
+          var explored = this.isWorldTileExplored(mx, my);
+          ren.drawTile(ctx, ch, sx, sy, time, owner, mx, my, tw);
           if (tw) {
-            ren.drawText(ctx, tw.name, sx + 16, sy + 26, '#fff8c8', 10, 'center', true);
+            ren.drawText(ctx, tw.name, sx + 16, sy + 26, '#E6DEC8', 10, 'center', true);
           }
-          if (ch === 'D' && TSG.getDungeonAtWorld) {
+          if (ch === 'D' && TSG.getDungeonAtWorld && explored) {
             var dgLabel = TSG.getDungeonAtWorld(mx, my);
-            if (dgLabel) ren.drawText(ctx, '[地宫]' + dgLabel.name, sx + 16, sy + 26, '#e2b8ff', 10, 'center', true);
+            if (dgLabel) ren.drawText(ctx, '[地宫]' + dgLabel.name, sx + 16, sy + 26, '#C8A252', 10, 'center', true);
           }
           var tr = TSG.getTreasureAt ? TSG.getTreasureAt(mx, my) : null;
-          if (tr && ren.drawTreasure) {
+          if (tr && ren.drawTreasure && explored) {
             var opened = !!(this.state.openedTreasures && this.state.openedTreasures[tr.id]);
-            ren.drawTreasure(ctx, sx, sy, tr, opened, time);
+            var dPlayer = Math.hypot(mx - this.state.playerX, my - this.state.playerY);
+            ren.drawTreasure(ctx, sx, sy, tr, opened, time, dPlayer);
+          }
+          // P3-2 · 未探索区域半透明深墨战争迷雾
+          if (!explored) {
+            ctx.fillStyle = 'rgba(14, 13, 12, 0.55)';
+            ctx.fillRect(sx, sy, T, T);
           }
         }
       }
@@ -629,13 +837,24 @@
         var tw = TSG.TOWNS[tid];
         return tw.name + '(Lv' + (tw.recLv || 1) + ')';
       }).join('、') || '全达成';
-      if (targetNames.length > 18) targetNames = targetNames.slice(0, 17) + '…';
-      ren.drawText(ctx, '第' + ch.num + '章·' + ch.year + ' ' + ch.title, 20, 17, C.gold, 14, 'left', true);
-      ren.drawText(ctx, '目标:' + targetNames, 224, 17, C.danger, 13);
-      ren.drawText(ctx, '金:' + this.state.gold, 504, 17, C.gold, 14);
-      ren.drawText(ctx, 'SP:' + this.state.sp + '/' + TSG.getMaxSP(st, this.state), 592, 17, C.spBlue, 14);
-      ren.drawText(ctx, '城:' + owned + '/' + totalTowns, 704, 17, C.hpGreen, 14);
-      ren.drawText(ctx, TSG.getZoneAt(this.state.playerX, this.state.playerY).name + ' [Tab]图 [X]菜单', W - 18, 18, C.text, 12, 'right');
+      if (targetNames.length > 14) targetNames = targetNames.slice(0, 13) + '…';
+      ren.drawText(ctx, '第' + ch.num + '章·' + ch.year + ' ' + ch.title, 18, 17, C.gold, 13, 'left', true);
+      ren.drawText(ctx, '目标:' + targetNames, 198, 17, C.danger, 12);
+      ren.drawText(ctx, '金:' + this.state.gold, 412, 17, C.gold, 13);
+      ren.drawText(ctx, 'SP:' + this.state.sp + '/' + TSG.getMaxSP(st, this.state), 494, 17, C.spBlue, 13);
+      ren.drawText(ctx, '城:' + owned + '/' + totalTowns, 588, 17, C.hpGreen, 13);
+      // P3-2 · 野外遇敌警戒条（青玉 → 暗金 → 朱砂）
+      var dRatio = Math.min(1, this.stepsSinceBattle / 28);
+      var dCol = dRatio >= 0.8 ? '#B83B2A' : (dRatio >= 0.5 ? '#C8A252' : '#5A8F7B');
+      ren.drawText(ctx, '敌情', 654, 18, C.dim, 11, 'left', false);
+      ctx.fillStyle = '#0E0D0C';
+      ctx.fillRect(682, 20, 52, 10);
+      ctx.strokeStyle = '#8C6D32';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(682.5, 20.5, 51, 9);
+      ctx.fillStyle = dCol;
+      ctx.fillRect(684, 22, Math.round(48 * dRatio), 6);
+      ren.drawText(ctx, '[T]驿 [Tab]图 [X]单', W - 16, 18, C.text, 12, 'right');
 
       // 右上角可开关大地图迷你缩略图
       if (this.mode === 'explore' && this.showMinimap && ren.drawMinimap) {
@@ -838,6 +1057,48 @@
             else { TSG.WorldScene.confirmIdx = i === 0 ? 0 : 1; TSG.WorldScene.handleKey('confirm'); }
           },
         });
+      } else if (this.mode === 'fastTravel') {
+        var selfFT = this;
+        var ftList = this.getOwnedTownList();
+        var ftPageSize = 9;
+        var ftStart = Math.max(0, Math.min(Math.max(0, ftList.length - ftPageSize), this.fastTravelIdx - 4));
+        if (ftList.length <= ftPageSize) ftStart = 0;
+        var ftSlice = ftList.slice(ftStart, ftStart + ftPageSize);
+        var ftItems = ftSlice.map(function (tw) {
+          var rk = TSG.getMapRegion ? TSG.getMapRegion(tw.x, tw.y) : 'central';
+          var rName = (TSG.MAP_REGIONS && TSG.MAP_REGIONS[rk]) ? TSG.MAP_REGIONS[rk].name : '九州';
+          var tTag = tw.type === 'village' ? '村' : (tw.type === 'gate' ? '关' : '城');
+          return '[' + rName + '·' + tTag + '] ' + tw.name + '  (推荐Lv.' + (tw.recLv || 1) + ')';
+        });
+        if (TSG.UIHitbox) {
+          TSG.UIHitbox.setRightClick(function () { selfFT.mode = 'explore'; if (TSG.Audio) TSG.Audio.playSFX('cancel'); });
+          TSG.UIHitbox.setWheel(function (dy) { selfFT.handleKey(dy > 0 ? 'down' : 'up'); });
+        }
+        ren.drawBox(ctx, W / 2 - 220, 96, 440, 448, C.gold);
+        ren.drawText(ctx, '驿站快速传送（已占领 ' + ftList.length + ' 座据点）', W / 2, 114, C.gold, 18, 'center', true);
+        ren.drawMenu(ctx, W / 2 - 196, 152, 392, 332, ftItems, this.fastTravelIdx - ftStart, {
+          lineH: 34, size: 15, hitboxPrefix: 'world_ft',
+          onItemHover: function (i) { selfFT.fastTravelIdx = ftStart + i; },
+          onItemClick: function (i) { selfFT.fastTravelIdx = ftStart + i; selfFT.handleKey('confirm'); },
+        });
+        ren.drawText(ctx, '↑↓ / 滚轮 选择 · Enter / 点击 传送 · X / 右键 返回', W / 2, 504, C.dim, 12, 'center');
+      } else if (this.mode === 'crushPrompt' && this.pendingCrush) {
+        var selfCr = this;
+        var pc = this.pendingCrush;
+        if (TSG.UIHitbox) {
+          TSG.UIHitbox.setRightClick(function () { selfCr.handleKey('cancel'); });
+        }
+        ren.drawBox(ctx, 20, H - 102, W - 40, 86, C.gold);
+        ren.drawText(ctx, '遭遇弱敌：' + pc.zoneName + '巡逻队（我均Lv.' + pc.allyAvgLv + ' vs 敌均Lv.' + pc.enemyAvgLv + '）', 40, H - 84, C.gold, 15, 'left', true);
+        var btn1X = 40, btnY = H - 52, btn1W = 360, btn2X = 420, btn2W = 190, btnH = 28;
+        ren.drawBox(ctx, btn1X, btnY, btn1W, btnH, this.crushIdx === 0 ? C.gold : C.boxInner);
+        ren.drawText(ctx, (this.crushIdx === 0 ? '▶ ' : '') + '[Space/点击] 铁骑碾压（获80%经验与金）', btn1X + btn1W / 2, btnY + 7, this.crushIdx === 0 ? C.gold : C.text, 13, 'center', this.crushIdx === 0);
+        ren.drawBox(ctx, btn2X, btnY, btn2W, btnH, this.crushIdx === 1 ? C.gold : C.boxInner);
+        ren.drawText(ctx, (this.crushIdx === 1 ? '▶ ' : '') + '[Esc] 正常交战', btn2X + btn2W / 2, btnY + 7, this.crushIdx === 1 ? C.gold : C.text, 13, 'center', this.crushIdx === 1);
+        if (TSG.UIHitbox) {
+          TSG.UIHitbox.register('crush_auto', btn1X, btnY, btn1W, btnH, function () { selfCr.crushIdx = 0; selfCr.handleKey('confirm'); }, function () { selfCr.crushIdx = 0; });
+          TSG.UIHitbox.register('crush_fight', btn2X, btnY, btn2W, btnH, function () { selfCr.crushIdx = 1; selfCr.handleKey('confirm'); }, function () { selfCr.crushIdx = 1; });
+        }
       } else if (this.mode === 'message') {
         ren.drawBox(ctx, 20, H - 134, W - 40, 114);
         ren.drawWrappedText(ctx, this.message, 46, H - 106, W - 110, 26, C.text, 17, true);

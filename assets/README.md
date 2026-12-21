@@ -18,3 +18,10 @@
 3. **大地图瓦片**：`assets/tiles/<瓦片名>.png`
    - 推荐尺寸：`32×32` 或 `16×16` PNG。
    - 支持的名称：`plain1`、`plain2`、`forest`、`mountain`、`water0`、`water1`、`water2`、`road`、`bridge`、`village`、`city0`、`city1`、`gate0`、`gate1`、`chestClosed`、`chestOpen`。
+
+4. **可选复古背景位图（P3-2）**：`assets/bg/<背景键>.jpg`
+   - 最近邻（`imageSmoothingEnabled = false`）等比裁切渲染，兼容 `file://`；缺失时自动静默回退至程序化场景背景。
+   - 支持的键名：`title_main`（标题主视觉，上方居中留白）、`battle_siege`、`battle_cave`、`battle_plain`、`battle_forest`、`battle_mountain`、`battle_water`。
+
+5. **P3-2 新增 12 组立绘命名约定**：`assets/portraits/<id>.jpg`
+   - `zhangliao`（张辽）、`zhugejin`（诸葛瑾）、`luxun`（陆逊）、`lumeng`（吕蒙）、`xiahouba`（夏侯霸）、`guohuai`（郭淮）、`menghuo`（孟获）、`tianyu`（田豫）、`dengai`（邓艾）、`lukang`（陆抗）、`wudang`（无当飞军）、`qiangdi`（羌氐义军）。缺失时自动降级为 `24×24` 像素头像。

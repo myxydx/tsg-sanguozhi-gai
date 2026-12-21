@@ -348,6 +348,7 @@
       if (K.CHRONICLE && K.CHRONICLE.indexOf(code) >= 0) return 'chronicle';
       if (K.REPEAT && K.REPEAT.indexOf(code) >= 0) return 'repeat';
       if (K.QUICK_FORM && K.QUICK_FORM.indexOf(code) >= 0) return 'quickForm';
+      if (K.FAST_TRAVEL && K.FAST_TRAVEL.indexOf(code) >= 0) return 'fastTravel';
       return null;
     },
 
@@ -892,6 +893,8 @@
         openingPlayed: false,
         seenBondBanters: {},
         choices: {},
+        exploredWorld: [],
+        exploredDungeon: {},
         difficulty: (TSG.SETTINGS && TSG.SETTINGS.difficulty) || 'normal',
         playerX: startTown.x,
         playerY: startTown.y + 1,
@@ -1254,6 +1257,41 @@
           TSG.WorldScene.toY = ny;
         }
       }, 'fade', 0.34);
+    },
+
+    fastTravelToTown: function (townId) {
+      if (!this.state || !this.state.townOwners || !TSG.TOWNS || !TSG.TOWNS[townId]) return false;
+      if (this.state.townOwners[townId] !== this.state.factionId) return false;
+      var t = TSG.TOWNS[townId];
+      var cands = [
+        [t.x, t.y + 1],
+        [t.x, t.y - 1],
+        [t.x - 1, t.y],
+        [t.x + 1, t.y],
+        [t.x, t.y],
+      ];
+      var destX = t.x;
+      var destY = t.y;
+      for (var i = 0; i < cands.length; i++) {
+        var cx = cands[i][0], cy = cands[i][1];
+        if (TSG.isWalkableTile && TSG.isWalkableTile(TSG.getTile(cx, cy))) {
+          destX = cx;
+          destY = cy;
+          break;
+        }
+      }
+      var self = this;
+      if (TSG.Audio) TSG.Audio.playSFX('enterTown');
+      this.transitionTo(function () {
+        self.state.playerX = destX;
+        self.state.playerY = destY;
+        self.scene = 'world';
+        TSG.WorldScene.enter(self.state);
+        TSG.WorldScene.stepsSinceBattle = 0;
+        self.syncWorldBGM();
+        if (self.toast) self.toast('驿马疾驰，已抵达「' + t.name + '」城门外！');
+      }, 'fade', 0.28);
+      return true;
     },
 
     startBattle: function (enemies, opts) {

@@ -523,6 +523,28 @@
     return null;
   };
 
+  // P3-2 · 五区域"古舆图"分区表
+  TSG.MAP_REGIONS = {
+    north: { id: 'north', name: '北疆', label: '幽/冀' },
+    central: { id: 'central', name: '中原', label: '司/豫/徐' },
+    jingchu: { id: 'jingchu', name: '荆楚', label: '荆' },
+    bashu: { id: 'bashu', name: '巴蜀', label: '益/汉中' },
+    jiangdong: { id: 'jiangdong', name: '江东', label: '扬' },
+  };
+
+  TSG.getMapRegion = function (mx, my) {
+    if (mx <= 33) return 'bashu';
+    if (my <= 34 && mx >= 44) return 'north';
+    if (my >= 66 && mx >= 34 && mx <= 86) return 'jingchu';
+    if (my >= 66 && mx >= 87) return 'jiangdong';
+    return 'central';
+  };
+
+  TSG.getTownFortTier = function (town) {
+    if (!town) return 'city';
+    return town.fortTier || (town.type === 'gate' ? 'pass' : (town.type || 'city'));
+  };
+
   // 构建 140x100 自然地理 + 真正咽喉关隘阻断
   (function buildWorldMap() {
     var grid = [];
@@ -534,8 +556,35 @@
         if (x <= 2 || y <= 2 || x >= MAP_W - 3 || y >= MAP_H - 3) {
           ch = '^';
         }
-        // 东海海域
-        if (x >= 126 + Math.floor(Math.sin(y * 0.14) * 3)) {
+        // P3-2 · 自然海岸线与边疆轮廓切割（不改变 140×100 坐标与 24 据点/20 秘宝/7 地宫位置）
+        // 西部陇右/高原轮廓（最西地物 x=11）
+        if (x <= 4 + Math.round(2.2 + 2.0 * Math.sin(y * 0.11))) {
+          ch = '^';
+        }
+        // 北部燕山/阴山边疆轮廓
+        if (x < 90 && y <= 6 + Math.round(2.0 * Math.sin(x * 0.09))) {
+          ch = '^';
+        }
+        // 西北闲置荒角填充为连绵群山
+        if (x <= 43 && y <= 18) {
+          ch = '^';
+        }
+        // 幽州新手区北缘微起伏（避开 t_zj_blade(99,6) 与 t_ty_gold(112,8)）
+        if (x >= 90 && y <= 3 + Math.round(Math.max(0, Math.sin(x * 0.17)))) {
+          ch = '^';
+        }
+        // 南部岭南/南蛮群山（最南地物 y=84）
+        if (y >= 89 + Math.round(2.5 * Math.sin(x * 0.09))) {
+          ch = '^';
+        }
+        // 东海海域与渤海湾/杭州湾轮廓
+        if (x >= 125 + Math.floor(Math.sin(y * 0.13) * 3)) {
+          ch = '~';
+        }
+        if (y >= 19 && y <= 34 && x >= 117 + Math.floor(Math.sin(y * 0.2) * 2)) {
+          ch = '~';
+        }
+        if (y >= 85 && x >= 119 + Math.floor(Math.sin(y * 0.2) * 2)) {
           ch = '~';
         }
         // 装饰性森林（确定性分布）
@@ -543,16 +592,57 @@
           ch = 'T';
         }
         // ===== 天然大屏障（唯有指定敌军关隘可通过！） =====
-        // 1. 燕山防线 (y=21..22)：仅在清风寨 (92,21..22) 留口
+        // 1. 燕山防线 (y=21..22)：仅在清风寨 (92,21..22) 留口，远离关口处微加山麓起伏
         if (x >= 3 && x <= 125 && (y === 21 || y === 22)) ch = '^';
+        if (x >= 34 && x <= 116 && Math.abs(x - 92) >= 5 && y === 20 && ((x * 5) % 7 === 0 || Math.sin(x * 0.23) > 0.55)) {
+          ch = '^';
+        }
+        // 太行支脉山脊（远离广宗(76,27)）
+        if (x >= 49 && x <= 52 && y >= 24 && y <= 33 && (x + y) % 5 !== 0) ch = '^';
         // 2. 黄河天险 (y=35..37)：仅在汜水关 (62,35..37) 与 官渡 (88,35..37) 设桥
         if (x >= 3 && x <= 126 && (y === 35 || y === 36 || y === 37)) ch = '~';
+        if (x >= 46 && x <= 116 && Math.abs(x - 62) >= 4 && Math.abs(x - 88) >= 4) {
+          var yrBend = Math.round(Math.sin(x * 0.16));
+          if (yrBend < 0 && y === 34) ch = '~';
+          else if (yrBend > 0 && y === 38) ch = '~';
+        }
         // 3. 长江天险 (y=65..67)：仅在江夏 (72,65..67) 与 赤壁水寨 (94,65..67) 设桥
         if (x >= 3 && x <= 126 && (y === 65 || y === 66 || y === 67)) ch = '~';
+        if (x >= 36 && x <= 122 && Math.abs(x - 72) >= 4 && Math.abs(x - 94) >= 4) {
+          var cjBend = Math.round(Math.sin(x * 0.14 + 1.1));
+          if (cjBend < 0 && y === 64 && !(x >= 96 && x <= 100)) ch = '~';
+          else if (cjBend > 0 && y === 68) ch = '~';
+        }
         // 4. 函谷/虎牢峡谷 (x=44..45, y=3..64)：仅在虎牢关 (44..45,46) 留口
         if ((x === 44 || x === 45) && y >= 3 && y <= 64) ch = '^';
+        if (y >= 19 && y <= 63 && Math.abs(y - 46) >= 4 && x === 46 && Math.sin(y * 0.25) > 0.35) {
+          ch = '^';
+        }
+        if (y >= 34 && y <= 63 && Math.abs(y - 46) >= 4 && x === 43 && Math.sin(y * 0.21 + 0.8) > 0.45) {
+          ch = '^';
+        }
         // 5. 巴蜀天险 (x=32..33, y=3..97)：南侧仅在白帝-成都 (32..33,78) 留口，北侧仅在五丈原-长安 (32..33,27) 留口
         if ((x === 32 || x === 33) && y >= 3 && y <= 97) ch = '^';
+        if (y >= 19 && y <= 88 && Math.abs(y - 78) >= 4 && Math.abs(y - 27) >= 4) {
+          var bsFoothill = Math.round(Math.sin(y * 0.24));
+          if (bsFoothill > 0 && x === 31) ch = '^';
+          else if (bsFoothill < 0 && x === 34 && !(x === 34 && y >= 24 && y <= 32)) ch = '^';
+        }
+        // 巴蜀内部：大巴山横脊（留剑阁关道 x=17..19）与秦岭横脊（留汉中-祁山古道 x=17..19）
+        if (x >= 4 && x <= 31 && (x < 17 || x > 19)) {
+          if (y >= 65 && y <= 67) ch = '^';
+          if (y >= 47 && y <= 49) ch = '^';
+        }
+        // 荆楚/江东水网湖泊（洞庭湖 / 鄱阳湖 / 太湖，避开城池、秘宝、地宫与主干道）
+        if (x >= 61 && x <= 67 && y >= 82 && y <= 86 && ((x - 64) * (x - 64) / 9 + (y - 84) * (y - 84) / 4 <= 1.05)) {
+          ch = '~';
+        }
+        if (x >= 84 && x <= 90 && y >= 81 && y <= 85 && ((x - 87) * (x - 87) / 9 + (y - 83) * (y - 83) / 4 <= 1.05)) {
+          ch = '~';
+        }
+        if (x >= 103 && x <= 107 && y >= 71 && y <= 74 && ((x - 105) * (x - 105) / 4 + (y - 72.5) * (y - 72.5) / 2.25 <= 1.1)) {
+          ch = '~';
+        }
 
         row.push(ch);
       }
@@ -663,24 +753,73 @@
       if (best) {
         var cx = tr.x, cy = tr.y;
         while (cx !== best.x) {
-          if (grid[cy][cx] === '^' && !((cy === 21 || cy === 22) || (cx === 44 || cx === 45) || (cx === 32 || cx === 33))) grid[cy][cx] = '.';
+          var isMainWallX = (cy === 21 || cy === 22) || (cx === 44 || cx === 45) || (cx === 32 || cx === 33);
+          if (grid[cy][cx] === '^' && !isMainWallX) grid[cy][cx] = '.';
+          else if (grid[cy][cx] === '~') grid[cy][cx] = 'B';
           cx += best.x > cx ? 1 : -1;
         }
         while (cy !== best.y) {
-          if (grid[cy][cx] === '^' && !((cy === 21 || cy === 22) || (cx === 44 || cx === 45) || (cx === 32 || cx === 33))) grid[cy][cx] = '.';
+          var isMainWallY = (cy === 21 || cy === 22) || (cx === 44 || cx === 45) || (cx === 32 || cx === 33);
+          if (grid[cy][cx] === '^' && !isMainWallY) grid[cy][cx] = '.';
+          else if (grid[cy][cx] === '~') grid[cy][cx] = 'B';
           cy += best.y > cy ? 1 : -1;
         }
       }
-      if (grid[tr.y][tr.x] === '^' || grid[tr.y][tr.x] === '~') grid[tr.y][tr.x] = '.';
+      if (grid[tr.y][tr.x] === '^' || grid[tr.y][tr.x] === '~' || grid[tr.y][tr.x] === 'T') grid[tr.y][tr.x] = '.';
     });
 
-    // 重新确保城池标志最优先
+    // 为全部 24 座据点标注三级建筑轮廓字段 fortTier（保留原有数字 tier 供商店/宿屋使用）
+    Object.keys(TSG.TOWNS).forEach(function (tid) {
+      var t = TSG.TOWNS[tid];
+      if (!t.fortTier) {
+        t.fortTier = t.type === 'village' ? 'village' : (t.type === 'gate' ? 'pass' : 'city');
+      }
+      grid[t.y][t.x] = t.type === 'village' ? 'V' : (t.type === 'gate' ? 'G' : 'C');
+    });
+
+    // 写入7座地下迷宫洞口标志并确保四周连通可达（不凿穿任何主山河防线）
+    if (TSG.DUNGEONS) {
+      var isMainWallTile = function (x, y) {
+        return (y === 21 || y === 22) || (x === 44 || x === 45) || (x === 32 || x === 33);
+      };
+      var isWalkCh = function (ch) {
+        return ch === '.' || ch === 'T' || ch === '=' || ch === 'B' || ch === 'C' || ch === 'G' || ch === 'V' || ch === 'D';
+      };
+      Object.keys(TSG.DUNGEONS).forEach(function (did) {
+        var dg = TSG.DUNGEONS[did];
+        grid[dg.worldY][dg.worldX] = 'D';
+        var dx = dg.worldX, dy = dg.worldY;
+        var hasNbr = isWalkCh(grid[dy - 1] && grid[dy - 1][dx]) ||
+          isWalkCh(grid[dy + 1] && grid[dy + 1][dx]) ||
+          isWalkCh(grid[dy][dx - 1]) ||
+          isWalkCh(grid[dy][dx + 1]);
+        var linked = dg.linkedTown && TSG.TOWNS[dg.linkedTown];
+        if (!hasNbr || linked) {
+          var target = linked || TSG.TOWNS.taoyuan;
+          if (!target) return;
+          var cx = dx, cy = dy;
+          // 仅在必要时（无相邻可行格）或遇非主防线障碍时打通路径
+          if (!hasNbr) {
+            while (cx !== target.x) {
+              cx += target.x > cx ? 1 : -1;
+              if (grid[cy][cx] === '^' && !isMainWallTile(cx, cy)) grid[cy][cx] = '.';
+              else if (grid[cy][cx] === '~') grid[cy][cx] = 'B';
+            }
+            while (cy !== target.y) {
+              cy += target.y > cy ? 1 : -1;
+              if (grid[cy][cx] === '^' && !isMainWallTile(cx, cy)) grid[cy][cx] = '.';
+              else if (grid[cy][cx] === '~') grid[cy][cx] = 'B';
+            }
+          }
+        }
+      });
+    }
+
+    // 再次确保所有城池与地宫标志最优先
     Object.keys(TSG.TOWNS).forEach(function (tid) {
       var t = TSG.TOWNS[tid];
       grid[t.y][t.x] = t.type === 'village' ? 'V' : (t.type === 'gate' ? 'G' : 'C');
     });
-
-    // 写入7座地下迷宫洞口标志（不凿穿任何山河防线）
     if (TSG.DUNGEONS) {
       Object.keys(TSG.DUNGEONS).forEach(function (did) {
         var dg = TSG.DUNGEONS[did];

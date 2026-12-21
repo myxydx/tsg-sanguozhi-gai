@@ -23,27 +23,90 @@
   }
 
   var minimapTerrainCache = null;
+  var territoryOverlayCache = null;
+
+  // P3-2 · 五区域低饱和"古舆图"矿物质色板
+  var REGION_PALETTES = {
+    north: {
+      plainTint: 'rgba(148, 144, 122, 0.24)',
+      forestTint: 'rgba(92, 96, 84, 0.26)',
+      frost: true,
+      miniPlain: '#7A7968',
+      miniForest: '#55594B',
+      miniMtn: '#6F7270',
+    },
+    central: {
+      plainTint: 'rgba(176, 134, 72, 0.22)',
+      forestTint: 'rgba(116, 98, 56, 0.20)',
+      frost: false,
+      miniPlain: '#8C774E',
+      miniForest: '#5F5A3A',
+      miniMtn: '#6B5D4D',
+    },
+    jingchu: {
+      plainTint: 'rgba(42, 92, 86, 0.26)',
+      forestTint: 'rgba(28, 74, 70, 0.26)',
+      frost: false,
+      miniPlain: '#3E665E',
+      miniForest: '#2A4D48',
+      miniMtn: '#4A5854',
+    },
+    bashu: {
+      plainTint: 'rgba(34, 88, 58, 0.28)',
+      forestTint: 'rgba(22, 68, 44, 0.28)',
+      frost: false,
+      miniPlain: '#3A6949',
+      miniForest: '#264C35',
+      miniMtn: '#4A5C4E',
+    },
+    jiangdong: {
+      plainTint: 'rgba(74, 108, 114, 0.24)',
+      forestTint: 'rgba(52, 84, 88, 0.24)',
+      frost: false,
+      miniPlain: '#557276',
+      miniForest: '#3C585C',
+      miniMtn: '#546266',
+    },
+  };
+
+  // P3-2 · 低饱和阵营旗帜与势力领土色表
+  var FACTION_BANNER_PAL = {
+    shu:    { flag: '#B83B2A', trim: '#C8A252', terr: 'rgba(184, 59, 42, 0.34)', dot: '#B83B2A' },
+    wei:    { flag: '#3E5A80', trim: '#A8B6C8', terr: 'rgba(62, 90, 128, 0.34)', dot: '#3E5A80' },
+    wu:     { flag: '#2F6B52', trim: '#B8A262', terr: 'rgba(47, 107, 82, 0.34)', dot: '#2F6B52' },
+    yellow: { flag: '#B8933A', trim: '#E6DEC8', terr: 'rgba(184, 147, 58, 0.26)', dot: '#B8933A' },
+    dong:   { flag: '#7A4E6C', trim: '#C8A252', terr: 'rgba(122, 78, 108, 0.28)', dot: '#7A4E6C' },
+    yuan:   { flag: '#9C884C', trim: '#E6DEC8', terr: 'rgba(156, 136, 76, 0.26)', dot: '#9C884C' },
+    jin:    { flag: '#5F4D7D', trim: '#C8B8A2', terr: 'rgba(95, 77, 125, 0.30)', dot: '#5F4D7D' },
+    qun:    { flag: '#6F767E', trim: '#C8C0B0', terr: 'rgba(111, 118, 126, 0.22)', dot: '#6F767E' },
+  };
+
+  function getRegionKey(mx, my) {
+    if (TSG.getMapRegion) return TSG.getMapRegion(mx, my);
+    if (mx <= 33) return 'bashu';
+    if (my <= 34 && mx >= 44) return 'north';
+    if (my >= 66 && mx >= 34 && mx <= 86) return 'jingchu';
+    if (my >= 66 && mx >= 87) return 'jiangdong';
+    return 'central';
+  }
 
   function getMinimapTerrainColor(tile, mx, my) {
+    var rk = getRegionKey(mx, my);
+    var rp = REGION_PALETTES[rk] || REGION_PALETTES.central;
     if (tile === '~') {
-      return (my >= 35 && my <= 37) ? '#7a6842' : '#1f4f96';
+      return (my >= 34 && my <= 38) ? '#7A6842' : '#2C4D6B';
     }
     if (tile === '^') {
-      return (my <= 21) ? '#727880' : '#5c5850';
+      return rp.miniMtn;
     }
     if (tile === 'T') {
-      if (mx <= 32) return '#1a4a36';
-      if (my >= 68 && mx >= 34) return '#1f5a38';
-      return '#1f4f22';
+      return rp.miniForest;
     }
-    if (tile === '=') return '#c29c62';
-    if (tile === 'B') return '#d8aa60';
-    if (tile === 'V' || tile === 'C' || tile === 'G') return '#3d703b';
-    if (tile === 'D') return '#4b365c';
-    if (my <= 21) return '#396f56';
-    if (mx <= 32) return '#276440';
-    if (my >= 68 && mx >= 34) return '#2b7848';
-    return '#2f6e33';
+    if (tile === '=') return '#9E855B';
+    if (tile === 'B') return '#B89A64';
+    if (tile === 'V' || tile === 'C' || tile === 'G') return rp.miniPlain;
+    if (tile === 'D') return '#4F3E57';
+    return rp.miniPlain;
   }
 
   function getMinimapTerrainCanvas(mapW, mapH) {
@@ -64,6 +127,63 @@
       }
     }
     minimapTerrainCache = { w: mapW, h: mapH, canvas: cv };
+    return cv;
+  }
+
+  function buildTerritoryKey(state) {
+    var owners = (state && state.townOwners) || {};
+    var towns = TSG.TOWNS || {};
+    var keys = Object.keys(towns).sort();
+    var parts = [];
+    for (var i = 0; i < keys.length; i++) {
+      var tid = keys[i];
+      parts.push(tid + ':' + (owners[tid] || towns[tid].defaultOwner || 'qun'));
+    }
+    return parts.join('|');
+  }
+
+  function getTerritoryOverlayCanvas(mapW, mapH, state) {
+    if (typeof document === 'undefined' || !document.createElement || !TSG.TOWNS) return null;
+    var snapKey = mapW + 'x' + mapH + '|' + buildTerritoryKey(state);
+    if (territoryOverlayCache && territoryOverlayCache.key === snapKey) {
+      return territoryOverlayCache.canvas;
+    }
+    var cv = document.createElement('canvas');
+    cv.width = mapW;
+    cv.height = mapH;
+    var cctx = cv.getContext && cv.getContext('2d');
+    if (!cctx) return null;
+    cctx.clearRect(0, 0, mapW, mapH);
+    var owners = (state && state.townOwners) || {};
+    var townsArr = Object.keys(TSG.TOWNS).map(function (tid) {
+      var tw = TSG.TOWNS[tid];
+      return { x: tw.x, y: tw.y, owner: owners[tid] || tw.defaultOwner || 'qun' };
+    });
+    var maxDistSq = 16 * 16;
+    for (var my = 0; my < mapH; my++) {
+      for (var mx = 0; mx < mapW; mx++) {
+        var tile = TSG.getTile ? TSG.getTile(mx, my) : '.';
+        if (tile === '~' || tile === '^') continue;
+        var bestOwner = null;
+        var bestD2 = maxDistSq + 1;
+        for (var ti = 0; ti < townsArr.length; ti++) {
+          var t = townsArr[ti];
+          var dx = mx - t.x;
+          var dy = my - t.y;
+          var d2 = dx * dx + dy * dy;
+          if (d2 < bestD2) {
+            bestD2 = d2;
+            bestOwner = t.owner;
+          }
+        }
+        if (bestOwner) {
+          var bPal = FACTION_BANNER_PAL[bestOwner] || FACTION_BANNER_PAL.qun;
+          cctx.fillStyle = bPal.terr;
+          cctx.fillRect(mx, my, 1, 1);
+        }
+      }
+    }
+    territoryOverlayCache = { key: snapKey, canvas: cv };
     return cv;
   }
 
@@ -773,61 +893,34 @@
       }
     },
 
-    drawTile: function (ctx, ch, px, py, time, townOwner, mx, my) {
+    drawTile: function (ctx, ch, px, py, time, townOwner, mx, my, town) {
       var h = hash2(mx || (px >> 5), my || (py >> 5));
       var S = TSG.Sprites;
       var hasCoord = (mx != null && my != null);
+      var rk = hasCoord ? getRegionKey(mx, my) : 'central';
+      var rp = REGION_PALETTES[rk] || REGION_PALETTES.central;
       if (S) {
         if (ch === '.') {
           S.drawTile(ctx, (h % 5 === 0) ? 'plain2' : 'plain1', px, py, 2);
-          // 细腻野花与碎石点缀
+          // P3-2 · 五区域低饱和古舆图色温覆盖
+          ctx.fillStyle = rp.plainTint;
+          ctx.fillRect(px, py, T, T);
           if (h % 13 === 0) {
-            ctx.fillStyle = '#fff5b0';
+            ctx.fillStyle = '#d8cfb2';
             ctx.fillRect(px + 8, py + 10, 2, 2);
-            ctx.fillStyle = '#f8a8c0';
+            ctx.fillStyle = '#9ea692';
             ctx.fillRect(px + 22, py + 20, 2, 2);
           } else if (h % 11 === 0) {
-            ctx.fillStyle = '#7c8a6c';
+            ctx.fillStyle = '#6f6c5a';
             ctx.fillRect(px + 14, py + 18, 4, 2);
             ctx.fillRect(px + 16, py + 16, 2, 2);
           }
-          // 九州气候地貌分区微调（草原）
-          if (hasCoord) {
-            if (my <= 21) {
-              // 幽州北境：清冽寒青调
-              ctx.fillStyle = 'rgba(116, 184, 224, 0.14)';
-              ctx.fillRect(px, py, T, T);
-              if (h % 17 === 0) {
-                ctx.fillStyle = 'rgba(232, 248, 255, 0.52)';
-                ctx.fillRect(px + 6 + (h % 14), py + 6 + (h % 12), 2, 2);
-              }
-            }
-            if (mx <= 32) {
-              // 巴蜀西川：翠深竹海绿
-              ctx.fillStyle = 'rgba(14, 78, 52, 0.16)';
-              ctx.fillRect(px, py, T, T);
-            }
-            if (my >= 68 && mx >= 34) {
-              // 江南江东：烟雨翠绿，偶有薄雾亮点
-              ctx.fillStyle = 'rgba(38, 178, 112, 0.12)';
-              ctx.fillRect(px, py, T, T);
-              if (h % 19 === 0 && (Math.floor(time / 620 + h) % 2 === 0)) {
-                ctx.fillStyle = 'rgba(226, 255, 242, 0.44)';
-                ctx.fillRect(px + 10, py + 8, 4, 2);
-                ctx.fillRect(px + 12, py + 6, 2, 2);
-              }
-            }
-            if (mx <= 43 && my <= 34) {
-              // 关中五丈原：秋风枯黄落叶微像素
-              if (h % 3 === 0) {
-                ctx.fillStyle = '#d4a64a';
-                ctx.fillRect(px + (h % 22) + 4, py + ((h >> 2) % 20) + 4, 2, 2);
-              }
-              if (h % 5 === 0) {
-                ctx.fillStyle = '#b87e36';
-                ctx.fillRect(px + ((h >> 1) % 22) + 4, py + ((h >> 3) % 20) + 4, 2, 2);
-              }
-            }
+          if (hasCoord && rk === 'north' && h % 17 === 0) {
+            ctx.fillStyle = 'rgba(218, 214, 198, 0.36)';
+            ctx.fillRect(px + 6 + (h % 14), py + 6 + (h % 12), 2, 2);
+          } else if (hasCoord && rk === 'central' && h % 9 === 0) {
+            ctx.fillStyle = 'rgba(182, 142, 74, 0.28)';
+            ctx.fillRect(px + (h % 20) + 4, py + ((h >> 2) % 18) + 4, 2, 2);
           }
           return;
         }
@@ -835,90 +928,171 @@
         if (ch === 'B') { S.drawTile(ctx, 'bridge', px, py, 2); return; }
         if (ch === 'T') {
           S.drawTile(ctx, 'forest', px, py, 2);
-          if (hasCoord) {
-            if (mx <= 32) {
-              // 巴蜀西川：翠深竹海林地
-              ctx.fillStyle = 'rgba(12, 68, 48, 0.18)';
-              ctx.fillRect(px, py, T, T);
-              if (h % 7 === 0) {
-                ctx.fillStyle = 'rgba(110, 212, 142, 0.36)';
-                ctx.fillRect(px + 10, py + 8, 2, 4);
-              }
-            } else if (my >= 68 && mx >= 34) {
-              // 江南江东：生机盎然烟雨林地
-              ctx.fillStyle = 'rgba(42, 168, 108, 0.12)';
-              ctx.fillRect(px, py, T, T);
-              if (h % 15 === 0 && (Math.floor(time / 680 + h) % 2 === 0)) {
-                ctx.fillStyle = 'rgba(232, 255, 244, 0.40)';
-                ctx.fillRect(px + 8, py + 12, 4, 2);
-              }
-            }
-          }
+          ctx.fillStyle = rp.forestTint;
+          ctx.fillRect(px, py, T, T);
           return;
         }
         if (ch === '^') {
           S.drawTile(ctx, 'mountain', px, py, 2);
-          if (hasCoord && my <= 21) {
-            // 幽州北境：山峰顶微霜雪光
-            ctx.fillStyle = 'rgba(224, 242, 255, 0.72)';
+          if (rp.frost) {
+            ctx.fillStyle = 'rgba(208, 212, 206, 0.56)';
             ctx.fillRect(px + 12, py + 4, 8, 2);
             ctx.fillRect(px + 10, py + 6, 4, 2);
-            ctx.fillStyle = 'rgba(250, 253, 255, 0.85)';
+            ctx.fillStyle = 'rgba(230, 226, 214, 0.68)';
             ctx.fillRect(px + 14, py + 2, 4, 2);
-            ctx.fillRect(px + 16, py + 6, 4, 2);
+          } else if (rk === 'central') {
+            ctx.fillStyle = 'rgba(138, 112, 72, 0.22)';
+            ctx.fillRect(px, py, T, T);
+          } else if (rk === 'bashu') {
+            ctx.fillStyle = 'rgba(26, 62, 42, 0.22)';
+            ctx.fillRect(px, py, T, T);
           }
           return;
         }
         if (ch === '~') {
-          var wf = Math.floor(time / 340 + (h % 3)) % 3;
+          var wf = Math.floor(time / 480 + (h % 3)) % 3;
           S.drawTile(ctx, 'water' + wf, px, py, 2);
-          var isYellowRiver = hasCoord && my >= 35 && my <= 37;
+          var isYellowRiver = hasCoord && my >= 34 && my <= 38;
           if (isYellowRiver) {
-            // 黄河流域：浑黄赭石河色
-            ctx.fillStyle = 'rgba(168, 128, 48, 0.38)';
+            ctx.fillStyle = 'rgba(154, 118, 52, 0.44)';
             ctx.fillRect(px, py, T, T);
-            if ((Math.floor(time / 400 + h) % 2) === 0) {
-              ctx.fillStyle = 'rgba(218, 184, 102, 0.42)';
+            if ((Math.floor(time / 600 + h) % 2) === 0) {
+              ctx.fillStyle = 'rgba(204, 174, 108, 0.34)';
               ctx.fillRect(px + (h % 14) + 4, py + ((h >> 1) % 16) + 6, 6, 2);
             }
+          } else {
+            ctx.fillStyle = 'rgba(26, 48, 66, 0.26)';
+            ctx.fillRect(px, py, T, T);
           }
-          // 岸边浪花与日光波光
           if (TSG.getTile && hasCoord) {
-            var foam = isYellowRiver
-              ? ((Math.floor(time / 420 + mx + my) % 2) ? '#f2dfb0' : '#d8ba78')
-              : ((Math.floor(time / 420 + mx + my) % 2) ? '#c8eeff' : '#8ed2ff');
+            var foam = isYellowRiver ? '#C9B382' : '#96B2C2';
             ctx.fillStyle = foam;
             if (TSG.getTile(mx, my - 1) !== '~') { ctx.fillRect(px, py, T, 2); ctx.fillRect(px + 4, py + 2, 8, 2); }
             if (TSG.getTile(mx, my + 1) !== '~') { ctx.fillRect(px, py + T - 2, T, 2); }
             if (TSG.getTile(mx - 1, my) !== '~') { ctx.fillRect(px, py, 2, T); }
             if (TSG.getTile(mx + 1, my) !== '~') { ctx.fillRect(px + T - 2, py, 2, T); }
           }
-          if (h % 9 === 0 && Math.floor(time / 500 + h) % 3 === 0) {
-            ctx.fillStyle = isYellowRiver ? 'rgba(255,244,200,0.52)' : 'rgba(255,255,255,0.6)';
-            ctx.fillRect(px + 12, py + 12, 4, 2);
-          }
           return;
         }
-        if (ch === 'V') { S.drawTile(ctx, 'village', px, py, 2, '#3fb950'); return; }
         if (ch === 'D') {
           S.drawTile(ctx, 'cave', px, py, 2);
-          var pulseD = Math.floor(time / 300) % 2;
-          ctx.fillStyle = pulseD ? 'rgba(180, 110, 255, 0.35)' : 'rgba(255, 210, 90, 0.35)';
-          ctx.fillRect(px + 10, py + 12, 4, 4);
-          ctx.fillRect(px + 18, py + 12, 4, 4);
+          var pulseD = Math.floor(time / 600) % 2;
+          ctx.fillStyle = pulseD ? 'rgba(200, 162, 82, 0.42)' : 'rgba(140, 109, 50, 0.32)';
+          ctx.fillRect(px + 11, py + 13, 3, 3);
+          ctx.fillRect(px + 18, py + 13, 3, 3);
           return;
         }
-        if (ch === 'C' || ch === 'G') {
-          var meta = TSG.FACTION_META[townOwner] || TSG.FACTION_META.qun;
-          var f = Math.floor(time / 240) % 2;
-          ctx.fillStyle = 'rgba(0,0,0,0.28)';
-          ctx.fillRect(px + 2, py + 24, T - 4, 6);
-          S.drawTile(ctx, (ch === 'G' ? 'gate' : 'city') + f, px, py, 2, meta.color);
-          // 城门灯笼微光
-          var lGlow = Math.floor(time / 260 + h) % 2 ? '#ffdf6b' : '#ff9b42';
-          ctx.fillStyle = lGlow;
-          ctx.fillRect(px + 10, py + 20, 2, 3);
-          ctx.fillRect(px + 20, py + 20, 2, 3);
+        if (ch === 'V' || ch === 'C' || ch === 'G') {
+          // P3-2 · 三级据点像素建筑轮廓（village / city / pass）+ 0.6s 2 帧易帜旗帜
+          var fortTier = (TSG.getTownFortTier && town)
+            ? TSG.getTownFortTier(town)
+            : (ch === 'V' ? 'village' : (ch === 'G' ? 'pass' : 'city'));
+          var bPal = FACTION_BANNER_PAL[townOwner] || FACTION_BANNER_PAL.qun;
+          var ff = Math.floor(time / 600) % 2;
+
+          // 地面基底
+          S.drawTile(ctx, 'plain1', px, py, 2);
+          ctx.fillStyle = rp.plainTint;
+          ctx.fillRect(px, py, T, T);
+
+          if (fortTier === 'village') {
+            // 村寨：低矮木栅 + 茅瓦农舍 + 小旗
+            ctx.fillStyle = 'rgba(0,0,0,0.28)';
+            ctx.fillRect(px + 4, py + 23, 24, 5);
+            ctx.fillStyle = '#5E462E';
+            ctx.fillRect(px + 5, py + 18, 22, 6);
+            ctx.fillStyle = '#8C6D46';
+            ctx.fillRect(px + 7, py + 14, 10, 9);
+            ctx.fillStyle = '#4A3A28';
+            ctx.fillRect(px + 5, py + 11, 14, 4);
+            ctx.fillRect(px + 8, py + 9, 8, 2);
+            ctx.fillStyle = '#755A3B';
+            ctx.fillRect(px + 18, py + 16, 7, 7);
+            ctx.fillStyle = '#3F3124';
+            ctx.fillRect(px + 17, py + 14, 9, 3);
+            ctx.fillStyle = '#241B14';
+            ctx.fillRect(px + 10, py + 19, 4, 4);
+            // 旗杆与 0.6s 2 帧村旗
+            ctx.fillStyle = '#261D15';
+            ctx.fillRect(px + 24, py + 5, 2, 11);
+            ctx.fillStyle = bPal.flag;
+            ctx.fillRect(px + 26, py + 5 + ff, 5, 4);
+            ctx.fillStyle = bPal.trim;
+            ctx.fillRect(px + 26, py + 5 + ff, 5, 1);
+          } else if (fortTier === 'pass') {
+            // 雄关：厚重石关隘城墙 + 垛口烽台 + 双侧箭楼 + 大纛战旗
+            ctx.fillStyle = 'rgba(0,0,0,0.38)';
+            ctx.fillRect(px + 1, py + 24, 30, 6);
+            ctx.fillStyle = '#3D3833';
+            ctx.fillRect(px + 1, py + 11, 30, 15);
+            ctx.fillStyle = '#5C554C';
+            ctx.fillRect(px + 2, py + 12, 28, 12);
+            // 双侧箭楼
+            ctx.fillStyle = '#46403A';
+            ctx.fillRect(px + 2, py + 6, 7, 9);
+            ctx.fillRect(px + 23, py + 6, 7, 9);
+            ctx.fillStyle = '#2E2620';
+            ctx.fillRect(px + 1, py + 5, 9, 3);
+            ctx.fillRect(px + 22, py + 5, 9, 3);
+            // 中央城垛
+            ctx.fillStyle = '#786F64';
+            ctx.fillRect(px + 10, py + 10, 3, 3);
+            ctx.fillRect(px + 15, py + 10, 3, 3);
+            ctx.fillRect(px + 19, py + 10, 3, 3);
+            // 关隘拱门
+            ctx.fillStyle = '#141110';
+            ctx.fillRect(px + 12, py + 18, 8, 8);
+            ctx.fillStyle = '#2C2017';
+            ctx.fillRect(px + 13, py + 19, 6, 7);
+            // 暗金灯火
+            ctx.fillStyle = '#C8A252';
+            ctx.fillRect(px + 9, py + 19, 2, 2);
+            ctx.fillRect(px + 21, py + 19, 2, 2);
+            // 大纛战旗（0.6s 切 1 帧）
+            ctx.fillStyle = '#1E1610';
+            ctx.fillRect(px + 15, py + 1, 2, 10);
+            ctx.fillStyle = bPal.flag;
+            ctx.fillRect(px + 17, py + 1 + ff, 9, 6);
+            ctx.fillStyle = bPal.trim;
+            ctx.fillRect(px + 17, py + 1 + ff, 9, 1);
+            ctx.fillRect(px + 17, py + 6 + ff, 9, 1);
+            ctx.fillStyle = bPal.flag;
+            ctx.fillRect(px + 26, py + 2 + ff, 2, 4);
+          } else {
+            // 重镇：青砖城垣 + 重檐城楼 + 拱门 + 军旗
+            ctx.fillStyle = 'rgba(0,0,0,0.34)';
+            ctx.fillRect(px + 2, py + 24, 28, 6);
+            ctx.fillStyle = '#4A4742';
+            ctx.fillRect(px + 3, py + 13, 26, 13);
+            ctx.fillStyle = '#6E685F';
+            ctx.fillRect(px + 4, py + 14, 24, 10);
+            // 垛口
+            ctx.fillStyle = '#8C8478';
+            for (var bt = 4; bt <= 24; bt += 5) ctx.fillRect(px + bt, py + 11, 3, 2);
+            // 重檐角楼
+            ctx.fillStyle = '#332C26';
+            ctx.fillRect(px + 8, py + 7, 16, 5);
+            ctx.fillStyle = '#524034';
+            ctx.fillRect(px + 10, py + 8, 12, 3);
+            ctx.fillStyle = '#241E1A';
+            ctx.fillRect(px + 6, py + 5, 20, 3);
+            ctx.fillStyle = '#C8A252';
+            ctx.fillRect(px + 11, py + 4, 10, 1);
+            // 拱门
+            ctx.fillStyle = '#141110';
+            ctx.fillRect(px + 12, py + 19, 8, 7);
+            ctx.fillStyle = '#C8A252';
+            ctx.fillRect(px + 9, py + 20, 2, 2);
+            ctx.fillRect(px + 21, py + 20, 2, 2);
+            // 城头军旗（0.6s 切 1 帧）
+            ctx.fillStyle = '#1E1610';
+            ctx.fillRect(px + 23, py + 1, 2, 11);
+            ctx.fillStyle = bPal.flag;
+            ctx.fillRect(px + 25, py + 1 + ff, 7, 5);
+            ctx.fillStyle = bPal.trim;
+            ctx.fillRect(px + 25, py + 1 + ff, 7, 1);
+            ctx.fillRect(px + 25, py + 5 + ff, 7, 1);
+          }
           return;
         }
       }
@@ -944,6 +1118,21 @@
       var cw = W || 960;
       var ch = H || 640;
       var t = (time == null) ? Date.now() : time;
+      // P3-2 · 优先尝试本地主视觉 title_main.jpg（缺图静默回退程序化背景）
+      if (TSG.Assets && TSG.Assets.drawRetroBackground && TSG.Assets.drawRetroBackground(ctx, 'title_main', 0, 0, cw, ch, { scrimAlpha: 0.25 })) {
+        if (ctx.createLinearGradient) {
+          ctx.save();
+          var tg = ctx.createLinearGradient(0, 0, 0, ch);
+          tg.addColorStop(0, 'rgba(14, 13, 12, 0.55)');
+          tg.addColorStop(0.32, 'rgba(14, 13, 12, 0.12)');
+          tg.addColorStop(0.68, 'rgba(14, 13, 12, 0.22)');
+          tg.addColorStop(1, 'rgba(14, 13, 12, 0.72)');
+          ctx.fillStyle = tg;
+          ctx.fillRect(0, 0, cw, ch);
+          ctx.restore();
+        }
+        return;
+      }
       ctx.save();
 
       // 1. 分层像素夜空 → 暗赤黎明地平线色带（纯阶梯像素色带 + 抖动过渡）
@@ -1386,6 +1575,20 @@
       else if (isSiege) mode = 'siege';
       if (mode === 'cave') mode = 'dungeon';
       if (mode === 'field') mode = 'plain';
+
+      // P3-2 · 优先尝试本地战场复古背景位图（缺图静默回退程序化分层场景）
+      var bgMap = {
+        dungeon: 'battle_cave',
+        siege: 'battle_siege',
+        forest: 'battle_forest',
+        mountain: 'battle_mountain',
+        water: 'battle_water',
+        plain: 'battle_plain',
+      };
+      var bgKey = bgMap[mode] || 'battle_plain';
+      if (TSG.Assets && TSG.Assets.drawRetroBackground && TSG.Assets.drawRetroBackground(ctx, bgKey, 0, 0, cw, ch, { scrimAlpha: 0.20 })) {
+        return;
+      }
 
       var horizonY = Math.round(Math.min(220, Math.max(176, ch * 0.31)));
       ctx.save();
@@ -2298,20 +2501,30 @@
       ctx.restore();
     },
 
-    drawTreasure: function (ctx, px, py, treasure, opened, time) {
+    drawTreasure: function (ctx, px, py, treasure, opened, time, distToPlayer) {
       ctx.save();
-      if (TSG.Sprites) {
-        if (treasure.hidden) {
-          if (!opened) {
-            var sp = Math.floor(time / 220) % 2;
-            TSG.Sprites.drawTile(ctx, 'sparkle' + sp, px, py, 2);
+      if (treasure && treasure.hidden) {
+        if (!opened) {
+          if (typeof distToPlayer === 'number' && distToPlayer > 3) {
+            ctx.restore();
+            return;
           }
-          ctx.restore();
-          return;
+          // P3-2 · 隐藏要素弱提示：每 1.2s 闪烁 1 帧暗金像素星点
+          if ((time % 1200) < 180) {
+            var cx = px + Math.floor(T / 2);
+            var cy = py + Math.floor(T / 2);
+            ctx.fillStyle = '#C8A252';
+            ctx.fillRect(cx - 2, cy, 5, 1);
+            ctx.fillRect(cx, cy - 2, 1, 5);
+            ctx.fillStyle = '#E6DEC8';
+            ctx.fillRect(cx, cy, 1, 1);
+          }
         }
-        TSG.Sprites.drawTile(ctx, opened ? 'chestOpen' : 'chestClosed', px, py, 2);
         ctx.restore();
         return;
+      }
+      if (TSG.Sprites) {
+        TSG.Sprites.drawTile(ctx, opened ? 'chestOpen' : 'chestClosed', px, py, 2);
       }
       ctx.restore();
     },
@@ -2419,35 +2632,36 @@
       for (var my = 0; my < TSG.MAP_HEIGHT; my++) {
         for (var mx = 0; mx < TSG.MAP_WIDTH; mx++) {
           var tile = TSG.getTile(mx, my);
-          var col = '#2f6e33';
-          if (tile === '~') col = '#1f4f96';
-          else if (tile === '^') col = '#5c5850';
-          else if (tile === 'T') col = '#1f4f22';
-          else if (tile === '=') col = '#c29c62';
-          else if (tile === 'B') col = '#d8aa60';
-          ctx.fillStyle = col;
+          ctx.fillStyle = getMinimapTerrainColor(tile, mx, my);
           ctx.fillRect(innerX + mx * cw, innerY + my * ch, Math.ceil(cw), Math.ceil(ch));
         }
+      }
+
+      // P3-2 · 势力版图动态着色（蜀暗红金 / 魏深靛青 / 吴墨绿）
+      var stratTerr = getTerritoryOverlayCanvas(TSG.MAP_WIDTH, TSG.MAP_HEIGHT, state);
+      if (stratTerr && ctx.drawImage) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(stratTerr, innerX, innerY, innerW, innerH);
       }
 
       Object.keys(TSG.TOWNS).forEach(function (tid) {
         var t = TSG.TOWNS[tid];
         var owner = state.townOwners[tid] || t.defaultOwner;
-        var meta = TSG.FACTION_META[owner] || TSG.FACTION_META.qun;
+        var bPalS = FACTION_BANNER_PAL[owner] || FACTION_BANNER_PAL.qun;
         var tx = innerX + t.x * cw;
         var ty = innerY + t.y * ch;
         var isTarget = targets.indexOf(tid) >= 0 && owner !== state.factionId;
 
         if (isTarget && blink) {
-          ctx.strokeStyle = '#ffd85a';
+          ctx.strokeStyle = '#C8A252';
           ctx.lineWidth = 2;
           ctx.strokeRect(tx - 8, ty - 8, 18, 18);
         }
-        ctx.fillStyle = '#000';
+        ctx.fillStyle = '#0E0D0C';
         ctx.fillRect(tx - 5, ty - 5, 12, 12);
-        ctx.fillStyle = meta.color;
+        ctx.fillStyle = bPalS.flag;
         ctx.fillRect(tx - 4, ty - 4, 10, 10);
-        TSG.Renderer.drawText(ctx, t.name, tx + 8, ty - 7, isTarget ? '#ffd85a' : '#ffffff', 11, 'left', isTarget);
+        TSG.Renderer.drawText(ctx, t.name, tx + 8, ty - 7, isTarget ? '#C8A252' : '#E6DEC8', 11, 'left', isTarget);
       });
 
       if (blink) {
@@ -2472,11 +2686,21 @@
         ctx,
         '第' + chapter.num + '章·' + chapter.year + '「' + chapter.title + '」   目标: ' + targetNames + '   城池: ' + ownedCount + '/' + Object.keys(TSG.TOWNS).length + '   金: ' + state.gold,
         x + w / 2,
-        y + h - 36,
-        '#dbe4ff',
+        y + h - 42,
+        '#E6DEC8',
         14,
         'center'
       );
+      // 势力色块图例
+      var lgY = y + h - 22;
+      var lgItems = [['蜀', FACTION_BANNER_PAL.shu.flag], ['魏', FACTION_BANNER_PAL.wei.flag], ['吴', FACTION_BANNER_PAL.wu.flag], ['晋', FACTION_BANNER_PAL.jin.flag], ['群', FACTION_BANNER_PAL.qun.flag]];
+      var lgX = x + w / 2 - 125;
+      for (var li = 0; li < lgItems.length; li++) {
+        ctx.fillStyle = lgItems[li][1];
+        ctx.fillRect(lgX, lgY + 1, 10, 10);
+        this.drawText(ctx, lgItems[li][0], lgX + 14, lgY, '#A89F8D', 11, 'left', false);
+        lgX += 52;
+      }
     },
 
     drawMinimap: function (ctx, x, y, w, h, state) {
@@ -2565,6 +2789,15 @@
         }
       }
 
+      // P3-2 · 微缩地图势力版图动态着色（随 state.townOwners 实时更新）
+      var miniTerr = getTerritoryOverlayCanvas(mapW, mapH, state);
+      if (miniTerr && ctx.drawImage) {
+        var prevSmoothT = ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(miniTerr, innerX, innerY, innerW, innerH);
+        if (prevSmoothT !== undefined) ctx.imageSmoothingEnabled = prevSmoothT;
+      }
+
       // 7 座迷宫洞口：脉冲紫点（未通关高对比脉冲，已通关低调暗紫）
       var dungeons = TSG.DUNGEONS || {};
       var dKeys = Object.keys(dungeons);
@@ -2596,28 +2829,27 @@
       // 24 座城镇/关隘/村落：按归属染色 + 当前章节目标城池闪烁金色外圈
       var towns = TSG.TOWNS || {};
       var tKeys = Object.keys(towns);
-      var fMetaAll = TSG.FACTION_META || {};
       var targetCoords = [];
       for (var ti = 0; ti < tKeys.length; ti++) {
         var tid = tKeys[ti];
         var t = towns[tid];
         if (!t || t.x == null || t.y == null) continue;
         var owner = townOwners[tid] || t.defaultOwner;
-        var meta = fMetaAll[owner] || fMetaAll.qun || { color: '#8f9db5' };
+        var bPalM = FACTION_BANNER_PAL[owner] || FACTION_BANNER_PAL.qun;
         var tx = Math.round(innerX + Math.max(0, Math.min(mapW - 1, t.x)) * cw);
         var ty = Math.round(innerY + Math.max(0, Math.min(mapH - 1, t.y)) * ch);
         var isVillage = t.type === 'village';
         var isTarget = targets.indexOf(tid) >= 0 && owner !== state.factionId;
 
         if (isVillage) {
-          ctx.fillStyle = '#090c14';
+          ctx.fillStyle = '#0E0D0C';
           ctx.fillRect(tx - 2, ty - 2, 5, 5);
-          ctx.fillStyle = meta.color;
+          ctx.fillStyle = bPalM.flag;
           ctx.fillRect(tx - 1, ty - 1, 3, 3);
         } else {
-          ctx.fillStyle = '#090c14';
+          ctx.fillStyle = '#0E0D0C';
           ctx.fillRect(tx - 3, ty - 3, 6, 6);
-          ctx.fillStyle = meta.color;
+          ctx.fillStyle = bPalM.flag;
           ctx.fillRect(tx - 2, ty - 2, 4, 4);
         }
 
@@ -2672,15 +2904,18 @@
       ctx.lineWidth = 1;
       ctx.strokeRect(innerX - 0.5, innerY - 0.5, innerW + 1, innerH + 1);
 
-      // 底边图例微点 + 紧凑提示 [Tab]小地图
+      // 底边势力图例（蜀/魏/吴） + 紧凑提示 [Tab]小地图
       var footY = by + bh - 14;
-      ctx.fillStyle = '#ffd85a';
-      ctx.fillRect(bx + 8, footY + 3, 4, 4);
-      ctx.fillStyle = '#c678ff';
-      ctx.fillRect(bx + 15, footY + 3, 4, 4);
-      ctx.fillStyle = '#62ff96';
-      ctx.fillRect(bx + 22, footY + 3, 4, 4);
-      this.drawText(ctx, '[Tab]小地图', bx + bw - 6, footY, '#d8e2ff', 10, 'right', false);
+      ctx.fillStyle = FACTION_BANNER_PAL.shu.flag;
+      ctx.fillRect(bx + 8, footY + 3, 5, 5);
+      this.drawText(ctx, '蜀', bx + 15, footY, '#E6DEC8', 9, 'left', false);
+      ctx.fillStyle = FACTION_BANNER_PAL.wei.flag;
+      ctx.fillRect(bx + 29, footY + 3, 5, 5);
+      this.drawText(ctx, '魏', bx + 36, footY, '#E6DEC8', 9, 'left', false);
+      ctx.fillStyle = FACTION_BANNER_PAL.wu.flag;
+      ctx.fillRect(bx + 50, footY + 3, 5, 5);
+      this.drawText(ctx, '吴', bx + 57, footY, '#E6DEC8', 9, 'left', false);
+      this.drawText(ctx, '[Tab]图', bx + bw - 6, footY, '#C8A252', 10, 'right', false);
 
       ctx.restore();
     },

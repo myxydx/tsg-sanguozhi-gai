@@ -410,6 +410,7 @@
       TSG.TownScene.enter(this.state, this.town, true);
       if (doorMode === 'shop') { TSG.TownScene.mode = 'shop'; TSG.TownScene.subIdx = 0; }
       else if (doorMode === 'forge') { TSG.TownScene.mode = 'forge'; TSG.TownScene.subIdx = 0; TSG.TownScene.forgeSlot = 0; }
+      else if (doorMode === 'fastTravel') { TSG.TownScene.mode = 'fastTravel'; TSG.TownScene.subIdx = 0; }
       else { TSG.TownScene.mode = 'menu'; TSG.TownScene.idx = 0; }
     },
 
@@ -569,6 +570,8 @@
       }
       if (action === 'confirm') {
         this.interact();
+      } else if (action === 'fastTravel') {
+        this.openService('fastTravel');
       } else if (action === 'cancel') {
         this.openService('menu');
       }
@@ -661,7 +664,8 @@
           } else {
             ren.drawTile(ctx, '.', sx, sy, time, 'shu', x, y);
             if (ch === 'H' && !(this.state.townHiddenFound && this.state.townHiddenFound[this.town.id])) {
-              ren.drawTreasure(ctx, sx, sy, { hidden: true }, false, time);
+              var hDist = Math.hypot(x - this.px, y - this.py);
+              ren.drawTreasure(ctx, sx, sy, { hidden: true }, false, time, hDist);
             }
           }
         }
