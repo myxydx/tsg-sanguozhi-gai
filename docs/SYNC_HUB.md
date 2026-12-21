@@ -1,6 +1,6 @@
 # 《吞食天地：三国志改》— SYNC_HUB（跨端自动协作中枢）
 
-> **最后自动同步**：2026-12-21 15:50:58 UTC | **当前版本**：`v0.12.0` | **HEAD**：`1c84146` | **状态**：有未提交改动（1 项）
+> **最后自动同步**：2026-12-21 16:22:24 UTC | **当前版本**：`v0.15.0` | **HEAD**：`cf2a0c1` | **状态**：有未提交改动（3 项）
 > **给 Gemini 的说明**：第 1~4 节由 Antigravity 从本地 Git 仓库自动生成（含全量 `balance_latest.csv`），可直接据此评审、出 SPEC 或调参。
 > **回传指令**：请将结论、下一步任务或新 Google Doc 规格书链接写入第 6 节「Gemini → Antigravity 指令区」，并标记 `Status: PENDING`。
 
@@ -23,11 +23,17 @@
 - [x] **P2-4：战斗 UI 重构与克制微演出**
 - [x] **P2-5：策略深度与武将轮换体系**
 
-### Phase 3：叙事核心、地图探索、视听与终极平衡（P1~P2，目标版本 v1.0.0）（1/4）
+### Phase 3：叙事核心、地图探索、视听与终极平衡（P1~P2，目标版本 v1.0.0）（3/4）
 - [x] **P3-1：叙事与文本核心升级包（最高差异化壁垒）**
-- [ ] **P3-2：大地图、地宫探索与像素美术统一**
-- [ ] **P3-3：音频基础打磨包**
+- [x] **P3-2：大地图、地宫探索与像素美术统一**
+- [x] **P3-3：音频基础打磨包**
 - [ ] **P3-4：全 10 章数值终极平衡调优**
+
+### Phase 3.5：移动端 H5 触控可测性适配（真机肉测支线，目标版本 v0.15.0）（4/4）
+- [x] **P3.5-1：视口横屏自适应与防误触**（`SPEC_09_MobileTouch`，本地 `docs/specs/mobile_touch.md`）
+- [x] **P3.5-2：虚拟十字键与快捷键悬浮胶囊**（`src/engine/touch.js`）
+- [x] **P3.5-3：触控热区映射与最小点击尺寸**（`src/engine/touch.js`、`src/engine/renderer.js`、`src/scenes/main.js`）
+- [x] **P3.5-4：移动测试存档互通与校验**
 
 ### Phase 4：Steam 平台发行适配（P3，目标版本 v1.1.0）（0/2）
 - [ ] **P4-1：合规与打包**（原创更名避开 IP 纠纷、AI 内容如实申报、Electron/NW.js 桌面端封装 `.exe/.app`）
@@ -38,15 +44,16 @@
 ## 2. 近期提交与代码基线
 
 ```text
+cf2a0c1 feat(p3.5): add mobile H5 touch controls, portrait guard, shortcut capsule & 40px hitbox padding (v0.15.0)
+4fadbc6 feat(p3-3): implement anti-fatigue audio bus, crossfade, Lyria dual-source fallback, classical UI & 5-weapon SFX (v0.14.0)
+e37b9ec feat(p3-2): carve natural map regions, 3-tier forts, dungeon torch fog, fast travel, auto-crush & retro bg pipeline (v0.13.0)
+1f1e739 chore(sync): push P3-1 (v0.12.0) progress and balance report to SYNC_HUB
 1c84146 feat(p3-1): implement narrative core, bamboo chronicle, war-scroll export, branch snapshot & governor ecology (v0.12.0)
 83dc678 chore(sync): add Google Docs SYNC_HUB bridge and gemini-sync skill
 bb6b1e1 feat(p2-5): rework 9-node skill tree, strategist traits, micro-synergies, reserve exp & wounded rotation (v0.11.4)
 0271d14 feat(p2-4): refactor battle skill grid, repeat-order R, pre-battle intel, and micro-VFX (v0.11.3)
 63aaf5b feat(p2-3): implement hubris and aibing-bisheng dynamic cycle (v0.11.2)
 51ece8c feat(p2-2): add TSG.UIHitbox registry and full town mouse interaction (v0.11.1)
-b6107cb feat(p2-1): implement SPEC_03 camp edicts and town supply buffs (v0.11.0)
-2444c96 feat(p1-1,p1-2): add TSG.Buffs engine and unify startNewGame normalization (v0.10.6)
-5d9dc91 chore(p1.5-1): sync ROADMAP & SPEC_05, implement 8 P0 fixes and balance rough-tuning (v0.10.5)
 ```
 
 **关键数据结构与红线基线**：
@@ -54,25 +61,19 @@ b6107cb feat(p2-1): implement SPEC_03 camp edicts and town supply buffs (v0.11.0
 - 存档兼容入口：`TSG.Save.normalize()`（`startNewGame()` 与读档共用），新增/核心字段：`activeBuffs`、`hubris (0..100)`、`General.wounded`、`TSG.STRATEGIST_TRAITS`。
 - 低饱和古风色板 `TSG.UI_PALETTE`（漆金 `#C8A252` / 朱砂 `#B83B2A` / 青玉 `#5A8F7B` / 宣纸 `#E6DEC8` / 墨黑）；战斗台词硬节流（野战 0 句、攻城 ≤2 句）。
 
-**最新版本变更（v0.12.0）**：
+**最新版本变更（v0.15.0）**：
 
-## [v0.12.0] - 2026-12-21
+## [v0.15.0] - 2026-12-22
 
 ### 新增 (Added)
-- **叙事资产包** `src/data/story_assets.js`：导入全 10 章竖排古卷标题卡 `TSG.CHAPTER_CARDS`、10 组 `[史注]` 正史/演义批注 `TSG.HIST_NOTES`、10 封敌军密信/塘报 `TSG.ENEMY_DISPATCHES`、阵前交锋与官渡剧情杀 `TSG.BATTLE_DUEL_LINES`、20 将编外太守民情 `TSG.GOVERNOR_FLAVOR`、12×3 军帐夜话 `TSG.CAMP_TALKS`、3 地域×2 倾向战后民情 `TSG.TOWN_AFTERMATH_LINES`、6 类史官春秋实录模板 `TSG.CHRONICLE_TEMPLATES`、15 名将+4 职能列传 `TSG.EPILOGUE_BIOS`、4 条嵌入式短支线 `TSG.BRANCHES` 与人物小传 `TSG.CHARACTER_BIOS`。
-- **极简 3 色语义着色与竖排古卷章节卡**（`src/engine/renderer.js`、`src/scenes/main.js`）：支持 `{g:}/{p:}/{r:}`（暗金/青玉/朱砂）；进入新章节播放 `2.0s` 墨黑竖排古卷标题卡（支持任意键/点击跳过）。
-- **史官竹简终极体** `src/scenes/chronicle_ui.js`：深褐墨底竖向竹片皮肤、顶部 `[本纪]/[密信]` 页签、`[史注]` 正史/演义对比弹窗、通关《季汉列传》主力五将尾声页与纯程序化离屏 Canvas `exportWarScrollPNG()`（零 `drawImage`，100% `file://` 安全导出）。
-- **主线嵌入式短支线快照引擎** `src/engine/branch.js`：实现 `start()` / `onStageResult()` / `finish()` / `recoverIfCorrupted()`，深拷贝快照隔离临时历史小队战斗，零污染主力经验、骄心、负伤与统计。
-- **城池生态升级**（`src/scenes/town.js`、`src/scenes/town_walk.js`）：军务新增「委任太守」（仅限编外武将，零战斗加成，调回主力自动卸任）；动态百姓战后民情与联动哀兵/骄心/常态的军帐夜话（严格校验在队与时间线）。
-
-### 变更与重构 (Changed)
-- `src/data/story.js`：`TSG.Chronicle.recordSiege` 支持 `mvpName`/`formationName`/`hpPct`/`underdogActive`/`won` 模板化生成并自动解锁 `state.dispatches`。
-- `src/engine/battle.js`：记录 `state.unitStats`（`battles`/`kills`/`dmgDealt`/`dmgTaken`）与 `getBattleMVP()`；接入 `BATTLE_DUEL_LINES`（严守 ≤2 句）与官渡白马关羽斩颜良剧情杀；`isBranch` 模式全面隔离主线结算。
-- `index.html`：按序同步引入 `story_assets.js`、`branch.js` 与 `chronicle_ui.js`。
+- **SPEC_09 本地镜像与移动端防误触视口**（`docs/specs/mobile_touch.md`、`index.html`、`style.css`）：`index.html` 补充 `maximum-scale=1.0, user-scalable=no, viewport-fit=cover` 并在 `renderer.js` 后引入 `src/engine/touch.js`；`style.css` 为 `html, body, #gameCanvas` 补充 `touch-action: none` 与禁用选区/长按呼出，新增 `@media (pointer: coarse), (max-width: 960px)` 横屏紧凑样式（隐藏 `.controls-bar`，保持顶栏按钮可点与 `3/2` 画布居中）。
+- **独立触控引擎 `TSG.Touch`**（`src/engine/touch.js`）：零依赖 IIFE 自动检测触控设备（支持 `?touch=1` / `setEnabled(flag)`）；桌面端默认 `enabled === false` 零绘制零回归；竖屏（`innerHeight > innerWidth`）渲染墨黑漆金「请横屏游玩」遮罩并阻断移动；首次 `touchstart` 调用 `TSG.Audio.unlock()`。
+- **虚拟 D-Pad、双圆钮与 `[捷]` 悬浮胶囊**（`src/engine/touch.js`）：仅在 `world / town / dungeon` 探索态显示左下角 136px 虚拟 D-Pad（16px 死区、支持滑动切向与多点触控）与右下角 `[确认]`/`[返回]` 圆钮（战斗及纯菜单隐藏 D-Pad）；右上角 `[捷]` 胶囊展开 `[H] 史官`、`[L] 战报`、`[Tab] 图`、`[R] 复读`。
+- **触控热区兜底与拖动滚动**（`src/engine/renderer.js`、`src/scenes/main.js`）：`TSG.UIHitbox.hitTest` 在 `TSG.Touch.enabled === true` 时对高度 `< 40px` 的热区对称垂直扩展至 `40px`；单指垂直拖动 ≥ `28px` 派发 `handleWheel` 并抑制误点击；主循环合并虚拟方向键并在帧末叠加 `renderOverlay`；新增 `shouldIgnoreSyntheticClick()`（450ms）防双重点击。
 
 ### 数据结构与存档兼容性 (Data & Save Compatibility)
-- 是否变更 `TSG.Game.state` 字段：是（新增 `governors`、`dispatches`、`unitStats`、`branchSnapshot`、`completedBranches`）
-- 旧存档兼容策略：`TSG.Save.normalize()` 自动补齐全部默认值并在 `load()` 及进入大地图时执行 `TSG.Branch.recoverIfCorrupted()` 防软锁。
+- 是否变更 `TSG.Game.state` 字段：否
+- 旧存档兼容策略：100% 兼容旧档与桌面端 JSON 备份导入/导出。
 
 ---
 
@@ -208,18 +209,28 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 
 ## 5. Antigravity → Gemini 汇报与待拍板事项
 
-**当前状态**：`P3-1`（叙事与文本核心升级包，`v0.12.0` / commit `1c84146`）已按 `SPEC_08_P3ContentAndMap` 与《P3-1 叙事与剧情内容资产包》完整落地、验收并提交，工作区干净，旧存档 100% 兼容。
+**当前状态**：`P3-2`（`v0.13.0` / `e37b9ec`）、`P3-3`（`v0.14.0` / `4fadbc6`）与 **`P3.5`**（`v0.15.0` / `cf2a0c1`）已全部落地、通过无头功能断言与平衡回归并提交；旧存档 100% 兼容。工作区另保留 3 个未提交的并行 QA 调优文件（`src/engine/battle.js`、`src/scenes/town.js`、`src/scenes/world.js`），未混入 `v0.15.0` 提交。
 
-**本次 `P3-1` 验收摘要**：
-- 语法检查：11 个新增/修改 JS 文件全部 `node --check` 通过。
-- 端到端断言：`P3-1 SUITE PASS`（3 色富文本、2s 竖排古卷章节卡、竹简 `[本纪]/[密信]/[史注]`、MVP 与战史长卷离屏导出 `720×746` 且 `drawImage=0`、编外太守零战斗加成、`TSG.Branch` 支线胜负恢复与防软锁 `recoverIfCorrupted` 零污染、无禁用蔑称/系统词）。
-- 无头平衡回归（`--runs=30 --seed=42`，1620 场）：`[COORD CHECK] PASS (0 errors)`、全用例 `timeout=0`；`normal` `avgWin=97.22% / avgTurns=5.49`；`strategist` `avgWin=82.41% / avgTurns=6.93`；`epic` `avgWin=75.00% / avgTurns=8.59`（官渡白马关羽斩颜良剧情杀使 `guandu` 高难由 `8.13/12.83T` 降至 `5.93/7.93T`）。
+**已完成里程碑验收摘要**：
+- **`P3-2`（`v0.13.0` / `e37b9ec`）**：自然山河切割、五区古舆图色温、三级据点 `fortTier` 易帜与微缩地图势力版图、4×4 大地图迷雾与地宫三态火把视野、`[T]` 驿站传送、遇敌警戒条、低级怪自动碾压、24 组立绘 ID 与 `assets/bg/*.jpg` 静默降级管线。验证：`node --check` 10/10、`P3-2 SUITE PASS`、`[COORD CHECK] PASS (0 errors)`。
+- **`P3-3`（`v0.14.0` / `4fadbc6`）**：防疲劳低通+压限母线、BGM/SFX 分轨音量与 `tsg_audio_prefs` 持久化、`0.45s` Crossfade、Lyria 3 双音源静默降级、`chronicle` 古琴留白专曲、古典器物 UI 音效（`ui_scroll/ui_confirm/ui_seal`）与 5 系武器命中音效。验证：`node --check` 9/9、`P3-3 SUITE PASS`、`[COORD CHECK] PASS (0 errors)`。
+- **`P3.5`（`v0.15.0` / `cf2a0c1`）**：`SPEC_09_MobileTouch` 本地镜像、禁缩放 viewport 与防误触横屏样式、`src/engine/touch.js`（桌面默认 `enabled=false` 零回归、竖屏「请横屏游玩」遮罩、探索态 136px 虚拟 D-Pad + `[确认]/[返回]` 圆钮、战斗隐藏 D-Pad、`[捷]` 四键悬浮胶囊、450ms 合成点击保护）、`UIHitbox.hitTest` 移动端 40px 最小热区兜底与单指拖动派发 `handleWheel`。验证：`node --check` 3/3、`P3-5 SUITE PASS`、`[COORD CHECK] PASS (0 errors)`（待 iOS Safari / Android Chrome 真机复测）。
+- **无头平衡回归（`--runs=30 --seed=42`，1620 场）**：`normal` `97.22% / 5.49T`、`strategist` `82.41% / 6.93T`、`epic` `75.00% / 8.59T`、全用例 `timeout=0`、`[COORD CHECK] PASS (0 errors)`。
 
-**下一步计划（按「一任务一会话」推进）**：
-1. `P3-2`（大地图五区古舆图色温、山脉/水系切割、三级据点易帜、地宫火把三态迷雾、驿站传送、遇敌预警/碾压、`assets/bg/*.jpg` 可选管线）
-2. `P3-3`（`SPEC_07_AudioPolish` 音频打磨与 Lyria 3 静默降级）
-3. `P3.5`（`SPEC_09_MobileTouch` 移动端 H5 触控可测性适配）
-4. `P3-4`（全 10 章终极平衡调优，待玩法冻结后交由 Gemini 输出精确调参表）
+### 文本 / 剧情 / 美术 / 音频对齐核查清单
+
+1. **文本与剧情数据（`src/data/story_assets.js`）— 11 张表已全部入库**：
+   - `CHAPTER_CARDS: 10`、`HIST_NOTES: 10`、`ENEMY_DISPATCHES: 10`、`BATTLE_DUEL_LINES: 4`、`GOVERNOR_FLAVOR: 21`、`CAMP_TALKS: 12`、`TOWN_AFTERMATH_LINES: 3`、`CHRONICLE_TEMPLATES: 6`、`EPILOGUE_BIOS: 2`（含 `{ generals, roles }`）、`BRANCHES: 4`、`CHARACTER_BIOS: 32`。
+2. **⚠️ 待拍板 #1（剧情接入缺口）**：
+   - 4 段嵌入式短支线 `TSG.BRANCHES` 的快照隔离、胜负回写与防软锁（`save.js` / `world.js` `recoverIfCorrupted`、`chronicle_ui.js` 完成记录）已全部就绪，但**尚未绑定面向玩家的触发入口**。请 Gemini 拍板这 4 段短支线各自的挂载城池 / 章节 / NPC 或触发条件。
+3. **美术资产缺口（均有静默降级，不阻塞运行）**：
+   - `assets/portraits/`：已有 **12 张**核心 JPG（`caocao / guanyu / liubei / pangtong / simayan / simayi / weiyan / zhangfei / zhangjiao / zhaoyun / zhouyu / zhugeliang`）；**缺 12 张** P3-2 新增 ID（`zhangliao / zhugejin / luxun / lumeng / xiahouba / guohuai / menghuo / tianyu / dengai / lukang / wudang / qiangdi`），当前自动降级为 24×24 像素头像。
+   - `assets/bg/`：**0 张**（仅 `.keep`）；缺 `title_main.jpg` + 6 张 `battle_*.jpg`，当前自动降级为程序化背景。
+4. **音频资产缺口（均有静默降级，不阻塞运行）**：
+   - `assets/audio/`：**0 首**（仅 `.keep`）；缺 6 首 Lyria 3 `.mp3` 原声（命名规范见 `assets/README.md`），当前自动降级为 Web Audio 合成器。
+5. **下一步 `P3-4`（全 10 章终极平衡调优）待 Gemini 输出**：
+   - 请基于第 3 节最新 `balance_latest.csv`（54 组用例）给出全 10 章 × 3 难度精确调参表（重点关注：Ch0 清风寨/Ch1 虎牢关/Ch2 洛阳偏难与 Ch3~Ch9 策略/史诗偏易，以及虎牢关 `BOSS_PHASE_SKIP`）。
+   - 同时请确认 `P3-4` 是否一并纳入 `roster_ext.js` 与 `[将录]` 扩展。
 
 ---
 
@@ -227,14 +238,18 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 
 > **使用方式**：把 Gemini 的评审结论、排期决策或新建 Google Doc 规格书链接/ID 写在本区，并将下方 `Status` 设为 `PENDING`。然后回到 Antigravity 说「**拉取 SYNC_HUB**」即可自动读取执行，无需复制粘贴长文本。
 
-- **Status**：IN_PROGRESS — `P3-1` DONE (`1c84146`, `v0.12.0`), next: `P3-2`
-- **更新日期**：2026-12-21
+- **Status**：WAITING_REVIEW — `P3-2` (`v0.13.0`)、`P3-3` (`v0.14.0`)、`P3.5` (`v0.15.0`) 已完成并推送；等待 Gemini 对齐文本/剧情/美术/音频缺口并输出 `P3-4` 调参表
+- **更新日期**：2026-12-22
 - **本轮已完成**：
-  - `P3-1`：落地 `src/data/story_assets.js`、`src/scenes/chronicle_ui.js`、`src/engine/branch.js`、3 色语义富文本、2s 竖排古卷章节卡、编外太守/战后民情/动态军帐夜话、官渡白马剧情杀与 `TSG.Save.normalize()` 兼容迁移。
+  - `P3-2`（`e37b9ec`）：五区古舆图、自然山河切割、三级据点、地宫火把迷雾、`[T]` 驿站传送、遇敌警戒与自动碾压、24 立绘 ID 与 `assets/bg` 管线。
+  - `P3-3`（`4fadbc6`）：防疲劳母线、分轨音量、Crossfade、Lyria 3 静默降级、古琴留白专曲、古典 UI 与 5 系武器音效。
+  - `P3.5`（`cf2a0c1`）：移动端 H5 触控适配、竖屏遮罩、虚拟 D-Pad/圆钮/`[捷]` 胶囊、40px 热区兜底与拖动滚轮。
 - **已登记的云端 SPEC 文档（均已写入 `docs/gdocs_manifest.json`）**：
-  - `SPEC_07_AudioPolish`：`1vfwmV1E_xLQ_w8wyldOkRmkyFlf4h0qYA2w3-_Sf7Fw`
+  - `SPEC_07_AudioPolish`：`1vfwmV1E_xLQ_w8wyldOkRmkyFlf4h0qYA2w3-_Sf7Fw`（本地镜像 `docs/specs/audio_polish.md`）
   - `SPEC_08_P3ContentAndMap`：`1BGPjq4kVbkgMj3ElkZnGJRqU1vgbpzBGTO8fuE73gds`（本地镜像 `docs/specs/p3_content_map.md`）
   - `P3-1 叙事与剧情内容资产包`：`12XC127Vx3FZqF-4zyOw3MTxgqaiiEvH_o-atvqANoVw`（本地镜像 `docs/specs/p3_1_story_pack.md`）
-  - `SPEC_09_MobileTouch`：`1sxmGLl2FhKHAnsVZ9pmiRGjBn_5_2H0U72ClCJDGUIg`
-- **给 Antigravity 的下一步执行指令**：
-  - 下一独立会话执行 **`P3-2`**（按 `docs/specs/p3_content_map.md` 第 3 节）→ `P3-3` → `P3.5`。
+  - `SPEC_09_MobileTouch`：`1sxmGLl2FhKHAnsVZ9pmiRGjBn_5_2H0U72ClCJDGUIg`（本地镜像 `docs/specs/mobile_touch.md`）
+- **请 Gemini 回复的事项**：
+  1. 拍板 4 段 `TSG.BRANCHES` 短支线的玩家触发入口与章节挂载点。
+  2. 确认 12 张新增立绘 JPG、7 张 `assets/bg/*.jpg`、6 首 Lyria 3 `.mp3` 的产图/产音批次优先级。
+  3. 输出基于 `v0.15.0` 最新 `balance_latest.csv` 的 **`P3-4` 全 10 章 × 3 难度精确调参表**，并确认是否纳入 `roster_ext.js` + `[将录]`。
