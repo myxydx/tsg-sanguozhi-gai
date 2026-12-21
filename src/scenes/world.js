@@ -296,6 +296,21 @@
         if (action === 'up' || action === 'down') {
           this.confirmIdx = (this.confirmIdx + 1) % 2;
           TSG.Audio.playSFX('cursor');
+        } else if (action === 'left' || action === 'right' || action === 'quickForm') {
+          var fOrd = TSG.FORMATION_ORDER || ['san'];
+          var avForms = fOrd.filter(function (fid) {
+            var f = TSG.FORMATIONS && TSG.FORMATIONS[fid];
+            if (!f) return false;
+            var lead = TSG.WorldScene.state.party[0];
+            var st = TSG.WorldScene.getStrategist();
+            return (!f.unlockLv || (lead && lead.lv >= f.unlockLv)) && (!f.minInt || (st && TSG.getGeneralInt(st) >= f.minInt));
+          });
+          if (avForms.length > 0) {
+            var curFi = avForms.indexOf(this.state.formation);
+            var step = action === 'left' ? -1 : 1;
+            this.state.formation = avForms[(curFi + step + avForms.length) % avForms.length];
+            TSG.Audio.playSFX('cursor');
+          }
         } else if (action === 'cancel') {
           TSG.Audio.playSFX('cancel');
           this.moving = false;
@@ -795,15 +810,31 @@
       } else if (this.mode === 'siegeConfirm' && this.pendingTown) {
         var pt = this.pendingTown;
         var avgLv = Math.round(this.state.party.reduce(function (s, g) { return s + g.lv; }, 0) / Math.max(1, this.state.party.length));
-        var warn = avgLv < (pt.recLv || 1) ? '（当前平均 Lv.' + avgLv + '，建议先练级！）' : '（当前平均 Lv.' + avgLv + '，战力充足！）';
-        ren.drawBox(ctx, 20, H - 150, W - 360, 130);
-        ren.drawText(ctx, '准备攻打【' + pt.name + '】  推荐等级 Lv.' + (pt.recLv || 1), 42, H - 126, C.gold, 17, 'left', true);
-        ren.drawText(ctx, pt.desc, 42, H - 90, '#dbe4ff', 14);
-        ren.drawText(ctx, warn, 42, H - 56, avgLv < (pt.recLv || 1) ? C.danger : '#9ae6b4', 14, 'left', true);
-        ren.drawMenu(ctx, W - 328, H - 150, 308, 130, [
+        var warn = avgLv < (pt.recLv || 1) ? ('均Lv.' + avgLv + ' 偏低') : ('均Lv.' + avgLv + ' 充足');
+        var garSummary = (pt.garrison || []).map(function (ge) {
+          var tpl = TSG.GENERALS && TSG.GENERALS[ge.id];
+          var tt = (tpl && TSG.getTroopType) ? TSG.getTroopType(tpl) : 'inf';
+          var ts = (TSG.TROOP_TYPES && TSG.TROOP_TYPES[tt]) ? TSG.TROOP_TYPES[tt].short : '步';
+          return (tpl ? tpl.name : ge.id) + '[' + ts + ']';
+        }).join(' · ');
+        var curFmObj = (TSG.FORMATIONS && TSG.FORMATIONS[this.state.formation]) || { name: '散开阵' };
+        ren.drawBox(ctx, 20, H - 166, W - 360, 146);
+        ren.drawText(ctx, '攻打【' + pt.name + '】 推荐Lv.' + (pt.recLv || 1) + '  (' + warn + ')', 40, H - 144, C.gold, 16, 'left', true);
+        ren.drawText(ctx, '敌阵：' + (garSummary || '未知'), 40, H - 110, C.text, 13);
+        ren.drawText(ctx, '我阵：' + curFmObj.name + '  （[Q]/←→ 或点击右侧一键换阵）', 40, H - 78, C.hpGreen, 13);
+        ren.drawText(ctx, pt.desc, 40, H - 48, C.dim, 12);
+        ren.drawMenu(ctx, W - 328, H - 166, 308, 146, [
           '挥师攻城（开始决战）',
+          '一键换阵（' + curFmObj.name + '）',
           '暂且退兵（稍后再战）',
-        ], this.confirmIdx, { lineH: 44, size: 16 });
+        ], this.confirmIdx, {
+          lineH: 40, size: 15, hitboxPrefix: 'siege_confirm',
+          onItemHover: function (i) { if (i !== 1) TSG.WorldScene.confirmIdx = i === 0 ? 0 : 1; },
+          onItemClick: function (i) {
+            if (i === 1) TSG.WorldScene.handleKey('quickForm');
+            else { TSG.WorldScene.confirmIdx = i === 0 ? 0 : 1; TSG.WorldScene.handleKey('confirm'); }
+          },
+        });
       } else if (this.mode === 'message') {
         ren.drawBox(ctx, 20, H - 134, W - 40, 114);
         ren.drawWrappedText(ctx, this.message, 46, H - 106, W - 110, 26, C.text, 17, true);

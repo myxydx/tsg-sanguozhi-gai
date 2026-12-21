@@ -52,6 +52,8 @@
       SETTINGS: ['KeyO', 'F2'],
       LOG: ['KeyL'],
       CHRONICLE: ['KeyH'],
+      REPEAT: ['KeyR'],
+      QUICK_FORM: ['KeyQ'],
     },
   };
 

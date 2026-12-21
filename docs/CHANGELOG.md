@@ -30,6 +30,23 @@
 
 ---
 
+## [v0.11.3] - 2026-12-21
+
+### 新增 (Added)
+- 战斗底部计策菜单重构为双栏网格（`cols: 2`），清晰标注 `[系别] 名称 SP 单/群`，配合右侧单行说明与悬停/点击切换。
+- 新增 `[R]` 一键重复上回合指令（`repeatLastRound()`，自动校验目标存活与 SP 余量并回退普攻）。
+- 新增 `TSG.Battle.handleMove(x, y)`，支持鼠标悬停目标/指令实时高亮与克制预览；`src/scenes/world.js` 攻城确认弹窗新增敌军阵容/兵种情报预览及 `[Q]`/←→/按钮一键换阵。
+- 补齐单位级克制微演出：`displaySoldiers` 血条缓降（朱砂拖尾）、`hitFlashTimer`（`0.12s` 受击闪白，无全屏泛光）、`会心` / `格挡` 浮字反馈。
+
+### 变更与重构 (Changed)
+- `src/engine/renderer.js`：`drawSpellFX` 其余计策像素动画（`heal` / `mind` / `dark` / `shield`）进一步收敛至漆金/青玉/宣纸低饱和古风色板。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否（`displaySoldiers` / `hitFlashTimer` 均为战斗运行时临时字段）
+- 旧存档兼容策略：100% 兼容既有存档与 `file://` 运行架构。
+
+---
+
 ## [v0.11.2] - 2026-12-21
 
 ### 新增 (Added)

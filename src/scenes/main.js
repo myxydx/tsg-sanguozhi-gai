@@ -346,6 +346,8 @@
       if (K.SETTINGS && K.SETTINGS.indexOf(code) >= 0) return 'settings';
       if (K.LOG && K.LOG.indexOf(code) >= 0) return 'log';
       if (K.CHRONICLE && K.CHRONICLE.indexOf(code) >= 0) return 'chronicle';
+      if (K.REPEAT && K.REPEAT.indexOf(code) >= 0) return 'repeat';
+      if (K.QUICK_FORM && K.QUICK_FORM.indexOf(code) >= 0) return 'quickForm';
       return null;
     },
 
@@ -410,6 +412,9 @@
           if (!pt) return;
           if (!self.transition && !self.settingsOpen && !self.chronicleOpen && TSG.UIHitbox) {
             var hit = TSG.UIHitbox.handleMove(pt.x, pt.y);
+            if (!hit && self.scene === 'battle' && TSG.Battle && TSG.Battle.handleMove) {
+              hit = TSG.Battle.handleMove(pt.x, pt.y);
+            }
             self.canvas.style.cursor = hit ? 'pointer' : '';
           } else {
             self.canvas.style.cursor = '';
