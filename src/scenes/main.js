@@ -447,22 +447,11 @@
     handleCanvasClick: function (cx, cy) {
       if (this.transition) return;
       if (this.chronicleOpen && this.state && TSG.Chronicle) {
-        var Wc = TSG.CONFIG.WIDTH;
-        var cbx = 104, cby = 62, cbw = Wc - 208, cbh = 516;
-        var chData = TSG.Chronicle.ensure(this.state);
-        if (chData.pendingIdx >= 0) {
-          var vby = cby + cbh - 78;
-          for (var vi = 0; vi < 2; vi++) {
-            var vbx = cbx + 42 + vi * Math.floor((cbw - 104) / 2 + 20);
-            var vbw = Math.floor((cbw - 104) / 2);
-            if (cx >= vbx && cx <= vbx + vbw && cy >= vby && cy <= vby + 44) {
-              var vRes = TSG.Chronicle.applyVerdict(this.state, vi === 0 ? 'honest' : 'spin');
-              if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('confirm');
-              if (vRes && vRes.msg) this.toast(vRes.msg);
-              return;
-            }
-          }
+        if (TSG.ChronicleUI && TSG.UIHitbox && TSG.UIHitbox.handleClick && TSG.UIHitbox.handleClick(cx, cy)) {
+          return;
         }
+        var Wc = TSG.CONFIG.WIDTH;
+        var cbx = 84, cby = 48, cbw = Wc - 168, cbh = 544;
         if (cx < cbx || cx > cbx + cbw || cy < cby || cy > cby + cbh) {
           this.toggleChronicle();
         }
@@ -626,6 +615,10 @@
         return;
       }
       if (this.chronicleOpen) {
+        if (TSG.ChronicleUI && TSG.ChronicleUI.handleKey) {
+          TSG.ChronicleUI.handleKey(action, this.state);
+          return;
+        }
         var chOpen = this.state && TSG.Chronicle ? TSG.Chronicle.ensure(this.state) : null;
         if (action === 'cancel' || action === 'chronicle') {
           this.toggleChronicle();
@@ -756,20 +749,8 @@
       }
 
       if (this.scene === 'chapterCard') {
-        if (action === 'confirm' || action === 'cancel') {
-          TSG.Audio.playSFX('confirm');
-          var selfCc = this;
-          this.transitionTo(function () {
-            selfCc.scene = 'world';
-            TSG.WorldScene.enter(selfCc.state);
-            if (!selfCc.state.openingPlayed && TSG.OPENING_DIALOG && TSG.OPENING_DIALOG.length > 0) {
-              selfCc.state.openingPlayed = true;
-              if (TSG.Audio) TSG.Audio.playBGM('council');
-              TSG.WorldScene.playDialog(TSG.OPENING_DIALOG, function () { selfCc.syncWorldBGM(); });
-            } else {
-              selfCc.syncWorldBGM();
-            }
-          }, 'fade', 0.38);
+        if (action === 'confirm' || action === 'cancel' || action) {
+          this._exitChapterCard();
         }
         return;
       }
@@ -794,9 +775,10 @@
           this.applySiegeReward(this.siegeRewardIdx);
         }
       } else if (this.scene === 'victory') {
-        var slides = (Array.isArray(TSG.EPILOGUE_SLIDES) && TSG.EPILOGUE_SLIDES.length > 0) ? TSG.EPILOGUE_SLIDES : null;
+        var baseSlides = (Array.isArray(TSG.EPILOGUE_SLIDES) && TSG.EPILOGUE_SLIDES.length > 0) ? TSG.EPILOGUE_SLIDES : [];
+        var totalSlides = baseSlides.length + (TSG.ChronicleUI ? 1 : 0);
         if (action === 'confirm') {
-          if (slides && this.epilogueIdx < slides.length - 1) {
+          if (totalSlides > 0 && this.epilogueIdx < totalSlides - 1) {
             this.epilogueIdx++;
             if (TSG.Audio) TSG.Audio.playSFX('cursor');
           } else {
@@ -804,32 +786,64 @@
             if (!this.startModernEgg('title')) this.goTitle();
           }
         } else if (action === 'cancel') {
-          if (slides && this.epilogueIdx > 0) {
+          if (totalSlides > 0 && this.epilogueIdx > 0) {
             this.epilogueIdx--;
             if (TSG.Audio) TSG.Audio.playSFX('cursor');
-          } else if (!slides) {
+          } else if (totalSlides === 0) {
             if (TSG.Save && TSG.Save.markCleared) TSG.Save.markCleared();
             if (!this.startModernEgg('title')) this.goTitle();
           }
+        } else if (action === 'chronicle' && TSG.ChronicleUI && TSG.ChronicleUI.exportWarScrollPNG) {
+          TSG.ChronicleUI.exportWarScrollPNG(this.state);
+          this.toast('已导出《季汉本纪》战史长卷 PNG');
         }
       }
+    },
+
+    _exitChapterCard: function () {
+      if (this._exitingChapterCard) return;
+      this._exitingChapterCard = true;
+      if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('confirm');
+      var selfCc = this;
+      this.transitionTo(function () {
+        selfCc._exitingChapterCard = false;
+        selfCc.scene = 'world';
+        TSG.WorldScene.enter(selfCc.state);
+        if (!selfCc.state.openingPlayed && TSG.OPENING_DIALOG && TSG.OPENING_DIALOG.length > 0) {
+          selfCc.state.openingPlayed = true;
+          if (TSG.Audio) TSG.Audio.playBGM('council');
+          TSG.WorldScene.playDialog(TSG.OPENING_DIALOG, function () { selfCc.syncWorldBGM(); });
+        } else {
+          selfCc.syncWorldBGM();
+        }
+      }, 'fade', 0.35);
     },
 
     showChapterCard: function (chapter, prevClearText) {
       var self = this;
       var go = function () {
+        var idx = (chapter && typeof chapter.num === 'number') ? Math.max(0, chapter.num - 1) : 0;
+        var vCard = (TSG.CHAPTER_CARDS && TSG.CHAPTER_CARDS[idx]) || {
+          chapterIdx: idx,
+          era: (chapter && chapter.year) || '',
+          title: (chapter && chapter.title) || '',
+          comment: (chapter && chapter.intro) || '',
+        };
         self.chapterCardInfo = {
           chapter: chapter,
+          vCard: vCard,
+          elapsed: 0,
           prevClearText: prevClearText || null,
         };
+        self._exitingChapterCard = false;
         self.scene = 'chapterCard';
         if (TSG.Audio) {
-          if (TSG.Audio.playSFX) TSG.Audio.playSFX('chapterStart');
+          if (TSG.Audio.playSFX) TSG.Audio.playSFX('bossIntro');
           TSG.Audio.playBGM('council');
         }
       };
       if (this.scene === 'title' || this.scene === 'loadMenu') go();
-      else this.transitionTo(go, 'fade', 0.38);
+      else this.transitionTo(go, 'fade', 0.35);
     },
 
     startNewGame: function () {
@@ -1300,6 +1314,11 @@
     },
 
     onBattleFinish: function (result) {
+      // P3-1 · 支线战斗回流：由 TSG.Branch 无损还原原阵容
+      if (result && result.isBranch && TSG.Branch && TSG.Branch.isActive()) {
+        TSG.Branch.onStageResult(!!result.won);
+        return;
+      }
       if (result.won === 'fled') {
         this.scene = result.returnScene === 'dungeon' ? 'dungeon' : 'world';
         if (this.scene === 'world') { TSG.WorldScene.enter(this.state); this.syncWorldBGM(); }
@@ -1356,12 +1375,20 @@
             if (this.state.party) {
               this.state.party.forEach(function (pg) { if (pg && pg.soldiers <= 0) casCount++; });
             }
+            var totalMaxHpC = Math.max(1, (this.state.party || []).reduce(function (a, g) { return a + Math.max(1, g.maxSoldiers || 1); }, 0));
+            var totalCurHpC = (this.state.party || []).reduce(function (a, g) { return a + Math.max(0, g.soldiers || 0); }, 0);
+            var formObjC = TSG.FORMATIONS && TSG.FORMATIONS[this.state.formation];
             TSG.Chronicle.recordSiege(this.state, {
               townId: result.townId,
               townName: town.name,
               year: chMeta ? chMeta.year : '汉末',
               turns: (TSG.Battle && TSG.Battle.turnNum) || 0,
               casualties: casCount,
+              mvpName: (TSG.Battle && TSG.Battle.getBattleMVP) ? TSG.Battle.getBattleMVP() : '',
+              formationName: formObjC ? formObjC.name : '散开阵',
+              hpPct: Math.round((totalCurHpC / totalMaxHpC) * 100),
+              underdogActive: !!(TSG.Buffs && TSG.Buffs.has && TSG.Buffs.has(this.state, 'aibing_bisheng')),
+              won: true,
             });
             this.toast('史官已记「' + town.name + '之役」，按 [H] 批阅竹简');
           }
@@ -1380,6 +1407,23 @@
         TSG.WorldScene.enter(this.state);
         this.syncWorldBGM();
       } else {
+        if (result && result.isSiege && result.townId && TSG.Chronicle && TSG.Chronicle.recordSiege && TSG.TOWNS && TSG.TOWNS[result.townId]) {
+          var dTown = TSG.TOWNS[result.townId];
+          var dChMeta = TSG.CHAPTERS && TSG.CHAPTERS[this.state.chapterIdx || 0];
+          var dForm = TSG.FORMATIONS && TSG.FORMATIONS[this.state.formation];
+          TSG.Chronicle.recordSiege(this.state, {
+            townId: result.townId,
+            townName: dTown.name,
+            year: dChMeta ? dChMeta.year : '汉末',
+            turns: (TSG.Battle && TSG.Battle.turnNum) || 0,
+            casualties: (this.state.party || []).length,
+            mvpName: (TSG.Battle && TSG.Battle.getBattleMVP) ? TSG.Battle.getBattleMVP() : '',
+            formationName: dForm ? dForm.name : '散开阵',
+            hpPct: 0,
+            underdogActive: false,
+            won: false,
+          });
+        }
         if (TSG.DungeonScene && TSG.DungeonScene.clearRunState) TSG.DungeonScene.clearRunState();
         this.state.caveEffects = [];
         if (TSG.Buffs && TSG.Buffs.clearTransientOnDefeat) {
@@ -1527,8 +1571,13 @@
       }
       if (this.settingsOpen) return;
       if (this.banterQueue && this.banterQueue.length > 0) return;
-      if (this.scene === 'world') {
+        if (this.scene === 'world') {
         TSG.WorldScene.update(dt, this.heldKeys);
+      } else if (this.scene === 'chapterCard' && this.chapterCardInfo) {
+        this.chapterCardInfo.elapsed = (this.chapterCardInfo.elapsed || 0) + dt;
+        if (this.chapterCardInfo.elapsed >= 2.0) {
+          this._exitChapterCard();
+        }
       } else if (this.scene === 'town' && TSG.TownWalkScene) {
         TSG.TownWalkScene.update(dt, this.heldKeys);
       } else if (this.scene === 'dungeon' && TSG.DungeonScene) {
@@ -1593,30 +1642,40 @@
         ren.drawMenu(ctx, 130, 178, W - 260, 232, items, this.loadIdx, { lineH: 48, size: 17 });
         ren.drawText(ctx, 'Enter / Z 读取   X / ESC 返回', W / 2, 450, C.dim, 15, 'center');
       } else if (this.scene === 'chapterCard' && this.chapterCardInfo) {
-        var ch = this.chapterCardInfo.chapter;
-        var prev = this.chapterCardInfo.prevClearText;
-        ctx.fillStyle = '#0b0e1e';
-        ctx.fillRect(0, 0, W, H);
-        ren.drawBox(ctx, 84, 92, W - 168, H - 184, C.gold);
-        if (prev) {
-          ren.drawText(ctx, prev, W / 2, 122, '#9ae6b4', 15, 'center');
-        }
-        ren.drawText(ctx, '第 ' + ch.num + ' 章（' + ch.year + '）', W / 2, 162, '#ff8f7a', 24, 'center', true);
-        ren.drawText(ctx, ch.title, W / 2, 206, C.gold, 44, 'center', true);
-        var chronicle = (TSG.CHAPTER_CHRONICLES && TSG.CHAPTER_CHRONICLES[ch.num - 1]) || null;
-        if (chronicle) {
-          ren.drawWrappedText(ctx, chronicle, 132, 272, W - 264, 24, '#ffdca8', 15, false);
-          ren.drawWrappedText(ctx, ch.intro, 132, 368, W - 264, 24, '#eef2ff', 15, false);
+        var selfCcR = this;
+        if (ren.drawVerticalChapterCard && this.chapterCardInfo.vCard) {
+          ren.drawVerticalChapterCard(ctx, this.chapterCardInfo.vCard, this.chapterCardInfo.elapsed || 0, W, H);
+          if (TSG.UIHitbox) {
+            TSG.UIHitbox.register('chapter_card_skip', 0, 0, W, H, {
+              onClick: function () { selfCcR._exitChapterCard(); },
+            });
+          }
         } else {
-          ren.drawWrappedText(ctx, ch.intro, 148, 306, W - 296, 26, '#eef2ff', 17, false);
-        }
-        var tNames = ch.targets.map(function (tid) {
-          var tw = TSG.TOWNS[tid];
-          return tw.name + '(Lv' + (tw.recLv || 1) + ')';
-        }).join('、');
-        ren.drawText(ctx, '本章战略目标：攻克「' + tNames + '」', W / 2, 434, '#8ce8ff', 17, 'center', true);
-        if (Math.floor(Date.now() / 360) % 2 === 0) {
-          ren.drawText(ctx, '按 Enter / Z 挥师出征 ▼', W / 2, 488, C.gold, 16, 'center');
+          var ch = this.chapterCardInfo.chapter;
+          var prev = this.chapterCardInfo.prevClearText;
+          ctx.fillStyle = '#0b0e1e';
+          ctx.fillRect(0, 0, W, H);
+          ren.drawBox(ctx, 84, 92, W - 168, H - 184, C.gold);
+          if (prev) {
+            ren.drawText(ctx, prev, W / 2, 122, '#9ae6b4', 15, 'center');
+          }
+          ren.drawText(ctx, '第 ' + ch.num + ' 章（' + ch.year + '）', W / 2, 162, '#ff8f7a', 24, 'center', true);
+          ren.drawText(ctx, ch.title, W / 2, 206, C.gold, 44, 'center', true);
+          var chronicle = (TSG.CHAPTER_CHRONICLES && TSG.CHAPTER_CHRONICLES[ch.num - 1]) || null;
+          if (chronicle) {
+            ren.drawWrappedText(ctx, chronicle, 132, 272, W - 264, 24, '#ffdca8', 15, false);
+            ren.drawWrappedText(ctx, ch.intro, 132, 368, W - 264, 24, '#eef2ff', 15, false);
+          } else {
+            ren.drawWrappedText(ctx, ch.intro, 148, 306, W - 296, 26, '#eef2ff', 17, false);
+          }
+          var tNames = ch.targets.map(function (tid) {
+            var tw = TSG.TOWNS[tid];
+            return tw.name + '(Lv' + (tw.recLv || 1) + ')';
+          }).join('、');
+          ren.drawText(ctx, '本章战略目标：攻克「' + tNames + '」', W / 2, 434, '#8ce8ff', 17, 'center', true);
+          if (Math.floor(Date.now() / 360) % 2 === 0) {
+            ren.drawText(ctx, '按 Enter / Z 挥师出征 ▼', W / 2, 488, C.gold, 16, 'center');
+          }
         }
       } else if (this.scene === 'world') {
         TSG.WorldScene.render(ctx);
@@ -1717,11 +1776,49 @@
         });
         ren.drawText(ctx, '↑/↓ 选择军政方针   Enter / Z 确认颁行', W / 2, 506, C.dim, 14, 'center');
       } else if (this.scene === 'victory') {
-        var epSlides = (Array.isArray(TSG.EPILOGUE_SLIDES) && TSG.EPILOGUE_SLIDES.length > 0) ? TSG.EPILOGUE_SLIDES : null;
-        if (epSlides) {
+        var epSlides = (Array.isArray(TSG.EPILOGUE_SLIDES) && TSG.EPILOGUE_SLIDES.length > 0) ? TSG.EPILOGUE_SLIDES : [];
+        var totalEp = epSlides.length + (TSG.ChronicleUI ? 1 : 0);
+        if (TSG.ChronicleUI && this.epilogueIdx >= epSlides.length) {
+          // P3-1 · 通关《季汉列传》主力五虎页 + 纯程序化战史长卷图导出
+          var top5Ep = TSG.ChronicleUI.getTop5Epilogue(this.state);
+          var selfVic = this;
+          ctx.fillStyle = '#161411';
+          ctx.fillRect(0, 0, W, H);
+          if (TSG.ChronicleUI.drawBambooSkin) TSG.ChronicleUI.drawBambooSkin(ctx, 56, 36, W - 112, H - 72);
+          ren.drawText(ctx, '《季 汉 列 传》 · 兴汉主力五将', W / 2, 58, '#C8A252', 26, 'center', true);
+          ren.drawText(ctx, '尾声画卷  ' + totalEp + ' / ' + totalEp, W - 96, 66, '#8C6D32', 12, 'right');
+          var rowY = 108;
+          top5Ep.forEach(function (g, gi) {
+            ctx.fillStyle = 'rgba(200, 162, 82, 0.08)';
+            ctx.fillRect(88, rowY, W - 176, 72);
+            ctx.strokeStyle = 'rgba(140, 109, 50, 0.45)';
+            ctx.strokeRect(88.5, rowY + 0.5, W - 177, 71);
+            ren.drawText(ctx, (gi + 1) + '. ' + g.name + '（Lv' + g.lv + '）', 104, rowY + 8, '#C8A252', 15, 'left', true);
+            ren.drawText(ctx, '出阵 ' + g.battles + ' · 斩将 ' + g.kills + ' · 输出 ' + g.dmgDealt, W - 104, rowY + 9, '#5A8F7B', 12, 'right', false);
+            ren.drawWrappedText(ctx, g.bio, 104, rowY + 32, W - 208, 18, '#E6DEC8', 13, false);
+            rowY += 82;
+          });
+          // [保存《季汉本纪》战史长卷] 按钮
+          var btnW = 300, btnH = 38, btnX = Math.round(W / 2 - btnW / 2), btnY = H - 108;
+          ctx.fillStyle = 'rgba(184, 59, 42, 0.85)';
+          ctx.fillRect(btnX, btnY, btnW, btnH);
+          ctx.strokeStyle = '#C8A252';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(btnX + 0.5, btnY + 0.5, btnW - 1, btnH - 1);
+          ren.drawText(ctx, '保存《季汉本纪》战史长卷 [H]', W / 2, btnY + 10, '#E6DEC8', 15, 'center', true);
+          if (TSG.UIHitbox) {
+            TSG.UIHitbox.register('victory_export_scroll', btnX, btnY, btnW, btnH, {
+              onClick: function () {
+                TSG.ChronicleUI.exportWarScrollPNG(selfVic.state);
+                selfVic.toast('已导出《季汉本纪》战史长卷 PNG');
+              },
+            });
+          }
+          ren.drawText(ctx, '按 Enter / Z 开启后日谈或返回标题   ·   X / ESC 上一页', W / 2, H - 60, '#B8B09A', 13, 'center');
+        } else if (epSlides.length > 0) {
           var sIdx = Math.max(0, Math.min(epSlides.length - 1, this.epilogueIdx || 0));
           var slide = epSlides[sIdx];
-          var isLast = sIdx === epSlides.length - 1;
+          var isLast = sIdx === totalEp - 1;
           var vg = ctx.createLinearGradient(0, 0, 0, H);
           vg.addColorStop(0, '#0b0e20');
           vg.addColorStop(0.55, '#171c36');
@@ -1729,7 +1826,7 @@
           ctx.fillStyle = vg;
           ctx.fillRect(0, 0, W, H);
           ren.drawBox(ctx, 76, 76, W - 152, H - 152, C.gold);
-          ren.drawText(ctx, '尾声画卷  ' + (sIdx + 1) + ' / ' + epSlides.length, W - 108, 102, C.dim, 13, 'right');
+          ren.drawText(ctx, '尾声画卷  ' + (sIdx + 1) + ' / ' + totalEp, W - 108, 102, C.dim, 13, 'right');
           ren.drawText(ctx, slide.title || '黄巾至归晋 · 天下一统', W / 2, 136, C.gold, 38, 'center', true);
           if (slide.subtitle) {
             ren.drawText(ctx, slide.subtitle, W / 2, 192, '#ff9c7a', 19, 'center', true);
@@ -2022,6 +2119,10 @@
     },
 
     renderChronicleOverlay: function (ctx, W, H, ren) {
+      if (TSG.ChronicleUI && TSG.ChronicleUI.render) {
+        TSG.ChronicleUI.render(ctx, W, H, ren, this.state);
+        return;
+      }
       if (!TSG.Chronicle) return;
       var ch = TSG.Chronicle.ensure(this.state);
       var ep = TSG.Chronicle.getEpithet(this.state);

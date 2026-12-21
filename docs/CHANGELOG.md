@@ -30,6 +30,26 @@
 
 ---
 
+## [v0.12.0] - 2026-12-21
+
+### 新增 (Added)
+- **叙事资产包** `src/data/story_assets.js`：导入全 10 章竖排古卷标题卡 `TSG.CHAPTER_CARDS`、10 组 `[史注]` 正史/演义批注 `TSG.HIST_NOTES`、10 封敌军密信/塘报 `TSG.ENEMY_DISPATCHES`、阵前交锋与官渡剧情杀 `TSG.BATTLE_DUEL_LINES`、20 将编外太守民情 `TSG.GOVERNOR_FLAVOR`、12×3 军帐夜话 `TSG.CAMP_TALKS`、3 地域×2 倾向战后民情 `TSG.TOWN_AFTERMATH_LINES`、6 类史官春秋实录模板 `TSG.CHRONICLE_TEMPLATES`、15 名将+4 职能列传 `TSG.EPILOGUE_BIOS`、4 条嵌入式短支线 `TSG.BRANCHES` 与人物小传 `TSG.CHARACTER_BIOS`。
+- **极简 3 色语义着色与竖排古卷章节卡**（`src/engine/renderer.js`、`src/scenes/main.js`）：支持 `{g:}/{p:}/{r:}`（暗金/青玉/朱砂）；进入新章节播放 `2.0s` 墨黑竖排古卷标题卡（支持任意键/点击跳过）。
+- **史官竹简终极体** `src/scenes/chronicle_ui.js`：深褐墨底竖向竹片皮肤、顶部 `[本纪]/[密信]` 页签、`[史注]` 正史/演义对比弹窗、通关《季汉列传》主力五将尾声页与纯程序化离屏 Canvas `exportWarScrollPNG()`（零 `drawImage`，100% `file://` 安全导出）。
+- **主线嵌入式短支线快照引擎** `src/engine/branch.js`：实现 `start()` / `onStageResult()` / `finish()` / `recoverIfCorrupted()`，深拷贝快照隔离临时历史小队战斗，零污染主力经验、骄心、负伤与统计。
+- **城池生态升级**（`src/scenes/town.js`、`src/scenes/town_walk.js`）：军务新增「委任太守」（仅限编外武将，零战斗加成，调回主力自动卸任）；动态百姓战后民情与联动哀兵/骄心/常态的军帐夜话（严格校验在队与时间线）。
+
+### 变更与重构 (Changed)
+- `src/data/story.js`：`TSG.Chronicle.recordSiege` 支持 `mvpName`/`formationName`/`hpPct`/`underdogActive`/`won` 模板化生成并自动解锁 `state.dispatches`。
+- `src/engine/battle.js`：记录 `state.unitStats`（`battles`/`kills`/`dmgDealt`/`dmgTaken`）与 `getBattleMVP()`；接入 `BATTLE_DUEL_LINES`（严守 ≤2 句）与官渡白马关羽斩颜良剧情杀；`isBranch` 模式全面隔离主线结算。
+- `index.html`：按序同步引入 `story_assets.js`、`branch.js` 与 `chronicle_ui.js`。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：是（新增 `governors`、`dispatches`、`unitStats`、`branchSnapshot`、`completedBranches`）
+- 旧存档兼容策略：`TSG.Save.normalize()` 自动补齐全部默认值并在 `load()` 及进入大地图时执行 `TSG.Branch.recoverIfCorrupted()` 防软锁。
+
+---
+
 ## [v0.11.4] - 2026-12-21
 
 ### 新增 (Added)

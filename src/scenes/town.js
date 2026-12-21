@@ -372,6 +372,11 @@
               this.state.party[this.swapIdx] = inG;
               this.state.reserves[rIdx] = outG;
               if (this.state.strategistId === outG.id) this.state.strategistId = inG.id;
+              if (this.state.governors && inG && inG.id) {
+                Object.keys(this.state.governors).forEach(function (tid) {
+                  if (self.state.governors[tid] === inG.id) delete self.state.governors[tid];
+                });
+              }
               this.swapIdx = null;
               TSG.Audio.playSFX('confirm');
               this.say(inG.name + ' 已替换 ' + outG.name + ' 出阵！', 'formation');
@@ -383,6 +388,11 @@
             }
             var joined = this.state.reserves.splice(rIdx, 1)[0];
             this.state.party.push(joined);
+            if (this.state.governors && joined && joined.id) {
+              Object.keys(this.state.governors).forEach(function (tid) {
+                if (self.state.governors[tid] === joined.id) delete self.state.governors[tid];
+              });
+            }
             TSG.Audio.playSFX('confirm');
             this.say(joined.name + ' 已加入出阵队伍！', 'formation');
           }
@@ -391,7 +401,7 @@
       }
 
       if (this.mode === 'affairs') {
-        var opts = 5;
+        var opts = 6;
         if (action === 'up') { this.subIdx = (this.subIdx - 1 + opts) % opts; TSG.Audio.playSFX('cursor'); }
         else if (action === 'down') { this.subIdx = (this.subIdx + 1) % opts; TSG.Audio.playSFX('cursor'); }
         else if (action === 'cancel') { this.mode = 'menu'; TSG.Audio.playSFX('cancel'); }
@@ -472,7 +482,35 @@
             this.mode = 'promote';
             this.subIdx = 0;
           } else if (this.subIdx === 4) {
+            this.mode = 'governor';
+            this.subIdx = 0;
+          } else if (this.subIdx === 5) {
             this.mode = 'menu';
+          }
+        }
+        return;
+      }
+
+      if (this.mode === 'governor') {
+        var resList = this.state.reserves || [];
+        var govLen = resList.length + 1;
+        if (action === 'up') { this.subIdx = (this.subIdx - 1 + govLen) % govLen; TSG.Audio.playSFX('cursor'); }
+        else if (action === 'down') { this.subIdx = (this.subIdx + 1) % govLen; TSG.Audio.playSFX('cursor'); }
+        else if (action === 'cancel') { this.mode = 'affairs'; this.subIdx = 4; TSG.Audio.playSFX('cancel'); }
+        else if (action === 'confirm') {
+          this.state.governors = this.state.governors || {};
+          if (this.subIdx >= resList.length) {
+            delete this.state.governors[this.town.id];
+            TSG.Audio.playSFX('cancel');
+            this.say('已卸任本城太守。', 'governor');
+          } else {
+            var govG = resList[this.subIdx];
+            Object.keys(this.state.governors).forEach(function (tid) {
+              if (self.state.governors[tid] === govG.id) delete self.state.governors[tid];
+            });
+            this.state.governors[this.town.id] = govG.id;
+            TSG.Audio.playSFX('confirm');
+            this.say('已委任编外武将「' + govG.name + '」暂理本城政务（仅影响城内民情，无战斗加成）。', 'governor');
           }
         }
         return;
@@ -858,19 +896,40 @@
             (this.state.recruitedHidden && this.state.recruitedHidden[hid]);
           hidLabel += ownedH ? ' (已招募)' : ' (' + (this.town.hiddenCost || 300) + 'G)';
         }
-        ren.drawMenu(ctx, rightX, 114, rightW, 286, [
+        var govCurId = this.state.governors && this.state.governors[this.town.id];
+        var govCurName = '空缺';
+        if (govCurId) {
+          var govFound = this.getAllGenerals().find(function (g) { return g.id === govCurId; });
+          govCurName = govFound ? govFound.name : govCurId;
+        }
+        ren.drawMenu(ctx, rightX, 114, rightW, 316, [
           '征收各城军饷' + (this.state.taxStepsLeft > 0 ? ' (冷却:' + this.state.taxStepsLeft + '步)' : ' (可征收)'),
           '操练扩军 (-180G, 满兵+120EXP)',
           hidLabel,
           '官职晋升 (全员通用4阶)',
+          '委任太守 (现任: ' + govCurName + ' · 无战斗加成)',
           '返回',
         ], this.subIdx, {
-          lineH: 46, size: 16, hitboxPrefix: 'town_affairs',
+          lineH: 44, size: 15, hitboxPrefix: 'town_affairs',
           onItemHover: function (i) { self.subIdx = i; },
           onItemClick: function (i) { self.subIdx = i; self.handleKey('confirm'); },
         });
         ren.drawBox(ctx, 16, botY, W - 32, botH);
-        ren.drawText(ctx, '城池内政：征税扩军、寻访名将、晋升官职（偏将军→镇军→车骑→大将军）。', 36, botY + 40, '#dbe4ff', 15);
+        ren.drawText(ctx, '城池内政：征税扩军、寻访名将、晋升官职、委任编外太守（仅影响城内民情）。', 36, botY + 40, '#dbe4ff', 15);
+      } else if (this.mode === 'governor') {
+        var rGovs = this.state.reserves || [];
+        var curGovTown = this.state.governors && this.state.governors[this.town.id];
+        var gItems = rGovs.map(function (g) {
+          return g.name + '  Lv' + g.lv + (curGovTown === g.id ? '  [现任]' : '');
+        });
+        gItems.push('［卸任当前太守］');
+        ren.drawMenu(ctx, rightX, 114, rightW, 286, gItems, this.subIdx, {
+          lineH: 38, size: 15, hitboxPrefix: 'town_governor',
+          onItemHover: function (i) { self.subIdx = i; },
+          onItemClick: function (i) { self.subIdx = i; self.handleKey('confirm'); },
+        });
+        ren.drawBox(ctx, 16, botY, W - 32, botH);
+        ren.drawText(ctx, '委任太守：仅可从编外武将中选择；调回主力队时自动卸任。仅影响城内民情，无战斗加成。', 36, botY + 40, '#E6DEC8', 14);
       } else if (this.mode === 'promote') {
         var pList = this.state.party.map(function (g) {
           var rk = TSG.getRankMeta(g);

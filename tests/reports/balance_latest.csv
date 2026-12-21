@@ -17,9 +17,9 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 2,xuzhou,徐州,false,normal,basic,30,100.00,3.70,5,5.00,88.00,25.13,N/A,0,WARN
 2,xuzhou,徐州,false,strategist,basic,30,100.00,4.87,6,5.00,84.25,35.50,N/A,0,TOO_EASY
 2,xuzhou,徐州,false,epic,basic,30,100.00,6.67,10,4.80,77.55,47.80,N/A,0,TOO_EASY
-3,guandu,官渡,false,normal,basic,30,100.00,5.60,6,5.00,83.71,51.07,N/A,0,PASS
-3,guandu,官渡,false,strategist,basic,30,100.00,8.13,10,5.00,81.00,71.03,N/A,0,TOO_EASY
-3,guandu,官渡,false,epic,basic,30,93.33,12.83,29,4.37,72.88,105.10,N/A,0,TOO_EASY
+3,guandu,官渡,false,normal,basic,30,100.00,4.27,5,5.00,89.57,41.67,N/A,0,PASS
+3,guandu,官渡,false,strategist,basic,30,100.00,5.93,7,5.00,85.12,49.60,N/A,0,TOO_EASY
+3,guandu,官渡,false,epic,basic,30,100.00,7.93,10,5.00,83.71,65.93,N/A,0,TOO_EASY
 3,xinye,新野,false,normal,basic,30,100.00,4.97,6,5.00,92.53,48.23,N/A,0,PASS
 3,xinye,新野,false,strategist,basic,30,100.00,6.57,8,5.00,84.30,61.23,N/A,0,TOO_EASY
 3,xinye,新野,false,epic,basic,30,100.00,9.63,12,5.00,84.47,79.57,N/A,0,TOO_EASY

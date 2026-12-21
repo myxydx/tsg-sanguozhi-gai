@@ -226,10 +226,26 @@
       };
       baseRef = (styleFallback[styleKey] || '此地风土令人驻足。') + CHAPTER_MOODS[chIdx];
     }
-    var lines = [
-      { speaker: npcName, text: lore },
-      { speaker: leaderName, text: baseRef },
-    ];
+    var lines = [];
+    // P3-1 · 若本城已委任编外太守，优先展示太守民情评价（零战斗加成）
+    var govId = (state && state.governors && town && state.governors[town.id]) ? state.governors[town.id] : null;
+    if (govId && TSG.getGovernorFlavor) {
+      lines.push({ speaker: npcName, text: TSG.getGovernorFlavor(govId) });
+    } else {
+      lines.push({ speaker: npcName, text: lore });
+    }
+    // P3-1 · 已占领城池按地域 + 声望/史官倾向展示战后民情动态变迁
+    if (state && state.townOwners && town && state.townOwners[town.id] === 'shu' && TSG.TOWN_AFTERMATH_LINES && TSG.getTownRegionKey) {
+      var regionKey = TSG.getTownRegionKey(town.id);
+      var chData = (TSG.Chronicle && TSG.Chronicle.ensure) ? TSG.Chronicle.ensure(state) : { honest: 0, spin: 0 };
+      var isHigh = ((state.reputation || 0) >= 20) || (chData.honest >= chData.spin && (state.reputation || 0) >= 0);
+      var pool = (TSG.TOWN_AFTERMATH_LINES[regionKey] && TSG.TOWN_AFTERMATH_LINES[regionKey][isHigh ? 'high' : 'low']) || [];
+      if (pool.length > 0) {
+        var pickIdx = ((town.id || '').length + (state.chapterIdx || 0)) % pool.length;
+        lines.push({ speaker: npcName, text: pool[pickIdx] });
+      }
+    }
+    lines.push({ speaker: leaderName, text: baseRef });
     if (town.freeInn) {
       lines.push({
         speaker: npcName,
@@ -465,13 +481,34 @@
       for (var i = 0; i < this.npcs.length; i++) {
         var npc = this.npcs[i];
         if (Math.abs(npc.x - tx) + Math.abs(npc.y - ty) === 0) {
-          if (npc.kind === 'banter' && TSG.CAMP_BANTER) {
-            var chIdx = Math.min(TSG.CAMP_BANTER.length - 1, Math.max(0, this.state.chapterIdx || 0));
-            var lines = TSG.CAMP_BANTER[chIdx];
-            if (TSG.sanitizeDialogLines) lines = TSG.sanitizeDialogLines(lines, this.state);
-            if (lines && lines.length) {
-              this.playDialog(lines);
-              return;
+          if (npc.kind === 'banter') {
+            // P3-1 · 军帐夜话联动哀兵 / 骄心 / 常态休整（强制校验在队与时间线）
+            if (TSG.CAMP_TALKS && TSG.getCampTalk) {
+              var moodKey = (TSG.Buffs && TSG.Buffs.has && TSG.Buffs.has(this.state, 'aibing_bisheng'))
+                ? 'underdog'
+                : (((this.state && this.state.hubris) || 0) >= 60 ? 'hubris' : 'normal');
+              var talkPool = (this.state.party || []).filter(function (g) { return g && g.id && TSG.CAMP_TALKS[g.id]; });
+              if (talkPool.length > 0) {
+                var pickedG = talkPool[(this.town && this.town.id ? this.town.id.length : 0) % talkPool.length];
+                var talkTxt = TSG.getCampTalk(pickedG.id, moodKey);
+                if (talkTxt) {
+                  var cLines = [{ speaker: pickedG.name, text: talkTxt }];
+                  if (TSG.sanitizeDialogLines) cLines = TSG.sanitizeDialogLines(cLines, this.state);
+                  if (cLines.length > 0) {
+                    this.playDialog(cLines);
+                    return;
+                  }
+                }
+              }
+            }
+            if (TSG.CAMP_BANTER) {
+              var chIdx = Math.min(TSG.CAMP_BANTER.length - 1, Math.max(0, this.state.chapterIdx || 0));
+              var lines = TSG.CAMP_BANTER[chIdx];
+              if (TSG.sanitizeDialogLines) lines = TSG.sanitizeDialogLines(lines, this.state);
+              if (lines && lines.length) {
+                this.playDialog(lines);
+                return;
+              }
             }
           }
           if (npc.kind === 'info') {

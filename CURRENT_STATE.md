@@ -75,6 +75,7 @@ tests/
 | 骄兵必败 / 哀兵必胜动态循环 | 已完成 | `buffs.js`, `save.js`, `story.js`, `battle.js`, `world.js`：显性刻度 `hubris (0..100)`、轻敌/骄兵阈值惩罚、史官直书与军纪令泄压、攻城战败重开触发 `aibing_bisheng` |
 | 战斗 UI 重构与克制微演出 | 已完成 | `battle.js`, `renderer.js`, `world.js`, `main.js`：双栏计策网格、`[R]` 重复上回合指令、悬停预览、攻城战前情报与 `[Q]` 换阵、血条缓降、`hitFlashTimer` 闪白、低饱和 6 系像素动画 |
 | 策略深度与武将轮换体系 | 已完成 | `skills.js`, `generals.js`, `config.js`, `save.js`, `battle.js`, `town.js`, `town_walk.js`：9 节点机制化技能树、军师特质 `STRATEGIST_TRAITS`、6 组微羁绊、后备 60% 经验共享与战后 `[伤]` 轮换机制 |
+| 叙事与文本核心升级包（P3-1） | 已完成 | `story_assets.js`, `chronicle_ui.js`, `branch.js`, `renderer.js`, `battle.js`, `town.js`, `town_walk.js`, `main.js`：3 色富文本、2s 竖排古卷章节卡、竹简 `[本纪]/[密信]/[史注]`、离屏战史长卷导出、`TSG.Branch` 支线快照隔离、编外太守/战后民情/动态夜话与官渡剧情杀 |
 | 全 10 章新系统平衡回归测试 | 已建立 | `tests/sim_balance.js`：零依赖一键运行 54 组用例 × N 次模拟及静态坐标巡检（`[COORD CHECK] PASS`），终极精确调参留待 Phase 3（`P3-4`） |
 
 ---
@@ -93,6 +94,11 @@ tests/
   strategistId: 'liubei',           // 当前任命军师的武将 ID
   reputation: 0,                    // 仁德声望（影响劝降率、史官谥评等）
   hubris: 0,                        // 骄心刻度 (0..100)：>=60 轻敌，>=90 骄兵；史官直书/严明军纪令可泄压
+  governors: {},                    // P3-1 编外太守映射 { [townId]: generalId }（零战斗加成）
+  dispatches: [],                   // P3-1 已缴获敌军密信 ID 列表
+  unitStats: {},                    // P3-1 武将生涯战绩 { [id]: { battles, kills, dmgDealt, dmgTaken } }
+  branchSnapshot: null,             // P3-1 嵌入式短支线快照（退出/读档自动恢复并置空）
+  completedBranches: [],            // P3-1 已完成支线 ID 列表
   skillPoints: 1,                   // 可用军略技能树点数
   unlockedNodes: { [nodeId]: true },// 已点亮的技能树节点
   party: [ General, ... ],          // 出战队伍（最多 5 人，数组下标 0..1 前锋、2 中军、3..4 后军）

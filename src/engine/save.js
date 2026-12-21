@@ -92,6 +92,12 @@
       d.difficulty = (d.difficulty && TSG.DIFFICULTIES && TSG.DIFFICULTIES[d.difficulty]) ? d.difficulty : 'normal';
       d.choices = d.choices && typeof d.choices === 'object' ? d.choices : {};
       d.seenBondBanters = d.seenBondBanters && typeof d.seenBondBanters === 'object' ? d.seenBondBanters : {};
+      // P3-1 · 叙事核心字段向后兼容归一化
+      d.governors = (d.governors && typeof d.governors === 'object' && !Array.isArray(d.governors)) ? d.governors : {};
+      d.dispatches = Array.isArray(d.dispatches) ? d.dispatches.filter(function (id) { return typeof id === 'string' && id; }) : [];
+      d.unitStats = (d.unitStats && typeof d.unitStats === 'object' && !Array.isArray(d.unitStats)) ? d.unitStats : {};
+      d.branchSnapshot = (d.branchSnapshot && typeof d.branchSnapshot === 'object' && !Array.isArray(d.branchSnapshot)) ? d.branchSnapshot : null;
+      d.completedBranches = Array.isArray(d.completedBranches) ? d.completedBranches.filter(function (id) { return typeof id === 'string' && id; }) : [];
       d.chronicle = (d.chronicle && typeof d.chronicle === 'object' && Array.isArray(d.chronicle.entries))
         ? d.chronicle
         : { entries: [], honest: 0, spin: 0, pendingIdx: -1, nextMoraleBonus: 0 };
@@ -148,7 +154,11 @@
         var raw = localStorage.getItem(this.getKey(slot));
         if (!raw) return null;
         var parsed = JSON.parse(raw);
-        return parsed && parsed.data ? this.normalize(parsed.data) : null;
+        var norm = parsed && parsed.data ? this.normalize(parsed.data) : null;
+        if (norm && TSG.Branch && TSG.Branch.recoverIfCorrupted) {
+          TSG.Branch.recoverIfCorrupted(norm);
+        }
+        return norm;
       } catch (e) {
         return null;
       }

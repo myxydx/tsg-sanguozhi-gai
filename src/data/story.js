@@ -1049,21 +1049,59 @@
       var ch = this.ensure(state);
       info = info || {};
       var year = info.year || '汉末';
-      var townName = info.townName || info.townId || '重镇';
+      var townId = info.townId || '';
+      var townName = info.townName || townId || '重镇';
       var turns = info.turns || 0;
       var cas = info.casualties || 0;
+      var won = info.won !== false;
+      var mvpName = info.mvpName || ((state && state.party && state.party[0] && state.party[0].name) || '主将');
+      var formationName = info.formationName || '散开阵';
+      var hpPct = typeof info.hpPct === 'number' ? info.hpPct : 75;
       var turnText = turns > 0 ? ('凡 ' + turns + ' 回合') : '鏖战数合';
-      var honestText = cas > 0
-        ? (year + '，季汉军攻' + townName + '，' + turnText + '乃克；师旅损折 ' + cas + ' 人，实录于简。')
-        : (year + '，季汉军克' + townName + '，' + turnText + '定局；三军无陨，纪之于策。');
-      var spinText = year + '，大军天威所向，' + townName + '望风而下，传檄定城，捷报驰奏成都。';
-      var barbText = cas > 0
-        ? ('（史官夹注：捷书称「望风而下」，然营中实恤阵亡 ' + cas + ' 人，后世读史者当察。）')
-        : ('（史官夹注：军捷诚然，唯词气过盈，存而不论。）');
+
+      var category = 'normal';
+      if (!won) category = 'defeat';
+      else if (info.underdogActive) category = 'underdog';
+      else if (cas === 0 && hpPct >= 85) category = 'flawless';
+      else if (turns > 0 && turns <= 4) category = 'blitz';
+      else if ((state && state.party && (state.party.length - cas) <= 3) || hpPct < 40) category = 'hardfought';
+
+      var honestText = '';
+      if (TSG.formatChronicleTemplate) {
+        honestText = TSG.formatChronicleTemplate(category, {
+          year: year,
+          town: townName,
+          mvp: mvpName,
+          turns: turns || 1,
+          formation: formationName,
+        }, ch.entries.length);
+      } else {
+        honestText = cas > 0
+          ? (year + '，季汉军攻' + townName + '，' + turnText + '乃克；师旅损折 ' + cas + ' 人，实录于简。')
+          : (year + '，季汉军克' + townName + '，' + turnText + '定局；三军无陨，纪之于策。');
+      }
+      var spinText = won
+        ? (year + '，大军天威所向，' + townName + '望风而下，传檄定城，捷报驰奏成都。')
+        : (year + '，偏师试探' + townName + '，佯退诱敌，待机再举。');
+      var barbText = won
+        ? (cas > 0
+          ? ('（史官夹注：捷书称「望风而下」，然营中实恤阵亡 ' + cas + ' 人，后世读史者当察。）')
+          : ('（史官夹注：军捷诚然，唯词气过盈，存而不论。）'))
+        : ('（史官夹注：此役实乃失利退守，文告粉饰，后人当鉴。）');
+
+      // 攻克重镇时自动解锁对应敌军密信
+      if (won && townId && TSG.ENEMY_DISPATCHES && TSG.ENEMY_DISPATCHES[townId]) {
+        state.dispatches = Array.isArray(state.dispatches) ? state.dispatches : [];
+        if (state.dispatches.indexOf(townId) < 0) state.dispatches.push(townId);
+      }
+
       ch.entries.push({
-        townId: info.townId || '',
+        townId: townId,
         year: year,
         title: townName + '之役',
+        mvp: mvpName,
+        turns: turns,
+        category: category,
         honestText: honestText,
         spinText: spinText,
         barbText: barbText,

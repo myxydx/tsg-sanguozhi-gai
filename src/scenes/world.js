@@ -35,6 +35,9 @@
     showMinimap: true,
 
     enter: function (gameState) {
+      if (TSG.Branch && TSG.Branch.recoverIfCorrupted) {
+        TSG.Branch.recoverIfCorrupted(gameState);
+      }
       this.state = gameState;
       this.mode = 'explore';
       this.moving = false;

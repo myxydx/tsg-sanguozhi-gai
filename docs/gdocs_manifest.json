@@ -34,6 +34,30 @@
       "id": "16UpFVf0tnWyAYCf5Krz2ks0pbRN9SZGPwdXRYi1FDPY",
       "local": "docs/specs/p0_fixes.md",
       "url": "https://docs.google.com/document/d/16UpFVf0tnWyAYCf5Krz2ks0pbRN9SZGPwdXRYi1FDPY/edit"
+    },
+    {
+      "name": "SPEC_07_AudioPolish",
+      "id": "1vfwmV1E_xLQ_w8wyldOkRmkyFlf4h0qYA2w3-_Sf7Fw",
+      "local": "docs/specs/audio_polish.md",
+      "url": "https://docs.google.com/document/d/1vfwmV1E_xLQ_w8wyldOkRmkyFlf4h0qYA2w3-_Sf7Fw/edit"
+    },
+    {
+      "name": "SPEC_08_P3ContentAndMap",
+      "id": "1BGPjq4kVbkgMj3ElkZnGJRqU1vgbpzBGTO8fuE73gds",
+      "local": "docs/specs/p3_content_map.md",
+      "url": "https://docs.google.com/document/d/1BGPjq4kVbkgMj3ElkZnGJRqU1vgbpzBGTO8fuE73gds/edit"
+    },
+    {
+      "name": "P3_1_StoryAssets",
+      "id": "12XC127Vx3FZqF-4zyOw3MTxgqaiiEvH_o-atvqANoVw",
+      "local": "docs/specs/p3_1_story_pack.md",
+      "url": "https://docs.google.com/document/d/12XC127Vx3FZqF-4zyOw3MTxgqaiiEvH_o-atvqANoVw/edit"
+    },
+    {
+      "name": "SPEC_09_MobileTouch",
+      "id": "1sxmGLl2FhKHAnsVZ9pmiRGjBn_5_2H0U72ClCJDGUIg",
+      "local": "docs/specs/mobile_touch.md",
+      "url": "https://docs.google.com/document/d/1sxmGLl2FhKHAnsVZ9pmiRGjBn_5_2H0U72ClCJDGUIg/edit"
     }
   ]
 }

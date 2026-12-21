@@ -359,8 +359,171 @@
       ctx.restore();
     },
 
+    // P3-1 · 极简 3 色语义着色解析（仅限暗金/青玉/朱砂）
+    parseRichText: function (text) {
+      var str = String(text || '');
+      var re = /\{([gpr]):([^}]*)\}/g;
+      var colorMap = { g: '#C8A252', p: '#5A8F7B', r: '#B83B2A' };
+      var tokens = [];
+      var last = 0;
+      var m;
+      while ((m = re.exec(str)) !== null) {
+        if (m.index > last) {
+          tokens.push({ text: str.slice(last, m.index), color: null });
+        }
+        tokens.push({ text: m[2], color: colorMap[m[1]] || null });
+        last = re.lastIndex;
+      }
+      if (last < str.length) {
+        tokens.push({ text: str.slice(last), color: null });
+      }
+      return tokens;
+    },
+
+    drawRichText: function (ctx, text, x, y, maxW, lineH, defaultColor, size, bold) {
+      var sz = Math.max(12, Math.round(size || 16));
+      var lh = Math.round(lineH || (sz + 8));
+      var rx = Math.round(x);
+      var ry = Math.round(y);
+      var baseCol = defaultColor || C.text;
+      var tokens = this.parseRichText(text);
+      var chars = [];
+      for (var t = 0; t < tokens.length; t++) {
+        var tk = tokens[t];
+        var col = tk.color || baseCol;
+        for (var c = 0; c < tk.text.length; c++) {
+          chars.push({ ch: tk.text[c], color: col });
+        }
+      }
+      ctx.save();
+      ctx.font = (bold ? 'bold ' : '') + sz + 'px ' + TSG.CONFIG.FONT;
+      var measure = function (s) {
+        if (ctx.measureText) {
+          var mm = ctx.measureText(s);
+          if (mm && typeof mm.width === 'number') return mm.width;
+        }
+        var w = 0;
+        for (var k = 0; k < s.length; k++) w += s.charCodeAt(k) > 255 ? sz : sz * 0.56;
+        return w;
+      };
+      var lines = [[]];
+      var curW = 0;
+      for (var i = 0; i < chars.length; i++) {
+        var item = chars[i];
+        if (item.ch === '\n') {
+          lines.push([]);
+          curW = 0;
+          continue;
+        }
+        var cw = measure(item.ch);
+        if (curW > 0 && curW + cw > maxW) {
+          lines.push([item]);
+          curW = cw;
+        } else {
+          lines[lines.length - 1].push(item);
+          curW += cw;
+        }
+      }
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.lineJoin = 'round';
+      ctx.miterLimit = 2;
+      ctx.lineWidth = sz >= 24 ? 3.4 : 2.6;
+      ctx.strokeStyle = 'rgba(4, 6, 14, 0.92)';
+      for (var li = 0; li < lines.length; li++) {
+        var line = lines[li];
+        var cx = rx;
+        var cy = ry + li * lh;
+        // 合并相邻同色字符以保持零重叠与绘制效率
+        var segs = [];
+        for (var j = 0; j < line.length; j++) {
+          var chItem = line[j];
+          if (segs.length > 0 && segs[segs.length - 1].color === chItem.color) {
+            segs[segs.length - 1].text += chItem.ch;
+          } else {
+            segs.push({ text: chItem.ch, color: chItem.color });
+          }
+        }
+        for (var s = 0; s < segs.length; s++) {
+          var sg = segs[s];
+          ctx.strokeText(sg.text, Math.round(cx), cy);
+          ctx.fillStyle = sg.color;
+          ctx.fillText(sg.text, Math.round(cx), cy);
+          cx += measure(sg.text);
+        }
+      }
+      ctx.restore();
+      return lines.length;
+    },
+
+    // P3-1 · 章节开篇"竖排古卷"过场标题卡（2.0s，墨黑 + 漆金 + 朱砂篆印）
+    drawVerticalChapterCard: function (ctx, card, elapsedSec, W, H) {
+      var alpha = 1;
+      if (elapsedSec < 0.28) alpha = Math.max(0, elapsedSec / 0.28);
+      else if (elapsedSec > 1.65) alpha = Math.max(0, (2.0 - elapsedSec) / 0.35);
+      ctx.save();
+      ctx.fillStyle = '#0B0A09';
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = alpha;
+
+      // 外框细暗金边
+      ctx.strokeStyle = '#8C6D32';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(56.5, 44.5, W - 113, H - 89);
+      ctx.strokeStyle = 'rgba(200, 162, 82, 0.32)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(66.5, 54.5, W - 133, H - 109);
+
+      // 竖向竹节分隔线
+      var drawVCol = function (str, colX, startY, sz, stepY, color, bold) {
+        var s = String(str || '');
+        for (var i = 0; i < s.length; i++) {
+          TSG.Renderer.drawText(ctx, s[i], colX, startY + i * stepY, color, sz, 'center', bold);
+        }
+      };
+
+      // 右侧竖排纪年
+      ctx.strokeStyle = 'rgba(140, 109, 50, 0.35)';
+      ctx.beginPath();
+      ctx.moveTo(W * 0.65, 110);
+      ctx.lineTo(W * 0.65, H - 120);
+      ctx.moveTo(W * 0.35, 110);
+      ctx.lineTo(W * 0.35, H - 120);
+      ctx.stroke();
+
+      var chNumLabel = '第' + ((card && typeof card.chapterIdx === 'number' ? card.chapterIdx : 0) + 1) + '章';
+      drawVCol((card && card.era) || '', W * 0.72, 138, 22, 34, '#E6DEC8', true);
+      drawVCol(chNumLabel, W * 0.78, 178, 18, 28, '#8C6D32', false);
+
+      // 中央大号暗金章回名
+      drawVCol((card && card.title) || '季汉风云', W * 0.50, 128, 48, 72, '#C8A252', true);
+
+      // 左侧小号史评（自动分两竖列以防溢出）
+      var comment = (card && card.comment) || '';
+      var col1 = comment.slice(0, 10);
+      var col2 = comment.slice(10, 22);
+      drawVCol(col1, W * 0.28, 132, 18, 28, '#E6DEC8', false);
+      if (col2) drawVCol(col2, W * 0.22, 148, 18, 28, '#C9BFAA', false);
+
+      // 左下朱砂篆印「季汉」
+      var sx = Math.round(W * 0.22 - 22), sy = H - 168;
+      ctx.fillStyle = '#B83B2A';
+      ctx.fillRect(sx, sy, 44, 44);
+      ctx.strokeStyle = '#E6DEC8';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(sx + 3.5, sy + 3.5, 37, 37);
+      this.drawText(ctx, '季', sx + 22, sy + 4, '#E6DEC8', 15, 'center', true);
+      this.drawText(ctx, '汉', sx + 22, sy + 22, '#E6DEC8', 15, 'center', true);
+
+      this.drawText(ctx, '按任意键 / 点击跳过', W / 2, H - 72, '#8C6D32', 13, 'center', false);
+      ctx.restore();
+    },
+
     drawWrappedText: function (ctx, text, x, y, maxW, lineH, color, size, bold) {
       var str = String(text || '');
+      if (str.indexOf('{g:') >= 0 || str.indexOf('{p:') >= 0 || str.indexOf('{r:') >= 0) {
+        return this.drawRichText(ctx, str, x, y, maxW, lineH, color, size, bold);
+      }
       var sz = Math.max(12, Math.round(size || 16));
       var lh = Math.round(lineH || (sz + 8));
       var rx = Math.round(x);

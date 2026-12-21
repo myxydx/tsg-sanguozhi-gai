@@ -117,6 +117,17 @@
         opts.roguePerks.forEach(function (id) { if (id) ceRef[id] = true; });
       }
       this.roguePerks = this.caveEffects;
+      this.isBranch = !!opts.isBranch;
+      this.branchId = opts.branchId || null;
+      this.battleUnitStats = {};
+      if (!this.isBranch && this.state) {
+        this.state.unitStats = (this.state.unitStats && typeof this.state.unitStats === 'object') ? this.state.unitStats : {};
+        (this.state.party || []).forEach(function (g) {
+          if (!g || !g.id) return;
+          if (!this.state.unitStats[g.id]) this.state.unitStats[g.id] = { battles: 0, kills: 0, dmgDealt: 0, dmgTaken: 0 };
+          this.state.unitStats[g.id].battles = (this.state.unitStats[g.id].battles || 0) + 1;
+        }, this);
+      }
       this.turnNum = 1;
       this.triggeredEvents = {};
       this.introText = opts.introText || null;
@@ -319,7 +330,19 @@
       if (this.activeSynergies.length > 0) {
         this.logEvent('激活羁绊：' + this.activeSynergies.map(function (s) { return s.name; }).join('、'));
       }
-      this.pushMsg((this.introText || '遭遇敌军！战斗开始！') + weakenMsg + stratMsg, 'command');
+      // P3-1 · 阵前交锋开战台词（校验 requireParty 与章节；计入整场最多 2 句预算）
+      var duelLineMsg = '';
+      if (this.isSiege && this.townId && TSG.BATTLE_DUEL_LINES && TSG.BATTLE_DUEL_LINES[this.townId]) {
+        var dl = TSG.BATTLE_DUEL_LINES[this.townId];
+        var reqOk = !dl.requireParty || dl.requireParty.some(function (id) {
+          return this.state.party.some(function (g) { return g.id === id && g.soldiers > 0; });
+        }, this);
+        if (reqOk && dl.intro && (this.battleQuoteCount || 0) < 2) {
+          duelLineMsg = '  ' + dl.intro;
+          this.battleQuoteCount = (this.battleQuoteCount || 0) + 1;
+        }
+      }
+      this.pushMsg((this.introText || '遭遇敌军！战斗开始！') + weakenMsg + stratMsg + duelLineMsg, 'command');
       this.applyStartOfTurnPassives(true);
       this.checkBattleEvents();
     },
@@ -452,6 +475,12 @@
       }
 
       target.soldiers = Math.max(0, target.soldiers - dmg);
+      if (!this.isBranch && target.id && this.state && this.state.unitStats) {
+        if (!this.state.unitStats[target.id]) this.state.unitStats[target.id] = { battles: 0, kills: 0, dmgDealt: 0, dmgTaken: 0 };
+        this.state.unitStats[target.id].dmgTaken = (this.state.unitStats[target.id].dmgTaken || 0) + dmg;
+        if (!this.battleUnitStats[target.id]) this.battleUnitStats[target.id] = { dmgDealt: 0, kills: 0, dmgTaken: 0 };
+        this.battleUnitStats[target.id].dmgTaken += dmg;
+      }
       if (target.soldiers <= 0) {
         result.killed = true;
         this.onAllyKO(target);
@@ -655,6 +684,21 @@
         this.shieldTurns = Math.max(this.shieldTurns, 1);
         this.showCutIn('liubei', '刘备', '三英战吕布', null, 'shu', '#5A8F7B', { allowQuote: true });
         this.pushMsg('【剧情事件·三英战吕布】刘关张同气连枝，全军士气高涨恢复 180 兵力并获护盾！', 'command');
+      } else if (this.townId === 'guandu' && this.turnNum === 1 && has('guanyu') && mark('guandu_yanliang')) {
+        // P3-1 · 官渡颜良关键剧情杀（严格遵守整场 ≤2 句台词）
+        var yl = this.enemies.find(function (e) { return e.id === 'yanliang' && e.soldiers > 0; });
+        if (yl) {
+          var ylDmg = yl.soldiers;
+          yl.soldiers = 0;
+          this.recordDamage(yl, ylDmg, this.state.party.find(function (g) { return g.id === 'guanyu'; }));
+          this.onEnemyKilled(yl);
+          this.triggerShake(8, 0.28);
+          var gyLine = (TSG.BATTLE_DUEL_LINES && TSG.BATTLE_DUEL_LINES.guandu && TSG.BATTLE_DUEL_LINES.guandu.scriptedKill)
+            ? TSG.BATTLE_DUEL_LINES.guandu.scriptedKill.line
+            : '关羽：「吾观颜良，如插标卖首耳！」';
+          this.showCutIn('guanyu', '关羽', '白马斩颜良', null, 'shu', '#5A8F7B', { allowQuote: true });
+          this.pushMsg('【白马剧情杀】' + gyLine, 'command');
+        }
       } else if (this.townId === 'chibi' && this.turnNum === 2 && has('zhugeliang') && mark('chibi_fire')) {
         var sum = 0;
         this.aliveEnemies().forEach(function (en) {
@@ -779,12 +823,38 @@
       this.shakeTimer = Math.max(this.shakeTimer, dur || 0.2);
     },
 
-    recordDamage: function (enemy, dmg) {
+    recordDamage: function (enemy, dmg, actor) {
       if (dmg <= 0) return;
-      this.state.stats.killsSoldiers = (this.state.stats.killsSoldiers || 0) + dmg;
-      if (enemy.soldiers <= 0) {
-        this.state.stats.killsGenerals = (this.state.stats.killsGenerals || 0) + 1;
+      if (!this.isBranch && this.state && this.state.stats) {
+        this.state.stats.killsSoldiers = (this.state.stats.killsSoldiers || 0) + dmg;
+        if (enemy.soldiers <= 0) {
+          this.state.stats.killsGenerals = (this.state.stats.killsGenerals || 0) + 1;
+        }
       }
+      if (!this.isBranch && actor && actor.id && this.state && this.state.unitStats) {
+        if (!this.state.unitStats[actor.id]) this.state.unitStats[actor.id] = { battles: 0, kills: 0, dmgDealt: 0, dmgTaken: 0 };
+        this.state.unitStats[actor.id].dmgDealt = (this.state.unitStats[actor.id].dmgDealt || 0) + dmg;
+        if (enemy.soldiers <= 0) this.state.unitStats[actor.id].kills = (this.state.unitStats[actor.id].kills || 0) + 1;
+        if (!this.battleUnitStats[actor.id]) this.battleUnitStats[actor.id] = { dmgDealt: 0, kills: 0, dmgTaken: 0 };
+        this.battleUnitStats[actor.id].dmgDealt += dmg;
+        if (enemy.soldiers <= 0) this.battleUnitStats[actor.id].kills += 1;
+      }
+    },
+
+    getBattleMVP: function () {
+      var bestName = (this.state && this.state.party && this.state.party[0] && this.state.party[0].name) || '主将';
+      var bestScore = -1;
+      var self = this;
+      Object.keys(this.battleUnitStats || {}).forEach(function (gid) {
+        var st = self.battleUnitStats[gid];
+        var sc = (st.dmgDealt || 0) + (st.kills || 0) * 350 + (st.dmgTaken || 0) * 0.25;
+        if (sc > bestScore) {
+          bestScore = sc;
+          var found = (self.state.party || []).find(function (g) { return g.id === gid; });
+          if (found && found.name) bestName = found.name;
+        }
+      });
+      return bestName;
     },
 
     getStrategist: function () {
@@ -1147,7 +1217,7 @@
         var prevS = target.soldiers;
         target.soldiers = Math.max(0, target.soldiers - res.dmg);
         dealt = prevS - target.soldiers;
-        this.recordDamage(target, dealt);
+        this.recordDamage(target, dealt, attacker);
         if (res.crit) {
           this.addMorale(4, '会心一击');
           this.triggerHitstop(0.045);
@@ -2103,6 +2173,12 @@
 
     handleVictory: function () {
       if (TSG.Audio) TSG.Audio.playSFX('victory');
+      if (this.isBranch) {
+        // P3-1 · 支线战斗严格隔离：不计主线经验、金币、骄心、负伤、劝降与成就
+        this.pendingRecruits = [];
+        this.pushMsg('支线此战告捷！准备回流主线……', 'finishWin');
+        return;
+      }
       var bonus = TSG.getAchievementBonuses ? TSG.getAchievementBonuses(this.state) : { goldPct: 0 };
       var expGain = 0;
       var goldGain = 0;
@@ -2280,6 +2356,12 @@
       if (TSG.Audio) {
         if (TSG.Audio.setTempoScale) TSG.Audio.setTempoScale(1.0);
         if (TSG.Audio.setIntensity) TSG.Audio.setIntensity(0);
+      }
+      if (this.isBranch) {
+        if (this.onFinish) {
+          this.onFinish({ won: won, isBranch: true, branchId: this.branchId, returnScene: this.returnScene });
+        }
+        return;
       }
       if (TSG.Buffs && TSG.Buffs.trigger) {
         if (won === true || won === 'fled') {
