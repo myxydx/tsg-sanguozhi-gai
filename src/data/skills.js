@@ -262,71 +262,71 @@
 
   TSG.FORMATION_ORDER = ['san', 'heyi', 'yulin', 'fengshi', 'bagua'];
 
-  // 全军共享三系技能树（猛将 / 统帅 / 军师 × 3层 = 9节点，点亮即全军生效）
+  // 全军共享三系技能树（P2-5：9 节点全机制化重做，保留原 ID 100% 兼容旧存档）
   TSG.SKILL_TREE = {
     martial: {
       id: 'martial',
       name: '猛将系',
-      color: '#ff7b6b',
+      color: '#B83B2A',
       nodes: [
         {
-          id: 'm1', tier: 1, name: '强袭突击', cost: 1, req: null,
-          desc: '全军物理攻击 +10%，手动攻击暴击 +5%',
-          bonus: { atkPct: 0.10, manualCrit: 0.05 },
+          id: 'm1', tier: 1, name: '先声夺人', cost: 1, req: null,
+          desc: '首回合全军普攻必中，并附加 1 回合减防',
+          bonus: { firstTurnTrueBreak: true },
         },
         {
           id: 'm2', tier: 2, name: '破甲重击', cost: 1, req: 'm1',
-          desc: '物理无视敌方 20% 防御，解锁主动技「破甲斩」',
-          bonus: { armorPierce: 0.20 },
+          desc: '暴击时回复 4 点 SP，减防 15%，解锁「破甲斩」',
+          bonus: { critSpRegen: 4, armorPierce: 0.15 },
         },
         {
-          id: 'm3', tier: 3, name: '无双战意', cost: 2, req: 'm2',
-          desc: '全军物理攻击 +15%，暴击倍率 1.85×，解锁「横扫千军」',
-          bonus: { atkPct: 0.15, critMultBonus: 0.20 },
+          id: 'm3', tier: 3, name: '乘胜追击', cost: 2, req: 'm2',
+          desc: '斩杀敌将士气+10且下次普攻增攻+25%，解锁「横扫千军」',
+          bonus: { killMomentum: true },
         },
       ],
     },
     command: {
       id: 'command',
       name: '统帅系',
-      color: '#4cd964',
+      color: '#5A8F7B',
       nodes: [
         {
-          id: 'c1', tier: 1, name: '整军经武', cost: 1, req: null,
-          desc: '全军兵力上限 +12%，物理防御 +8%',
-          bonus: { hpPct: 0.12, defPct: 0.08 },
+          id: 'c1', tier: 1, name: '固守待援', cost: 1, req: null,
+          desc: '防御减伤由 45% 提至 60%，且防御额外回 3 SP',
+          bonus: { defendEnhance: true },
         },
         {
           id: 'c2', tier: 2, name: '固若金汤', cost: 1, req: 'c1',
-          desc: '承受敌方计策伤害 -20%，解锁主动技「鼓舞士气」',
-          bonus: { magicResist: 0.20 },
+          desc: '开战首回合全军获免击护盾，计策减伤 15%，解锁「鼓舞士气」',
+          bonus: { startBattleShield: true, magicResist: 0.15 },
         },
         {
           id: 'c3', tier: 3, name: '仁义之师', cost: 2, req: 'c2',
-          desc: '战后劝降 +15%，每回合末全军恢复 5% 兵力',
-          bonus: { recruitBonus: 15, regenPct: 0.05 },
+          desc: '劝降+15%，每回合末回兵5%并50%自解混乱',
+          bonus: { recruitBonus: 15, regenPct: 0.05, autoCleanseChance: 0.5 },
         },
       ],
     },
     strategy: {
       id: 'strategy',
       name: '军师系',
-      color: '#58b8ff',
+      color: '#C8A252',
       nodes: [
         {
           id: 's1', tier: 1, name: '运筹帷幄', cost: 1, req: null,
-          desc: '策略点上限 +15，全军计策威力 +12%',
-          bonus: { spMaxBonus: 15, magicPct: 0.12 },
+          desc: '策略点上限 +15，且每回合初自然回复 +2 SP',
+          bonus: { spMaxBonus: 15, turnSpRegen: 2 },
         },
         {
           id: 's2', tier: 2, name: '奇门遁甲', cost: 1, req: 's1',
-          desc: '疑心计命中 +15%，计策消耗 -15%，解锁「天雷计」',
+          desc: '疑心计命中 +15%、计策消耗 -15%，解锁「天雷计」',
           bonus: { confuseBonus: 0.15, spDiscount: 0.15 },
         },
         {
-          id: 's3', tier: 3, name: '鬼神莫测', cost: 2, req: 's2',
-          desc: '全军计策威力 +20%，战后自动恢复 30% 策略点',
-          bonus: { magicPct: 0.20, spRecoverPct: 0.30 },
+          id: 's3', tier: 3, name: '借势乘风', cost: 2, req: 's2',
+          desc: '顺应天气/地形的计策附加 2 回合减防，战后回 30% SP',
+          bonus: { weatherBreak: true, spRecoverPct: 0.30 },
         },
       ],
     },
@@ -349,13 +349,19 @@
       atkPct: 0, defPct: 0, hpPct: 0, manualCrit: 0, armorPierce: 0, critMultBonus: 0,
       magicResist: 0, recruitBonus: 0, regenPct: 0,
       spMaxBonus: 0, magicPct: 0, confuseBonus: 0, spDiscount: 0, spRecoverPct: 0,
+      firstTurnTrueBreak: false, critSpRegen: 0, killMomentum: false,
+      defendEnhance: false, startBattleShield: false, autoCleanseChance: 0,
+      turnSpRegen: 0, weatherBreak: false,
     };
     if (!state || !state.unlockedNodes) return b;
     Object.keys(state.unlockedNodes).forEach(function (nid) {
       if (!state.unlockedNodes[nid]) return;
       var node = TSG.findTreeNode(nid);
       if (node && node.bonus) {
-        Object.keys(node.bonus).forEach(function (k) { b[k] += node.bonus[k]; });
+        Object.keys(node.bonus).forEach(function (k) {
+          if (typeof node.bonus[k] === 'boolean') b[k] = b[k] || node.bonus[k];
+          else b[k] = (b[k] || 0) + node.bonus[k];
+        });
       }
     });
     return b;

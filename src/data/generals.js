@@ -727,4 +727,27 @@
     if (smashMap[id] || (role && role.id === 'bulwark')) return 'heavySmash';
     return 'slashBlade';
   };
+
+  // P2-5 · 军师专属战术特质（打破纯看智力）
+  TSG.STRATEGIST_TRAITS = {
+    liubei:     { id: 'benevolent', name: '仁望', desc: '开战士气+10，战后劝降+8%' },
+    jianyon:    { id: 'diplomat',   name: '善辩', desc: '撤退必成，开战额外+3SP' },
+    zhugeliang: { id: 'wolong',     name: '奇策', desc: '计策消耗-20%，天气加成计策再+10%' },
+    pangtong:   { id: 'lianhuan',   name: '连环', desc: '单体计策35%溅射相邻敌军' },
+    jiangwei:   { id: 'qilin',      name: '洞察', desc: '对半血以下敌军计策+15%并减防1回合' },
+    zhouyu:     { id: 'firemaster', name: '火帅', desc: '火计威力+18%，免疫火计反灼' },
+    simayi:     { id: 'zhonghu',    name: '隐忍', desc: '全军所受计策伤害额外-12%' },
+    guojia:     { id: 'guicai',     name: '鬼才', desc: '首回合35%令随机敌将陷入混乱' },
+    chengong:   { id: 'stubborn',   name: '刚谋', desc: '前锋物攻额外+8%' },
+    duyu:       { id: 'pozhu',      name: '破竹', desc: '攻城首回合敌全员减防1回合' },
+  };
+
+  TSG.getStrategistTrait = function (gen) {
+    if (!gen) return null;
+    var id = typeof gen === 'string' ? gen : gen.id;
+    if (TSG.STRATEGIST_TRAITS[id]) return TSG.STRATEGIST_TRAITS[id];
+    var role = TSG.getGeneralRole ? TSG.getGeneralRole(gen) : null;
+    if (role && role.id === 'tactician') return { id: 'tact_default', name: '筹划', desc: '开战策略点+2' };
+    return { id: 'default', name: '辅弼', desc: '稳定统筹全军阵法' };
+  };
 })();

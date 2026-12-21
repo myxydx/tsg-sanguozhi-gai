@@ -30,6 +30,26 @@
 
 ---
 
+## [v0.11.4] - 2026-12-21
+
+### 新增 (Added)
+- 军师专属战术特质 `TSG.STRATEGIST_TRAITS` 与 `TSG.getStrategistTrait(gen)`（`src/data/generals.js`），为 10 位核心军师赋予差异化开战/施计/减伤特质（如 `wolong` 奇策、`lianhuan` 连环、`firemaster` 火帅免疫周瑜火计反灼、`zhonghu` 隐忍全军受策伤 -12%、`guicai` 鬼才、`pozhu` 破竹、`diplomat` 善辩、`benevolent` 仁望、`stubborn` 刚谋、`qilin` 洞察），并在城池编队面板展示。
+- 新增 6 组 2~3 人微羁绊（`src/config.js`）：`changban_yingjie`、`dingjun_laojiang`、`shu_si_xiang`、`jiangdong_shuangbi`、`caowei_liangjiang`、`guandu_shuangxiong`。
+- 新增后备武将 60% 战后经验共享与阵亡「负伤休养（`wounded`）」轮换机制（`src/engine/battle.js`、`src/engine/save.js`、`src/scenes/town.js`、`src/scenes/town_walk.js`）：0 兵力撤退武将战后挂 `[伤]`（攻速 -15%），后备休整或住宿屋可消除；同步在战斗 HUD 与城池编队面板显示 `[伤]` 标识。
+
+### 变更与重构 (Changed)
+- `src/data/skills.js`：保持既有 9 个节点 ID（`m1..m3`、`c1..c3`、`s1..s3`）兼容旧存档，重做为改变回合规则的机制型质变节点（首回合破甲、暴击回 SP、斩敌势头、强化防御、开战护盾、自动净除、回合回 SP、天气/地形联动破防等），并更新 `getTreeBonuses` 布尔/数值聚合。
+- `src/engine/battle.js`：完整接入 9 节点机制、军师特质（含 `zhonghu` 策伤减免与 `firemaster` 火计反灼免疫）、6 组微羁绊及负伤轮换结算。
+
+### 修复 (Fixed)
+- 修复 `execAttackAction` 内 `tree` 未定义导致的 `ReferenceError`（`critSpRegen` / `firstTurnTrueBreak` 改用局部 `treeAtk`）。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：是（`General` 新增布尔字段 `wounded`，默认 `false`）
+- 旧存档兼容策略：`TSG.Save.normalize()` / `migrateGen(g)` 自动补齐 `g.wounded = !!g.wounded`，技能树节点沿用原 ID，100% 兼容旧档。
+
+---
+
 ## [v0.11.3] - 2026-12-21
 
 ### 新增 (Added)

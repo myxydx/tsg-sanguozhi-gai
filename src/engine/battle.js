@@ -247,7 +247,22 @@
       this.shakeMag = 0;
       this.pendingRecruits = [];
       var tree = TSG.getTreeBonuses ? TSG.getTreeBonuses(this.state) : { recruitBonus: 0 };
-      this.recruitBonus = (bonus.recruitBonus || 0) + (tree.recruitBonus || 0);
+      var stStart = this.getStrategist();
+      var stTraitStart = (stStart && TSG.getStrategistTrait) ? TSG.getStrategistTrait(stStart) : null;
+      this.momentumBonus = false;
+      this.recruitBonus = (bonus.recruitBonus || 0) + (tree.recruitBonus || 0) + ((stTraitStart && stTraitStart.id === 'benevolent') ? 8 : 0);
+      if (tree.startBattleShield) this.shieldTurns = Math.max(this.shieldTurns || 0, 1);
+      if (stTraitStart && stTraitStart.id === 'diplomat') {
+        var mspDip = TSG.getMaxSP(stStart, this.state);
+        this.state.sp = Math.min(mspDip, this.state.sp + 3);
+      }
+      if (stTraitStart && stTraitStart.id === 'pozhu' && this.isSiege) {
+        this.enemies.forEach(function (e) { e.armorBreak = Math.max(e.armorBreak || 0, 1); });
+      }
+      if (stTraitStart && stTraitStart.id === 'guicai' && this.enemies.length > 0 && Math.random() < 0.35) {
+        var randE = this.enemies[Math.floor(Math.random() * this.enemies.length)];
+        if (randE) randE.confused = 1;
+      }
       this.msgQueue = [];
       this.state.party.forEach(function (g) {
         g.confused = 0;
@@ -275,6 +290,8 @@
       var startMorale = mCfg.START;
       if (sSet.shuhan_shuangbi) startMorale += 15;
       if (sSet.yijun_xiongshi) startMorale += 10;
+      if (sSet.changban_yingjie) startMorale += 8;
+      if (stTraitStart && stTraitStart.id === 'benevolent') startMorale += 10;
       // P2-3 · 骄心刻度影响开战士气（0..59 无惩罚，60..89 轻敌-5，>=90 骄兵-10）
       if (TSG.Hubris) {
         var hTierStart = TSG.Hubris.getTier(TSG.Hubris.getValue(this.state));
@@ -377,7 +394,9 @@
     },
 
     onEnemyKilled: function (enemy) {
-      this.addMorale(8, '击破' + (enemy ? enemy.name : '敌军'));
+      var treeK = TSG.getTreeBonuses ? TSG.getTreeBonuses(this.state) : {};
+      this.addMorale(treeK.killMomentum ? 10 : 8, '击破' + (enemy ? enemy.name : '敌军'));
+      if (treeK.killMomentum) this.momentumBonus = true;
       this.triggerHitstop(0.045);
     },
 
@@ -873,6 +892,8 @@
             var rkAl = TSG.getRankMeta ? TSG.getRankMeta(al) : { magicResist: 0 };
             var resMult = 1 - Math.min(0.45, (tree.magicResist || 0) + (eqAl.magicResist || 0) + (rkAl.magicResist || 0));
             var mTaken = (TSG.Buffs && TSG.Buffs.getModifiers) ? (TSG.Buffs.getModifiers(self.state).allyMagicTakenMult || 1) : 1;
+            var stTraitZ = (self.getStrategist && TSG.getStrategistTrait) ? TSG.getStrategistTrait(self.getStrategist()) : null;
+            if (stTraitZ && stTraitZ.id === 'zhonghu') mTaken *= 0.88;
             var d = Math.max(40, Math.floor((al.maxSoldiers * 0.10 + zj.lv * 12) * resMult * mTaken));
             if (al.id === 'jiangwei') d = Math.floor(d * 0.85);
             if (self.shieldTurns > 0) d = Math.floor(d * 0.55);
@@ -957,8 +978,26 @@
       }
       atkBase *= dmgCtx.atkMult;
       defBase *= dmgCtx.defMult;
+      if (side === 'ally' && attacker.wounded) {
+        atkBase *= 0.85;
+      }
+      if (side === 'ally' && this.momentumBonus) {
+        atkBase *= 1.25;
+        this.momentumBonus = false;
+      }
+      var stTraitDmg = (TSG.getStrategistTrait && this.getStrategist) ? TSG.getStrategistTrait(this.getStrategist()) : null;
+      if (side === 'ally' && stTraitDmg && stTraitDmg.id === 'stubborn' && attackerSlot <= 1) {
+        atkBase *= 1.08;
+      }
+      if (side === 'ally' && this.hasSynergy('jiangdong_shuangbi') && ((this.terrain && this.terrain.id === 'water') || this.weather === 'rain')) {
+        atkBase *= 1.12;
+      }
+      if (side === 'ally' && this.hasSynergy('dingjun_laojiang') && this.turnNum === 1 && defenderSlot >= 3) {
+        atkBase *= 1.12;
+      }
       if (side === 'ally') {
-        var totalPierce = Math.min(0.35, (tree.armorPierce || 0) + (eqAtk.armorPierce || 0) + dmgCtx.defIgnore);
+        var extraSynPierce = (this.hasSynergy('caowei_liangjiang') && attackerSlot <= 1) ? 0.10 : 0;
+        var totalPierce = Math.min(0.45, (tree.armorPierce || 0) + (eqAtk.armorPierce || 0) + dmgCtx.defIgnore + extraSynPierce);
         if (totalPierce > 0) defBase *= (1 - totalPierce);
       }
       // 长枪武器特性：普攻无视目标 15% 有效防御
@@ -1013,10 +1052,11 @@
       if (side === 'ally' && this.morale <= mLow) raw *= 0.92;
 
       raw = Math.max(25, raw);
-      var spdVal = (TSG.getGeneralSpd ? TSG.getGeneralSpd(attacker) : attacker.spd) * dmgCtx.spdMult;
+      var spdVal = (TSG.getGeneralSpd ? TSG.getGeneralSpd(attacker) : attacker.spd) * dmgCtx.spdMult * ((side === 'ally' && attacker.wounded) ? 0.85 : 1);
       var variance = 0.88 + Math.random() * 0.24;
       var passiveCrit = 0;
       if (side === 'ally' && attacker.id === 'huangzhong') passiveCrit += 0.15;
+      if (side === 'ally' && this.hasSynergy('guandu_shuangxiong')) passiveCrit += 0.10;
       if (weiyanLowHp) passiveCrit += 0.10;
       var moraleCrit = (side === 'ally' && this.morale >= mHigh) ? 0.08 : 0;
       var midCritDef = this.hasAliveMid(defSide) ? 0.05 : 0;
@@ -1024,9 +1064,12 @@
       var critChance = 0.06 + spdVal * 0.0008 + passiveCrit + moraleCrit - midCritDef + hubrisEnemyCrit + (side === 'ally' ? ((bonus.critBonus || 0) + (eqAtk.critBonus || 0) + (rkAtk.critBonus || 0) + dmgCtx.critBonus + (this.autoRound ? 0 : (tree.manualCrit || 0))) : 0);
       critChance = Math.max(0.01, critChance);
       var crit = Math.random() < critChance;
-      if (crit) raw *= (1.65 + (side === 'ally' ? (tree.critMultBonus || 0) : 0) + (wDef.critDmgBonus || 0));
+      if (crit) {
+        var djBonus = (side === 'ally' && this.hasSynergy('dingjun_laojiang')) ? 0.15 : 0;
+        raw *= (1.65 + djBonus + (side === 'ally' ? (tree.critMultBonus || 0) : 0) + (wDef.critDmgBonus || 0));
+      }
       if (side === 'enemy' && eqDef.dmgReduce > 0) raw *= (1 - Math.min(0.40, eqDef.dmgReduce));
-      if (side === 'enemy' && defender.defending) raw *= 0.55;
+      if (side === 'enemy' && defender.defending) raw *= (tree.defendEnhance ? 0.40 : 0.55);
       raw *= dmgCtx.damageMult;
       return {
         dmg: Math.max(18, Math.floor(raw * variance)),
@@ -1160,6 +1203,14 @@
         var fColor = res.crit ? '#C8A252' : ((side === 'enemy' && actualTarget.defending) ? '#E6DEC8' : '#B83B2A');
         this.spawnFloat(tp.x, tp.y - 28, fPrefix + dealt, fColor);
       }
+      var treeAtk = TSG.getTreeBonuses ? TSG.getTreeBonuses(this.state) : {};
+      if (res.crit && side === 'ally' && treeAtk.critSpRegen > 0) {
+        var mspCr = TSG.getMaxSP(this.getStrategist(), this.state);
+        this.state.sp = Math.min(mspCr, this.state.sp + treeAtk.critSpRegen);
+      }
+      if (side === 'ally' && this.turnNum === 1 && treeAtk.firstTurnTrueBreak && target.soldiers > 0) {
+        target.armorBreak = Math.max(target.armorBreak || 0, 1);
+      }
       if (res.crit) this.triggerShake(7, 0.22);
       if (TSG.Audio) {
         var wSfxRaw = aWDef.sfx || (TSG.getWeaponSFX ? TSG.getWeaponSFX(attacker) : 'hit');
@@ -1265,15 +1316,16 @@
 
     execDefendAction: function (unit, slot) {
       unit.defending = true;
+      var treeDef = TSG.getTreeBonuses ? TSG.getTreeBonuses(this.state) : {};
       var msp = TSG.getMaxSP(this.getStrategist(), this.state);
-      var spGainAmt = 4 + (this.hasSynergy('yijun_xiongshi') ? 2 : 0);
+      var spGainAmt = 4 + (treeDef.defendEnhance ? 3 : 0) + (this.hasSynergy('yijun_xiongshi') ? 2 : 0);
       var before = this.state.sp;
       this.state.sp = Math.min(msp, this.state.sp + spGainAmt);
       var gain = this.state.sp - before;
       var ap = this.getAllyPos(slot);
-      this.spawnFloat(ap.x, ap.y - 28, '防御' + (gain > 0 ? ' +' + gain + 'SP' : ''), '#82f0ff');
+      this.spawnFloat(ap.x, ap.y - 28, '防御' + (gain > 0 ? ' +' + gain + 'SP' : ''), '#E6DEC8');
       if (TSG.Audio) TSG.Audio.playSFX('guardBlock');
-      this.pushMsg(unit.name + ' 严阵防御（本回合受击 -45%' + (gain > 0 ? '，恢复 ' + gain + ' SP' : '') + (this.hasSynergy('yijun_xiongshi') ? '·雄师+2' : '') + '）！', 'turnStep');
+      this.pushMsg(unit.name + ' 严阵防御（本回合受击 -' + (treeDef.defendEnhance ? '60%' : '45%') + (gain > 0 ? '，恢复 ' + gain + ' SP' : '') + (this.hasSynergy('yijun_xiongshi') ? '·雄师+2' : '') + '）！', 'turnStep');
     },
 
     getSkillCost: function (skill) {
@@ -1313,6 +1365,12 @@
         if (skill.fx === 'fire') mult *= (trn.fireMod || 1) * (wObj.fireMod || 1);
         else if (skill.fx === 'water') mult *= (trn.waterMod || 1) * (wObj.waterMod || 1);
         else if (skill.fx === 'rock') mult *= (trn.rockMod || 1);
+        var stTraitSk = (st && TSG.getStrategistTrait) ? TSG.getStrategistTrait(st) : null;
+        if (stTraitSk && stTraitSk.id === 'firemaster' && skill.fx === 'fire') mult *= 1.18;
+        var hasWeatherOrTerrainBonus = (skill.fx === 'fire' && ((trn.fireMod || 1) > 1 || (wObj.fireMod || 1) > 1)) ||
+          (skill.fx === 'water' && ((trn.waterMod || 1) > 1 || (wObj.waterMod || 1) > 1)) ||
+          (skill.fx === 'rock' && (trn.rockMod || 1) > 1);
+        if (stTraitSk && stTraitSk.id === 'wolong' && hasWeatherOrTerrainBonus) mult *= 1.10;
         // 羽扇武器特性：伤害计策威力 +12%
         var stW = st ? this.getUnitWeaponInfo(st).def : null;
         if (stW && stW.skillBonus) mult *= (1 + stW.skillBonus);
@@ -1432,8 +1490,11 @@
           // 周瑜：江东烈火反制（火计 -35% 并灼烧我军首发 100 兵力）
           if (e.id === 'zhouyu' && skill.fx === 'fire') {
             dmg = Math.floor(dmg * 0.65);
+            var stTraitFm = (st && TSG.getStrategistTrait) ? TSG.getStrategistTrait(st) : null;
             var vgd = this.aliveAllies()[0];
-            if (vgd) {
+            if (stTraitFm && stTraitFm.id === 'firemaster') {
+              bossExtra += ' 【火帅】免疫反灼！';
+            } else if (vgd) {
               var zRef = this.applyAllyDamage(vgd, 100, { noIntercept: false });
               var vp = this.getAllyPos(this.state.party.indexOf(zRef.unit));
               if (!zRef.decoyTriggered) this.spawnFloat(vp.x, vp.y - 26, '灼烧 -' + zRef.dmg, '#B83B2A');
@@ -1444,9 +1505,11 @@
           e.soldiers = Math.max(0, e.soldiers - dmg);
           this.recordDamage(e, prev - e.soldiers);
           if (e.soldiers <= 0) this.onEnemyKilled(e);
-          else if (this.hasSynergy('wolong_chuan')) {
-            e.mDefBreak = 2;
-            bossExtra += ' [减防2T]';
+          else {
+            if (this.hasSynergy('wolong_chuan') || (tree.weatherBreak && hasWeatherOrTerrainBonus)) {
+              e.mDefBreak = Math.max(e.mDefBreak || 0, 2);
+              bossExtra += ' [减防2T]';
+            }
           }
           bossExtra += this.triggerWolongFengchu(skill);
           this.flashUnit = e;
@@ -1617,6 +1680,12 @@
         if (skill.fx === 'fire') mult *= (trn.fireMod || 1) * (wObj.fireMod || 1);
         else if (skill.fx === 'water') mult *= (trn.waterMod || 1) * (wObj.waterMod || 1);
         else if (skill.fx === 'rock') mult *= (trn.rockMod || 1);
+        var stTraitSk = (st && TSG.getStrategistTrait) ? TSG.getStrategistTrait(st) : null;
+        if (stTraitSk && stTraitSk.id === 'firemaster' && skill.fx === 'fire') mult *= 1.18;
+        var hasWeatherOrTerrainBonus = (skill.fx === 'fire' && ((trn.fireMod || 1) > 1 || (wObj.fireMod || 1) > 1)) ||
+          (skill.fx === 'water' && ((trn.waterMod || 1) > 1 || (wObj.waterMod || 1) > 1)) ||
+          (skill.fx === 'rock' && (trn.rockMod || 1) > 1);
+        if (stTraitSk && stTraitSk.id === 'wolong' && hasWeatherOrTerrainBonus) mult *= 1.10;
         var stWEst = st ? this.getUnitWeaponInfo(st).def : null;
         if (stWEst && stWEst.skillBonus) mult *= (1 + stWEst.skillBonus);
         if (st && this.getUnitRow(st, 'ally') === 'back') mult *= 1.10;
@@ -1787,6 +1856,8 @@
           var rkAl = TSG.getRankMeta ? TSG.getRankMeta(al) : { magicResist: 0 };
           var alResMult = 1 - Math.min(0.45, (tree.magicResist || 0) + (eqAl.magicResist || 0) + (rkAl.magicResist || 0));
           var mTakenR = (TSG.Buffs && TSG.Buffs.getModifiers) ? (TSG.Buffs.getModifiers(self.state).allyMagicTakenMult || 1) : 1;
+          var stTraitR = (self.getStrategist && TSG.getStrategistTrait) ? TSG.getStrategistTrait(self.getStrategist()) : null;
+          if (stTraitR && stTraitR.id === 'zhonghu') mTakenR *= 0.88;
           var d = Math.floor((140 + caster.lv * 16) * mult * alResMult * mTakenR * (0.85 + Math.random() * 0.25));
           if (al.id === 'jiangwei') d = Math.floor(d * 0.85);
           if (self.getUnitRow(al, 'ally') === 'mid') d = Math.floor(d * 0.95);
@@ -1830,6 +1901,8 @@
         var wObjF = this.getWeatherObj();
         var wModF = isFire ? (wObjF.fireMod || 1) : (wObjF.waterMod || 1);
         var mTakenS = (TSG.Buffs && TSG.Buffs.getModifiers) ? (TSG.Buffs.getModifiers(this.state).allyMagicTakenMult || 1) : 1;
+        var stTraitS = (this.getStrategist && TSG.getStrategistTrait) ? TSG.getStrategistTrait(this.getStrategist()) : null;
+        if (stTraitS && stTraitS.id === 'zhonghu') mTakenS *= 0.88;
         var dmg = Math.floor((190 + caster.lv * 22) * mult * wModF * al2ResMult * mTakenS * (0.88 + Math.random() * 0.24));
         if (al2.id === 'jiangwei') dmg = Math.floor(dmg * 0.85);
         if (this.getUnitRow(al2, 'ally') === 'mid') dmg = Math.floor(dmg * 0.95);
@@ -1903,8 +1976,16 @@
           if (en.mDefBreak > 0) en.mDefBreak--;
         });
         var treeEnd = TSG.getTreeBonuses ? TSG.getTreeBonuses(this.state) : {};
+        var turnSpBonus = (treeEnd.turnSpRegen || 0) + (this.hasSynergy('shu_si_xiang') ? 2 : 0);
+        if (turnSpBonus > 0) {
+          var mspTurn = TSG.getMaxSP(this.getStrategist(), this.state);
+          this.state.sp = Math.min(mspTurn, this.state.sp + turnSpBonus);
+        }
         var sRef = this;
         this.aliveAllies().forEach(function (al) {
+          if (treeEnd.autoCleanseChance > 0 && al.confused > 0 && Math.random() < treeEnd.autoCleanseChance) {
+            al.confused = 0;
+          }
           var eqRegen = TSG.getGeneralEquipBonuses ? (TSG.getGeneralEquipBonuses(al).regenPct || 0) : 0;
           var totalRegen = (treeEnd.regenPct || 0) + eqRegen;
           var p = sRef.getAllyPos(sRef.state.party.indexOf(al));
@@ -2075,6 +2156,22 @@
             TSG.recalcGeneral(g, self.state);
             leveled.push(g.name + '(Lv' + g.lv + ')');
           }
+        } else {
+          // P2-5 · 战败倒地将领标记「负伤」，鼓励轮换替补或住宿屋休整
+          g.wounded = true;
+        }
+      });
+      // P2-5 · 后备武将共享 60% 经验，且休战 1 场自动痊愈负伤
+      var reserveExp = Math.floor(expGain * 0.60);
+      (this.state.reserves || []).forEach(function (r) {
+        if (!r) return;
+        r.wounded = false;
+        r.exp = (r.exp || 0) + reserveExp;
+        while (r.lv < TSG.CONFIG.MAX_LEVEL && r.exp >= r.nextExp) {
+          r.exp -= r.nextExp;
+          r.lv++;
+          TSG.recalcGeneral(r, self.state);
+          leveled.push(r.name + '(备Lv' + r.lv + ')');
         }
       });
       var spGainMsg = '';
@@ -2840,7 +2937,7 @@
         var rowId = TSG.getSlotRow ? TSG.getSlotRow(i) : (i <= 1 ? 'front' : (i === 2 ? 'mid' : 'back'));
         var rowMeta = (TSG.ROW_SLOTS && TSG.ROW_SLOTS[rowId]) || { short: '前', color: '#C8A252' };
         var roleMeta = self.getUnitRole(g);
-        var statusTag = (g.defending ? ' [防]' : '') + (g.armorBreak > 0 ? ' [减防]' : '') + (g.decoy ? ' [替]' : '');
+        var statusTag = (g.defending ? ' [防]' : '') + (g.wounded ? ' [伤]' : '') + (g.armorBreak > 0 ? ' [减防]' : '') + (g.decoy ? ' [替]' : '');
         ren.drawText(ctx, '[' + rowMeta.short + ']', 22, pos.y - 16, rowMeta.color || '#C8A252', 11, 'left', true);
         ren.drawText(ctx, g.name + '  Lv' + g.lv + statusTag, 46, pos.y - 16, activeManualUnit === g ? C.gold : (g.soldiers > 0 ? C.text : '#777'), 13, 'left', true);
         ren.drawText(ctx, roleMeta.short, 166, pos.y - 15, roleMeta.color || '#8ce8ff', 10, 'left', true);

@@ -100,7 +100,8 @@
               this.say('黄金不足！宿屋休整需要 ' + cost + ' 金。');
             } else {
               this.state.gold -= cost;
-              this.state.party.forEach(function (g) { g.soldiers = g.maxSoldiers; });
+              this.state.party.forEach(function (g) { g.soldiers = g.maxSoldiers; g.wounded = false; });
+              (this.state.reserves || []).forEach(function (g) { if (g) g.wounded = false; });
               this.state.sp = TSG.getMaxSP(this.getStrategist(), this.state);
               var cleansed = TSG.cleanseCaveDebuffs ? TSG.cleanseCaveDebuffs(this.state) : 0;
               TSG.Audio.playSFX(cleansed > 0 ? 'purify' : 'heal');
@@ -811,7 +812,7 @@
             rowTag = '[' + ((TSG.ROW_SLOTS && TSG.ROW_SLOTS[rKey]) ? TSG.ROW_SLOTS[rKey].name : '阵') + ']';
           }
           var swapMark = (self.swapIdx !== null && pIdx === self.swapIdx) ? '★' : '';
-          return swapMark + rowTag + (isSt ? '[师]' : '') + ' ' + g.name + (rShort ? '·' + rShort : '') + ' Lv' + g.lv + ' 武' + g.str + ' 智' + g.int + ' 速' + g.spd;
+          return swapMark + rowTag + (isSt ? '[师]' : '') + (g.wounded ? '[伤]' : '') + ' ' + g.name + (rShort ? '·' + rShort : '') + ' Lv' + g.lv + ' 武' + g.str + ' 智' + g.int + ' 速' + g.spd;
         });
         ren.drawMenu(ctx, rightX, 114, rightW, rightH, fItems, this.subIdx - pageStart, {
           lineH: 29, size: 13, hitboxPrefix: 'town_form',
@@ -840,8 +841,10 @@
             var rm = TSG.ROW_SLOTS[TSG.getSlotRow(curPIdx)];
             rowTxt = rm.name + '（' + rm.desc + '）  ';
           }
+          var stTrait = (curF && TSG.getStrategistTrait) ? TSG.getStrategistTrait(curF) : null;
           var pTxt = curPass ? ('被动【' + curPass.name + '】' + curPass.desc) : (curRole ? curRole.desc : '');
-          ren.drawText(ctx, curF.name + (curRole ? (' [' + curRole.name + ']  ') : '  ') + rowTxt + pTxt, 34, botY + 46, '#8ce8ff', 12);
+          if (stTrait && curF.id === this.state.strategistId) pTxt = '军师特质【' + stTrait.name + '】' + stTrait.desc;
+          ren.drawText(ctx, curF.name + (curRole ? (' [' + curRole.name + ']  ') : '  ') + rowTxt + pTxt, 34, botY + 46, '#C8A252', 12);
         }
         var synTxt = syns.length > 0
           ? ('激活羁绊：' + syns.map(function (s) { return '「' + s.name + '」' + s.desc; }).join('  ·  '))
@@ -927,7 +930,7 @@
           if (ren.drawPortrait) ren.drawPortrait(ctx, rightX + 24, gy - 4, 48, g);
           var rkTag = (g.rank && TSG.getRankMeta) ? (' [' + TSG.getRankMeta(g).name + ']') : '';
           ren.drawText(ctx, '[' + rMeta.short + ']', rightX + 82, gy + 1, rMeta.color || '#f59e0b', 12, 'left', true);
-          ren.drawText(ctx, g.name + (isSt ? '(师)' : '') + (roleMeta ? ('·' + roleMeta.short) : '') + rkTag, rightX + 108, gy, '#fff', 14, 'left', true);
+          ren.drawText(ctx, g.name + (isSt ? '(师)' : '') + (g.wounded ? '[伤]' : '') + (roleMeta ? ('·' + roleMeta.short) : '') + rkTag, rightX + 108, gy, g.wounded ? '#B83B2A' : '#E6DEC8', 14, 'left', true);
           ren.drawText(ctx, 'Lv' + g.lv + ' 武' + g.str + ' 智' + g.int + ' 速' + g.spd, rightX + 318, gy + 1, '#cbd6f5', 12);
           ren.drawText(ctx, '武:' + wName + '  防:' + aName, rightX + 86, gy + 24, '#9ae6b4', 12);
           ren.drawText(ctx, g.soldiers + '/' + g.maxSoldiers, rightX + rightW - 28, gy, '#9ae6b4', 14, 'right');

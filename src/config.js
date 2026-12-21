@@ -193,6 +193,55 @@
         return count >= 3;
       },
     },
+    // P2-5 · 新增 6 组 2~3 人微羁绊
+    {
+      id: 'changban_yingjie',
+      name: '长坂护主',
+      short: '长坂',
+      color: '#E6DEC8',
+      desc: '赵云首回合闪避+20%，开战士气+8',
+      check: function (ids) { return !!(ids.liubei && ids.zhaoyun); },
+    },
+    {
+      id: 'dingjun_laojiang',
+      name: '定军奇兵',
+      short: '定军',
+      color: '#C8A252',
+      desc: '暴击伤害+15%，首回合对后军增攻+12%',
+      check: function (ids) { return !!(ids.huangzhong && ids.weiyan); },
+    },
+    {
+      id: 'shu_si_xiang',
+      name: '隆中幕府',
+      short: '幕府',
+      color: '#5A8F7B',
+      desc: '每回合初额外恢复 2 点 SP',
+      check: function (ids) { return !!(ids.zhugeliang && ids.jianyon); },
+    },
+    {
+      id: 'jiangdong_shuangbi',
+      name: '江东水师',
+      short: '水师',
+      color: '#B83B2A',
+      desc: '江水或暴雨下全军增攻+12%',
+      check: function (ids) { return !!(ids.zhouyu && (ids.ganning || ids.taishici)); },
+    },
+    {
+      id: 'caowei_liangjiang',
+      name: '魏武铁骑',
+      short: '魏骑',
+      color: '#5C7699',
+      desc: '前锋物理攻击额外减防+10%',
+      check: function (ids) { return !!(ids.zhangliao && (ids.xiahoudun || ids.xiahouyuan)); },
+    },
+    {
+      id: 'guandu_shuangxiong',
+      name: '河北双雄',
+      short: '双雄',
+      color: '#C8A252',
+      desc: '同阵时全军暴击+10%',
+      check: function (ids) { return !!(ids.yanliang && ids.wenchou); },
+    },
   ];
 
   TSG.getActiveSynergies = function (party) {

@@ -59,7 +59,7 @@ tests/
 | 九州大地图与 10 章主线推进 | 完整 | `maps.js`, `world.js`, `main.js`：`140×100` 地图、24 据点、咽喉关隘解锁、微缩地图 `[Tab]`、20 处野外秘宝 |
 | 城内步行与城池军务系统 | 完整 | `town_walk.js`, `town.js`：4 套城池布局、宿屋回满与净咒、商店/锻造、6 槽装备、前中后编队换位、官职晋升、隐藏名将寻访 |
 | 回合制战术战斗核心 | 完整 | `battle.js`：逐将下令/全军快捷双模式、前2/中1/后2阵位、6 大职能、5 兵种克制、5 系武器机制、4 动态天气、全军士气条 |
-| 历史羁绊与武将战术被动 | 完整 | `config.js`, `generals.js`, `battle.js`：7 大机制型羁绊（挡刀/合击/策防削弱/变天等）+ 10 名核心武将专属战术被动（无割草必杀/无觉醒） |
+| 历史羁绊与武将战术被动 | 完整 | `config.js`, `generals.js`, `battle.js`：7 大既有羁绊 + 6 组 2~3 人微羁绊、10 名核心武将专属战术被动及 10 名军师专属特质 `STRATEGIST_TRAITS` |
 | Boss 专属机制与战中演出 | 完整 | `battle.js`, `renderer.js`：张角/吕布/周瑜/司马懿/司马炎 5 套独立机制与半血变阵、8 场战中剧情事件、Cut-in 横幅、命中顿帧、战报 `[L]` |
 | 轻度肉鸽地宫探索 | 完整 | `dungeons.js`, `dungeon.js`：7 座 `24×18` 差异化生态地宫、1~3 层深入抉择、石碑 3 选 1 混合词条/转咒、4 类奇遇、跨战 3 槽 `caveEffects`、破坛削弱守军 15% |
 | 多维养成与成就系统 | 完整 | `skills.js`, `generals.js`, `config.js`：等级成长、全军 3 系×3 阶技能树、5 阶官职、4 维实战磨炼（斩敌/受击/先手/施计）、20 项成就奖励 |
@@ -72,6 +72,9 @@ tests/
 | 常驻跨战军营/行军正面 Buff | 已完成 | `buffs.js`, `town.js`, `world.js`, `battle.js`：基于 `TSG.Buffs` 实现 4 项免费常驻出征军令与 4 项 5 战名城风物补给 |
 | 统一 Buff 调度层与开局归一化 | 已完成 | `buffs.js`, `save.js`, `main.js`, `battle.js`：`activeBuffs` 统一存储与旧存档无损迁移，`startNewGame()` 接入 `TSG.Save.normalize()` |
 | 外部精灵/图块贴图目录 | 仅占位 | `assets/battle/`, `assets/tiles/` 仅含 `.keep` 文件，当前战斗精灵与地图图块均由代码内嵌矩阵与 Canvas 指令实时绘制 |
+| 骄兵必败 / 哀兵必胜动态循环 | 已完成 | `buffs.js`, `save.js`, `story.js`, `battle.js`, `world.js`：显性刻度 `hubris (0..100)`、轻敌/骄兵阈值惩罚、史官直书与军纪令泄压、攻城战败重开触发 `aibing_bisheng` |
+| 战斗 UI 重构与克制微演出 | 已完成 | `battle.js`, `renderer.js`, `world.js`, `main.js`：双栏计策网格、`[R]` 重复上回合指令、悬停预览、攻城战前情报与 `[Q]` 换阵、血条缓降、`hitFlashTimer` 闪白、低饱和 6 系像素动画 |
+| 策略深度与武将轮换体系 | 已完成 | `skills.js`, `generals.js`, `config.js`, `save.js`, `battle.js`, `town.js`, `town_walk.js`：9 节点机制化技能树、军师特质 `STRATEGIST_TRAITS`、6 组微羁绊、后备 60% 经验共享与战后 `[伤]` 轮换机制 |
 | 全 10 章新系统平衡回归测试 | 已建立 | `tests/sim_balance.js`：零依赖一键运行 54 组用例 × N 次模拟及静态坐标巡检（`[COORD CHECK] PASS`），终极精确调参留待 Phase 3（`P3-4`） |
 
 ---
@@ -89,6 +92,7 @@ tests/
   formation: 'san',                 // 当前阵型 ID ('san' | 'heyi' | 'yulin' | 'fengshi' | 'bagua')
   strategistId: 'liubei',           // 当前任命军师的武将 ID
   reputation: 0,                    // 仁德声望（影响劝降率、史官谥评等）
+  hubris: 0,                        // 骄心刻度 (0..100)：>=60 轻敌，>=90 骄兵；史官直书/严明军纪令可泄压
   skillPoints: 1,                   // 可用军略技能树点数
   unlockedNodes: { [nodeId]: true },// 已点亮的技能树节点
   party: [ General, ... ],          // 出战队伍（最多 5 人，数组下标 0..1 前锋、2 中军、3..4 后军）
@@ -137,6 +141,7 @@ tests/
   temper: { blade: 0, guard: 0, swift: 0, mind: 0 },           // 4 维实战磨炼永久加成等级
   temperExp: { blade: 0, guard: 0, swift: 0, mind: 0 },        // 磨炼累计熟练度
   recruitable: true, recruitRate: 0.25, bio: '...',
+  wounded: false,                   // 战后负伤休养标记（0 兵力撤退时置 true，攻速 -15%，住宿屋或后备休整消除）
   // 以下为战斗内临时状态字段（开战/每回合重置）：
   confused: 0, defending: false, armorBreak: 0, mDefBreak: 0, decoy: false
 }

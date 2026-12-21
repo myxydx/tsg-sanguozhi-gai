@@ -79,6 +79,7 @@
       function migrateGen(g) {
         if (!g) return;
         if (typeof g.rank !== 'number' || g.rank < 0) g.rank = 0;
+        g.wounded = !!g.wounded;
         if (TSG.syncLegacyEquipFields) TSG.syncLegacyEquipFields(g);
       }
       if (d.party) d.party.forEach(migrateGen);

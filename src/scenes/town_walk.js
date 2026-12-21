@@ -371,7 +371,8 @@
           return;
         }
         this.state.gold -= cost;
-        this.state.party.forEach(function (g) { g.soldiers = g.maxSoldiers; });
+        this.state.party.forEach(function (g) { g.soldiers = g.maxSoldiers; g.wounded = false; });
+        (this.state.reserves || []).forEach(function (g) { if (g) g.wounded = false; });
         var st = this.state.party.find(function (g) { return g.id === TSG.TownWalkScene.state.strategistId; }) || this.state.party[0];
         this.state.sp = TSG.getMaxSP(st, this.state);
         var cleansed = TSG.cleanseCaveDebuffs ? TSG.cleanseCaveDebuffs(this.state) : 0;
