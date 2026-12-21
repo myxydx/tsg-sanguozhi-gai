@@ -1,0 +1,39 @@
+{
+  "project": "吞食天地：三国志改",
+  "sync_hub": {
+    "id": "1oag7fsTEbdagfzYugjlc26ucC0u0whnaMtnoG-s3hpI",
+    "title": "吞食天地：三国志改 — SYNC_HUB",
+    "url": "https://docs.google.com/document/d/1oag7fsTEbdagfzYugjlc26ucC0u0whnaMtnoG-s3hpI/edit"
+  },
+  "gdd_roadmap": {
+    "id": "1O6cfymVnzi7xb1ptbeiMyMI_rBRDE6PT-JZQ2tvfY0s",
+    "title": "吞食天地：三国志改 — GDD、ROADMAP 与版本更新规范",
+    "url": "https://docs.google.com/document/d/1O6cfymVnzi7xb1ptbeiMyMI_rBRDE6PT-JZQ2tvfY0s/edit"
+  },
+  "specs": [
+    {
+      "name": "SPEC_01_BuffEngine",
+      "id": "1v8gbFi6kKtdBaWd5AT2cm43szq3S57pXcBQeqqZEkYs",
+      "local": "docs/specs/buff_engine.md",
+      "url": "https://docs.google.com/document/d/1v8gbFi6kKtdBaWd5AT2cm43szq3S57pXcBQeqqZEkYs/edit"
+    },
+    {
+      "name": "SPEC_03_CampBuffs",
+      "id": "1X85QL6kM5gmc0k2UDM3Dl0EqCJ51cab6Xc4HYmLngtk",
+      "local": "docs/specs/camp_buffs.md",
+      "url": "https://docs.google.com/document/d/1X85QL6kM5gmc0k2UDM3Dl0EqCJ51cab6Xc4HYmLngtk/edit"
+    },
+    {
+      "name": "SPEC_04_MouseHitbox",
+      "id": "1oeNSaxEScPWd8u4qfjoUICzdXtq4haTlnbu4B_ysWG0",
+      "local": "docs/specs/mouse_hitbox.md",
+      "url": "https://docs.google.com/document/d/1oeNSaxEScPWd8u4qfjoUICzdXtq4haTlnbu4B_ysWG0/edit"
+    },
+    {
+      "name": "SPEC_05_P0Fixes",
+      "id": "16UpFVf0tnWyAYCf5Krz2ks0pbRN9SZGPwdXRYi1FDPY",
+      "local": "docs/specs/p0_fixes.md",
+      "url": "https://docs.google.com/document/d/16UpFVf0tnWyAYCf5Krz2ks0pbRN9SZGPwdXRYi1FDPY/edit"
+    }
+  ]
+}
