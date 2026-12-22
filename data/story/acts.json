@@ -20,10 +20,10 @@
     {
       "id": "ACT_3",
       "title": "祁山北伐·秋风五丈",
-      "era_span": "227-234",
-      "status": "placeholder",
-      "events_file": null,
-      "event_count": 0
+      "era_span": "225-234",
+      "status": "ready",
+      "events_file": "data/story/act3_events.json",
+      "event_count": 5
     },
     {
       "id": "ACT_4",

@@ -30,6 +30,30 @@
 
 ---
 
+## [v1.0.3-task004] - 2026-12-22
+
+> 执行 `SYNC_HUB TASK: 004_act3_story_wiring`（Google Doc `1n2bvGczqrAddxvKRN5PHThImyf37XxFp_MJib0CNLXc`）并打通核心 6 将外部 `*_2f.png` 实机运行接线。
+
+### 新增 (Added)
+- **张飞终稿挽歌补丁（ACT_2）**：在 `data/story/act2_events.json` 与 `src/data/act2_events.js` 替换 `A2_E09_DEATH_ZHANG_FEI` 为终版三段式 Death Protocol，移除 `patch_pending_epitaph` 占位警告，新增 `epitaph_zhang_fei_unlocked`。
+- **ACT_3 剧情资产与场景流衔接**（`data/story/acts.json`、`data/story/act3_events.json`、`src/data/act3_events.js`、`src/engine/story_flow.js`、`index.html`）：
+  - `acts.json` 启用 `ACT_3 (ready, 225-234, 5 events)`，`ACT_4` 保持 `placeholder`；
+  - 完整落盘 `A3_E01_NANZHONG_PACIFY`（《华阳国志》安辑底色）、`A3_E02_QISHAN_JIETING`、`A3_E03_DEATH_ZHAO_YUN`（赵云终稿三段挽歌 + `epitaph_zhao_yun_unlocked`）、`A3_E04_SUPPLY_LIMIT_SWITCH`（`supply_limit` 与姜维交接）、`A3_E05_DEATH_ZHUGE_LIANG`（五丈原三段挽歌 + `epitaph_zhuge_liang_unlocked` + `act3_cleared`）；
+  - `TSG.StoryFlow` 接入 `ACT_3` 路由并自动写入 `card.gallery_flag`。
+- **ACT_3 城池生态映射与实机验证**（`src/data/maps.js`、`tests/verify_004_act3_story_wiring.js`、`docs/SYNC_HUB/inbox/004_act3_story_wiring.md`）：映射 `nanzhong`（`nanzhong_mist`）、`jieting`（`shu_mountain`）、`chencang`（`north_plains`）；`qishan` 与 `wuzhang` 沿用 `shu_mountain`。
+
+### 变更与修复 (Changed & Fixed)
+- **核心 6 将外部 `*_2f.png` 实机接线**（`src/engine/sprites.js`、`src/scenes/main.js`）：
+  - `TSG.Sprites.drawBattle()` 在未命中 `battle/<id>` 时自动回退查询 `battle/<id>_2f`（无缝接入 `liubei_2f..zhugeliang_2f.png` 横排 2 帧切片，仍无 404 盲探）；
+  - `TSG.Game.init()` 在 `TSG.Assets.preloadAll(onDone)` 完成后串联调用 `TSG.CharArtLoader.preloadCore6()`（不抢占首帧 `title_main.jpg` 批次）。
+- **`[Ch2] xuzhou [epic/basic]`（`TOO_EASY`, win=76.67%）**：仅记录轻调建议（保持 0 超时 / 0 `BOSS_PHASE_SKIP` 基线，未改动战斗数值）。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否（复用 `storyState`）
+- 旧存档兼容策略：100% 兼容旧存档；缺失外部贴图仍静默回退。
+
+---
+
 ## [v1.0.2-task003] - 2026-12-22
 
 > 执行 `SYNC_HUB TASK: 003_act2_story_wiring`（Google Doc `1ctUIiAvDxoilbLme5C0zpx4BQTBn9TTkGLgHOMr90lI`）。

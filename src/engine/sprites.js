@@ -2144,7 +2144,9 @@
       var sc = scale || 2;
       var effPose = pose || (frame === 2 || frame === 'lunge' || frame === 'attack' ? 'attack' : 'idle');
       var wType = unit && (unit.weaponType || (TSG.getUnitWeaponType ? TSG.getUnitWeaponType(unit) : null));
-      var custom = unit && unit.id && !flash ? TSG.Assets.get('battle', unit.id) : null;
+      var custom = unit && unit.id && !flash
+        ? (TSG.Assets.get('battle', unit.id) || TSG.Assets.get('battle', unit.id + '_2f'))
+        : null;
       if (custom && ctx.drawImage) {
         var sz = Math.round(24 * sc);
         var isTwoFrame = custom.naturalWidth >= custom.naturalHeight * 1.8 && custom.naturalHeight > 0;

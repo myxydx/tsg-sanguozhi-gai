@@ -673,6 +673,7 @@
     xuchang: { biome: 'north_plains', landmark_id: 'han_plaza' },
     luoyang: { biome: 'north_plains', landmark_id: 'ruined_academy' },
     changan: { biome: 'north_plains', landmark_id: 'imperial_bell' },
+    chencang: { biome: 'north_plains', landmark_id: 'chencang_wall' },
     // jing_river (荆江/江东深青水岸与码头)
     jiangxia: { biome: 'jing_river', landmark_id: 'han_pier' },
     chibi: { biome: 'jing_river', landmark_id: 'fire_cliff_dock' },
@@ -692,11 +693,13 @@
     baidi: { biome: 'shu_mountain', landmark_id: 'baidi_cliff_hall' },
     chengdu: { biome: 'shu_mountain', landmark_id: 'timber_gate' },
     hanzhong: { biome: 'shu_mountain', landmark_id: 'dingjun_altar' },
+    jieting: { biome: 'shu_mountain', landmark_id: 'jieting_ridge' },
     qishan: { biome: 'shu_mountain', landmark_id: 'mountain_camp' },
     wuzhang: { biome: 'shu_mountain', landmark_id: 'star_lantern' },
     // nanzhong_mist (南中/峡谷/隐林翠雾木栅)
     longzhong_v: { biome: 'nanzhong_mist', landmark_id: 'bamboo_sanctuary' },
     baidi_v: { biome: 'nanzhong_mist', landmark_id: 'mist_stockade' },
+    nanzhong: { biome: 'nanzhong_mist', landmark_id: 'nanzhong_totem_gate' },
   };
 
   TSG.getTownBiome = function (town) {

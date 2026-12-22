@@ -7,7 +7,7 @@
     acts: [
       { id: 'ACT_1', title: '幽燕初起·三分草创', era_span: '184-208', status: 'ready', events_file: 'data/story/act1_events.json', event_count: 7 },
       { id: 'ACT_2', title: '荆益鼎立·汉中称王', era_span: '209-223', status: 'ready', events_file: 'data/story/act2_events.json', event_count: 10 },
-      { id: 'ACT_3', title: '祁山北伐·秋风五丈', era_span: '227-234', status: 'placeholder', events_file: null, event_count: 0 },
+      { id: 'ACT_3', title: '祁山北伐·秋风五丈', era_span: '225-234', status: 'ready', events_file: 'data/story/act3_events.json', event_count: 5 },
       { id: 'ACT_4', title: '陇右孤军·三分归晋', era_span: '235-280', status: 'placeholder', events_file: null, event_count: 0 },
     ],
   };

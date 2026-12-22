@@ -109,7 +109,7 @@ const act1Disk = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/story/act1_eve
 assert.strictEqual(actsDisk.acts.length, 4, 'acts.json must have 4 acts');
 assert.strictEqual(actsDisk.acts[0].id, 'ACT_1');
 assert.strictEqual(actsDisk.acts[0].status, 'ready');
-for (const aid of ['ACT_3', 'ACT_4']) {
+for (const aid of ['ACT_4']) {
   const act = actsDisk.acts.find(a => a.id === aid);
   assert.ok(act && act.status === 'placeholder', `${aid} must stay placeholder`);
 }
@@ -260,16 +260,16 @@ assert.strictEqual(readyDrawCalls[0][3], 48, 'idle frame sw must be 48');
 assert.strictEqual(readyDrawCalls[1][1], 48, 'attack frame must slice sx=48');
 assert.strictEqual(readyDrawCalls[1][3], 48, 'attack frame sw must be 48');
 
-// Verify TSG.Sprites.drawBattle slices 2-frame external sheets instead of squashing
+// Verify TSG.Sprites.drawBattle slices 2-frame external sheets via unit.id OR unit.id + '_2f'
 const sbDrawCalls = [];
 const sbCtx = makeTracingCtx();
 sbCtx.drawImage = (...args) => { sbDrawCalls.push(args); };
 const origGet = readySandbox.TSG.Assets.get;
-readySandbox.TSG.Assets.get = (cat, key) => (cat === 'battle' && key === 'caocao' ? { complete: true, naturalWidth: 96, naturalHeight: 48 } : origGet.call(readySandbox.TSG.Assets, cat, key));
+readySandbox.TSG.Assets.get = (cat, key) => (cat === 'battle' && key === 'caocao_2f' ? { complete: true, naturalWidth: 96, naturalHeight: 48 } : origGet.call(readySandbox.TSG.Assets, cat, key));
 readySandbox.TSG.Sprites.drawBattle(sbCtx, { id: 'caocao', weaponType: 'sword' }, 0, 10, 20, 2, false, false, 'idle');
 readySandbox.TSG.Sprites.drawBattle(sbCtx, { id: 'caocao', weaponType: 'sword' }, 2, 10, 20, 2, false, false, 'attack');
-assert.strictEqual(sbDrawCalls[0][1], 0, 'drawBattle 2-frame idle sx=0');
-assert.strictEqual(sbDrawCalls[1][1], 48, 'drawBattle 2-frame attack sx=48');
+assert.strictEqual(sbDrawCalls[0][1], 0, 'drawBattle 2-frame idle sx=0 via *_2f fallback');
+assert.strictEqual(sbDrawCalls[1][1], 48, 'drawBattle 2-frame attack sx=48 via *_2f fallback');
 
 // ═══════════════════════════════════════════════════════════════
 // CHECK 3: city_biomes_4_distinct

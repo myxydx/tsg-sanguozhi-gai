@@ -156,7 +156,13 @@
       if (typeof setTimeout === 'function') {
         setTimeout(function () {
           try {
-            if (TSG.Assets && TSG.Assets.preloadAll) TSG.Assets.preloadAll();
+            if (TSG.Assets && TSG.Assets.preloadAll) {
+              TSG.Assets.preloadAll(function () {
+                if (TSG.CharArtLoader && TSG.CharArtLoader.preloadCore6) {
+                  TSG.CharArtLoader.preloadCore6();
+                }
+              });
+            }
           } catch (ea) {
             self._lastRuntimeError = String((ea && ea.message) || ea);
           }
@@ -167,7 +173,11 @@
           }
         }, 1800);
       } else if (TSG.Assets && TSG.Assets.preloadAll) {
-        TSG.Assets.preloadAll();
+        TSG.Assets.preloadAll(function () {
+          if (TSG.CharArtLoader && TSG.CharArtLoader.preloadCore6) {
+            TSG.CharArtLoader.preloadCore6();
+          }
+        });
       }
     },
 

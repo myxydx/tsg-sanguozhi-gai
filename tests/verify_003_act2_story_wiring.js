@@ -101,7 +101,7 @@ assert.strictEqual(actsDisk.acts.find(a => a.id === 'ACT_1').status, 'ready');
 const act2Meta = actsDisk.acts.find(a => a.id === 'ACT_2');
 assert.strictEqual(act2Meta.status, 'ready');
 assert.strictEqual(act2Meta.event_count, 10);
-assert.strictEqual(actsDisk.acts.find(a => a.id === 'ACT_3').status, 'placeholder');
+assert.strictEqual(actsDisk.acts.find(a => a.id === 'ACT_3').status, 'ready');
 assert.strictEqual(actsDisk.acts.find(a => a.id === 'ACT_4').status, 'placeholder');
 
 const expectedEventIds = [
@@ -137,8 +137,20 @@ assert.strictEqual(TSG.StoryFlow.getActiveActId(ss), 'ACT_2', 'Active act must t
 const valRes = TSG.StoryFlow.validateAct(TSG.ACT2_EVENTS);
 assert.strictEqual(valRes.ok, true, `ACT_2 DeathProtocolValidator failed: ${JSON.stringify(valRes.errors)}`);
 assert.strictEqual(valRes.checkedCount, 7, 'Must check Zhou Yu, Pang Tong, Guan Yu, Guan Ping, Zhou Cang, Zhang Fei, Liu Bei');
-assert.strictEqual(JSON.stringify(valRes.pendingPatches), JSON.stringify(['a2_e09_zhangfei_epitaph']), 'Validator must flag Zhang Fei as patch_pending_epitaph without crashing');
-assert.ok(valRes.warnings.some(w => w.includes('patch_pending_epitaph')), 'Validator must emit patch_pending_epitaph warning');
+assert.strictEqual(valRes.pendingPatches.length, 0, 'ACT_2 must have zero pendingPatches after Zhang Fei finalized');
+assert.strictEqual(valRes.warnings.length, 0, 'ACT_2 must have zero patch_pending_epitaph warnings');
+
+// Synthetic check confirms DeathProtocolValidator still flags patch_pending_epitaph gracefully without crashing
+const synthPending = TSG.DeathProtocolValidator.validate([{
+  id: 'synth_pending',
+  premonition: 'ok',
+  farewell: 'ok',
+  epitaph: '',
+  epitaph_status: 'patch_pending_epitaph',
+  patch_pending_epitaph: true,
+}], []);
+assert.strictEqual(synthPending.ok, true, 'Synthetic patch_pending_epitaph must not crash validation');
+assert.strictEqual(JSON.stringify(synthPending.pendingPatches), JSON.stringify(['synth_pending']));
 
 // Render all 7 ACT_2 epitaph cards on 390x844, 375x667, and 960x640 checking safe areas & zero line overlap
 const cardsToRender = [];
@@ -168,8 +180,9 @@ for (const vp of [
     const hint = lines[lines.length - 1];
     assert.ok(hint.y <= vp.H - vp.safeArea.bottom, `Hint clipped bottom safe area for ${card.id} on ${vp.W}x${vp.H}`);
     if (card.id === 'a2_e09_zhangfei_epitaph') {
-      assert.strictEqual(layout.isPendingPatch, true);
-      assert.ok(lines.some(l => l.text.includes('待补铭文')), 'Pending Zhang Fei card must render [待补铭文]');
+      assert.strictEqual(layout.isPendingPatch, false);
+      assert.strictEqual(card.epitaph_status, 'finalized');
+      assert.ok(lines.some(l => l.text.includes('桃园三义')), 'Finalized Zhang Fei card must render finalized epitaph text');
     }
   }
 }
@@ -221,10 +234,11 @@ for (const f of TSG.ACT2_EVENTS.declared_flags) {
 assert.strictEqual(ssMid.hasFlag('act2_cleared'), true);
 assert.strictEqual(ssMid.epitaph_gallery.length, 8, '1 ACT_1 + 7 ACT_2 = 8 epitaphs total');
 
-// Verify patch_pending_epitaph flag on Zhang Fei survives second save/restore round-trip
+// Verify finalized Zhang Fei card & epitaph_zhang_fei_unlocked survive second save/restore round-trip
 const finalSS = TSG.StoryState.deserialize(ssMid.serialize());
 const zfEp = finalSS.epitaph_gallery.find(e => e.id === 'a2_e09_zhangfei_epitaph');
-assert.ok(zfEp && zfEp.patch_pending_epitaph === true && zfEp.epitaph_status === 'patch_pending_epitaph', 'patch_pending_epitaph must survive save/restore');
+assert.ok(zfEp && zfEp.patch_pending_epitaph === false && zfEp.epitaph_status === 'finalized', 'Finalized Zhang Fei epitaph must survive save/restore');
+assert.strictEqual(finalSS.hasFlag('epitaph_zhang_fei_unlocked'), true, 'epitaph_zhang_fei_unlocked must survive save/restore');
 
 // ═══════════════════════════════════════════════════════════════
 // CHECK 4: act2_city_biomes_mapped & sprite continuity

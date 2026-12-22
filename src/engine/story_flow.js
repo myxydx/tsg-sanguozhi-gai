@@ -73,11 +73,13 @@
     getActData: function (actId) {
       if (actId === 'ACT_1') return TSG.ACT1_EVENTS || null;
       if (actId === 'ACT_2') return TSG.ACT2_EVENTS || null;
+      if (actId === 'ACT_3') return TSG.ACT3_EVENTS || null;
       return null;
     },
 
     getActiveActId: function (storyState) {
       var ss = ensureStoryState(storyState);
+      if (ss.hasFlag('act2_cleared') && TSG.ACT3_EVENTS) return 'ACT_3';
       if (ss.hasFlag('act1_cleared') && TSG.ACT2_EVENTS) return 'ACT_2';
       return 'ACT_1';
     },
@@ -147,6 +149,7 @@
       var cards = extractEpitaphCards(evt);
       for (var ci = 0; ci < cards.length; ci++) {
         ss.unlockEpitaph(cards[ci]);
+        if (cards[ci].gallery_flag) ss.setFlag(cards[ci].gallery_flag, true);
       }
       var epitaphUnlocked = cards.length > 0 ? cards[0] : null;
 
