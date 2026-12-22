@@ -8,9 +8,9 @@
 
 | 优先级 | 类别 | 目录与命名规则 | 现状 / 总数 | 待补数量 | 缺省降级方式 |
 | --- | --- | --- | --- | --- | --- |
-| **P0** | 复古背景位图 | `assets/bg/<背景键>.jpg` | `0 / 7` | **7 张** | 程序化场景背景 |
+| **P0** | 复古背景位图 | `assets/bg/<背景键>.jpg` | `7 / 7 ✅` | **0 张** | 程序化场景背景 |
 | **P0** | 高清原声音乐（Lyria 3） | `assets/audio/bgm_<曲目>.mp3` | `0 / 6` | **6 首** | Web Audio 复古合成器 |
-| **P1** | 预加载立绘（`PORTRAIT_IDS`） | `assets/portraits/<id>.jpg` | `12 / 24` | **12 张** | `24×24` 像素头像 / 通用头像 |
+| **P1** | 预加载立绘（`PORTRAIT_IDS`） | `assets/portraits/<id>.jpg` | `19 / 24` | **5 张** | `24×24` 像素头像 / 通用头像 |
 | **P2** | 其余名册立绘（按需加载） | `assets/portraits/<id>.png` | `0 / 34` | **34 张** | `24×24` 像素头像 / 通用头像 |
 | **P2** | 战斗精灵（按需加载） | `assets/battle/<id>.png` | `0 / 64` | **64 张**（57 名将 + 7 兵种） | 11 套专属 / 通用 24×24 战斗精灵 |
 | **P2** | 大地图瓦片（按需加载） | `assets/tiles/<瓦片键>.png` | `0 / 19` | **19 张** | 内置 16×16 像素瓦片 |
@@ -27,15 +27,15 @@
 - **推荐尺寸**：`960×640` 或 `1920×1280`（严格 `3:2` 横版比例，JPG）。
 - **视觉基调**：低饱和古风像素/复古水墨质感（漆金 `#C8A252`、朱砂 `#B83B2A`、青玉 `#5A8F7B`、宣纸 `#E6DEC8`、墨黑 `#0E0D0C`），避免霓虹与全屏泛光。
 
-| 状态 | 背景键（ID） | 精确文件路径 | 推荐尺寸 | 用途与构图要点 |
+| 状态 | 背景键（ID） | 精确文件路径 | 尺寸 | 用途与构图要点 |
 | --- | --- | --- | --- | --- |
-| 待补 | `title_main` | `assets/bg/title_main.jpg` | `1920×1280` / `960×640` | 标题画面主视觉（兼 Steam 母版），**上方居中留白**放置标题文字 |
-| 待补 | `battle_siege` | `assets/bg/battle_siege.jpg` | `960×640` / `1920×1280` | 攻城战（城墙关隘烽火背景，下半部适度暗化承接 UI） |
-| 待补 | `battle_cave` | `assets/bg/battle_cave.jpg` | `960×640` / `1920×1280` | 地宫/洞穴战（幽暗岩壁与火把暖光） |
-| 待补 | `battle_plain` | `assets/bg/battle_plain.jpg` | `960×640` / `1920×1280` | 平原野战（低饱和荒原远山与旌旗） |
-| 待补 | `battle_forest` | `assets/bg/battle_forest.jpg` | `960×640` / `1920×1280` | 山林战（幽深松竹林径） |
-| 待补 | `battle_mountain` | `assets/bg/battle_mountain.jpg` | `960×640` / `1920×1280` | 山地/险关战（峻岭云雾与栈道） |
-| 待补 | `battle_water` | `assets/bg/battle_water.jpg` | `960×640` / `1920×1280` | 水战/赤壁/江夏（江涛战船与暮霭） |
+| 已就位 ✅ | `title_main` | `assets/bg/title_main.jpg` | `1440×960` | 标题画面主视觉（兼 Steam 母版），**上方居中留白**放置标题文字 |
+| 已就位 ✅ | `battle_siege` | `assets/bg/battle_siege.jpg` | `1440×960` | 攻城战（城墙关隘烽火背景，下半部适度暗化承接 UI） |
+| 已就位 ✅ | `battle_cave` | `assets/bg/battle_cave.jpg` | `1440×960` | 地宫/洞穴战（幽暗岩壁与火把暖光） |
+| 已就位 ✅ | `battle_plain` | `assets/bg/battle_plain.jpg` | `1440×960` | 平原野战（低饱和荒原远山与旌旗） |
+| 已就位 ✅ | `battle_forest` | `assets/bg/battle_forest.jpg` | `1440×960` | 山林战（幽深松竹林径） |
+| 已就位 ✅ | `battle_mountain` | `assets/bg/battle_mountain.jpg` | `1440×960` | 山地/险关战（峻岭云雾与栈道） |
+| 已就位 ✅ | `battle_water` | `assets/bg/battle_water.jpg` | `1440×960` | 水战/赤壁/江夏（江涛战船与暮霭） |
 
 ---
 
@@ -62,26 +62,20 @@
 > - **推荐尺寸**：正方形源图（如 `512×512` / `256×256` / `40×40` 拼豆像素风；**严格无塑料圆孔、不做图纸导出**）。
 > - **已发现细节**：`pangtong` 位于 `PORTRAIT_IDS` 且已有 `pangtong.jpg`，但不在 `TSG.GENERALS` / `TSG.ROSTER_EXT` 中。
 
-### 4.1 待补 12 张（`.jpg`）
+### 4.1 待补 5 张（`.jpg`，待生图配额恢复后补齐）
 
 | 状态 | 武将 / 部队 ID | 精确文件路径 | 名称 | 阵营 | 内置 24px 降级 |
 | --- | --- | --- | --- | --- | --- |
-| 待补 | `zhangliao` | `assets/portraits/zhangliao.jpg` | 张辽 | 魏 | 有专属 `24×24` |
-| 待补 | `zhugejin` | `assets/portraits/zhugejin.jpg` | 诸葛瑾 | 吴 | 无（回退通用） |
-| 待补 | `luxun` | `assets/portraits/luxun.jpg` | 陆逊 | 吴 | 无（回退通用） |
-| 待补 | `lumeng` | `assets/portraits/lumeng.jpg` | 吕蒙 | 吴 | 无（回退通用） |
-| 待补 | `xiahouba` | `assets/portraits/xiahouba.jpg` | 夏侯霸 | 蜀 | 无（回退通用） |
-| 待补 | `guohuai` | `assets/portraits/guohuai.jpg` | 郭淮 | 魏 | 无（回退通用） |
 | 待补 | `menghuo` | `assets/portraits/menghuo.jpg` | 孟获 | 群雄 | 无（回退通用） |
 | 待补 | `tianyu` | `assets/portraits/tianyu.jpg` | 田豫 | 魏 | 无（回退通用） |
-| 待补 | `dengai` | `assets/portraits/dengai.jpg` | 邓艾 | 晋 | 有专属 `24×24` |
 | 待补 | `lukang` | `assets/portraits/lukang.jpg` | 陆抗 | 吴 | 有专属 `24×24` |
 | 待补 | `wudang` | `assets/portraits/wudang.jpg` | 无当飞军 | 蜀 | 无（回退通用） |
 | 待补 | `qiangdi` | `assets/portraits/qiangdi.jpg` | 羌氐义军 | 蜀 | 无（回退通用） |
 
-### 4.2 已就位 12 张（`.jpg`，无需重补）
+### 4.2 已就位 19 张（`.jpg`，`1024×1024`，无需重补）
 
-`caocao`（曹操）、`guanyu`（关羽）、`liubei`（刘备）、`pangtong`（庞统）、`simayan`（司马炎）、`simayi`（司马懿）、`weiyan`（魏延）、`zhangfei`（张飞）、`zhangjiao`（张角）、`zhaoyun`（赵云）、`zhouyu`（周瑜）、`zhugeliang`（诸葛亮）。
+- **原有 12 张**：`caocao`（曹操）、`guanyu`（关羽）、`liubei`（刘备）、`pangtong`（庞统）、`simayan`（司马炎）、`simayi`（司马懿）、`weiyan`（魏延）、`zhangfei`（张飞）、`zhangjiao`（张角）、`zhaoyun`（赵云）、`zhouyu`（周瑜）、`zhugeliang`（诸葛亮）。
+- **新增 7 张 ✅**：`zhangliao`（张辽）、`zhugejin`（诸葛瑾）、`luxun`（陆逊）、`lumeng`（吕蒙）、`xiahouba`（夏侯霸）、`guohuai`（郭淮）、`dengai`（邓艾）。
 
 ---
 
