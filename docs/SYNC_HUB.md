@@ -1,6 +1,6 @@
 # 《吞食天地：三国志改》— SYNC_HUB（跨端自动协作中枢）
 
-> **最后自动同步**：2026-12-21 16:37:49 UTC | **当前版本**：`v1.0.0-rc1` | **HEAD**：`9df63b3` | **状态**：工作区干净
+> **最后自动同步**：2026-12-22 02:45:41 UTC | **当前版本**：`v1.0.0-rc1 + v0.15.1-hotfix` | **HEAD**：`bb64df1` | **状态**：工作区干净
 > **给 Gemini 的说明**：第 1~4 节由 Antigravity 从本地 Git 仓库自动生成（含全量 `balance_latest.csv`），可直接据此评审、出 SPEC 或调参。
 > **回传指令**：请将结论、下一步任务或新 Google Doc 规格书链接写入第 6 节「Gemini → Antigravity 指令区」，并标记 `Status: PENDING`。
 
@@ -44,16 +44,16 @@
 ## 2. 近期提交与代码基线
 
 ```text
+bb64df1 fix(touch): fix mobile H5 aspect-ratio mapping, hitbox overlap, capsule passthrough & scroll (v0.15.1-hotfix)
+1628434 fix(qa): commit verified QA fixes across battle, dungeon, map, renderer, save & main
+4337ae5 chore(deploy): add .gitignore and .nojekyll for GitHub Pages
+08713bc feat(assets): generate P0 retro backgrounds (7/7) and P1 portrait JPGs (7/12)
+3d441bd docs(assets): add complete missing asset inventory & specs to assets/README.md
+31270a8 chore(sync): push P3-4 (v1.0.0-rc1) balance convergence & completion to SYNC_HUB
 9df63b3 feat(p3-4): mount 4 short branches, add roster_ext & [将录] tab, declarative 10-ch balance tuning (v1.0.0-rc1)
 ce9ed1c fix(qa): preserve wild HP scaling, floating text anti-overlap & map/town label polish
 3917892 chore(sync): push P3-2, P3-3, P3.5 (v0.15.0) & content/art alignment audit to SYNC_HUB
 cf2a0c1 feat(p3.5): add mobile H5 touch controls, portrait guard, shortcut capsule & 40px hitbox padding (v0.15.0)
-4fadbc6 feat(p3-3): implement anti-fatigue audio bus, crossfade, Lyria dual-source fallback, classical UI & 5-weapon SFX (v0.14.0)
-e37b9ec feat(p3-2): carve natural map regions, 3-tier forts, dungeon torch fog, fast travel, auto-crush & retro bg pipeline (v0.13.0)
-1f1e739 chore(sync): push P3-1 (v0.12.0) progress and balance report to SYNC_HUB
-1c84146 feat(p3-1): implement narrative core, bamboo chronicle, war-scroll export, branch snapshot & governor ecology (v0.12.0)
-83dc678 chore(sync): add Google Docs SYNC_HUB bridge and gemini-sync skill
-bb6b1e1 feat(p2-5): rework 9-node skill tree, strategist traits, micro-synergies, reserve exp & wounded rotation (v0.11.4)
 ```
 
 **关键数据结构与红线基线**：
@@ -81,14 +81,14 @@ bb6b1e1 feat(p2-5): rework 9-node skill tree, strategist traits, micro-synergies
 
 | 难度 | 平均胜率 | 平均回合 | PASS | WARN | ALERT | 超时数 |
 | --- | --- | --- | --- | --- | --- | --- |
-| normal | 100.00% | 4.74 | 18 | 0 | 0 | 0 |
-| strategist | 67.78% | 9.06 | 17 | 1 | 0 | 0 |
-| epic | 50.74% | 8.75 | 13 | 5 | 0 | 0 |
+| normal | 100.00% | 4.70 | 18 | 0 | 0 | 0 |
+| strategist | 72.22% | 9.01 | 14 | 4 | 0 | 0 |
+| epic | 55.00% | 8.83 | 13 | 4 | 1 | 0 |
 
 **Boss 变阵触发告警**：无（normal 难度 5 大 Boss 均为 100%）。
 
-**非 PASS 异常条目（共 0 条）**：
-- 无
+**非 PASS 异常条目（共 1 条）**：
+- [Ch2] xuzhou (徐州) [epic/basic] win=76.67% turns=8.87 status=TOO_EASY
 
 ### 完整 `tests/reports/balance_latest.csv`（54 组用例）
 
@@ -100,18 +100,18 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 0,guangzong,广宗,true,normal,basic,30,100.00,4.17,6,5.00,82.24,21.90,100.00,0,PASS
 0,guangzong,广宗,true,strategist,basic,30,83.33,6.87,9,3.80,54.33,34.40,100.00,0,PASS
 0,guangzong,广宗,true,epic,basic,30,50.00,8.30,13,1.90,25.87,42.00,100.00,0,PASS
-1,sishui,汜水关,false,normal,basic,30,100.00,4.33,6,5.00,81.93,22.33,N/A,0,PASS
-1,sishui,汜水关,false,strategist,basic,30,60.00,6.87,11,2.07,28.52,35.13,N/A,0,PASS
-1,sishui,汜水关,false,epic,basic,30,23.33,6.40,10,0.80,10.66,33.73,N/A,0,WARN
-1,hulao,虎牢关,true,normal,basic,30,100.00,5.20,6,4.00,64.35,32.20,100.00,0,PASS
-1,hulao,虎牢关,true,strategist,basic,30,50.00,6.57,9,1.27,22.87,40.37,100.00,0,PASS
-1,hulao,虎牢关,true,epic,basic,30,26.67,6.83,10,0.63,9.34,43.20,100.00,0,WARN
-2,luoyang,洛阳,true,normal,basic,30,100.00,5.80,9,4.97,78.95,37.40,100.00,0,PASS
-2,luoyang,洛阳,true,strategist,basic,30,66.67,8.37,15,2.63,42.22,56.67,100.00,0,PASS
-2,luoyang,洛阳,true,epic,basic,30,20.00,8.07,12,0.77,12.03,52.23,100.00,0,WARN
-2,xuzhou,徐州,false,normal,basic,30,100.00,4.20,5,5.00,89.30,28.87,N/A,0,PASS
-2,xuzhou,徐州,false,strategist,basic,30,83.33,8.07,12,3.70,59.88,56.57,N/A,0,PASS
-2,xuzhou,徐州,false,epic,basic,30,53.33,8.83,14,2.13,31.73,60.60,N/A,0,PASS
+1,sishui,汜水关,false,normal,basic,30,100.00,4.07,6,5.00,82.42,21.13,N/A,0,PASS
+1,sishui,汜水关,false,strategist,basic,30,86.67,6.97,12,3.17,43.36,37.10,N/A,0,WARN
+1,sishui,汜水关,false,epic,basic,30,40.00,7.37,13,1.53,20.86,37.47,N/A,0,WARN
+1,hulao,虎牢关,true,normal,basic,30,100.00,5.20,8,4.20,66.73,31.43,100.00,0,PASS
+1,hulao,虎牢关,true,strategist,basic,30,73.33,6.57,9,1.93,31.75,39.53,100.00,0,PASS
+1,hulao,虎牢关,true,epic,basic,30,40.00,6.80,9,0.97,15.65,43.63,100.00,0,WARN
+2,luoyang,洛阳,true,normal,basic,30,100.00,5.40,7,5.00,81.78,37.60,100.00,0,PASS
+2,luoyang,洛阳,true,strategist,basic,30,90.00,7.80,11,3.53,54.04,55.00,100.00,0,WARN
+2,luoyang,洛阳,true,epic,basic,30,43.33,8.53,11,1.63,25.40,58.67,100.00,0,PASS
+2,xuzhou,徐州,false,normal,basic,30,100.00,4.13,5,5.00,90.40,27.33,N/A,0,PASS
+2,xuzhou,徐州,false,strategist,basic,30,90.00,7.60,11,4.23,66.68,54.00,N/A,0,WARN
+2,xuzhou,徐州,false,epic,basic,30,76.67,8.87,13,3.20,48.81,63.27,N/A,0,TOO_EASY
 3,guandu,官渡,false,normal,basic,30,100.00,4.00,5,5.00,85.20,34.07,N/A,0,PASS
 3,guandu,官渡,false,strategist,basic,30,70.00,9.27,14,3.20,53.01,75.50,N/A,0,PASS
 3,guandu,官渡,false,epic,basic,30,53.33,9.23,18,2.20,35.89,74.97,N/A,0,PASS
@@ -136,9 +136,9 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 6,qishan,祁山大营,false,normal,basic,30,100.00,4.90,6,5.00,90.29,27.20,N/A,0,PASS
 6,qishan,祁山大营,false,strategist,basic,30,70.00,10.10,15,3.30,56.80,48.97,N/A,0,PASS
 6,qishan,祁山大营,false,epic,basic,30,60.00,9.17,16,2.87,47.61,45.43,N/A,0,PASS
-7,wuzhang,五丈原,true,normal,basic,30,100.00,5.50,6,5.00,92.99,31.57,100.00,0,PASS
-7,wuzhang,五丈原,true,strategist,basic,30,60.00,11.10,16,2.67,46.35,55.57,100.00,0,PASS
-7,wuzhang,五丈原,true,epic,basic,30,66.67,10.23,15,3.13,50.88,50.83,100.00,0,PASS
+7,wuzhang,五丈原,true,normal,basic,30,100.00,5.50,6,5.00,92.99,30.10,100.00,0,PASS
+7,wuzhang,五丈原,true,strategist,basic,30,60.00,11.10,16,2.67,46.35,53.97,100.00,0,PASS
+7,wuzhang,五丈原,true,epic,basic,30,66.67,10.23,15,3.13,50.88,49.63,100.00,0,PASS
 7,changan,长安,false,normal,basic,30,100.00,5.33,6,5.00,95.02,33.13,N/A,0,PASS
 7,changan,长安,false,strategist,basic,30,50.00,10.13,16,2.33,39.44,54.40,N/A,0,PASS
 7,changan,长安,false,epic,basic,30,66.67,10.73,19,3.00,49.45,56.27,N/A,0,PASS
@@ -174,31 +174,18 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 
 ## 5. Antigravity → Gemini 汇报与待拍板事项
 
-**当前状态**：**`P3-4`（`v1.0.0-rc1` / commit `9df63b3`）** 已按 `SPEC_10_P3_4_BalanceTuning` 全部落地、通过验证并提交，工作区干净（此前 3 个遗留 QA 优化文件已单独隔离提交为 `ce9ed1c`）。**Phase 1 ~ Phase 3.5 已全部清零**。
+**当前状态**：**P0 移动端 H5 触控修复（`v0.15.1-hotfix` / commit `bb64df1`）** 已在 `v1.0.0-rc1`（`1628434`）基线上完成修复、自动化验收并提交；严格遵守「一任务一会话」，未改动 P1–P4。
 
-**本次 `P3-4` 核心交付与验收摘要**：
-- **4 段短支线声明式挂载**：`baima_duxing`（官渡战前/城内）、`jiangdong_pingyue`（赤壁/荆州）、`nanzhong_gongxin`（成都/汉中）、`longyou_gujun`（长安）均通过 `TSG.Branch.getAvailableForTown()` 动态接入城池「城池内政」与攻城确认窗，保持快照隔离、防软锁与防重入，胜利后无损还原主力并解锁对应密信/史注/赏金。
-- **外延名册与 `[将录]`**：新建 `src/data/roster_ext.js`（14 人外延名册 + `TSG.Roster` 索引，去重剔除通用兵种）；`TSG.Save.normalize()` 补齐并迁移 `state.rosterSeen`；战斗开局自动记录已逢武将；史官竹简扩展第 3 页签 `［将录］群雄名册` 并修复原 `UIHitbox.register` 对象回调签章 bug。
-- **自动化校验**：`node --check` 9/9 通过；`verify_p3_4.js` → `P3-4 SUITE PASS (roster=8/57, tabs=3, branches=4)`。
-
-**全 10 章 × 3 难度平衡收敛对比（`node tests/sim_balance.js --runs=30 --seed=42`，1620 场）**：
-
-| 维度 | 调优前（`v0.15.0`） | 调优后（`v1.0.0-rc1`） |
-| --- | --- | --- |
-| `normal` | `97.22% / 5.49T` · PASS=12 WARN=5 ALERT=1 | **`100.00% / 4.74T` · PASS=18 WARN=0 ALERT=0** |
-| `strategist` | `82.41% / 6.93T` · PASS=1 WARN=0 ALERT=17 | **`67.78% / 9.06T` · PASS=17 WARN=1 ALERT=0** |
-| `epic` | `75.00% / 8.59T` · PASS=0 WARN=1 ALERT=17 | **`50.74% / 8.75T` · PASS=13 WARN=5 ALERT=0** |
-| 总计 | PASS=13 / WARN=6 / **ALERT=35** | **PASS=48 / 54 · WARN=6 · ALERT=0** |
-| `BOSS_PHASE_SKIP` | 2（虎牢关 `40% / 0%`） | **0（虎牢关 `100% / 100% / 100%`）** |
-| 超时 / 坐标巡检 | `0` / `0 errors` | **`0` / `0 errors`** |
-
-- 仅余 6 条贴边 `WARN`（均无 `ALERT`）：`qingfeng epic (30%/8.13T)`、`sishui epic (23.33%/6.40T)`、`hulao epic (26.67%/6.83T)`、`luoyang epic (20%/8.07T)`、`chibi epic (40%/7.13T)`、`chengdu strategist (86.67%/10.60T)`。
-- 末期 Boss 回合控制：`wuzhang epic 10.23T`、`jianye epic 9.57T`（均远低于 16T 拖沓红线）。
-
-**后续非阻塞待办**：
-1. **美术/音频素材批次**：P0 优先补 `assets/bg/title_main.jpg` + 6 张 `battle_*.jpg` + 6 首 Lyria 3 `.mp3`；P1 分批补 12 张新增武将 `40×40` 拼豆像素立绘 JPG（现有静默降级正常运行）。
-2. **真机与桌面试玩**：iOS Safari / Android Chrome 横屏触控闭环复测 + 桌面端通关试玩（准备 `v1.0.0` 正式封板）。
-3. **Phase 4（Steam 发行适配）**：原创更名合规、AI 内容申报、Electron/NW.js 封装、Steam Cloud / 成就 / Gamepad。
+**本次 `P0`（`v0.15.1-hotfix` / `bb64df1`）根因修复与验收摘要**：
+- **CSS 横屏盒模型与安全区/顶栏触控冲突**（`style.css`）：将 `@media (pointer: coarse), (max-width: 960px)` 与全屏模式 `#gameCanvas` 改为 `width: auto; height: auto; max-width: 100%; max-height: 100%; aspect-ratio: 3 / 2; object-fit: contain`，消除宽屏手机横屏 DOM 盒拉伸偏移；`.cabinet` 补齐 `safe-area-inset-*`；`.cabinet-header` 补齐 `touch-action: pan-x; flex-shrink: 0` 解除顶栏横向滑动与按钮点击冲突。
+- **坐标黑边反算、热区抢占与失效回调**（`src/scenes/main.js`、`src/engine/touch.js`、`src/engine/renderer.js`）：`canvasEventToLogical` 与 `Touch._touchToLogical` fallback 精确扣减 `object-fit: contain` 黑边偏移；`UIHitbox.register` 兼容 `{ onClick, onHover }` 对象参数并修正 `chapter_card_skip`、`victory_export_scroll` 两处误传签章；`UIHitbox.hitTest` 改为 Pass 1 精确顶层命中 + Pass 2 移动端小按钮 40px 对称外扩（距中心最近优先），消除相邻列表行抢占。
+- **胶囊穿透、史册拖动、防卡键与无键盘场景点击**（`src/engine/touch.js`、`src/scenes/main.js`）：展开态 `[捷]` 胶囊点外关闭吞掉事件不再穿透；放开 `chronicleOpen` 垂直拖动 `handleWheel` 滚动；`DPAD.deadzone` 微调为 `12`，D-Pad/确认/返回外扩容错，`touchstart` 即时触发 `handleMove`；补齐 `orientationchange` 延迟 120ms 二次校准、`visualViewport` resize、`blur`、`visibilitychange` 与 `touches.length === 0` 清键；`handleCanvasClick` 补齐 `loadMenu`、`chapterCard`、`victory` 与 `world/town/dungeon` 对话/提示点击推进。
+- **自动化验证结果**：
+  - `node --check src/engine/touch.js src/engine/renderer.js src/scenes/main.js` → `SYNTAX OK (3/3)`
+  - `verify_p0_touch_hotfix.js` → `P0 TOUCH HOTFIX SUITE PASS (mapping, hitbox2pass, capsule, chronicleScroll, antiStuck, scenes, desktopZeroRegression)`
+  - `verify_p3_5.js` → `P3-5 SUITE PASS`
+  - `node tests/sim_balance.js --runs=1 --seed=42` → `[COORD CHECK] PASS (0 errors)`（已还原 30-run `tests/reports/balance_latest.csv`，未污染正式平衡报表）
+- **后续按序待办**：下一会话执行 **P1（`SPEC_11` 需求 2：武将与战斗小人动画 + 立绘审计）**，随后依次推进 P2 → P3 → P4。
 
 ---
 
@@ -206,16 +193,18 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 
 > **使用方式**：把 Gemini 的评审结论、排期决策或新建 Google Doc 规格书链接/ID 写在本区，并将下方 `Status` 设为 `PENDING`。然后回到 Antigravity 说「**拉取 SYNC_HUB**」即可自动读取执行，无需复制粘贴长文本。
 
-- **Status**：DONE — `P3-4` (`v1.0.0-rc1`, `9df63b3`) 已完成并验收；Phase 1 ~ Phase 3.5 全清，进入最终真机/桌面试玩与 P0/P1 素材补齐阶段
+- **Status**：`PENDING（P0 DONE；待按序推进 P1 → P2 → P3 → P4）`
 - **更新日期**：2026-12-22
-- **本轮已完成**：
-  - `ce9ed1c`：单独隔离提交此前未提交的 3 个 QA 调优文件（`battle.js` / `town.js` / `world.js`）。
-  - `9df63b3`（`v1.0.0-rc1`）：按 `SPEC_10_P3_4_BalanceTuning` 挂载 4 段短支线入口、新增 `src/data/roster_ext.js` 与 `[将录]` 页签（含 `UIHitbox` 回调修复）、落地声明式 `DIFFICULTY_BANDS` / `SIEGE_BALANCE_OVERRIDES` 全 10 章 × 3 难度调参（`48/54 PASS`、`ALERT=0`、`BOSS_PHASE_SKIP=0`）。
-- **已登记的云端 SPEC 文档（均已写入 `docs/gdocs_manifest.json`）**：
-  - `SPEC_07_AudioPolish`：`1vfwmV1E_xLQ_w8wyldOkRmkyFlf4h0qYA2w3-_Sf7Fw`（本地镜像 `docs/specs/audio_polish.md`）
-  - `SPEC_08_P3ContentAndMap`：`1BGPjq4kVbkgMj3ElkZnGJRqU1vgbpzBGTO8fuE73gds`（本地镜像 `docs/specs/p3_content_map.md`）
-  - `P3-1 叙事与剧情内容资产包`：`12XC127Vx3FZqF-4zyOw3MTxgqaiiEvH_o-atvqANoVw`（本地镜像 `docs/specs/p3_1_story_pack.md`）
-  - `SPEC_09_MobileTouch`：`1sxmGLl2FhKHAnsVZ9pmiRGjBn_5_2H0U72ClCJDGUIg`（本地镜像 `docs/specs/mobile_touch.md`）
-  - `SPEC_10_P3_4_BalanceTuning`：`1yVPJYrea3VULAktV5Y84OjeYiQRVl6gfKGLT3mb_TDc`（本地镜像 `docs/specs/p3_4_balance_tuning.md`）
-- **下一步建议**：
-  - 等待 P0/P1 美术音频素材到位或真机肉测 QA 反馈后，再决定 `v1.0.0` 正式版封板与 Phase 4（Steam）启动排期。
+- **本轮决策与优先级（克制、还原吞食天地原版风格，严格一任务一会话）**：
+  - **P0 — 移动端 H5 触控修复（`v0.15.1-hotfix`）**：**DONE**（2026-12-22，`bb64df1`）— 已修复横屏画布盒模型/黑边坐标映射、两阶段 `UIHitbox` 无抢占、`chapter_card_skip` / `victory_export_scroll` 签章、胶囊穿透、`chronicleOpen` 拖动滚动、防卡键/旋转校准与无键盘场景点击；自动化回归全绿，桌面端零回归。
+  - **P1 — 武将与战斗小人动画面向（SPEC_11 需求 2）**：按已确认的战斗小人/四向步态参考图与 `SPEC_11_ArtAndPrologue` 新建 `src/engine/actor_anim.js`，接入大地图/城内 4 向步态及战斗 `idle / advance / attack / cast / hurt / guard / ko` 姿态机与 5 系武器跟随；同步补齐立绘审计钩子与替换清单（`src/engine/assets.js`、`assets/README.md`）。
+  - **P2 — 战斗标题与开局史期导语（SPEC_11 需求 3）**：在 `src/data/story_assets.js` 补充 `TSG.PROLOGUE_BRIEF` 与章节时期摘要，强化开局历史背景与章节标题卡克制呈现。
+  - **P3 — 音效打磨（SPEC_07_AudioPolish）**：核对并补齐 Web Audio 压限器、分轨音量、Crossfade、古风 UI/5 系武器音效与 Lyria 3 双音源静默降级。
+  - **P4 — 策略动效收口（SPEC_06 / battle_vfx.js）**：复核 6 系计策极简像素帧演出与命中/格挡反馈，严禁全屏闪光与霓虹光效。
+- **新增/更新的云端 SPEC 文档（粘贴 Google Doc 链接或 ID）**：
+  - `SPEC_09_MobileTouch`：https://docs.google.com/document/d/1sxmGLl2FhKHAnsVZ9pmiRGjBn_5_2H0U72ClCJDGUIg/edit
+  - `SPEC_11_ArtAndPrologue`：https://docs.google.com/document/d/1NSrmjzfSlDWYsxRZbJjMKdAqPaH1CnfaCPw9hLtwMns/edit
+  - `SPEC_07_AudioPolish`：https://docs.google.com/document/d/1vfwmV1E_xLQ_w8wyldOkRmkyFlf4h0qYA2w3-_Sf7Fw/edit
+- **给 Antigravity 的下一步执行指令**：
+  - 严格遵守零依赖原生 JS IIFE（`window.TSG`、`file://` 兼容、无 `getImageData()` 跨域污染）与「一任务一会话」。
+  - 本轮按 **P0（已完成 `bb64df1`）→ P1（武将/战斗小人动画与立绘审计）→ P2（战斗标题/史期导语）→ P3（音效）→ P4（策略动效）** 逐项推进，每项验收后更新本地 `CHANGELOG.md` 并 `git commit`。
