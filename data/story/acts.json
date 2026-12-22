@@ -13,9 +13,9 @@
       "id": "ACT_2",
       "title": "荆益鼎立·汉中称王",
       "era_span": "209-223",
-      "status": "placeholder",
-      "events_file": null,
-      "event_count": 0
+      "status": "ready",
+      "events_file": "data/story/act2_events.json",
+      "event_count": 10
     },
     {
       "id": "ACT_3",

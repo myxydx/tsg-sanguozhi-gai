@@ -2,7 +2,8 @@
   window.TSG = window.TSG || {};
 
   // ══════════════════════════════════════════════════════════════
-  // Task 002 · ACT_1 场景流编排器（Cutscene -> PreBattleDialogue -> BattleSlice -> Settlement -> EpitaphCard）
+  // Task 002 / Task 003 · ACT_1 / ACT_2 场景流编排器
+  // (Cutscene -> PreBattleDialogue -> BattleSlice -> Settlement -> EpitaphCard)
   // 零依赖原生 JS IIFE，兼容 file:// 与无头模拟器，空闲绝不阻断交互
   // ══════════════════════════════════════════════════════════════
 
@@ -11,6 +12,36 @@
   function getEventsList(actData) {
     var src = actData || TSG.ACT1_EVENTS;
     return (src && Array.isArray(src.events)) ? src.events : [];
+  }
+
+  function extractEpitaphCards(evt) {
+    var list = [];
+    if (!evt) return list;
+    if (Array.isArray(evt.epitaph_cards) && evt.epitaph_cards.length > 0) {
+      for (var i = 0; i < evt.epitaph_cards.length; i++) {
+        var c = evt.epitaph_cards[i];
+        if (c && c.style === 'black_screen_white_text') list.push(c);
+      }
+    } else if (evt.epitaph_card && evt.epitaph_card.style === 'black_screen_white_text') {
+      list.push(evt.epitaph_card);
+    }
+    return list;
+  }
+
+  function wrapLines(text, maxChars) {
+    var s = String(text || '');
+    if (!s) return [];
+    var limit = Math.max(6, Math.floor(maxChars || 18));
+    var rawParagraphs = s.split(/\r?\n/);
+    var out = [];
+    for (var p = 0; p < rawParagraphs.length; p++) {
+      var para = rawParagraphs[p].trim();
+      if (!para) continue;
+      for (var i = 0; i < para.length; i += limit) {
+        out.push(para.slice(i, i + limit));
+      }
+    }
+    return out;
   }
 
   function ensureStoryState(storyState) {
@@ -37,6 +68,42 @@
 
   TSG.StoryFlow = {
     STAGES: STAGES,
+    lastEpitaphLayout: null,
+
+    getActData: function (actId) {
+      if (actId === 'ACT_1') return TSG.ACT1_EVENTS || null;
+      if (actId === 'ACT_2') return TSG.ACT2_EVENTS || null;
+      return null;
+    },
+
+    getActiveActId: function (storyState) {
+      var ss = ensureStoryState(storyState);
+      if (ss.hasFlag('act1_cleared') && TSG.ACT2_EVENTS) return 'ACT_2';
+      return 'ACT_1';
+    },
+
+    validateAct: function (actData, extraDeclaredFlags) {
+      var src = actData || TSG.ACT1_EVENTS;
+      if (!src || !Array.isArray(src.events)) {
+        return { ok: false, errors: ['invalid actData'], warnings: [], pendingPatches: [], checkedCount: 0, checkedFlagLinks: 0 };
+      }
+      var flagList = [];
+      if (Array.isArray(src.declared_flags)) flagList = flagList.concat(src.declared_flags);
+      if (Array.isArray(src.external_requires_flags)) flagList = flagList.concat(src.external_requires_flags);
+      if (Array.isArray(extraDeclaredFlags)) flagList = flagList.concat(extraDeclaredFlags);
+
+      var epitaphEntries = [];
+      for (var i = 0; i < src.events.length; i++) {
+        var cards = extractEpitaphCards(src.events[i]);
+        for (var j = 0; j < cards.length; j++) {
+          epitaphEntries.push(cards[j]);
+        }
+      }
+      if (TSG.DeathProtocolValidator && typeof TSG.DeathProtocolValidator.validate === 'function') {
+        return TSG.DeathProtocolValidator.validate(epitaphEntries, flagList);
+      }
+      return { ok: true, errors: [], warnings: [], pendingPatches: [], checkedCount: epitaphEntries.length, checkedFlagLinks: 0 };
+    },
 
     getEventById: function (eventId, actData) {
       var list = getEventsList(actData);
@@ -77,11 +144,11 @@
         ss.setFlag(sets[i], true);
       }
 
-      var epitaphUnlocked = null;
-      if (evt.epitaph_card && evt.epitaph_card.style === 'black_screen_white_text') {
-        ss.unlockEpitaph(evt.epitaph_card);
-        epitaphUnlocked = evt.epitaph_card;
+      var cards = extractEpitaphCards(evt);
+      for (var ci = 0; ci < cards.length; ci++) {
+        ss.unlockEpitaph(cards[ci]);
       }
+      var epitaphUnlocked = cards.length > 0 ? cards[0] : null;
 
       return {
         ok: true,
@@ -92,20 +159,26 @@
         recruits: Array.isArray(evt.recruits) ? evt.recruits.slice() : [],
         dialogue: Array.isArray(evt.dialogue) ? evt.dialogue.slice() : [],
         epitaph_card: epitaphUnlocked,
+        epitaph_cards: cards,
+        epitaph_status: evt.epitaph_status || (epitaphUnlocked && epitaphUnlocked.epitaph_status) || null,
+        city_id: evt.city_id || null,
+        mechanic_tag: evt.mechanic_tag || null,
         slice_id: evt.slice_id || null,
         wuchao_mode: evt.wuchao_mode || null,
         storyState: ss,
       };
     },
 
-    // 运行完整 ACT_1 顺序验证流水线（Cutscene -> PreBattleDialogue -> BattleSlice -> Settlement -> EpitaphCard）
+    // 运行指定幕（或全链）顺序验证流水线（Cutscene -> PreBattleDialogue -> BattleSlice -> Settlement -> EpitaphCard）
     createRunner: function (storyState, actData) {
       var ss = ensureStoryState(storyState);
       var events = getEventsList(actData);
       var activeEpitaph = null;
+      var activeEpitaphQueue = [];
       return {
         storyState: ss,
         activeEpitaph: activeEpitaph,
+        activeEpitaphQueue: activeEpitaphQueue,
         visitedStages: [],
         completedEvents: [],
         stepNext: function () {
@@ -117,12 +190,24 @@
             if (this.visitedStages[this.visitedStages.length - 1] !== res.stage) {
               this.visitedStages.push(res.stage);
             }
-            if (res.epitaph_card) this.activeEpitaph = res.epitaph_card;
+            if (res.epitaph_cards && res.epitaph_cards.length > 0) {
+              this.activeEpitaphQueue = res.epitaph_cards.slice();
+              this.activeEpitaph = res.epitaph_cards[0];
+            } else if (res.epitaph_card) {
+              this.activeEpitaphQueue = [res.epitaph_card];
+              this.activeEpitaph = res.epitaph_card;
+            }
           }
           return res;
         },
         dismissEpitaph: function () {
-          this.activeEpitaph = null;
+          if (this.activeEpitaphQueue && this.activeEpitaphQueue.length > 1) {
+            this.activeEpitaphQueue.shift();
+            this.activeEpitaph = this.activeEpitaphQueue[0];
+          } else {
+            this.activeEpitaphQueue = [];
+            this.activeEpitaph = null;
+          }
         },
         totalCount: function () {
           return events.length;
@@ -130,18 +215,52 @@
       };
     },
 
-    // 黑底白字挽歌卡（仅在 card 存在时绘制，空闲态直接 return，绝不阻断点击）
-    renderEpitaphCard: function (ctx, W, H, card) {
-      if (!ctx || !card) return false;
+    // 黑底白字挽歌卡（自适应 960x640 桌面与 390x844 / 375x667 移动端安全区，多行自动换行，空闲态绝不阻断）
+    renderEpitaphCard: function (ctx, W, H, card, opts) {
+      if (!ctx || !card) {
+        this.lastEpitaphLayout = null;
+        return false;
+      }
+      opts = opts || {};
+      var sa = opts.safeArea || {};
+      var isNarrow = W <= 520;
+      var safeTop = typeof sa.top === 'number' ? sa.top : (isNarrow ? 44 : 24);
+      var safeBottom = typeof sa.bottom === 'number' ? sa.bottom : (isNarrow ? 34 : 24);
+      var safeLeft = typeof sa.left === 'number' ? sa.left : (isNarrow ? 16 : 32);
+      var safeRight = typeof sa.right === 'number' ? sa.right : (isNarrow ? 16 : 32);
+
+      var boxX = Math.round(safeLeft + (isNarrow ? 8 : 32));
+      var boxY = Math.round(safeTop + (isNarrow ? 12 : 24));
+      var boxW = Math.max(180, Math.round(W - safeLeft - safeRight - (isNarrow ? 16 : 64)));
+      var boxH = Math.max(220, Math.round(H - safeTop - safeBottom - (isNarrow ? 24 : 48)));
+      var innerPadX = isNarrow ? 18 : 48;
+      var innerW = Math.max(120, boxW - innerPadX * 2);
+      var cx = Math.round(boxX + boxW * 0.5);
+
+      var eraSize = isNarrow ? 12 : 14;
+      var nameSize = isNarrow ? 24 : 32;
+      var preSize = isNarrow ? 13 : 16;
+      var farSize = isNarrow ? 14 : 18;
+      var epiSize = isNarrow ? 15 : 20;
+      var hintSize = isNarrow ? 11 : 12;
+
+      var preLines = wrapLines(card.premonition || '', Math.floor(innerW / preSize));
+      var farLines = wrapLines(card.farewell || '', Math.floor(innerW / farSize));
+      var epiRaw = card.epitaph ? ('「' + card.epitaph + '」') : '';
+      var epiLines = wrapLines(epiRaw, Math.floor(innerW / epiSize));
+      var isPending = !!(card.patch_pending_epitaph || card.epitaph_status === 'patch_pending_epitaph');
+
       ctx.save();
       ctx.fillStyle = '#0E0D0C';
       ctx.fillRect(0, 0, W, H);
       ctx.strokeStyle = '#8C6D32';
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(64.5, 56.5, W - 129, H - 113);
+      ctx.strokeRect(boxX + 0.5, boxY + 0.5, boxW - 1, boxH - 1);
 
       var ren = TSG.Renderer;
+      var drawn = [];
       var drawT = function (text, x, y, color, size, align, bold) {
+        drawn.push({ text: String(text), x: Math.round(x), y: Math.round(y), size: size, color: color });
         if (ren && typeof ren.drawText === 'function') {
           ren.drawText(ctx, text, x, y, color, size, align || 'center', !!bold);
         } else if (ctx.fillText) {
@@ -150,13 +269,58 @@
         }
       };
 
-      drawT(card.era || '', W / 2, 128, '#8C6D32', 14, 'center', true);
-      drawT(card.name || '无名将士', W / 2, 168, '#E6DEC8', 32, 'center', true);
-      drawT(card.premonition || '', W / 2, 260, '#C9BFAA', 16, 'center', false);
-      drawT(card.farewell || '', W / 2, 312, '#E6DEC8', 18, 'center', false);
-      drawT('「' + (card.epitaph || '') + '」', W / 2, 392, '#C8A252', 20, 'center', true);
-      drawT('点击 / 按任意键收起铭文', W / 2, H - 96, '#8C6D32', 12, 'center', false);
+      var curY = boxY + (isNarrow ? 34 : 52);
+      if (card.era) {
+        drawT(card.era, cx, curY, '#8C6D32', eraSize, 'center', true);
+        curY += eraSize + (isNarrow ? 14 : 20);
+      }
+      drawT(card.name || '无名将士', cx, curY, '#E6DEC8', nameSize, 'center', true);
+      curY += nameSize + (isNarrow ? 10 : 14);
+      if (isPending) {
+        drawT('[待补铭文]', cx, curY, '#C8A252', eraSize, 'center', false);
+        curY += eraSize + (isNarrow ? 14 : 20);
+      } else {
+        curY += isNarrow ? 16 : 26;
+      }
+
+      var maxContentY = boxY + boxH - (hintSize + 36);
+      var preStep = preSize + 9;
+      for (var i = 0; i < preLines.length && curY <= maxContentY; i++) {
+        drawT(preLines[i], cx, curY, '#C9BFAA', preSize, 'center', false);
+        curY += preStep;
+      }
+      curY += isNarrow ? 12 : 18;
+      var farStep = farSize + 10;
+      for (var j = 0; j < farLines.length && curY <= maxContentY; j++) {
+        drawT(farLines[j], cx, curY, '#E6DEC8', farSize, 'center', false);
+        curY += farStep;
+      }
+      curY += isNarrow ? 14 : 22;
+      var epiStep = epiSize + 12;
+      for (var k = 0; k < epiLines.length && curY <= maxContentY; k++) {
+        drawT(epiLines[k], cx, curY, '#C8A252', epiSize, 'center', true);
+        curY += epiStep;
+      }
+
+      var hintY = boxY + boxH - (isNarrow ? 24 : 34);
+      drawT('点击 / 按任意键收起铭文', cx, hintY, '#8C6D32', hintSize, 'center', false);
       ctx.restore();
+
+      this.lastEpitaphLayout = {
+        viewport: { W: W, H: H },
+        safeArea: { top: safeTop, bottom: safeBottom, left: safeLeft, right: safeRight },
+        box: { x: boxX, y: boxY, w: boxW, h: boxH },
+        isPendingPatch: isPending,
+        linesDrawn: drawn,
+        maxYUsed: Math.max(curY, hintY),
+        withinSafeArea: (
+          boxX >= safeLeft &&
+          boxY >= safeTop &&
+          (boxX + boxW) <= (W - safeRight) &&
+          (boxY + boxH) <= (H - safeBottom) &&
+          hintY <= (H - safeBottom)
+        ),
+      };
       return true;
     },
   };

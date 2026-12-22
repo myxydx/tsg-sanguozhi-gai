@@ -680,10 +680,16 @@
     chaisang_v: { biome: 'jing_river', landmark_id: 'wu_wharf' },
     jingzhou: { biome: 'jing_river', landmark_id: 'river_pier' },
     jianye: { biome: 'jing_river', landmark_id: 'stone_wharf' },
+    // Task 003 · ACT_2 剧情引用城池生态映射（不改变既有 28 城世界坐标）
+    changsha: { biome: 'jing_river', landmark_id: 'xiang_river_dock' },
+    jiangling: { biome: 'jing_river', landmark_id: 'nanjun_pier' },
+    fancheng: { biome: 'jing_river', landmark_id: 'fancheng_dyke' },
     // shu_mountain (巴蜀苔岩木关与阶梯石台)
     qingfeng: { biome: 'shu_mountain', landmark_id: 'bandit_timber_gate' },
     sishui: { biome: 'shu_mountain', landmark_id: 'pass_gate' },
     hulao: { biome: 'shu_mountain', landmark_id: 'tiger_gate' },
+    jiameng: { biome: 'shu_mountain', landmark_id: 'jiameng_pass_gate' },
+    baidi: { biome: 'shu_mountain', landmark_id: 'baidi_cliff_hall' },
     chengdu: { biome: 'shu_mountain', landmark_id: 'timber_gate' },
     hanzhong: { biome: 'shu_mountain', landmark_id: 'dingjun_altar' },
     qishan: { biome: 'shu_mountain', landmark_id: 'mountain_camp' },

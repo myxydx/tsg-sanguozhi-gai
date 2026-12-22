@@ -71,6 +71,9 @@
         farewell: typeof e.farewell === 'string' ? e.farewell : '',
         epitaph: typeof e.epitaph === 'string' ? e.epitaph : '',
         basis: typeof e.basis === 'string' ? e.basis : 'romance',
+        style: typeof e.style === 'string' ? e.style : 'black_screen_white_text',
+        epitaph_status: typeof e.epitaph_status === 'string' ? e.epitaph_status : '',
+        patch_pending_epitaph: !!e.patch_pending_epitaph,
         unlockedAt: typeof e.unlockedAt === 'number' && isFinite(e.unlockedAt) ? e.unlockedAt : 0,
       });
     }
@@ -132,6 +135,9 @@
         farewell: typeof entry.farewell === 'string' ? entry.farewell : '',
         epitaph: typeof entry.epitaph === 'string' ? entry.epitaph : '',
         basis: typeof entry.basis === 'string' ? entry.basis : 'romance',
+        style: typeof entry.style === 'string' ? entry.style : 'black_screen_white_text',
+        epitaph_status: typeof entry.epitaph_status === 'string' ? entry.epitaph_status : '',
+        patch_pending_epitaph: !!entry.patch_pending_epitaph,
         unlockedAt: typeof entry.unlockedAt === 'number' && isFinite(entry.unlockedAt) ? entry.unlockedAt : Date.now(),
       });
       return true;
@@ -220,6 +226,8 @@
 
     validate: function (entries, declaredFlags) {
       var errors = [];
+      var warnings = [];
+      var pendingPatches = [];
       var checkedCount = 0;
       var checkedFlagLinks = 0;
       var flagSet = null;
@@ -242,6 +250,8 @@
         return {
           ok: false,
           errors: ['death_protocol entries must be an array'],
+          warnings: [],
+          pendingPatches: [],
           checkedCount: 0,
           checkedFlagLinks: 0,
         };
@@ -256,9 +266,21 @@
           continue;
         }
         checkedCount++;
+        var isPendingPatch = (
+          entry.patch_pending_epitaph === true ||
+          entry.epitaph_status === 'patch_pending_epitaph' ||
+          (typeof entry.epitaph === 'string' && entry.epitaph.indexOf('patch_pending_epitaph') >= 0)
+        );
+        if (isPendingPatch) {
+          pendingPatches.push(label);
+          warnings.push(label + ': patch_pending_epitaph');
+        }
         for (var r = 0; r < reqKeys.length; r++) {
           var rk = reqKeys[r];
           if (typeof entry[rk] !== 'string' || !entry[rk].trim()) {
+            if (isPendingPatch && rk === 'epitaph') {
+              continue;
+            }
             errors.push(label + ': missing required key "' + rk + '"');
           }
         }
@@ -286,6 +308,8 @@
       return {
         ok: errors.length === 0,
         errors: errors,
+        warnings: warnings,
+        pendingPatches: pendingPatches,
         checkedCount: checkedCount,
         checkedFlagLinks: checkedFlagLinks,
       };

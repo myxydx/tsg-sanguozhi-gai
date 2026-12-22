@@ -16,7 +16,8 @@
     "a1_e06_wuchao_cutscene_only",
     "a1_e08_zhugeliang_recruited",
     "a1_e09_zhaoyun_recruited",
-    "a1_e10_epitaph_seen"
+    "a1_e10_epitaph_seen",
+    "act1_cleared"
   ],
   "events": [
     {
@@ -120,7 +121,7 @@
       "stage": "EpitaphCard",
       "basis": "romance",
       "requires_flags": ["a1_e09_zhaoyun_recruited"],
-      "sets_flags": ["a1_e10_epitaph_seen"],
+      "sets_flags": ["a1_e10_epitaph_seen", "act1_cleared"],
       "recruits": [],
       "dialogue": [
         { "speaker": "旁白", "text": "南渡江汉，白骨蔽野；每一场奔亡之后，史笔都为逝者留下一行墓铭。" }

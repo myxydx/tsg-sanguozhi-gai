@@ -30,6 +30,28 @@
 
 ---
 
+## [v1.0.2-task003] - 2026-12-22
+
+> 执行 `SYNC_HUB TASK: 003_act2_story_wiring`（Google Doc `1ctUIiAvDxoilbLme5C0zpx4BQTBn9TTkGLgHOMr90lI`）。
+
+### 新增 (Added)
+- **ACT_2 剧情资产与场景流衔接**（`data/story/acts.json`、`data/story/act2_events.json`、`src/data/act1_events.js`、`src/data/act2_events.js`、`index.html`）：
+  - `acts.json` 启用 `ACT_2 (ready, 10 events)`，`ACT_3 / ACT_4` 保持 `placeholder`；
+  - `A1_E10_ACT1_EPITAPH_HOOK` 补充 `act1_cleared` 标志位衔接 `A2_E01_NANJUN_FOUR_COMMANDERIES`；
+  - 完整落盘 208–223 年 10 项 ACT_2 事件（`A2_E01`~`A2_E10`），包含长沙收黄忠、周瑜逝世三段挽歌、葭萌降马超（`ma_chao_distrust`）、庞统逝世（`yi_acquired`）、汉中与曹彰北塞切镜、襄樊水淹七军（`rising_water` 机制标签）、关羽/关平/周仓三张完整挽歌卡、张飞 `patch_pending_epitaph` 占位挽歌与白帝托孤（`act2_cleared`）。
+- **Death Protocol 多卡队列、待补标记校验与移动端安全区多行排版**（`src/engine/story_state.js`、`src/engine/story_flow.js`）：
+  - `TSG.DeathProtocolValidator.validate()` 识别 `patch_pending_epitaph` 并记录至 `warnings / pendingPatches`，不误判崩坏构建；
+  - `TSG.StoryState` 保留 `epitaph_status / patch_pending_epitaph / style` 字段确保中途存读档不丢失；
+  - `TSG.StoryFlow` 支持 `epitaph_cards[]` 队列依次展示、`validateAct()`、`getActData()`/`getActiveActId()`；`renderEpitaphCard()` 新增按安全区与宽度的自动换行（`390×844`、`375×667`、`960×640` 零重叠零越界，输出 `lastEpitaphLayout` 供无头校验）。
+- **ACT_2 城池生态映射与验收脚本**（`src/data/maps.js`、`tests/verify_003_act2_story_wiring.js`、`docs/SYNC_HUB/inbox/003_act2_story_wiring.md`）：
+  - 在 `TSG.CITY_BIOME_MAP` 补齐 `changsha / jiangling / fancheng`（`jing_river`）与 `baidi / jiameng`（`shu_mountain`），保留 `baidi_v` 为 `nanzhong_mist` 不影响既有 4 生态区分度与 28 城世界坐标。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否（复用 `storyState`，其 `epitaph_gallery` 项新增可选 `style / epitaph_status / patch_pending_epitaph`）
+- 旧存档兼容策略：`TSG.Save.normalize()` 无损补齐默认值，100% 兼容旧存档。
+
+---
+
 ## [v1.0.1] - 2026-12-22
 
 > 核心 6 将 2 帧外部战斗精灵表落地与 `SYNC_HUB` 同步（暂缓 6 首 Lyria BGM MP3 与剩余 5 张 P1 立绘 JPG；`ACT_2/3/4` 维持占位待下一步推进）。
