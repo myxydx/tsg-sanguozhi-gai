@@ -12,7 +12,7 @@
 | **P0** | 高清原声音乐（Lyria 3） | `assets/audio/bgm_<曲目>.mp3` | `0 / 6` | **6 首** | Web Audio 复古合成器 |
 | **P1** | 预加载立绘（`PORTRAIT_IDS`） | `assets/portraits/<id>.jpg` | `19 / 24` | **5 张** | `24×24` 像素头像 / 通用头像 |
 | **P2** | 其余名册立绘（按需加载） | `assets/portraits/<id>.png` | `0 / 34` | **34 张** | `24×24` 像素头像 / 通用头像 |
-| **P2** | 战斗精灵（按需加载） | `assets/battle/<id>.png` | `0 / 64` | **64 张**（57 名将 + 7 兵种） | 11 套专属 / 通用 24×24 战斗精灵 |
+| **P2** | 战斗精灵（按需加载） | `assets/battle/<id>.png` | `6 / 64`（核心 6 将 `*_2f.png` 已就位 ✅） | **58 张**（余下 51 名将 + 7 兵种） | 12 套专属 / 通用 24×24 战斗精灵 |
 | **P2** | 大地图瓦片（按需加载） | `assets/tiles/<瓦片键>.png` | `0 / 19` | **19 张** | 内置 16×16 像素瓦片 |
 | **预留** | 武器贴图（`items.js` 22 把 / 5 系） | 暂无外部加载钩子 | — | 仅作规范备案 | `sprites.js` 内置 `WEAPON_OVERLAYS` 5 系像素叠加 |
 
@@ -134,14 +134,32 @@
 
 ## 6. P2 可选待补：战斗精灵（`assets/battle/`）与大地图瓦片（`assets/tiles/`）
 
-### 6.1 战斗武将与兵种精灵（`assets/battle/<id>.png`，0 / 64）
+### 6.1 战斗武将与兵种精灵（`assets/battle/`）
+
+#### 6.1.1 核心 6 将 2 帧透明 PNG 战斗精灵表（已就位 `6 / 6 ✅`）
+
+由 `tools/build_core6_spritesheets.js` 零依赖导出自 `src/engine/sprites.js` 的 `BESPOKE_BATTLE`（含补齐的 `caocao` 专属 24×24 矩阵），已登记至 `TSG.Assets.MANIFEST.battle`、`data/assets/characters_manifest.json` 与 `TSG.CharArtLoader`。
+
+- **尺寸与布局**：`96×48` 8-bit RGBA 透明底 PNG（2× 最近邻整数放大）；左半 `(0..47, 0..47)` 为 `idle` 帧，右半 `(48..95, 0..47)` 为 `attack` 帧，面朝右侧（敌方自动镜像）。
+- **缺图回退**：运行期任一文件缺失或加载失败时静默回退至 `TSG.Sprites.drawBattle` 内置像素精灵，零启动阻塞、零报错。
+
+| 状态 | `characters_manifest.json` ID | 精确文件路径 | 尺寸 | 说明 |
+| --- | --- | --- | --- | --- |
+| 已就位 ✅ | `liu_bei` | `assets/battle/liubei_2f.png` | `96×48` | 刘备（双股剑 · `idle/attack`） |
+| 已就位 ✅ | `guan_yu` | `assets/battle/guanyu_2f.png` | `96×48` | 关羽（青龙偃月刀 · `idle/attack`） |
+| 已就位 ✅ | `zhang_fei` | `assets/battle/zhangfei_2f.png` | `96×48` | 张飞（丈八蛇矛 · `idle/attack`） |
+| 已就位 ✅ | `zhao_yun` | `assets/battle/zhaoyun_2f.png` | `96×48` | 赵云（亮银枪 · `idle/attack`） |
+| 已就位 ✅ | `cao_cao` | `assets/battle/caocao_2f.png` | `96×48` | 曹操（倚天剑 · 新增专属精灵 · `idle/attack`） |
+| 已就位 ✅ | `zhuge_liang` | `assets/battle/zhugeliang_2f.png` | `96×48` | 诸葛亮（白羽扇 · `idle/attack`） |
+
+#### 6.1.2 其余战斗武将与兵种精灵（`assets/battle/<id>.png`，0 / 58 待补）
 
 - **推荐尺寸**：`48×48` 或 `64×64` **透明底 PNG**，**面朝右侧**（敌方由渲染层自动水平镜像朝左）。
-- **内置已有 11 套专属 `24×24` 像素战斗精灵（`BESPOKE_BATTLE`）**：
-  `liubei`、`guanyu`、`zhangfei`、`zhaoyun`、`zhugeliang`、`jiangwei`、`zhangjiao`、`lvbu`、`zhouyu`、`simayi`、`simayan`。
-- **其余 46 位名将 ID（现用 `BATTLE` 通用动作帧 + `WEAPON_OVERLAYS`）**：
+- **内置已有 12 套专属 `24×24` 像素战斗精灵（`BESPOKE_BATTLE`）**：
+  `liubei`、`guanyu`、`zhangfei`、`zhaoyun`、`caocao`（新增）、`zhugeliang`、`jiangwei`、`zhangjiao`、`lvbu`、`zhouyu`、`simayi`、`simayan`。
+- **其余 45 位名将 ID（现用 `BATTLE` 通用动作帧 + `WEAPON_OVERLAYS`）**：
   - 蜀：`huangzhong`、`machao`、`weiyan`、`jianyon`、`xiahouba`、`wudang`、`qiangdi`
-  - 魏：`caocao`、`xiahoudun`、`xiahouyuan`、`caoren`、`zhangliao`、`xuchu`、`guojia`、`zhanghe`、`guohuai`、`tianyu`、`caimao`
+  - 魏：`xiahoudun`、`xiahouyuan`、`caoren`、`zhangliao`、`xuchu`、`guojia`、`zhanghe`、`guohuai`、`tianyu`、`caimao`
   - 吴：`sunjian`、`sunce`、`ganning`、`taishici`、`chengpu`、`huanggai`、`zhugejin`、`luxun`、`lumeng`、`lukang`
   - 晋：`dengai`、`zhonghui`、`simazhao`、`duyu`
   - 群雄/黄巾/董卓/袁绍：`zhangbao`、`zhangliang`、`chengyuanzhi`、`dengmao`、`huaxiong`、`dongzhuo`、`yuanshao`、`yanliang`、`wenchou`、`zhangren`、`chengong`、`menghuo`、`shanyue`、`yongkai`

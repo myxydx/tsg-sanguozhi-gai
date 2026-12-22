@@ -1,0 +1,58 @@
+{
+  "task_id": "core6_spritesheets_and_sync",
+  "follows_task": "002_story_art_city_visuals",
+  "status": "pass",
+  "version": "v1.0.1",
+  "changed_files": [
+    "src/engine/sprites.js",
+    "src/engine/assets.js",
+    "src/engine/char_art_loader.js",
+    "data/assets/characters_manifest.json",
+    "tools/build_core6_spritesheets.js",
+    "tools/build_sync_hub.js",
+    "assets/battle/liubei_2f.png",
+    "assets/battle/guanyu_2f.png",
+    "assets/battle/zhangfei_2f.png",
+    "assets/battle/zhaoyun_2f.png",
+    "assets/battle/caocao_2f.png",
+    "assets/battle/zhugeliang_2f.png",
+    "assets/README.md",
+    "tests/verify_002_story_art_city_visuals.js",
+    "docs/CHANGELOG.md",
+    "docs/CURRENT_STATE.md",
+    "CURRENT_STATE.md",
+    "docs/SYNC_HUB.md"
+  ],
+  "assets_delivered": {
+    "core6_spritesheets": {
+      "count": 6,
+      "format": "96x48 RGBA transparent PNG (2x nearest-neighbor, left=idle, right=attack)",
+      "files": [
+        "assets/battle/liubei_2f.png",
+        "assets/battle/guanyu_2f.png",
+        "assets/battle/zhangfei_2f.png",
+        "assets/battle/zhaoyun_2f.png",
+        "assets/battle/caocao_2f.png",
+        "assets/battle/zhugeliang_2f.png"
+      ]
+    },
+    "bespoke_caocao_matrix": "24x24 frames 0/1/2 added to BESPOKE_BATTLE and BESPOKE_PALETTES"
+  },
+  "checks": {
+    "syntax": "pass (5/5: assets.js, sprites.js, char_art_loader.js, build_core6_spritesheets.js, build_sync_hub.js)",
+    "verify_001": "pass (schema_and_flags, mobile_390x844_boot, pointer_hit_offset_px=0, save_restore_turn3, portraits=19/24 +5 pending, orphans=0)",
+    "verify_002": "pass (act1_story_wired, core6_portraits_and_sprites incl. PNG 96x48 IHDR & onload sx=0/48 slicing & drawBattle 2-frame slicing & onerror fallback, city_biomes_4_distinct, towns_mapped=28)",
+    "p0_to_p4_regression": "pass (verify_p0_touch_hotfix, verify_p1_actor_anim, verify_p2_prologue, verify_p3_audio_audit, verify_p4_battle_vfx)",
+    "sim_balance_coord": "pass (runs=1 seed=42, [COORD CHECK] PASS 0 errors; 30-run balance_latest.csv restored)"
+  },
+  "deferred_by_user": [
+    "6 Lyria BGM MP3 tracks (assets/audio/bgm_*.mp3) — deferred; Web Audio 13-track synth remains active",
+    "5 remaining P1 portrait JPGs (menghuo, tianyu, lukang, wudang, qiangdi) — deferred; image-generator hit HTTP 503 capacity error on gemini-nano-banana-3, 19/24 JPGs active with zero-404 manifest",
+    "ACT_2 / ACT_3 / ACT_4 story content — placeholders preserved in data/story/acts.json for next task"
+  ],
+  "fixes_included": [
+    "Decoupled CharArtLoader.preloadCore6() spriteSheet loading from hasHDPortrait() early return",
+    "Added 2-frame horizontal sheet slicing in TSG.Sprites.drawBattle() to avoid squashing external sheets",
+    "Fixed tools/build_sync_hub.js changelog header regex to match prerelease suffixes"
+  ]
+}

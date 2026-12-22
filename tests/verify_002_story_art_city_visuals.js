@@ -182,6 +182,95 @@ for (const cid of expectedCore6) {
 assert.strictEqual(TSG.Sprites.portraitCalls.length, 6, 'Fallback pixel portraits must fire when HD image not loaded');
 assert.strictEqual(TSG.Sprites.battleCalls.length, 18, '2-frame idle/attack mini-sprites must draw all 6 core chars');
 
+// Verify all 6 external 2-frame spritesheets exist as valid 96x48 PNGs & MANIFEST.battle entries
+const PNG_SIG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+assert.strictEqual(Object.keys(TSG.Assets.MANIFEST.battle || {}).length, 6, 'MANIFEST.battle must register 6 core 2-frame sheets');
+for (const cid of expectedCore6) {
+  const entry = TSG.CharArtLoader.getEntry(cid);
+  assert.ok(entry && typeof entry.spriteSheet === 'string' && entry.spriteSheet.endsWith('_2f.png'), `${cid} must declare *_2f.png spriteSheet`);
+  const fullPath = path.join(ROOT, entry.spriteSheet);
+  assert.ok(fs.existsSync(fullPath), `Spritesheet missing on disk: ${entry.spriteSheet}`);
+  const buf = fs.readFileSync(fullPath);
+  assert.ok(buf.length > 100 && buf.subarray(0, 8).equals(PNG_SIG), `${entry.spriteSheet} must be a valid PNG`);
+  assert.strictEqual(buf.readUInt32BE(16), 96, `${entry.spriteSheet} width must be 96`);
+  assert.strictEqual(buf.readUInt32BE(20), 48, `${entry.spriteSheet} height must be 48`);
+}
+
+// Second sandbox with onload mock Image (96x48) verifies real spritesheet slicing (sx=0 idle, sx=48 attack)
+const readyDrawCalls = [];
+const readySandbox = {
+  window: null,
+  TSG: {},
+  Image: function () {
+    this.complete = false;
+    this.naturalWidth = 0;
+    this.naturalHeight = 0;
+    Object.defineProperty(this, 'src', {
+      get() { return this._src || ''; },
+      set(v) {
+        this._src = v;
+        this.complete = true;
+        if (String(v).endsWith('_2f.png')) {
+          this.naturalWidth = 96;
+          this.naturalHeight = 48;
+        } else {
+          this.naturalWidth = 1024;
+          this.naturalHeight = 1024;
+        }
+        if (typeof this.onload === 'function') this.onload();
+      },
+    });
+  },
+  document: { getElementById: () => null, createElement: () => ({ width: 40, height: 40, getContext: () => makeTracingCtx() }) },
+  Date: { now: () => 0 },
+  console,
+};
+readySandbox.window = readySandbox;
+const readyCtx = vm.createContext(readySandbox);
+loadInto(readyCtx, 'src/config.js');
+loadInto(readyCtx, 'src/engine/assets.js');
+loadInto(readyCtx, 'src/engine/sprites.js');
+loadInto(readyCtx, 'src/engine/char_art_loader.js');
+
+// Validate bespoke caocao 24x24 matrices
+const caoBespoke = readySandbox.TSG.Sprites.BESPOKE_BATTLE.caocao;
+assert.ok(caoBespoke, 'BESPOKE_BATTLE.caocao must exist');
+for (const fIdx of [0, 1, 2]) {
+  assert.strictEqual(caoBespoke[fIdx].length, 24, `caocao frame ${fIdx} must have 24 rows`);
+  for (const row of caoBespoke[fIdx]) assert.strictEqual(row.length, 24, `caocao frame ${fIdx} row length must be 24`);
+}
+
+// Mark portrait pre-cached to confirm spriteSheet still loads cleanly (decoupled from portrait early-return)
+readySandbox.TSG.Assets.portraits.liubei = { complete: true, naturalWidth: 1024, naturalHeight: 1024 };
+let readyAudit = null;
+readySandbox.TSG.CharArtLoader.preloadCore6((a) => { readyAudit = a; });
+assert.ok(readyAudit && readyAudit.characters.every(c => c.sprite === 'ready'), 'All 6 core spritesheets must report ready');
+
+const sheetCtx = makeTracingCtx();
+sheetCtx.drawImage = (...args) => { readyDrawCalls.push(args); };
+for (const cid of expectedCore6) {
+  const rIdle = readySandbox.TSG.CharArtLoader.drawMiniSprite(sheetCtx, cid, 'idle', 10, 20, 2, { frame: 0 });
+  const rAtk = readySandbox.TSG.CharArtLoader.drawMiniSprite(sheetCtx, cid, 'attack', 10, 20, 2, { frame: 1 });
+  assert.strictEqual(rIdle.source, 'spritesheet', `${cid} idle must draw from spritesheet`);
+  assert.strictEqual(rAtk.source, 'spritesheet', `${cid} attack must draw from spritesheet`);
+}
+// Check first two drawImage calls for liu_bei: sx=0 (idle) and sx=48 (attack), sw=48, sh=48
+assert.strictEqual(readyDrawCalls[0][1], 0, 'idle frame must slice sx=0');
+assert.strictEqual(readyDrawCalls[0][3], 48, 'idle frame sw must be 48');
+assert.strictEqual(readyDrawCalls[1][1], 48, 'attack frame must slice sx=48');
+assert.strictEqual(readyDrawCalls[1][3], 48, 'attack frame sw must be 48');
+
+// Verify TSG.Sprites.drawBattle slices 2-frame external sheets instead of squashing
+const sbDrawCalls = [];
+const sbCtx = makeTracingCtx();
+sbCtx.drawImage = (...args) => { sbDrawCalls.push(args); };
+const origGet = readySandbox.TSG.Assets.get;
+readySandbox.TSG.Assets.get = (cat, key) => (cat === 'battle' && key === 'caocao' ? { complete: true, naturalWidth: 96, naturalHeight: 48 } : origGet.call(readySandbox.TSG.Assets, cat, key));
+readySandbox.TSG.Sprites.drawBattle(sbCtx, { id: 'caocao', weaponType: 'sword' }, 0, 10, 20, 2, false, false, 'idle');
+readySandbox.TSG.Sprites.drawBattle(sbCtx, { id: 'caocao', weaponType: 'sword' }, 2, 10, 20, 2, false, false, 'attack');
+assert.strictEqual(sbDrawCalls[0][1], 0, 'drawBattle 2-frame idle sx=0');
+assert.strictEqual(sbDrawCalls[1][1], 48, 'drawBattle 2-frame attack sx=48');
+
 // ═══════════════════════════════════════════════════════════════
 // CHECK 3: city_biomes_4_distinct
 // ═══════════════════════════════════════════════════════════════

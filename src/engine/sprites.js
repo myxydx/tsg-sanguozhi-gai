@@ -1776,10 +1776,96 @@
         '........................',
       ],
     },
+    // 12. 曹操（倚天剑 + 魏王金漆冠 + 玄蓝战甲绯红披风）
+    caocao: {
+      0: [
+        '........................',
+        '........kkkkkkkk........',
+        '.......kaaBBBBaak.......',
+        '......kBaaCCCCaaBk......',
+        '......kbbbbbbbbbbk......',
+        '.....kSSssssssssSSk.....',
+        '.....kSsbbSSbbssSSk..kk.',
+        '.....ksswkeskewsssk.kWWk',
+        '.....kssSssssssSssk.kWwk',
+        '.....kSSsbbssbbSSskkWwk.',
+        '....kffkkbbbbbbkkffkwk..',
+        '...kFFfkaCCCCaaCkfkaak..',
+        '..kFFfkfccCaaCCcfkfkk...',
+        '..kfffkfcCCaaCCcfkffk...',
+        '..kffkdkCCaaaaCCkdkfk...',
+        '...kkk.kddccccddk.kk....',
+        '.......kddccacddk.......',
+        '.......kddk..kddk.......',
+        '.......kbbk..kbbk.......',
+        '......kbbbk..kbbbk......',
+        '......kkkkk..kkkkk......',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      1: [
+        '........................',
+        '........................',
+        '........kkkkkkkk........',
+        '.......kaaBBBBaak.......',
+        '......kBaaCCCCaaBk......',
+        '......kbbbbbbbbbbk...kk.',
+        '.....kSSssssssssSSk.kWWk',
+        '.....kSsbbSSbbssSSk.kWwk',
+        '.....ksswkeskewssskkWwk.',
+        '.....kssSssssssSsskkwk..',
+        '....kSSsbbssbbSSskkaak..',
+        '...kFFfkkbbbbbbkkffkk...',
+        '..kFFfkaCCCCaaCkfkk.....',
+        '..kfffkfccCaaCCcfkfk....',
+        '..kffkdkcCCaaCCkdkk.....',
+        '...kkk.kCCaaaaCCk.......',
+        '.......kddccccddk.......',
+        '......kddk....kddk......',
+        '......kbbk....kbbk......',
+        '.....kbbbk....kbbbk.....',
+        '.....kkkkk....kkkkk.....',
+        '........................',
+        '........................',
+        '........................',
+      ],
+      2: [
+        '........................',
+        '.........kkkkkkkk.......',
+        '........kaaBBBBaak......',
+        '.......kBaaCCCCaaBk.....',
+        '.......kbbbbbbbbbbk.....',
+        '......kSSssssssssSSk....',
+        '......kSsbbSSbbssSSk....',
+        '......ksswkeskewsssk.kk.',
+        '.kW...kssSssssssSsskkWWk',
+        'kFFk..kSSsbbssbbSSkWWwwk',
+        'kFFfk..kkbbbbbbkkWwwkk..',
+        '.kffkfkaCCCCaaCkkaakk...',
+        '.kfffkfccCaaCCcfkffk....',
+        '..kffkdkcCCaaCCkdkk.....',
+        '...kkk.kCCaaaaCCk.......',
+        '.......kddccccddk.......',
+        '......kddccacddk........',
+        '.....kddk....kddk.......',
+        '.....kbbk....kbbk.......',
+        '....kbbbk....kbbbk......',
+        '....kkkkk....kkkkk......',
+        '........................',
+        '........................',
+        '........................',
+      ],
+    },
   };
 
   // 专属角色色板覆写（保持严格使用有效色板键 . k c C d a f F s S w W e b B r）
   var BESPOKE_PALETTES = {
+    caocao: {
+      c: '#2f4b78', C: '#5b7fb3', d: '#192a46', a: '#c8a252',
+      f: '#8f2c24', F: '#c94c40', s: '#f0c699', S: '#cc986b',
+      w: '#d4dce8', W: '#f4f7fc', e: '#141620', b: '#181822', B: '#393a4c', r: '#b83b2a',
+    },
     liubei: {
       c: '#2f9e44', C: '#69db7c', d: '#1b5e2a', a: '#ffd43b',
       f: '#237032', F: '#51cf66', s: '#f6cfa0', S: '#d9a474',
@@ -2061,14 +2147,25 @@
       var custom = unit && unit.id && !flash ? TSG.Assets.get('battle', unit.id) : null;
       if (custom && ctx.drawImage) {
         var sz = Math.round(24 * sc);
+        var isTwoFrame = custom.naturalWidth >= custom.naturalHeight * 1.8 && custom.naturalHeight > 0;
+        var srcX = 0;
+        var srcW = custom.naturalWidth || sz;
+        var srcH = custom.naturalHeight || sz;
+        if (isTwoFrame) {
+          srcW = Math.floor(custom.naturalWidth / 2);
+          var isAtk = (effPose === 'attack' || frame === 2 || frame === 'lunge' || frame === 'attack');
+          srcX = isAtk ? srcW : 0;
+        }
         ctx.save();
         ctx.imageSmoothingEnabled = false;
         if (flipX) {
           ctx.translate(Math.round(dx + sz), Math.round(dy));
           ctx.scale(-1, 1);
-          ctx.drawImage(custom, 0, 0, sz, sz);
+          if (isTwoFrame) ctx.drawImage(custom, srcX, 0, srcW, srcH, 0, 0, sz, sz);
+          else ctx.drawImage(custom, 0, 0, sz, sz);
         } else {
-          ctx.drawImage(custom, Math.round(dx), Math.round(dy), sz, sz);
+          if (isTwoFrame) ctx.drawImage(custom, srcX, 0, srcW, srcH, Math.round(dx), Math.round(dy), sz, sz);
+          else ctx.drawImage(custom, Math.round(dx), Math.round(dy), sz, sz);
         }
         ctx.restore();
         return;

@@ -30,6 +30,29 @@
 
 ---
 
+## [v1.0.1] - 2026-12-22
+
+> 核心 6 将 2 帧外部战斗精灵表落地与 `SYNC_HUB` 同步（暂缓 6 首 Lyria BGM MP3 与剩余 5 张 P1 立绘 JPG；`ACT_2/3/4` 维持占位待下一步推进）。
+
+### 新增 (Added)
+- **曹操专属战斗精灵与核心 6 将 2 帧外部战斗精灵表**（`src/engine/sprites.js`、`tools/build_core6_spritesheets.js`、`assets/battle/*_2f.png`）：
+  - 在 `BESPOKE_BATTLE` 与 `BESPOKE_PALETTES` 补齐 `caocao` 24×24 专属 3 帧像素矩阵（魏王金漆冠、玄蓝战甲、绯红披风、倚天剑突刺）；
+  - 新增零依赖 Node.js 导出脚本 `tools/build_core6_spritesheets.js`（仅用内置 `fs/path/vm/zlib`），生成 6 张 `96×48` 8-bit RGBA 透明底 2 帧精灵表（左半 `idle`、右半 `attack`）：`liubei_2f.png`、`guanyu_2f.png`、`zhangfei_2f.png`、`zhaoyun_2f.png`、`caocao_2f.png`、`zhugeliang_2f.png`。
+- **清单位点注册与 2 帧切片兼容**（`src/engine/assets.js`、`data/assets/characters_manifest.json`、`src/engine/char_art_loader.js`、`src/engine/sprites.js`）：
+  - `TSG.Assets.MANIFEST.battle`、`characters_manifest.json` 与 `TSG.CharArtLoader` 同步挂载 6 张 `assets/battle/*_2f.png`；
+  - `TSG.Sprites.drawBattle()` 新增横排 2 帧精灵表自动切片支持（`naturalWidth >= naturalHeight * 1.8` 时按 `idle/attack` 裁切半幅绘制，避免整张压缩变形）。
+- **回执与验收增强**（`tests/verify_002_story_art_city_visuals.js`、`docs/SYNC_HUB/outbox/core6_spritesheets_and_sync.receipt.json`）：新增 PNG 文件头与 `96×48` IHDR 校验、`onload` 路径 2 帧切片 (`sx=0/48`) 断言、`drawBattle` 2 帧切片断言及 `onerror` 缺图静默回退回归。
+
+### 修复 (Fixed)
+- **解耦 `CharArtLoader.preloadCore6()` 精灵表加载**（`src/engine/char_art_loader.js`）：将 `meta.spriteSheet` 异步加载移至 `hasHDPortrait()` 早返回之前，确保立绘已缓存时外部 2 帧精灵表仍正常加载。
+- **`build_sync_hub.js` 版本号正则**（`tools/build_sync_hub.js`）：放宽 `getLatestChangelogBlock` 正则以匹配带预发布后缀的版本标题（如 `v1.0.0-task002`、`v1.0.1`）。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否
+- 旧存档兼容策略：100% 兼容旧存档；缺失外部贴图时静默回退至内置像素精灵与 24×24 头像。
+
+---
+
 ## [v1.0.0-task002] - 2026-12-22
 
 > 执行 `SYNC_HUB TASK: 002_story_art_city_visuals`（Google Doc `1CufbOx7UCuZF9FF89lF12NMm-svKPDXBf5oui6b12dA`）。

@@ -26,7 +26,7 @@ function getLatestChangelogBlock(md) {
   let start = -1;
   let end = lines.length;
   for (let i = 0; i < lines.length; i++) {
-    if (/^## \[v\d+\.\d+\.\d+\]/.test(lines[i])) {
+    if (/^## \[v\d+\.\d+\.\d+(?:-[^\]]+)?\]/.test(lines[i])) {
       if (start === -1) {
         start = i;
       } else {

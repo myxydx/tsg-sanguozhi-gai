@@ -16,7 +16,7 @@ Game/
 │   ├── README.md                   # 本地贴图资产规范说明与待补清单
 │   ├── bg/                         # 7/7 张 P0 复古背景 JPG（1440×960）
 │   ├── portraits/                  # 19/24 张预加载立绘 JPG（运行时离屏量化为 40×40 像素风）
-│   ├── battle/                     # 外部战斗精灵贴图扩展目录（当前仅 .keep 占位）
+│   ├── battle/                     # 核心 6 将 2 帧透明 PNG 战斗精灵表（6/6 *_2f.png 已就位，96×48）
 │   └── tiles/                      # 外部地图图块贴图扩展目录（当前仅 .keep 占位）
 ├── docs/
 │   ├── ARCHITECTURE.md             # 早期玩法循环与分层架构说明
@@ -41,8 +41,8 @@ Game/
     │   ├── assets.js               # Task 001 MANIFEST 零 404 清单、分批非阻塞加载、40×40 量化缓存、resolveSpeaker() 与配对/立绘审计
     │   ├── story_state.js          # Task 001 StoryState（flags/if_metrics/epitaph_gallery/debt_to_cao）与 DeathProtocolValidator
     │   ├── story_flow.js           # Task 002 ACT_1 5 阶段场景流编排器（含非阻断黑底白字挽歌卡）
-    │   ├── char_art_loader.js      # Task 002 核心 6 将拼豆立绘与 2 帧（idle/attack）小人轻量加载器（characters_manifest.json 镜像）
-    │   ├── sprites.js              # 图块、行走小人、11 名专属+通用战斗精灵、5 系武器像素叠加与头像绘制
+    │   ├── char_art_loader.js      # Task 002 / v1.0.1 核心 6 将拼豆立绘与 2 帧（idle/attack）外部精灵表加载器（characters_manifest.json 镜像）
+    │   ├── sprites.js              # 图块、行走小人、12 名专属（含曹操）+通用战斗精灵、5 系武器像素叠加、2 帧外部精灵表切片与头像绘制
     │   ├── actor_anim.js           # P1/SPEC_11 4 向步行步态与战斗 7 态姿态机（含 5 系武器跟随与 80ms 柔和受击）
     │   ├── battle_vfx.js           # P4/SPEC_06 克制像素帧 6 系计策与命中/格挡/弹道特效（零霓虹零全屏闪）
     │   ├── renderer.js             # 低饱和古风色板 TSG.UI_PALETTE、两阶段 TSG.UIHitbox（44px 兜底无抢占）、漆金 UI、6 战场背景、7 地宫生态
@@ -81,7 +81,7 @@ tests/
 | 鼠标点击交互 | 已升级 | `renderer.js`, `main.js`, `town.js`, `battle.js`：引入帧级 `TSG.UIHitbox` 注册表，标题/设置/史官/战斗及全部城池子菜单均支持鼠标点击、悬停高亮、右键返回与滚轮翻页 |
 | 常驻跨战军营/行军正面 Buff | 已完成 | `buffs.js`, `town.js`, `world.js`, `battle.js`：基于 `TSG.Buffs` 实现 4 项免费常驻出征军令与 4 项 5 战名城风物补给 |
 | 统一 Buff 调度层与开局归一化 | 已完成 | `buffs.js`, `save.js`, `main.js`, `battle.js`：`activeBuffs` 统一存储与旧存档无损迁移，`startNewGame()` 接入 `TSG.Save.normalize()` |
-| 外部精灵/图块贴图目录 | 仅占位 | `assets/battle/`, `assets/tiles/` 仅含 `.keep` 文件，当前战斗精灵与地图图块均由代码内嵌矩阵与 Canvas 指令实时绘制 |
+| 外部精灵/图块贴图目录 | 部分就绪 (v1.0.1) | `assets/battle/` 已落盘核心 6 将 2 帧透明 PNG 精灵表（`liubei_2f` / `guanyu_2f` / `zhangfei_2f` / `zhaoyun_2f` / `caocao_2f` / `zhugeliang_2f.png`，`96×48`），已接入 `MANIFEST.battle`、`characters_manifest.json`、`char_art_loader.js` 与 `sprites.js`；余下 58 张战斗精灵与 `assets/tiles/` 仍走内置像素矩阵回退 |
 | 骄兵必败 / 哀兵必胜动态循环 | 已完成 | `buffs.js`, `save.js`, `story.js`, `battle.js`, `world.js`：显性刻度 `hubris (0..100)`、轻敌/骄兵阈值惩罚、史官直书与军纪令泄压、攻城战败重开触发 `aibing_bisheng` |
 | 战斗 UI 重构与克制微演出 | 已完成 | `battle.js`, `renderer.js`, `world.js`, `main.js`：双栏计策网格、`[R]` 重复上回合指令、悬停预览、攻城战前情报与 `[Q]` 换阵、血条缓降、`hitFlashTimer` 闪白、低饱和 6 系像素动画 |
 | 策略深度与武将轮换体系 | 已完成 | `skills.js`, `generals.js`, `config.js`, `save.js`, `battle.js`, `town.js`, `town_walk.js`：9 节点机制化技能树、军师特质 `STRATEGIST_TRAITS`、6 组微羁绊、后备 60% 经验共享与战后 `[伤]` 轮换机制 |
@@ -95,7 +95,7 @@ tests/
 | 开局 3 屏史期导语与章节史期摘要（P2） | 已完成 | `story_assets.js`, `main.js`, `renderer.js`, `world.js`, `chronicle_ui.js`：`TSG.PROLOGUE_BRIEF`、`TSG.getChapterEraSummary()`、可跳过导语页、大地图可折叠 `[史期]` 条、攻城战前情报与 `[H]` 竹简史期信息带（`2274bce`） |
 | 音频打磨与巡检补强（P3） | 已完成 | `audio.js`：`unlock()` 首次交互保底起播 BGM、`ui_confirm` 4ms 起音包络对齐 `SPEC_07` 与只读 `getAudioAudit()`（`54af9f4`） |
 | Task 001 移动端启动解耦、`PointerEvent` 与贴图零 404 配对 | 已完成 | `main.js`, `touch.js`, `renderer.js`, `assets.js`, `roster_ext.js`, `world.js`, `style.css`, `index.html`：修复 `prologueBrief` `update()` 致命报错、首帧与资源加载解耦、`try/catch + unhandledrejection` 兜底按钮、统一 `PointerEvent` + `getBoundingClientRect()/DPR` (`0px` 误差) + `>=44px` 热区、`100dvh + safe-area` 非阻断竖屏提示；`MANIFEST` 登记 `7/7` 背景 + `19/19` 立绘 JPG（补录 `pangtong` 清零孤儿，5 `pendingPortraits` 零 404 盲探） |
-| Task 002 ACT_1 剧情场景流、核心 6 将加载器与 4 类城池生态 | 已完成 | `data/story/*.json`, `act1_events.js`, `story_flow.js`, `data/assets/characters_manifest.json`, `char_art_loader.js`, `maps.js`, `town_walk.js`, `tests/verify_002_story_art_city_visuals.js`：7 项 ACT_1 事件全通 5 阶段流、核心 6 将 2 帧动画与缺图静默回退、全部 28 座城池映射 4 类差异化生态与地标（未映射回退 `north_plains`） |
+| Task 002 ACT_1 剧情场景流、核心 6 将加载器与 4 类城池生态 | 已完成 (v1.0.1 补齐 6 表) | `data/story/*.json`, `act1_events.js`, `story_flow.js`, `data/assets/characters_manifest.json`, `char_art_loader.js`, `assets/battle/*_2f.png`, `tools/build_core6_spritesheets.js`, `maps.js`, `town_walk.js`, `tests/verify_002_story_art_city_visuals.js`：7 项 ACT_1 事件全通 5 阶段流、核心 6 将 `96×48` 2 帧外部战斗精灵表全通且缺图静默回退、全部 28 座城池映射 4 类差异化生态与地标（未映射回退 `north_plains`）；6 首 BGM 与余下 5 张 P1 立绘暂缓，`ACT_2/3/4` 待下一步推进 |
 | Task 001 `StoryState`、`death_protocol` 校验器与五关切片 | 已完成 | `story_state.js`, `five_passes_slice.js`, `save.js`, `tests/verify_001_p0_mobile_and_five_passes.js`：`StoryState` 序列化接入 `Save.normalize()`、`DeathProtocolValidator` 必填/断链校验、`A1_E06_FIVE_PASSES_SLICE`（`basis: romance`，乌巢 `cutscene_only`），Win/Loss/Turn 3 存读档恢复全绿 |
 | 克制像素帧策略动效收口（P4） | 已完成 | `battle_vfx.js`, `renderer.js`, `battle.js`：6 系计策 4 帧像素网格演出、斩/刺/盾挡/破甲/联携反馈与像素羽箭/符印弹道（`87ba353`） |
 

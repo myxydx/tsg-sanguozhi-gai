@@ -12,7 +12,7 @@
       legacyId: 'liubei',
       name: '刘备',
       portrait: 'assets/portraits/liubei.jpg',
-      spriteSheet: null,
+      spriteSheet: 'assets/battle/liubei_2f.png',
       fallbackArchetype: 'lord',
       frames: ['idle', 'attack'],
       color: '#B83B2A',
@@ -21,7 +21,7 @@
       legacyId: 'guanyu',
       name: '关羽',
       portrait: 'assets/portraits/guanyu.jpg',
-      spriteSheet: null,
+      spriteSheet: 'assets/battle/guanyu_2f.png',
       fallbackArchetype: 'blade',
       frames: ['idle', 'attack'],
       color: '#2E6B4F',
@@ -30,7 +30,7 @@
       legacyId: 'zhangfei',
       name: '张飞',
       portrait: 'assets/portraits/zhangfei.jpg',
-      spriteSheet: null,
+      spriteSheet: 'assets/battle/zhangfei_2f.png',
       fallbackArchetype: 'spear',
       frames: ['idle', 'attack'],
       color: '#3B3734',
@@ -39,7 +39,7 @@
       legacyId: 'zhaoyun',
       name: '赵云',
       portrait: 'assets/portraits/zhaoyun.jpg',
-      spriteSheet: null,
+      spriteSheet: 'assets/battle/zhaoyun_2f.png',
       fallbackArchetype: 'spear',
       frames: ['idle', 'attack'],
       color: '#D4CFC4',
@@ -48,7 +48,7 @@
       legacyId: 'caocao',
       name: '曹操',
       portrait: 'assets/portraits/caocao.jpg',
-      spriteSheet: null,
+      spriteSheet: 'assets/battle/caocao_2f.png',
       fallbackArchetype: 'lord',
       frames: ['idle', 'attack'],
       color: '#3E5A80',
@@ -57,7 +57,7 @@
       legacyId: 'zhugeliang',
       name: '诸葛亮',
       portrait: 'assets/portraits/zhugeliang.jpg',
-      spriteSheet: null,
+      spriteSheet: 'assets/battle/zhugeliang_2f.png',
       fallbackArchetype: 'strategist',
       frames: ['idle', 'attack'],
       color: '#5A8F7B',
@@ -113,6 +113,14 @@
             finishOne();
             return;
           }
+          // 仅当清单中显式声明外部 spriteSheet 时才加载（零 404 盲探，与立绘缓存状态解耦）
+          if (meta.spriteSheet && typeof Image !== 'undefined' && !spriteImages[cid]) {
+            var sp = { status: 'loading', img: new Image() };
+            sp.img.onload = function () { sp.status = 'ready'; };
+            sp.img.onerror = function () { sp.status = 'fallback'; };
+            sp.img.src = meta.spriteSheet;
+            spriteImages[cid] = sp;
+          }
           // 优先复用 TSG.Assets 按需/已加载缓存，缺失静默标为 fallback
           if (TSG.Assets && typeof TSG.Assets.hasHDPortrait === 'function' && TSG.Assets.hasHDPortrait(meta.legacyId)) {
             portraitStatus[cid] = 'ready';
@@ -128,15 +136,6 @@
           } else {
             portraitStatus[cid] = 'fallback';
             finishOne();
-          }
-
-          // 仅当清单中显式声明外部 spriteSheet 时才加载（零 404 盲探）
-          if (meta.spriteSheet && typeof Image !== 'undefined' && !spriteImages[cid]) {
-            var sp = { status: 'loading', img: new Image() };
-            sp.img.onload = function () { sp.status = 'ready'; };
-            sp.img.onerror = function () { sp.status = 'fallback'; };
-            sp.img.src = meta.spriteSheet;
-            spriteImages[cid] = sp;
           }
         })(ids[i]);
       }
