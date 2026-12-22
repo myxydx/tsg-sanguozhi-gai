@@ -1,0 +1,35 @@
+{
+  "task_id": "001_p0_mobile_and_five_passes",
+  "status": "pass",
+  "commit_or_patch_id": "0d2a9a6",
+  "changed_files": [
+    "docs/SYNC_HUB/inbox/001_p0_mobile_and_five_passes.md",
+    "docs/gdocs_manifest.json",
+    "index.html",
+    "style.css",
+    "assets/README.md",
+    "src/engine/assets.js",
+    "src/engine/story_state.js",
+    "src/engine/save.js",
+    "src/engine/renderer.js",
+    "src/engine/touch.js",
+    "src/data/roster_ext.js",
+    "src/data/five_passes_slice.js",
+    "src/scenes/world.js",
+    "src/scenes/main.js",
+    "tests/verify_001_p0_mobile_and_five_passes.js",
+    "docs/CHANGELOG.md",
+    "docs/CURRENT_STATE.md",
+    "CURRENT_STATE.md"
+  ],
+  "checks": {
+    "schema_and_flags": "pass (StoryState round-trip, DeathProtocolValidator positive+negative, A1_E06_FIVE_PASSES_SLICE basis=romance, wuchao=cutscene_only/playable=false, MANIFEST 7/7 bg + 19/19 portraits + 5 pending, 0 orphans, 0 speculative 404)",
+    "mobile_390x844_boot": "pass (390x844 & 375x667 decoupled first paint <=2000ms, RAF survives frame exception, unhandledrejection activates #fallbackEntryOverlay/#fallbackStartBtn, portrait non-blocking)",
+    "pointer_hit_offset_px": 0,
+    "save_restore_turn3": "pass (Win, Loss->death_protocol->epitaph_gallery, and Turn 3 serializeRun/deserializeRun + TSG.Save.normalize verified identically to Victory)"
+  },
+  "open_blockers": [
+    "5 pending P1 portrait JPGs awaiting image-gen quota reset: menghuo, tianyu, lukang, wudang, qiangdi (zero-404 manifest skips startup probes; safe pixel fallback active)",
+    "6 P0 Lyria 3 BGM MP3 tracks not yet generated under assets/audio/bgm_*.mp3 (Web Audio synth fallback active)"
+  ]
+}
