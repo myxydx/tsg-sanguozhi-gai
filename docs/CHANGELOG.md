@@ -30,6 +30,23 @@
 
 ---
 
+## [v0.15.1-hotfix] - 2026-12-22
+
+> 基于 `v1.0.0-rc1`（`1628434`）的 P0 移动端 H5 触控专项热修补丁。
+
+### 修复 (Fixed)
+- **横屏画布盒模型与安全区/顶栏触控冲突**（`style.css`）：将 `@media (pointer: coarse), (max-width: 960px)` 与全屏模式下的 `#gameCanvas` 尺寸由 `width: 100%; height: 100%` 改为 `width: auto; height: auto; max-width: 100%; max-height: 100%; aspect-ratio: 3 / 2; object-fit: contain`，消除宽屏手机横屏 DOM 盒拉伸错位；为 `.cabinet` 补齐 `safe-area-inset-*` 安全区内边距，为 `.cabinet-header` 补齐 `touch-action: pan-x; flex-shrink: 0` 防止顶栏横向滑动与按钮点击被拦截。
+- **热区坐标黑边偏移与失效签章**（`src/scenes/main.js`、`src/engine/touch.js`、`src/engine/renderer.js`）：`canvasEventToLogical` 与 `TSG.Touch._touchToLogical` fallback 精确扣减 `object-fit: contain` 黑边偏移；修正 `chapter_card_skip` 与 `victory_export_scroll` 误传 `{ onClick }` 对象的热区注册签章，并在 `TSG.UIHitbox.register` 内增加对象参数容错归一化。
+- **相邻列表项 40px 扩展热区抢占**（`src/engine/renderer.js`）：`TSG.UIHitbox.hitTest` 改为两阶段判定（Pass 1 顶层精确命中；Pass 2 仅移动端未命中时对 `< 40px` 小热区做对称外扩并按距中心最近优先），彻底解决紧凑菜单上下行误触。
+- **胶囊展开穿透、史册单指滑动与防卡键**（`src/engine/touch.js`）：展开态 `[捷]` 胶囊点击外部关闭时吞掉事件不再穿透底层；放开 `chronicleOpen` 态下的垂直拖动 `handleWheel` 滚动；`DPAD.deadzone` 微调为 `12`，D-Pad/确认/返回命中半径适当外扩，`touchstart` 即时触发 `handleMove`；补齐 `orientationchange` 延迟 120ms 二次校准、`visualViewport` resize、`blur`、`visibilitychange` 及 `touches.length === 0` 残留清理，杜绝多指中断与切屏导致的卡键/竖屏锁死。
+- **补齐移动端无键盘必经场景点击分支**（`src/scenes/main.js`）：`handleCanvasClick` 补齐 `loadMenu` 槽位选择与框外取消、`chapterCard` 点击跳过、`victory` 翻页推进，以及 `world / town / dungeon` 在 `dialog / message` 模式下的点击推进对话。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否
+- 旧存档兼容策略：100% 兼容旧档与桌面端 JSON 备份导入/导出。
+
+---
+
 ## [v1.0.0-rc1] - 2026-12-22
 
 ### 新增 (Added)

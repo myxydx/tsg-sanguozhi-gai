@@ -15,7 +15,7 @@
     paper: '#E6DEC8',
   };
 
-  var DPAD = { cx: 96, cy: 544, r: 68, deadzone: 16 };
+  var DPAD = { cx: 96, cy: 544, r: 68, deadzone: 12 };
   var BTN_CONFIRM = { cx: 876, cy: 546, r: 30, label: '确认', action: 'confirm' };
   var BTN_CANCEL = { cx: 798, cy: 560, r: 26, label: '返回', action: 'cancel' };
   var CAPSULE = { x: 912, y: 54, w: 40, h: 32, hitX: 908, hitY: 50, hitW: 48, hitH: 40 };
@@ -120,7 +120,19 @@
       var self = this;
       if (typeof window !== 'undefined' && window.addEventListener) {
         window.addEventListener('resize', function () { self.updateOrientation(); });
-        window.addEventListener('orientationchange', function () { self.updateOrientation(); });
+        window.addEventListener('orientationchange', function () {
+          self.updateOrientation();
+          setTimeout(function () { self.updateOrientation(); }, 120);
+        });
+        window.addEventListener('blur', function () { self.resetInputs(); });
+        if (window.visualViewport && window.visualViewport.addEventListener) {
+          window.visualViewport.addEventListener('resize', function () { self.updateOrientation(); });
+        }
+      }
+      if (typeof document !== 'undefined' && document.addEventListener) {
+        document.addEventListener('visibilitychange', function () {
+          if (document.hidden) self.resetInputs();
+        });
       }
       if (this.canvas && this.canvas.addEventListener) {
         var opts = { passive: false };
@@ -186,9 +198,22 @@
       if (!rect.width || !rect.height) return null;
       var W = (TSG.CONFIG && TSG.CONFIG.WIDTH) || 960;
       var H = (TSG.CONFIG && TSG.CONFIG.HEIGHT) || 640;
+      var targetRatio = W / H;
+      var boxRatio = rect.width / rect.height;
+      var drawW = rect.width;
+      var drawH = rect.height;
+      var offsetX = 0;
+      var offsetY = 0;
+      if (boxRatio > targetRatio + 0.001) {
+        drawW = rect.height * targetRatio;
+        offsetX = (rect.width - drawW) * 0.5;
+      } else if (boxRatio < targetRatio - 0.001) {
+        drawH = rect.width / targetRatio;
+        offsetY = (rect.height - drawH) * 0.5;
+      }
       return {
-        x: (touch.clientX - rect.left) * (W / rect.width),
-        y: (touch.clientY - rect.top) * (H / rect.height),
+        x: (touch.clientX - rect.left - offsetX) * (W / drawW),
+        y: (touch.clientY - rect.top - offsetY) * (H / drawH),
       };
     },
 
@@ -281,11 +306,12 @@
                 continue;
               }
               this.capsuleExpanded = false;
+              continue;
             }
           }
 
           // 2. 虚拟 D-Pad
-          if (showDpad && this._dpadTouchId === null && inCircle(pt.x, pt.y, DPAD.cx, DPAD.cy, DPAD.r + 12)) {
+          if (showDpad && this._dpadTouchId === null && inCircle(pt.x, pt.y, DPAD.cx, DPAD.cy, DPAD.r + 14)) {
             this._dpadTouchId = id;
             this._updateDpadFromPoint(pt.x, pt.y);
             continue;
@@ -293,12 +319,12 @@
 
           // 3. 右下角确认 / 返回按钮
           if (showBtns) {
-            if (inCircle(pt.x, pt.y, BTN_CONFIRM.cx, BTN_CONFIRM.cy, BTN_CONFIRM.r + 6)) {
+            if (inCircle(pt.x, pt.y, BTN_CONFIRM.cx, BTN_CONFIRM.cy, BTN_CONFIRM.r + 10)) {
               this._actionTouches[id] = 'confirm';
               if (TSG.Game && typeof TSG.Game.handleKey === 'function') TSG.Game.handleKey('confirm');
               continue;
             }
-            if (inCircle(pt.x, pt.y, BTN_CANCEL.cx, BTN_CANCEL.cy, BTN_CANCEL.r + 6)) {
+            if (inCircle(pt.x, pt.y, BTN_CANCEL.cx, BTN_CANCEL.cy, BTN_CANCEL.r + 10)) {
               this._actionTouches[id] = 'cancel';
               if (TSG.Game && typeof TSG.Game.handleKey === 'function') TSG.Game.handleKey('cancel');
               continue;
@@ -314,6 +340,9 @@
               lastY: pt.y,
               moved: false,
             };
+            if (TSG.Game && !TSG.Game.transition && !TSG.Game.settingsOpen && TSG.UIHitbox && typeof TSG.UIHitbox.handleMove === 'function') {
+              TSG.UIHitbox.handleMove(pt.x, pt.y);
+            }
           }
         } else if (type === 'touchmove') {
           if (this._dpadTouchId === id) {
@@ -323,14 +352,17 @@
           }
           if (this._actionTouches[id]) continue;
           if (this._dragTouch && this._dragTouch.id === id) {
+            var totalDx = pt.x - this._dragTouch.startX;
             var totalDy = pt.y - this._dragTouch.startY;
+            var totalDist = Math.sqrt(totalDx * totalDx + totalDy * totalDy);
             var stepDy = pt.y - this._dragTouch.lastY;
-            if (!this._dragTouch.moved && Math.abs(totalDy) >= SCROLL_THRESHOLD) {
+            if (!this._dragTouch.moved && totalDist >= SCROLL_THRESHOLD) {
               this._dragTouch.moved = true;
             }
             if (this._dragTouch.moved && Math.abs(stepDy) >= SCROLL_THRESHOLD) {
               this._dragTouch.lastY = pt.y;
-              if (!this._isModalOpen() && TSG.UIHitbox && typeof TSG.UIHitbox.handleWheel === 'function') {
+              var allowWheel = !(TSG.Game && (TSG.Game.transition || TSG.Game.settingsOpen));
+              if (allowWheel && TSG.UIHitbox && typeof TSG.UIHitbox.handleWheel === 'function') {
                 TSG.UIHitbox.handleWheel(stepDy > 0 ? -100 : 100);
               }
             }
@@ -359,6 +391,11 @@
             }
           }
         }
+      }
+
+      // 兜底：所有手指均已离开屏幕时清理残留状态，防止多指中断导致卡键/死锁
+      if ((type === 'touchend' || type === 'touchcancel') && e && e.touches && e.touches.length === 0) {
+        this.resetInputs();
       }
     },
 

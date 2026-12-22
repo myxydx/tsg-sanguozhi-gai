@@ -208,7 +208,21 @@
     },
 
     register: function (id, x, y, w, h, onClick, onHover) {
-      this.zones.push({ id: id, x: x, y: y, w: w, h: h, onClick: onClick || null, onHover: onHover || null });
+      var fnClick = onClick;
+      var fnHover = onHover;
+      if (fnClick && typeof fnClick === 'object') {
+        fnHover = fnClick.onHover || fnHover || null;
+        fnClick = fnClick.onClick || null;
+      }
+      this.zones.push({
+        id: id,
+        x: x,
+        y: y,
+        w: w,
+        h: h,
+        onClick: typeof fnClick === 'function' ? fnClick : null,
+        onHover: typeof fnHover === 'function' ? fnHover : null,
+      });
     },
 
     setRightClick: function (fn) {
@@ -220,13 +234,36 @@
     },
 
     hitTest: function (lx, ly) {
-      var minH = (TSG.Touch && TSG.Touch.enabled) ? 40 : 0;
+      // Pass 1: 精确命中（顶层逆序优先），彻底消除相邻行热区扩展互相抢占
       for (var i = this.zones.length - 1; i >= 0; i--) {
         var z = this.zones[i];
-        var padY = (minH > 0 && z.h > 0 && z.h < minH) ? (minH - z.h) * 0.5 : 0;
-        if (lx >= z.x && lx <= z.x + z.w && ly >= z.y - padY && ly <= z.y + z.h + padY) {
+        if (lx >= z.x && lx <= z.x + z.w && ly >= z.y && ly <= z.y + z.h) {
           return z;
         }
+      }
+      // Pass 2: 仅移动端开启小按钮 40px 对称外扩兜底，按距中心最近优先
+      var minSize = (TSG.Touch && TSG.Touch.enabled) ? 40 : 0;
+      if (minSize > 0) {
+        var best = null;
+        var bestDistSq = Infinity;
+        for (var j = this.zones.length - 1; j >= 0; j--) {
+          var z2 = this.zones[j];
+          var padX = (z2.w > 0 && z2.w < minSize) ? (minSize - z2.w) * 0.5 : 0;
+          var padY = (z2.h > 0 && z2.h < minSize) ? (minSize - z2.h) * 0.5 : 0;
+          if (padX === 0 && padY === 0) continue;
+          if (lx >= z2.x - padX && lx <= z2.x + z2.w + padX && ly >= z2.y - padY && ly <= z2.y + z2.h + padY) {
+            var cx = z2.x + z2.w * 0.5;
+            var cy = z2.y + z2.h * 0.5;
+            var dx = lx - cx;
+            var dy = ly - cy;
+            var dSq = dx * dx + dy * dy;
+            if (dSq < bestDistSq) {
+              bestDistSq = dSq;
+              best = z2;
+            }
+          }
+        }
+        return best;
       }
       return null;
     },

@@ -465,9 +465,24 @@
       if (!this.canvas) return null;
       var rect = this.canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return null;
+      var W = TSG.CONFIG.WIDTH;
+      var H = TSG.CONFIG.HEIGHT;
+      var targetRatio = W / H;
+      var boxRatio = rect.width / rect.height;
+      var drawW = rect.width;
+      var drawH = rect.height;
+      var offsetX = 0;
+      var offsetY = 0;
+      if (boxRatio > targetRatio + 0.001) {
+        drawW = rect.height * targetRatio;
+        offsetX = (rect.width - drawW) * 0.5;
+      } else if (boxRatio < targetRatio - 0.001) {
+        drawH = rect.width / targetRatio;
+        offsetY = (rect.height - drawH) * 0.5;
+      }
       return {
-        x: (e.clientX - rect.left) * (TSG.CONFIG.WIDTH / rect.width),
-        y: (e.clientY - rect.top) * (TSG.CONFIG.HEIGHT / rect.height),
+        x: (e.clientX - rect.left - offsetX) * (W / drawW),
+        y: (e.clientY - rect.top - offsetY) * (H / drawH),
       };
     },
 
@@ -510,6 +525,41 @@
           this.titleIdx = Math.floor((cy - (my + 8)) / 44);
           this.handleKey('confirm');
         }
+        return;
+      }
+
+      if (this.scene === 'loadMenu') {
+        var Wl = TSG.CONFIG.WIDTH;
+        var lx0 = 130, lx1 = Wl - 130, ly0 = 178, lineHL = 48, startYL = 186;
+        if (cx >= lx0 && cx <= lx1 && cy >= startYL && cy < startYL + lineHL * 4) {
+          this.loadIdx = Math.floor((cy - startYL) / lineHL);
+          this.handleKey('confirm');
+        } else if (cx < lx0 || cx > lx1 || cy < ly0 || cy > ly0 + 232) {
+          this.handleKey('cancel');
+        }
+        return;
+      }
+
+      if (this.scene === 'chapterCard') {
+        this._exitChapterCard();
+        return;
+      }
+
+      if (this.scene === 'victory') {
+        this.handleKey('confirm');
+        return;
+      }
+
+      if (this.scene === 'world' && TSG.WorldScene && (TSG.WorldScene.mode === 'dialog' || TSG.WorldScene.mode === 'message')) {
+        this.handleKey('confirm');
+        return;
+      }
+      if (this.scene === 'town' && TSG.TownWalkScene && (TSG.TownWalkScene.mode === 'dialog' || TSG.TownWalkScene.mode === 'message')) {
+        this.handleKey('confirm');
+        return;
+      }
+      if (this.scene === 'dungeon' && TSG.DungeonScene && (TSG.DungeonScene.mode === 'dialog' || TSG.DungeonScene.mode === 'message')) {
+        this.handleKey('confirm');
         return;
       }
 
@@ -1732,8 +1782,8 @@
         if (ren.drawVerticalChapterCard && this.chapterCardInfo.vCard) {
           ren.drawVerticalChapterCard(ctx, this.chapterCardInfo.vCard, this.chapterCardInfo.elapsed || 0, W, H);
           if (TSG.UIHitbox) {
-            TSG.UIHitbox.register('chapter_card_skip', 0, 0, W, H, {
-              onClick: function () { selfCcR._exitChapterCard(); },
+            TSG.UIHitbox.register('chapter_card_skip', 0, 0, W, H, function () {
+              selfCcR._exitChapterCard();
             });
           }
         } else {
@@ -1893,11 +1943,9 @@
           ctx.strokeRect(btnX + 0.5, btnY + 0.5, btnW - 1, btnH - 1);
           ren.drawText(ctx, '保存《季汉本纪》战史长卷 [H]', W / 2, btnY + 10, '#E6DEC8', 15, 'center', true);
           if (TSG.UIHitbox) {
-            TSG.UIHitbox.register('victory_export_scroll', btnX, btnY, btnW, btnH, {
-              onClick: function () {
-                TSG.ChronicleUI.exportWarScrollPNG(selfVic.state);
-                selfVic.toast('已导出《季汉本纪》战史长卷 PNG');
-              },
+            TSG.UIHitbox.register('victory_export_scroll', btnX, btnY, btnW, btnH, function () {
+              TSG.ChronicleUI.exportWarScrollPNG(selfVic.state);
+              selfVic.toast('已导出《季汉本纪》战史长卷 PNG');
             });
           }
           ren.drawText(ctx, '按 Enter / Z 开启后日谈或返回标题   ·   X / ESC 上一页', W / 2, H - 60, '#B8B09A', 13, 'center');
