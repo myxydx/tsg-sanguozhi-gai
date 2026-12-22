@@ -30,6 +30,26 @@
 
 ---
 
+## [v1.0.0-p4] - 2026-12-22
+
+> 策略动效收口（`SPEC_06` / `src/engine/battle_vfx.js`）。
+
+### 新增 (Added)
+- **克制像素帧战斗特效模块 `TSG.BattleVFX`**（`src/engine/battle_vfx.js`、`index.html`）：
+  - 6 系计策（`fire / water / rock / heal / mind / dark·shield`）全部改为 4 帧步进整数像素网格演出，严守低饱和矿物质古风色板（漆金 `#C8A252`、朱砂 `#B83B2A`、赭焰 `#C97A3E`、青玉 `#5A8F7B`、靛水 `#5B768A`、磐石 `#7A6D5C`、墨紫 `#3E3245`、宣纸 `#E6DEC8`、墨黑 `#0E0D0C`）。
+  - 物理与状态反馈（`slash / thrust / guard / armorBreak / synergy`）收口为像素刀弧、直刺枪芒、方盾格挡、裂甲铁片与虚线金珠联携；新增 `drawProjectile()` 像素羽箭与方印符弹。
+  - 严禁全屏闪光、严禁 `createRadialGradient` 霓虹光晕、严禁 `getImageData()`。
+
+### 变更与重构 (Changed)
+- `src/engine/renderer.js`：`drawSpellFX` 优先委托 `TSG.BattleVFX.draw()`（保留原有降级兜底）。
+- `src/engine/battle.js`：远程箭矢与计策弹道接入 `TSG.BattleVFX.drawProjectile()`，兜底分支同步去除高亮圆球与纯白闪色。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否
+- 旧存档兼容策略：100% 兼容旧档。
+
+---
+
 ## [v1.0.0-p3] - 2026-12-22
 
 > 基于 `SPEC_07_AudioPolish` 逐项复核与边界补强。

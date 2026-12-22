@@ -2261,6 +2261,10 @@
 
     drawSpellFX: function (ctx, fx) {
       if (!fx) return;
+      if (TSG.BattleVFX && typeof TSG.BattleVFX.draw === 'function') {
+        TSG.BattleVFX.draw(ctx, fx);
+        return;
+      }
       ctx.save();
       var p = Math.max(0, Math.min(1, typeof fx.progress === 'number' ? fx.progress : 0));
       var cx = fx.x || 0;

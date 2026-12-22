@@ -3611,26 +3611,24 @@
           var pp = (anim.t - pStart) / Math.max(0.01, pEnd - pStart);
           var pxProj = anim.actorPos.x + (anim.targetPos.x - anim.actorPos.x) * pp;
           var pyProj = anim.actorPos.y + (anim.targetPos.y - anim.actorPos.y) * pp - (anim.projType === 'arrow' ? 14 * Math.sin(pp * Math.PI) : 8 * Math.sin(pp * Math.PI));
-          ctx.save();
-          if (anim.projType === 'arrow') {
-            var dirP = anim.targetPos.x >= anim.actorPos.x ? 1 : -1;
-            ctx.fillStyle = anim.fxColor || '#ffe89c';
-            ctx.fillRect(Math.round(pxProj - dirP * 14), Math.round(pyProj - 1), 20, 3);
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(Math.round(pxProj + dirP * 4), Math.round(pyProj - 2), 6, 5);
+          var dirP = anim.targetPos.x >= anim.actorPos.x ? 1 : -1;
+          if (TSG.BattleVFX && typeof TSG.BattleVFX.drawProjectile === 'function') {
+            TSG.BattleVFX.drawProjectile(ctx, anim.projType, pxProj, pyProj, dirP, anim.fxColor);
           } else {
-            ctx.fillStyle = anim.fxColor || '#8ce8ff';
-            ctx.globalAlpha = 0.5;
-            ctx.beginPath();
-            ctx.arc(Math.round(pxProj), Math.round(pyProj), 14, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.globalAlpha = 1;
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.arc(Math.round(pxProj), Math.round(pyProj), 6, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.save();
+            if (anim.projType === 'arrow') {
+              ctx.fillStyle = anim.fxColor || '#C8A252';
+              ctx.fillRect(Math.round(pxProj - dirP * 14), Math.round(pyProj - 1), 20, 3);
+              ctx.fillStyle = '#E6DEC8';
+              ctx.fillRect(Math.round(pxProj + dirP * 4), Math.round(pyProj - 2), 6, 5);
+            } else {
+              ctx.fillStyle = anim.fxColor || '#5A8F7B';
+              ctx.fillRect(Math.round(pxProj - 6), Math.round(pyProj - 6), 12, 12);
+              ctx.fillStyle = '#E6DEC8';
+              ctx.fillRect(Math.round(pxProj - 2), Math.round(pyProj - 2), 4, 4);
+            }
+            ctx.restore();
           }
-          ctx.restore();
         }
       }
 
