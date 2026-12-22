@@ -94,7 +94,8 @@
     var rk = getRegionKey(mx, my);
     var rp = REGION_PALETTES[rk] || REGION_PALETTES.central;
     if (tile === '~') {
-      return (my >= 34 && my <= 38) ? '#7A6842' : '#2C4D6B';
+      var nyR = my / (TSG.MAP_HEIGHT || 300);
+      return (nyR >= 0.33 && nyR <= 0.39) ? '#7A6842' : '#2C4D6B';
     }
     if (tile === '^') {
       return rp.miniMtn;
@@ -148,21 +149,27 @@
     if (territoryOverlayCache && territoryOverlayCache.key === snapKey) {
       return territoryOverlayCache.canvas;
     }
+    var ow = Math.min(210, mapW);
+    var oh = Math.min(150, mapH);
+    var sx = mapW / ow;
+    var sy = mapH / oh;
     var cv = document.createElement('canvas');
-    cv.width = mapW;
-    cv.height = mapH;
+    cv.width = ow;
+    cv.height = oh;
     var cctx = cv.getContext && cv.getContext('2d');
     if (!cctx) return null;
-    cctx.clearRect(0, 0, mapW, mapH);
+    cctx.clearRect(0, 0, ow, oh);
     var owners = (state && state.townOwners) || {};
     var townsArr = Object.keys(TSG.TOWNS).map(function (tid) {
       var tw = TSG.TOWNS[tid];
-      return { x: tw.x, y: tw.y, owner: owners[tid] || tw.defaultOwner || 'qun' };
+      return { x: tw.x / sx, y: tw.y / sy, owner: owners[tid] || tw.defaultOwner || 'qun' };
     });
-    var maxDistSq = 16 * 16;
-    for (var my = 0; my < mapH; my++) {
-      for (var mx = 0; mx < mapW; mx++) {
-        var tile = TSG.getTile ? TSG.getTile(mx, my) : '.';
+    var maxDistSq = Math.pow(ow * 0.125, 2);
+    for (var my = 0; my < oh; my++) {
+      var wmy = Math.floor(my * sy);
+      for (var mx = 0; mx < ow; mx++) {
+        var wmx = Math.floor(mx * sx);
+        var tile = TSG.getTile ? TSG.getTile(wmx, wmy) : '.';
         if (tile === '~' || tile === '^') continue;
         var bestOwner = null;
         var bestD2 = maxDistSq + 1;
@@ -954,7 +961,8 @@
         if (ch === '~') {
           var wf = Math.floor(time / 480 + (h % 3)) % 3;
           S.drawTile(ctx, 'water' + wf, px, py, 2);
-          var isYellowRiver = hasCoord && my >= 34 && my <= 38;
+          var nyTile = my / (TSG.MAP_HEIGHT || 300);
+          var isYellowRiver = hasCoord && nyTile >= 0.33 && nyTile <= 0.39;
           if (isYellowRiver) {
             ctx.fillStyle = 'rgba(154, 118, 52, 0.44)';
             ctx.fillRect(px, py, T, T);
@@ -2064,18 +2072,41 @@
       ctx.save();
       var flash = opts.flash;
       var lungeX = opts.lungeX || 0;
+      var offsetY = opts.offsetY || 0;
+      var isGhost = !!opts.ghost;
       var isAttacking = !!(opts.attacking || opts.pose === 'lunge' || Math.abs(lungeX) > 4);
       var frame = isAttacking ? 2 : (Math.floor(Date.now() / 360 + (opts.slot || 0)) % 2);
       var ux = Math.round(x + lungeX);
-      var uy = Math.round(y);
+      var uy = Math.round(y + offsetY);
       var flip = side === 'enemy';
+      if (typeof opts.alpha === 'number') ctx.globalAlpha *= opts.alpha;
 
       // 接地椭圆锚点影
-      this.drawUnitShadow(ctx, ux, uy + 23, 21, 6);
+      if (!isGhost) this.drawUnitShadow(ctx, ux, Math.round(y) + 23, 21, 6);
+
+      // 施法 / 防御脉冲光环
+      if (opts.castGlow && !isGhost) {
+        var gp = (Date.now() % 600) / 600;
+        ctx.save();
+        ctx.strokeStyle = opts.castGlow;
+        ctx.globalAlpha *= (0.78 - gp * 0.48);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        if (ctx.ellipse) ctx.ellipse(ux, uy + 8, 22 + gp * 22, 10 + gp * 9, 0, 0, Math.PI * 2);
+        else ctx.arc(ux, uy + 4, 22 + gp * 16, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = opts.castGlow;
+        for (var spk = 0; spk < 4; spk++) {
+          var sa = gp * Math.PI * 2 + spk * (Math.PI / 2);
+          ctx.fillRect(Math.round(ux + Math.cos(sa) * 26) - 2, Math.round(uy - 6 - gp * 22 + Math.sin(sa) * 10), 4, 4);
+        }
+        ctx.restore();
+      }
 
       // 地宫状态光效（祝福：脚下淡金微光边）
       var tNow = Date.now();
-      if (opts.caveState === 'blessing') {
+      if (!isGhost && opts.caveState === 'blessing') {
         var bPulse = Math.floor(tNow / 340 + (opts.slot || 0)) % 2;
         ctx.fillStyle = bPulse ? 'rgba(255, 224, 128, 0.34)' : 'rgba(255, 212, 96, 0.22)';
         ctx.fillRect(ux - 21, uy + 20, 42, 4);
@@ -2122,7 +2153,7 @@
         this.drawText(ctx, '乱', ux, uy - 40, '#ffd85a', 14, 'center', true);
       }
       // 官职达到镇军将军(rank >= 2)及以上显示金色勋章星点
-      if (unit.rank >= 2) {
+      if (!isGhost && unit.rank >= 2) {
         var crestCol = unit.rank >= 4 ? '#ffe866' : (unit.rank >= 3 ? '#ffcf5c' : '#d8c47a');
         ctx.fillStyle = crestCol;
         ctx.fillRect(ux + (flip ? -22 : 16), uy - 22, 4, 4);
@@ -2131,7 +2162,7 @@
       }
 
       // 微型兵种色牌（骑/步/弓/策/水），读取 TSG.TROOP_TYPES[unit.troopType]
-      var troopInfo = (unit && unit.troopType && TSG.TROOP_TYPES) ? TSG.TROOP_TYPES[unit.troopType] : null;
+      var troopInfo = (!isGhost && unit && unit.troopType && TSG.TROOP_TYPES) ? TSG.TROOP_TYPES[unit.troopType] : null;
       if (troopInfo && troopInfo.short) {
         var badgeSize = 18;
         var badgeX = ux + (flip ? 27 : 26);
@@ -2631,11 +2662,18 @@
       var chapter = TSG.CHAPTERS[state.chapterIdx || 0] || TSG.CHAPTERS[0];
       var targets = chapter ? chapter.targets : [];
 
-      for (var my = 0; my < TSG.MAP_HEIGHT; my++) {
-        for (var mx = 0; mx < TSG.MAP_WIDTH; mx++) {
-          var tile = TSG.getTile(mx, my);
-          ctx.fillStyle = getMinimapTerrainColor(tile, mx, my);
-          ctx.fillRect(innerX + mx * cw, innerY + my * ch, Math.ceil(cw), Math.ceil(ch));
+      var stratBase = getMinimapTerrainCanvas(TSG.MAP_WIDTH, TSG.MAP_HEIGHT);
+      if (stratBase && ctx.drawImage) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(stratBase, innerX, innerY, innerW, innerH);
+      } else {
+        var step = Math.max(1, Math.floor(TSG.MAP_WIDTH / 140));
+        for (var my = 0; my < TSG.MAP_HEIGHT; my += step) {
+          for (var mx = 0; mx < TSG.MAP_WIDTH; mx += step) {
+            var tile = TSG.getTile(mx, my);
+            ctx.fillStyle = getMinimapTerrainColor(tile, mx, my);
+            ctx.fillRect(innerX + mx * cw, innerY + my * ch, Math.ceil(cw * step), Math.ceil(ch * step));
+          }
         }
       }
 
@@ -2888,6 +2926,15 @@
         }
       }
 
+      // 视口范围框（在 420x300 宏大九州上标注当前 30x20 视野）
+      var vwTiles = (TSG.CONFIG && TSG.CONFIG.VIEW_COLS) || 30;
+      var vhTiles = (TSG.CONFIG && TSG.CONFIG.VIEW_ROWS) || 20;
+      var vxStart = Math.max(0, Math.min(mapW - vwTiles, (state.playerX || 0) - vwTiles / 2));
+      var vyStart = Math.max(0, Math.min(mapH - vhTiles, (state.playerY || 0) - vhTiles / 2));
+      ctx.strokeStyle = 'rgba(230, 222, 200, 0.72)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(Math.round(innerX + vxStart * cw) + 0.5, Math.round(innerY + vyStart * ch) + 0.5, Math.max(4, Math.round(vwTiles * cw)), Math.max(3, Math.round(vhTiles * ch)));
+
       // 玩家当前坐标：高亮闪烁十字 + 圆点标记
       var clampedPX = Math.max(0, Math.min(mapW - 1, state.playerX || 0));
       var clampedPY = Math.max(0, Math.min(mapH - 1, state.playerY || 0));
@@ -2928,7 +2975,9 @@
       ctx.fillStyle = FACTION_BANNER_PAL.wu.flag;
       ctx.fillRect(bx + 50, footY + 3, 5, 5);
       this.drawText(ctx, '吴', bx + 57, footY, '#E6DEC8', 9, 'left', false);
-      this.drawText(ctx, '[Tab]图', bx + bw - 6, footY, '#C8A252', 10, 'right', false);
+      var zObj = (TSG.getZoneAt && state.playerX != null && state.playerY != null) ? TSG.getZoneAt(state.playerX, state.playerY) : null;
+      var zLabel = zObj ? zObj.name : '';
+      this.drawText(ctx, zLabel ? zLabel : '[Tab]图', bx + bw - 6, footY, '#C8A252', 9, 'right', false);
 
       ctx.restore();
     },
@@ -3712,7 +3761,7 @@
         ctx.fillRect(0, ch - 34, cw, 34);
         for (var ci = 0; ci < 26; ci++) {
           var ex = Math.round(((ci * 83 + Math.sin(t / 380 + ci * 1.3) * 18) % cw + cw) % cw);
-          var ey = Math.round(ch - (((t * 0.045 + ci * 47) % ch)));
+          var ey = Math.round(ch - (((t * 0.024 + ci * 47) % ch)));
           ctx.globalAlpha = 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(t / 190 + ci));
           ctx.fillStyle = ci % 3 === 0 ? '#fff08a' : (ci % 2 === 0 ? '#ff9d2e' : '#e05824');
           ctx.fillRect(ex, ey, ci % 5 === 0 ? 4 : 2, ci % 5 === 0 ? 4 : 2);
@@ -3751,7 +3800,7 @@
         // 剑阁栈道：疾速掠过的山涧云风线
         for (var fi = 0; fi < 16; fi++) {
           var flen = 56 + (fi % 4) * 36;
-          var fx = Math.round(cw + flen - ((t * (0.28 + (fi % 3) * 0.10) + fi * 147) % (cw + flen * 2)));
+          var fx = Math.round(cw + flen - ((t * (0.11 + (fi % 3) * 0.04) + fi * 147) % (cw + flen * 2)));
           var fy = Math.round((fi * 59 + Math.sin(t / 220 + fi) * 12) % ch);
           ctx.globalAlpha = 0.14 + (fi % 3) * 0.07;
           ctx.fillStyle = fi % 2 === 0 ? '#e6f0ff' : '#b0c8e8';

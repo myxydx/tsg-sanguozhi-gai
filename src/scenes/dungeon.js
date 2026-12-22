@@ -31,7 +31,9 @@
     _exploredSet: null,
     _exploredFloorKey: '',
     moveProgress: 0,
-    moveDuration: 0.15,
+    moveDuration: 0.215,
+    camPxX: 0,
+    camPxY: 0,
     stepsSinceBattle: 0,
     switchOn: false,
     trail: [],
@@ -86,6 +88,7 @@
       } else {
         this.runMap = dungeon.map.slice();
       }
+      this.snapCamera();
       this.trail = [];
       for (var i = 1; i <= 4; i++) {
         this.trail.push({ x: this.px, y: this.py, prevX: this.px, prevY: this.py, dir: 'up' });
@@ -133,6 +136,7 @@
       } else {
         this.runMap = this.dungeon.map.slice();
       }
+      this.snapCamera();
       if (TSG.Audio) TSG.Audio.playSFX('descend');
       var lvBoost = 2 * (this.floor - 1);
       this.playDialog([{
@@ -258,14 +262,34 @@
 
     getTile: function (x, y) {
       var m = this.runMap || this.dungeon.map;
-      if (y < 0 || y >= m.length || x < 0 || x >= m[0].length) return '#';
+      if (y < 0 || y >= m.length || x < 0 || x >= m[0].length) return ' ';
       return m[y][x];
     },
 
     isWalkable: function (ch) {
-      if (ch === '#') return false;
+      if (ch === '#' || ch === ' ') return false;
       if (ch === 'L' && !this.switchOn) return false;
       return true;
+    },
+
+    getTargetCam: function () {
+      var W = TSG.CONFIG.WIDTH, H = TSG.CONFIG.HEIGHT;
+      var m = this.runMap || (this.dungeon && this.dungeon.map) || [];
+      if (!m.length) return { x: 0, y: 0 };
+      var mapPxW = m[0].length * T;
+      var mapPxH = m.length * T;
+      var t = this.moving ? Math.min(1, this.moveProgress) : 0;
+      var pwx = (this.moving ? this.fromX + (this.toX - this.fromX) * t : this.px) * T + T / 2;
+      var pwy = (this.moving ? this.fromY + (this.toY - this.fromY) * t : this.py) * T + T / 2;
+      var tx = mapPxW <= W ? -Math.floor((W - mapPxW) / 2) : Math.max(0, Math.min(mapPxW - W, pwx - W / 2));
+      var ty = mapPxH <= H ? -Math.floor((H - mapPxH) / 2) : Math.max(0, Math.min(mapPxH - H, pwy - H / 2));
+      return { x: tx, y: ty };
+    },
+
+    snapCamera: function () {
+      var tc = this.getTargetCam();
+      this.camPxX = tc.x;
+      this.camPxY = tc.y;
     },
 
     openPerkStele: function (nodeKey) {
@@ -542,6 +566,10 @@
     },
 
     update: function (dt, heldKeys) {
+      var tc = this.getTargetCam();
+      var camLerp = 1 - Math.exp(-7.5 * dt);
+      this.camPxX += (tc.x - this.camPxX) * camLerp;
+      this.camPxY += (tc.y - this.camPxY) * camLerp;
       if (this.mode !== 'explore') return;
       if (this.moving) {
         this.moveProgress += dt / this.moveDuration;
@@ -555,7 +583,7 @@
             else if (heldKeys.down) started = this.tryMove(0, 1, 'down');
             else if (heldKeys.left) started = this.tryMove(-1, 0, 'left');
             else if (heldKeys.right) started = this.tryMove(1, 0, 'right');
-            if (started) this.moveProgress = Math.min(0.45, ov);
+            if (started) this.moveProgress = Math.min(0.35, ov);
           }
         }
         return;
@@ -663,8 +691,14 @@
       var time = Date.now();
       var map = this.runMap || this.dungeon.map;
       var rows = map.length, cols = map[0].length;
-      var offX = Math.floor((W - cols * T) / 2);
-      var offY = Math.floor((H - rows * T) / 2) + 12;
+      var camX = Math.round(this.camPxX);
+      var camY = Math.round(this.camPxY);
+      var offX = -camX;
+      var offY = -camY;
+      var startCol = Math.max(0, Math.floor(camX / T) - 1);
+      var endCol = Math.min(cols - 1, Math.ceil((camX + W) / T) + 1);
+      var startRow = Math.max(0, Math.floor(camY / T) - 1);
+      var endRow = Math.min(rows - 1, Math.ceil((camY + H) / T) + 1);
 
       ctx.fillStyle = '#0A090B';
       ctx.fillRect(0, 0, W, H);
@@ -675,9 +709,10 @@
       var curPy = this.moving ? (this.fromY + (this.toY - this.fromY) * t) : this.py;
       var torchRadius = 3.5;
 
-      for (var y = 0; y < rows; y++) {
-        for (var x = 0; x < cols; x++) {
+      for (var y = startRow; y <= endRow; y++) {
+        for (var x = startCol; x <= endCol; x++) {
           var ch = map[y][x];
+          if (ch === ' ') continue;
           var sx = offX + x * T, sy = offY + y * T;
           var key = x + ',' + y;
           var dist = Math.hypot(x - curPx, y - curPy);
@@ -828,6 +863,40 @@
       var biomeLabel = this.dungeon.biomeName ? ('[' + this.dungeon.biomeName + '] ') : '';
       ren.drawText(ctx, biomeLabel + this.dungeon.name + ' · 第' + (this.floor || 1) + '/' + this.maxFloors + '层' + (this.isRepeatRun ? ' (重探试炼)' : '  推荐Lv.' + recShow), 28, 18, C.gold, 14, 'left', true);
       ren.drawText(ctx, '机关:' + (this.switchOn ? '已开' : '未开') + '   [X]出洞(词条保留)', W - 28, 18, '#dbe4ff', 13, 'right');
+
+      // 右上角地宫缩略图（展示异形洞窟已探索廊道与关键目标）
+      if (this.mode === 'explore') {
+        var mmX = W - 144, mmY = 54, mmW = 132, mmH = 98;
+        ctx.fillStyle = 'rgba(10, 9, 11, 0.82)';
+        ctx.fillRect(mmX, mmY, mmW, mmH);
+        ctx.strokeStyle = 'rgba(200, 162, 82, 0.65)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(mmX + 0.5, mmY + 0.5, mmW - 1, mmH - 1);
+        var cellS = Math.min((mmW - 10) / cols, (mmH - 10) / rows);
+        var mOffX = mmX + (mmW - cols * cellS) / 2;
+        var mOffY = mmY + (mmH - rows * cellS) / 2;
+        for (var my = 0; my < rows; my++) {
+          for (var mx = 0; mx < cols; mx++) {
+            var mch = map[my][mx];
+            if (mch === ' ') continue;
+            if (!this.isDungeonTileExplored(mx, my)) continue;
+            var rx = mOffX + mx * cellS;
+            var ry = mOffY + my * cellS;
+            if (mch === '#') ctx.fillStyle = '#3a3542';
+            else if (mch === 'E') ctx.fillStyle = '#5A8F7B';
+            else if (mch === 'S') ctx.fillStyle = this.switchOn ? '#7dffab' : '#ffd85a';
+            else if (mch === 'L') ctx.fillStyle = this.switchOn ? '#5A8F7B' : '#9ca3af';
+            else if (mch === 'B' && !this.bossDefeatedThisRun) ctx.fillStyle = '#ef4444';
+            else if (mch === 'T') ctx.fillStyle = '#C8A252';
+            else ctx.fillStyle = '#6f6775';
+            ctx.fillRect(Math.floor(rx), Math.floor(ry), Math.max(1, Math.ceil(cellS)), Math.max(1, Math.ceil(cellS)));
+          }
+        }
+        var pmmX = mOffX + this.px * cellS;
+        var pmmY = mOffY + this.py * cellS;
+        ctx.fillStyle = (Math.floor(time / 240) % 2 === 0) ? '#62ff96' : '#ffe866';
+        ctx.fillRect(Math.floor(pmmX) - 1, Math.floor(pmmY) - 1, 3, 3);
+      }
 
       // 底部已携带肉鸽词条栏（祝福与诅咒均带出山洞）
       var caveList = (TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || [])).filter(function (e) { return e && e.battlesLeft > 0; });

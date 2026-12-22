@@ -173,7 +173,14 @@
           });
         }
       }
-      if (d.playerX == null || d.playerY == null || d.playerX >= TSG.MAP_WIDTH || d.playerY >= TSG.MAP_HEIGHT) {
+      if (!d.mapVersion || d.mapVersion < 2) {
+        if (typeof d.playerX === 'number' && typeof d.playerY === 'number') {
+          d.playerX = Math.round(d.playerX * 3);
+          d.playerY = Math.round(d.playerY * 3);
+        }
+        d.mapVersion = 2;
+      }
+      if (d.playerX == null || d.playerY == null || d.playerX < 0 || d.playerY < 0 || d.playerX >= TSG.MAP_WIDTH || d.playerY >= TSG.MAP_HEIGHT || (TSG.isWalkableTile && TSG.getTile && !TSG.isWalkableTile(TSG.getTile(d.playerX, d.playerY)))) {
         var home = TSG.TOWNS.taoyuan || TSG.TOWNS.zhuojun;
         d.playerX = home.x;
         d.playerY = home.y + 1;

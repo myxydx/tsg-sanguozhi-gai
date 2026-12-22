@@ -1,14 +1,16 @@
 (function () {
   window.TSG = window.TSG || {};
 
-  // 140 x 100 宏大九州大陆（含咽喉关隘封锁、盘山古道、4座补给村庄、24处据点、20处秘宝）
-  var MAP_W = 140;
-  var MAP_H = 100;
+  // 420 x 300 宏大九州大陆（9倍面积，含咽喉关隘封锁、盘山古道、8座补给村庄、28处据点、28处秘宝）
+  var MAP_SCALE = 3;
+  var MAP_W = 420;
+  var MAP_H = 300;
+  TSG.MAP_SCALE = MAP_SCALE;
 
   TSG.TOWNS = {
-    // ===== 区域1：幽州河北新手区（y < 21） =====
+    // ===== 区域1：幽州河北新手区（y < 63） =====
     taoyuan: {
-      id: 'taoyuan', name: '桃园村', x: 108, y: 10, type: 'village', defaultOwner: 'shu',
+      id: 'taoyuan', name: '桃园村', x: 324, y: 30, type: 'village', defaultOwner: 'shu',
       tier: 1, tax: 100, freeInn: true, recLv: 1,
       desc: '桃林掩映的宁静新手村，宿屋免费休整。',
       rumor: '村东林子里藏着干粮箱，往西去涿郡北侧也能捡到铁枪。记得先在 [X] 菜单「装备换装」穿好 6 格军械，再点亮「军略技能树」！',
@@ -16,7 +18,7 @@
       preDialog: [], postDialog: [], garrison: [],
     },
     zhuojun: {
-      id: 'zhuojun', name: '涿郡', x: 96, y: 11, type: 'city', defaultOwner: 'shu',
+      id: 'zhuojun', name: '涿郡', x: 288, y: 33, type: 'city', defaultOwner: 'shu',
       tier: 1, tax: 180, recLv: 1,
       desc: '北地义军集结之地，城中隐有白马名将踪迹。',
       rumor: '听说常山有位白袍少年叫赵云，若在「城池内政」备足礼金寻访或许能请得他出山。往东南渔阳村还有补给，南面清风寨是通往广宗的唯一关口！',
@@ -24,7 +26,7 @@
       preDialog: [], postDialog: [], garrison: [],
     },
     yuyang: {
-      id: 'yuyang', name: '渔阳村', x: 116, y: 15, type: 'village', defaultOwner: 'shu',
+      id: 'yuyang', name: '渔阳村', x: 348, y: 45, type: 'village', defaultOwner: 'shu',
       tier: 1, tax: 90, freeInn: true, recLv: 1,
       desc: '燕山脚下的猎户村落，可免费歇脚补给。',
       rumor: '村南山脚下似乎埋着一匹良驹的马具，仔细找找或许会有收获！未攻破清风寨前，燕山南坡无路可绕。',
@@ -32,9 +34,9 @@
       preDialog: [], postDialog: [], garrison: [],
     },
 
-    // ===== 区域2：冀州广宗（y = 22..34，被清风寨封锁） =====
+    // ===== 区域2：冀州广宗（y = 66..102，被清风寨封锁） =====
     qingfeng: {
-      id: 'qingfeng', name: '清风寨', x: 92, y: 21, type: 'gate', defaultOwner: 'yellow',
+      id: 'qingfeng', name: '清风寨', x: 276, y: 63, type: 'gate', defaultOwner: 'yellow',
       tier: 1, tax: 160, recLv: 3, bonusGold: 240,
       desc: '燕山南下唯一关口，黄巾先锋盘踞于此。',
       storyJoin: { id: 'jianyon', lv: 3 },
@@ -58,7 +60,7 @@
       ],
     },
     guangzong: {
-      id: 'guangzong', name: '广宗', x: 76, y: 27, type: 'city', defaultOwner: 'yellow',
+      id: 'guangzong', name: '广宗', x: 228, y: 81, type: 'city', defaultOwner: 'yellow',
       tier: 1, tax: 220, recLv: 5, bonusGold: 340,
       desc: '张角妖术起事之地，藏有「黄天残卷」。',
       rumor: '广宗往南只有黄河上的「汜水关」与「官渡」两座渡口，皆有重兵把守！',
@@ -82,9 +84,9 @@
       ],
     },
 
-    // ===== 黄河两处唯一桥头关隘（y = 36） =====
+    // ===== 黄河两处唯一桥头关隘（y = 108） =====
     sishui: {
-      id: 'sishui', name: '汜水关', x: 62, y: 36, type: 'gate', defaultOwner: 'dong',
+      id: 'sishui', name: '汜水关', x: 186, y: 108, type: 'gate', defaultOwner: 'dong',
       tier: 1, tax: 220, recLv: 6, bonusGold: 360,
       desc: '黄河西渡咽喉，华雄携西凉铁骑把守。',
       preDialog: [
@@ -105,7 +107,7 @@
       ],
     },
     guandu: {
-      id: 'guandu', name: '官渡', x: 88, y: 36, type: 'gate', defaultOwner: 'yuan',
+      id: 'guandu', name: '官渡', x: 264, y: 108, type: 'gate', defaultOwner: 'yuan',
       tier: 2, tax: 280, recLv: 13, bonusGold: 520,
       desc: '黄河东渡要塞，袁绍拥河北重兵把守。',
       preDialog: [
@@ -127,9 +129,18 @@
       ],
     },
 
-    // ===== 区域3：中原腹地（x = 46..124, y = 38..64） =====
+    yecheng_v: {
+      id: 'yecheng_v', name: '邺城驿', x: 252, y: 92, type: 'village', defaultOwner: 'shu',
+      tier: 1, tax: 110, freeInn: true, recLv: 5,
+      desc: '冀州南境官道驿站，可免费休整再渡黄河。',
+      rumor: '往南过官渡便是中原腹地，往西则可循太行南麓直抵汜水关！',
+      hiddenGeneral: null, hiddenCost: 0,
+      preDialog: [], postDialog: [], garrison: [],
+    },
+
+    // ===== 区域3：中原腹地（x = 138..372, y = 114..192） =====
     chenliu_v: {
-      id: 'chenliu_v', name: '陈留驿站', x: 74, y: 46, type: 'village', defaultOwner: 'shu',
+      id: 'chenliu_v', name: '陈留驿站', x: 222, y: 138, type: 'village', defaultOwner: 'shu',
       tier: 2, tax: 140, freeInn: true, recLv: 7,
       desc: '中原官道上的义军驿站，提供免费休整与二阶商店。',
       rumor: '中原东边的徐州城藏有绝世战铠传闻，西边则是天险虎牢关——不破虎牢，休想踏入洛阳一步！',
@@ -137,7 +148,7 @@
       preDialog: [], postDialog: [], garrison: [],
     },
     xuzhou: {
-      id: 'xuzhou', name: '徐州', x: 112, y: 46, type: 'city', defaultOwner: 'qun',
+      id: 'xuzhou', name: '徐州', x: 336, y: 138, type: 'city', defaultOwner: 'qun',
       tier: 2, tax: 290, recLv: 11, bonusGold: 480,
       desc: '东海重镇，张辽与陈宫据守观察天下大势。',
       rumor: '东海礁石旁藏着「赤兔铁甲」，而城北林中似乎还有一卷兵书《太平要术》的线索！',
@@ -158,8 +169,16 @@
         { id: 'xiliang', lv: 10 },
       ],
     },
+    wancheng_v: {
+      id: 'wancheng_v', name: '宛城村', x: 162, y: 152, type: 'village', defaultOwner: 'shu',
+      tier: 2, tax: 120, freeInn: true, recLv: 10,
+      desc: '南阳北门户村落，商旅云集，可免费休整。',
+      rumor: '往南是隆中茅庐与新野，往北可驰援虎牢关与洛阳古道！',
+      hiddenGeneral: null, hiddenCost: 0,
+      preDialog: [], postDialog: [], garrison: [],
+    },
     longzhong_v: {
-      id: 'longzhong_v', name: '隆中茅庐', x: 58, y: 54, type: 'village', defaultOwner: 'shu',
+      id: 'longzhong_v', name: '隆中茅庐', x: 174, y: 162, type: 'village', defaultOwner: 'shu',
       tier: 2, tax: 120, freeInn: true, recLv: 12,
       desc: '苍松翠竹环绕的草庐，传闻卧龙曾居于此。',
       rumor: '竹林深处藏有「羽扇纶巾」与「青囊书」残卷！往东去新野解救百姓，卧龙自会现身。',
@@ -167,7 +186,7 @@
       preDialog: [], postDialog: [], garrison: [],
     },
     xinye: {
-      id: 'xinye', name: '新野', x: 66, y: 57, type: 'city', defaultOwner: 'wei',
+      id: 'xinye', name: '新野', x: 198, y: 171, type: 'city', defaultOwner: 'wei',
       tier: 2, tax: 280, recLv: 14, bonusGold: 520,
       desc: '卧龙隐居之邻，黑衣曹军突袭围城。',
       rumor: '隆中竹林的秘宝对军师大有裨益！往南逼近长江江夏渡口，东面赤壁北岸还藏着曹军「水寨暗道」迷宫。',
@@ -190,7 +209,7 @@
       ],
     },
     xuchang: {
-      id: 'xuchang', name: '许昌', x: 90, y: 52, type: 'city', defaultOwner: 'jin',
+      id: 'xuchang', name: '许昌', x: 270, y: 156, type: 'city', defaultOwner: 'jin',
       tier: 3, tax: 440, recLv: 28, bonusGold: 1000,
       desc: '中原王都，司马昭集结晋军精锐死守。',
       rumor: '许昌城防深厚，建议将主力官职晋升至「车骑/大将军」并适当强化武器防具后再行决战！',
@@ -215,9 +234,9 @@
       ],
     },
 
-    // ===== 峡谷唯一关隘：虎牢关（x = 44，封锁司隶与关中） =====
+    // ===== 峡谷唯一关隘：虎牢关（x = 132，封锁司隶与关中） =====
     hulao: {
-      id: 'hulao', name: '虎牢关', x: 44, y: 46, type: 'gate', defaultOwner: 'dong',
+      id: 'hulao', name: '虎牢关', x: 132, y: 138, type: 'gate', defaultOwner: 'dong',
       tier: 2, tax: 250, recLv: 8, bonusGold: 420,
       desc: '司隶东门天险，不破此关无法西进洛阳！',
       preDialog: [
@@ -239,9 +258,9 @@
       ],
     },
 
-    // ===== 区域4：司隶洛阳与关中（x = 34..43） =====
+    // ===== 区域4：司隶洛阳与关中（x = 102..129） =====
     luoyang: {
-      id: 'luoyang', name: '洛阳', x: 38, y: 46, type: 'city', defaultOwner: 'dong',
+      id: 'luoyang', name: '洛阳', x: 114, y: 138, type: 'city', defaultOwner: 'dong',
       tier: 2, tax: 320, recLv: 10, bonusGold: 480,
       desc: '东汉旧都，第一枚暗影龙玺沉睡于地宫。',
       rumor: '洛阳西侧废墟闪烁微光，王允遗落的「七星宝刀」正藏在那里！',
@@ -265,7 +284,7 @@
       ],
     },
     changan: {
-      id: 'changan', name: '长安', x: 38, y: 27, type: 'city', defaultOwner: 'jin',
+      id: 'changan', name: '长安', x: 114, y: 81, type: 'city', defaultOwner: 'jin',
       tier: 3, tax: 390, recLv: 26, bonusGold: 900,
       desc: '西京古都，司马氏已改旗易帜囤积禁卫。',
       rumor: '关中北侧古道旁有龙脉秘匣，传闻藏有「龙鳞圣铠」与「孙子兵法」！下城后可东出函谷直取许昌。',
@@ -287,9 +306,9 @@
       ],
     },
 
-    // ===== 长江两处唯一桥头关隘（y = 66） =====
+    // ===== 长江两处唯一桥头关隘（y = 198） =====
     jiangxia: {
-      id: 'jiangxia', name: '江夏', x: 72, y: 66, type: 'gate', defaultOwner: 'wei',
+      id: 'jiangxia', name: '江夏', x: 216, y: 198, type: 'gate', defaultOwner: 'wei',
       tier: 2, tax: 300, recLv: 16, bonusGold: 560,
       desc: '长江中游唯一水关，蔡瑁扼守渡口。',
       rumor: '听说赤壁水寨北岸（东侧江湾）藏着一处「赤壁水寨暗道」迷宫，若先破暗道可削弱水寨守军！',
@@ -308,7 +327,7 @@
       ],
     },
     chibi: {
-      id: 'chibi', name: '赤壁水寨', x: 94, y: 66, type: 'gate', defaultOwner: 'wei',
+      id: 'chibi', name: '赤壁水寨', x: 282, y: 198, type: 'gate', defaultOwner: 'wei',
       tier: 3, tax: 320, recLv: 17, bonusGold: 620,
       desc: '长江东段铁索连舟决战之地，烈火与巨浪交织。',
       hiddenGeneral: 'zhouyu', hiddenCost: 380,
@@ -331,9 +350,25 @@
       ],
     },
 
-    // ===== 区域5：荆楚与江东（y > 67, x > 33） =====
+    // ===== 区域5：荆楚与江东（y > 201, x > 100） =====
+    xiangyang_v: {
+      id: 'xiangyang_v', name: '襄阳渡', x: 192, y: 224, type: 'village', defaultOwner: 'shu',
+      tier: 2, tax: 130, freeInn: true, recLv: 18,
+      desc: '汉水江畔的义军渡村，可免费休整补给。',
+      rumor: '南面洞庭湖烟波浩渺，西行荆州、白帝渡口便能踏入天府巴蜀！',
+      hiddenGeneral: null, hiddenCost: 0,
+      preDialog: [], postDialog: [], garrison: [],
+    },
+    chaisang_v: {
+      id: 'chaisang_v', name: '柴桑村', x: 308, y: 226, type: 'village', defaultOwner: 'shu',
+      tier: 3, tax: 150, freeInn: true, recLv: 26,
+      desc: '鄱阳湖北岸的渔村驿站，可免费歇脚整备。',
+      rumor: '往东便是太湖与建业·归晋行宫，切记备足赤心丹与招魂丹！',
+      hiddenGeneral: null, hiddenCost: 0,
+      preDialog: [], postDialog: [], garrison: [],
+    },
     jingzhou: {
-      id: 'jingzhou', name: '荆州', x: 56, y: 78, type: 'city', defaultOwner: 'qun',
+      id: 'jingzhou', name: '荆州', x: 168, y: 234, type: 'city', defaultOwner: 'qun',
       tier: 2, tax: 320, recLv: 19, bonusGold: 640,
       desc: '九省通衢之地，老将黄忠镇守城垣。',
       rumor: '城西南的襄阳古道曾有名驹「的卢」出没！取下荆州后，便可沿白帝渡口西进巴蜀。',
@@ -354,7 +389,7 @@
       ],
     },
     baidi_v: {
-      id: 'baidi_v', name: '白帝渡口', x: 38, y: 78, type: 'village', defaultOwner: 'shu',
+      id: 'baidi_v', name: '白帝渡口', x: 114, y: 234, type: 'village', defaultOwner: 'shu',
       tier: 3, tax: 160, freeInn: true, recLv: 19,
       desc: '三峡入蜀前的最后补给渡口，宿屋免费休整。',
       rumor: '西进成都的山谷深埋着「丈八蛇矛」，北上汉中前则有一处「剑阁古栈道」迷宫，切记查探！',
@@ -362,7 +397,7 @@
       preDialog: [], postDialog: [], garrison: [],
     },
     jianye: {
-      id: 'jianye', name: '建业·归晋行宫', x: 112, y: 78, type: 'city', defaultOwner: 'jin',
+      id: 'jianye', name: '建业·归晋行宫', x: 336, y: 234, type: 'city', defaultOwner: 'jin',
       tier: 3, tax: 480, recLv: 31, bonusGold: 1500,
       desc: '终章圣地！击碎司马炎「三玺归晋」大阵。',
       rumor: '建业城西南隐有「建业龙玺密殿」，若能先破阵眼杜预，最终决战必能省力不少！',
@@ -389,9 +424,9 @@
       ],
     },
 
-    // ===== 区域6：巴蜀西川与秦岭北伐（x < 32） =====
+    // ===== 区域6：巴蜀西川与秦岭北伐（x < 96） =====
     chengdu: {
-      id: 'chengdu', name: '成都', x: 18, y: 78, type: 'city', defaultOwner: 'qun',
+      id: 'chengdu', name: '成都', x: 54, y: 234, type: 'city', defaultOwner: 'qun',
       tier: 3, tax: 380, recLv: 20, bonusGold: 720,
       desc: '益州天府之国，地底深埋第二枚暗影龙玺。',
       rumor: '巴蜀西南山坳埋着绝世神兵「丈八蛇矛」；北上汉中前记得查探「剑阁古栈道」迷宫！',
@@ -415,7 +450,7 @@
       ],
     },
     hanzhong: {
-      id: 'hanzhong', name: '汉中', x: 18, y: 56, type: 'gate', defaultOwner: 'wei',
+      id: 'hanzhong', name: '汉中', x: 54, y: 168, type: 'gate', defaultOwner: 'wei',
       tier: 3, tax: 340, recLv: 22, bonusGold: 760,
       desc: '巴蜀北大门，魏将郭淮与张郃重兵把守。',
       rumor: '汉中南方的「剑阁古栈道」藏有魏军粮站；破关后北伐先锋将在祁山遭遇奇才姜维。',
@@ -438,7 +473,7 @@
       ],
     },
     qishan: {
-      id: 'qishan', name: '祁山大营', x: 18, y: 40, type: 'gate', defaultOwner: 'wei',
+      id: 'qishan', name: '祁山大营', x: 54, y: 120, type: 'gate', defaultOwner: 'wei',
       tier: 3, tax: 340, recLv: 23, bonusGold: 800,
       desc: '北伐前沿重镇，青年奇才姜维驻守于此。',
       rumor: '北渡黄河后，五丈原西南侧隐有一座「五丈原星坛」迷宫，破阵可护持七星续命灯！',
@@ -461,7 +496,7 @@
       ],
     },
     wuzhang: {
-      id: 'wuzhang', name: '五丈原', x: 24, y: 27, type: 'gate', defaultOwner: 'wei',
+      id: 'wuzhang', name: '五丈原', x: 72, y: 81, type: 'gate', defaultOwner: 'wei',
       tier: 3, tax: 360, recLv: 25, bonusGold: 860,
       desc: '七星灯逆天改命之地，司马懿列阵阻截。',
       rumor: '五丈原西南的「五丈原星坛」藏有绝品神兵「麒麟宝剑」与「八卦鹤氅」！',
@@ -485,34 +520,42 @@
     },
   };
 
-  // 野外宝箱与隐藏神兵（20处，覆盖全6格装备与六大区域）
+  // 野外宝箱与隐藏神兵（28处，覆盖全6格装备与六大区域）
   TSG.TREASURES = [
     // 区域1：幽州新手区（无需破关即可寻得）
-    { id: 't_ty_gold', x: 112, y: 8, name: '桃园军资箱', gold: 220, itemId: 'chixindan', hidden: false },
-    { id: 't_zj_blade', x: 99, y: 6, name: '北地兵器箱', gold: 0, itemId: 'tieqiang', hidden: false },
-    { id: 't_yy_mount', x: 119, y: 16, name: '渔阳马具箱', gold: 120, itemId: 'zaohongma', hidden: false },
+    { id: 't_ty_gold', x: 336, y: 24, name: '桃园军资箱', gold: 220, itemId: 'chixindan', hidden: false },
+    { id: 't_zj_blade', x: 297, y: 18, name: '北地兵器箱', gold: 0, itemId: 'tieqiang', hidden: false },
+    { id: 't_yy_mount', x: 357, y: 48, name: '渔阳马具箱', gold: 120, itemId: 'zaohongma', hidden: false },
+    { id: 't_yz_herb', x: 312, y: 44, name: '燕林补给箱', gold: 160, itemId: 'zhifudan', hidden: false },
     // 区域2：冀州广宗
-    { id: 't_gz_scroll', x: 70, y: 26, name: '黄巾秘宝', gold: 300, itemId: 'zhaoxiangling', hidden: false },
-    { id: 't_gz_book', x: 84, y: 31, name: '黄巾残卷秘匣', gold: 180, itemId: 'taiping', hidden: true },
+    { id: 't_gz_scroll', x: 210, y: 78, name: '黄巾秘宝', gold: 300, itemId: 'zhaoxiangling', hidden: false },
+    { id: 't_gz_book', x: 252, y: 93, name: '黄巾残卷秘匣', gold: 180, itemId: 'taiping', hidden: true },
+    { id: 't_gz_west', x: 174, y: 84, name: '太行谷底密箱', gold: 240, itemId: 'chixindan', hidden: false },
     // 区域3：中原腹地
-    { id: 't_cl_shield', x: 78, y: 49, name: '陈留军械箱', gold: 200, itemId: 'tiedun', hidden: false },
-    { id: 't_gd_gold', x: 94, y: 41, name: '官渡粮草箱', gold: 450, itemId: 'zhifudan', hidden: false },
-    { id: 't_xz_chitu', x: 120, y: 47, name: '东海礁石秘宝', gold: 250, itemId: 'chitu_armor', hidden: true },
-    { id: 't_xz_helm', x: 114, y: 41, name: '徐州古墓神冠', gold: 200, itemId: 'fengchikui', hidden: true },
-    { id: 't_xy_yuyu', x: 54, y: 58, name: '隆中竹林秘匣', gold: 200, itemId: 'yuyushan', hidden: true },
-    { id: 't_xy_qn', x: 62, y: 52, name: '华佗遗留青囊', gold: 150, itemId: 'qingnang', hidden: true },
-    { id: 't_xc_shield', x: 98, y: 55, name: '许昌禁卫宝盾', gold: 400, itemId: 'xuantiedun', hidden: true },
+    { id: 't_cl_shield', x: 234, y: 147, name: '陈留军械箱', gold: 200, itemId: 'tiedun', hidden: false },
+    { id: 't_gd_gold', x: 282, y: 123, name: '官渡粮草箱', gold: 450, itemId: 'zhifudan', hidden: false },
+    { id: 't_xz_chitu', x: 360, y: 141, name: '东海礁石秘宝', gold: 250, itemId: 'chitu_armor', hidden: true },
+    { id: 't_xz_helm', x: 342, y: 123, name: '徐州古墓神冠', gold: 200, itemId: 'fengchikui', hidden: true },
+    { id: 't_xy_yuyu', x: 162, y: 174, name: '隆中竹林秘匣', gold: 200, itemId: 'yuyushan', hidden: true },
+    { id: 't_xy_qn', x: 186, y: 156, name: '华佗遗留青囊', gold: 150, itemId: 'qingnang', hidden: true },
+    { id: 't_xc_shield', x: 294, y: 165, name: '许昌禁卫宝盾', gold: 400, itemId: 'xuantiedun', hidden: true },
+    { id: 't_zy_plain', x: 312, y: 126, name: '淮北商队遗箱', gold: 380, itemId: 'zhaohundan', hidden: false },
+    { id: 't_wc_grove', x: 152, y: 132, name: '宛城林间暗匣', gold: 280, itemId: 'pojiashi', hidden: false },
     // 区域4：司隶洛阳与关中
-    { id: 't_ly_qixing', x: 36, y: 52, name: '洛阳废墟微光', gold: 250, itemId: 'qixingbao', hidden: true },
-    { id: 't_ca_longlin', x: 36, y: 24, name: '关中龙脉圣匣', gold: 400, itemId: 'longlindun', hidden: true },
-    { id: 't_ca_sunzi', x: 40, y: 31, name: '函谷石壁圣书', gold: 300, itemId: 'sunzi', hidden: true },
+    { id: 't_ly_qixing', x: 108, y: 156, name: '洛阳废墟微光', gold: 250, itemId: 'qixingbao', hidden: true },
+    { id: 't_ca_longlin', x: 108, y: 72, name: '关中龙脉圣匣', gold: 400, itemId: 'longlindun', hidden: true },
+    { id: 't_ca_sunzi', x: 120, y: 93, name: '函谷石壁圣书', gold: 300, itemId: 'sunzi', hidden: true },
+    { id: 't_ca_west', x: 106, y: 118, name: '渭水古渡宝箱', gold: 320, itemId: 'zhifengfu', hidden: false },
     // 区域5：荆楚与江东
-    { id: 't_cb_gold', x: 98, y: 74, name: '赤壁沉船宝藏', gold: 650, itemId: 'gangdao', hidden: false },
-    { id: 't_jz_dilu', x: 52, y: 83, name: '襄阳古道名驹', gold: 200, itemId: 'dilu', hidden: true },
-    { id: 't_jy_chitu', x: 118, y: 82, name: '江东神驹秘厩', gold: 300, itemId: 'chitu', hidden: true },
+    { id: 't_cb_gold', x: 294, y: 222, name: '赤壁沉船宝藏', gold: 650, itemId: 'gangdao', hidden: false },
+    { id: 't_jz_dilu', x: 156, y: 249, name: '襄阳古道名驹', gold: 200, itemId: 'dilu', hidden: true },
+    { id: 't_jy_chitu', x: 354, y: 246, name: '江东神驹秘厩', gold: 300, itemId: 'chitu', hidden: true },
+    { id: 't_dt_pen', x: 228, y: 242, name: '洞庭水泽宝匣', gold: 420, itemId: 'yanmudan', hidden: false },
+    { id: 't_py_isle', x: 278, y: 254, name: '鄱阳古岸秘箱', gold: 520, itemId: 'tishenmuren', hidden: true },
     // 区域6：巴蜀西川与北伐
-    { id: 't_cd_shemao', x: 11, y: 82, name: '巴蜀古冢神兵', gold: 300, itemId: 'zhangbashemao', hidden: true },
-    { id: 't_hz_bribe', x: 24, y: 58, name: '定军山密箱', gold: 500, itemId: 'zhaoxiangling', hidden: false },
+    { id: 't_cd_shemao', x: 33, y: 246, name: '巴蜀古冢神兵', gold: 300, itemId: 'zhangbashemao', hidden: true },
+    { id: 't_hz_bribe', x: 72, y: 174, name: '定军山密箱', gold: 500, itemId: 'zhaoxiangling', hidden: false },
+    { id: 't_qs_valley', x: 36, y: 132, name: '陇右秘谷军资', gold: 480, itemId: 'zhifudan', hidden: false },
   ];
 
   TSG.getTreasureAt = function (x, y) {
@@ -533,10 +576,12 @@
   };
 
   TSG.getMapRegion = function (mx, my) {
-    if (mx <= 33) return 'bashu';
-    if (my <= 34 && mx >= 44) return 'north';
-    if (my >= 66 && mx >= 34 && mx <= 86) return 'jingchu';
-    if (my >= 66 && mx >= 87) return 'jiangdong';
+    var nx = mx / (TSG.MAP_WIDTH || MAP_W);
+    var ny = my / (TSG.MAP_HEIGHT || MAP_H);
+    if (nx <= 0.24) return 'bashu';
+    if (ny <= 0.34 && nx >= 0.315) return 'north';
+    if (ny >= 0.66 && nx >= 0.24 && nx <= 0.62) return 'jingchu';
+    if (ny >= 0.66 && nx > 0.62) return 'jiangdong';
     return 'central';
   };
 
@@ -545,7 +590,7 @@
     return town.fortTier || (town.type === 'gate' ? 'pass' : (town.type || 'city'));
   };
 
-  // 构建 140x100 自然地理 + 真正咽喉关隘阻断
+  // 构建 420x300 自然地理 + 连片森林群落 + 蜿蜒大河 + 咽喉关隘阻断
   (function buildWorldMap() {
     var grid = [];
     for (var y = 0; y < MAP_H; y++) {
@@ -553,94 +598,120 @@
       for (var x = 0; x < MAP_W; x++) {
         var ch = '.';
         // 外围群山边界
-        if (x <= 2 || y <= 2 || x >= MAP_W - 3 || y >= MAP_H - 3) {
+        if (x <= 6 || y <= 6 || x >= MAP_W - 7 || y >= MAP_H - 7) {
           ch = '^';
         }
-        // P3-2 · 自然海岸线与边疆轮廓切割（不改变 140×100 坐标与 24 据点/20 秘宝/7 地宫位置）
-        // 西部陇右/高原轮廓（最西地物 x=11）
-        if (x <= 4 + Math.round(2.2 + 2.0 * Math.sin(y * 0.11))) {
+        // 西部陇右/高原起伏（最西秘宝 x=33）
+        if (x <= 14 + Math.round(6 + 5.5 * Math.sin(y * 0.042) + 3 * Math.cos(y * 0.095))) {
           ch = '^';
         }
         // 北部燕山/阴山边疆轮廓
-        if (x < 90 && y <= 6 + Math.round(2.0 * Math.sin(x * 0.09))) {
+        if (x < 270 && y <= 18 + Math.round(6 * Math.sin(x * 0.032) + 3 * Math.cos(x * 0.075))) {
           ch = '^';
         }
-        // 西北闲置荒角填充为连绵群山
-        if (x <= 43 && y <= 18) {
+        // 西北荒角填充为连绵高原群山
+        if (x <= 129 && y <= 56) {
           ch = '^';
         }
-        // 幽州新手区北缘微起伏（避开 t_zj_blade(99,6) 与 t_ty_gold(112,8)）
-        if (x >= 90 && y <= 3 + Math.round(Math.max(0, Math.sin(x * 0.17)))) {
+        // 幽州新手区北缘微起伏（避开 t_zj_blade(297,18) 与 t_ty_gold(336,24)）
+        if (x >= 270 && y <= 10 + Math.round(Math.max(0, 3 * Math.sin(x * 0.055)))) {
           ch = '^';
         }
-        // 南部岭南/南蛮群山（最南地物 y=84）
-        if (y >= 89 + Math.round(2.5 * Math.sin(x * 0.09))) {
+        // 南部岭南/南蛮群山（最南秘宝 y=254）
+        if (y >= 268 + Math.round(7 * Math.sin(x * 0.035) + 3 * Math.cos(x * 0.08))) {
           ch = '^';
         }
         // 东海海域与渤海湾/杭州湾轮廓
-        if (x >= 125 + Math.floor(Math.sin(y * 0.13) * 3)) {
+        if (x >= 376 + Math.floor(Math.sin(y * 0.045) * 9 + Math.cos(y * 0.09) * 4)) {
           ch = '~';
         }
-        if (y >= 19 && y <= 34 && x >= 117 + Math.floor(Math.sin(y * 0.2) * 2)) {
+        if (y >= 56 && y <= 102 && x >= 352 + Math.floor(Math.sin(y * 0.07) * 6)) {
           ch = '~';
         }
-        if (y >= 85 && x >= 119 + Math.floor(Math.sin(y * 0.2) * 2)) {
+        if (y >= 256 && x >= 356 + Math.floor(Math.sin(y * 0.07) * 6)) {
           ch = '~';
         }
-        // 装饰性森林（确定性分布）
-        if (ch === '.' && ((x * 7 + y * 13) % 17 === 0 || (x * 11 + y * 5) % 23 === 0)) {
-          ch = 'T';
+
+        // 成片森林群落（连续自然噪声，避免孤立单格树）
+        if (ch === '.') {
+          var fn1 = Math.sin(x * 0.085 + Math.cos(y * 0.065) * 1.3) + Math.cos(y * 0.092 - Math.sin(x * 0.052) * 1.1);
+          var fn2 = Math.sin((x * 0.17 + y * 0.13)) * 0.45;
+          var nearStartForest = (y < 60 && x > 312 && x < 354 && y > 18 && y < 52);
+          if (fn1 + fn2 > 0.92 || (nearStartForest && fn1 > 0.55)) {
+            ch = 'T';
+          }
         }
+
+        // 零星丘陵小山簇（增添行军绕路景观，远离主防线与城镇）
+        if (ch === '.' || ch === 'T') {
+          var hn = Math.sin(x * 0.072 + 1.2) * Math.cos(y * 0.078 - 0.6) + Math.sin((x - y) * 0.048) * 0.4;
+          if (hn > 1.24 && x > 140 && x < 340 && y > 118 && y < 186) {
+            // 中原腹地零星山丘，避开主城
+            var clearHill = Math.abs(x - 222) > 14 && Math.abs(x - 270) > 16 && Math.abs(x - 198) > 16 && Math.abs(x - 174) > 14 && Math.abs(x - 162) > 14 && Math.abs(x - 336) > 16;
+            if (clearHill) ch = '^';
+          }
+        }
+
         // ===== 天然大屏障（唯有指定敌军关隘可通过！） =====
-        // 1. 燕山防线 (y=21..22)：仅在清风寨 (92,21..22) 留口，远离关口处微加山麓起伏
-        if (x >= 3 && x <= 125 && (y === 21 || y === 22)) ch = '^';
-        if (x >= 34 && x <= 116 && Math.abs(x - 92) >= 5 && y === 20 && ((x * 5) % 7 === 0 || Math.sin(x * 0.23) > 0.55)) {
-          ch = '^';
+        // 1. 燕山防线 (y=62..66)：仅在清风寨 (276,63) 留口
+        if (x >= 7 && x <= 376 && y >= 62 && y <= 66) ch = '^';
+        if (x >= 100 && x <= 350 && Math.abs(x - 276) >= 14 && y >= 58 && y <= 61) {
+          if (Math.sin(x * 0.085) > 0.25) ch = '^';
         }
-        // 太行支脉山脊（远离广宗(76,27)）
-        if (x >= 49 && x <= 52 && y >= 24 && y <= 33 && (x + y) % 5 !== 0) ch = '^';
-        // 2. 黄河天险 (y=35..37)：仅在汜水关 (62,35..37) 与 官渡 (88,35..37) 设桥
-        if (x >= 3 && x <= 126 && (y === 35 || y === 36 || y === 37)) ch = '~';
-        if (x >= 46 && x <= 116 && Math.abs(x - 62) >= 4 && Math.abs(x - 88) >= 4) {
-          var yrBend = Math.round(Math.sin(x * 0.16));
-          if (yrBend < 0 && y === 34) ch = '~';
-          else if (yrBend > 0 && y === 38) ch = '~';
+        // 太行山脉（河北西侧屏障，远离广宗(228,81)）
+        if (x >= 144 && x <= 156 && y >= 68 && y <= 101) {
+          if (Math.sin(y * 0.14) > -0.35) ch = '^';
         }
-        // 3. 长江天险 (y=65..67)：仅在江夏 (72,65..67) 与 赤壁水寨 (94,65..67) 设桥
-        if (x >= 3 && x <= 126 && (y === 65 || y === 66 || y === 67)) ch = '~';
-        if (x >= 36 && x <= 122 && Math.abs(x - 72) >= 4 && Math.abs(x - 94) >= 4) {
-          var cjBend = Math.round(Math.sin(x * 0.14 + 1.1));
-          if (cjBend < 0 && y === 64 && !(x >= 96 && x <= 100)) ch = '~';
-          else if (cjBend > 0 && y === 68) ch = '~';
+        // 2. 黄河天险 (y=105..111)：仅在汜水关 (186,108) 与 官渡 (264,108) 设桥
+        var yrCenter = 108 + Math.round(Math.sin(x * 0.042) * 3);
+        if (x >= 7 && x <= 380) {
+          if (Math.abs(x - 186) < 8 || Math.abs(x - 264) < 8) {
+            if (y >= 105 && y <= 111) ch = '~';
+          } else if (y >= yrCenter - 3 && y <= yrCenter + 2) {
+            ch = '~';
+          }
         }
-        // 4. 函谷/虎牢峡谷 (x=44..45, y=3..64)：仅在虎牢关 (44..45,46) 留口
-        if ((x === 44 || x === 45) && y >= 3 && y <= 64) ch = '^';
-        if (y >= 19 && y <= 63 && Math.abs(y - 46) >= 4 && x === 46 && Math.sin(y * 0.25) > 0.35) {
-          ch = '^';
+        // 3. 长江天险 (y=195..202)：仅在江夏 (216,198) 与 赤壁水寨 (282,198) 设桥
+        var cjCenter = 198 + Math.round(Math.sin(x * 0.036 + 1.1) * 4);
+        if (x >= 7 && x <= 380) {
+          if (Math.abs(x - 216) < 8 || Math.abs(x - 282) < 8) {
+            if (y >= 195 && y <= 201) ch = '~';
+          } else if (y >= cjCenter - 3 && y <= cjCenter + 3) {
+            ch = '~';
+          }
         }
-        if (y >= 34 && y <= 63 && Math.abs(y - 46) >= 4 && x === 43 && Math.sin(y * 0.21 + 0.8) > 0.45) {
-          ch = '^';
+        // 4. 函谷/虎牢峡谷 (x=130..135, y=7..194)：仅在虎牢关 (132,138) 留口
+        if (x >= 130 && x <= 135 && y >= 7 && y <= 194) ch = '^';
+        if (y >= 62 && y <= 190 && Math.abs(y - 138) >= 12) {
+          if (x === 136 && Math.sin(y * 0.09) > 0.15) ch = '^';
+          if (x === 129 && Math.cos(y * 0.085) > 0.25) ch = '^';
         }
-        // 5. 巴蜀天险 (x=32..33, y=3..97)：南侧仅在白帝-成都 (32..33,78) 留口，北侧仅在五丈原-长安 (32..33,27) 留口
-        if ((x === 32 || x === 33) && y >= 3 && y <= 97) ch = '^';
-        if (y >= 19 && y <= 88 && Math.abs(y - 78) >= 4 && Math.abs(y - 27) >= 4) {
-          var bsFoothill = Math.round(Math.sin(y * 0.24));
-          if (bsFoothill > 0 && x === 31) ch = '^';
-          else if (bsFoothill < 0 && x === 34 && !(x === 34 && y >= 24 && y <= 32)) ch = '^';
+        // 5. 巴蜀天险 (x=94..99, y=7..293)：南侧仅白帝-成都 (y=234) 留口，北侧仅五丈原-长安 (y=81) 留口
+        if (x >= 94 && x <= 99 && y >= 7 && y <= 293) ch = '^';
+        if (y >= 56 && y <= 264 && Math.abs(y - 234) >= 12 && Math.abs(y - 81) >= 12) {
+          var bsOff = Math.round(Math.sin(y * 0.075) * 2);
+          if (bsOff > 0 && x >= 91 && x <= 93) ch = '^';
+          else if (bsOff < 0 && x >= 100 && x <= 102 && !(y >= 72 && y <= 94)) ch = '^';
         }
-        // 巴蜀内部：大巴山横脊（留剑阁关道 x=17..19）与秦岭横脊（留汉中-祁山古道 x=17..19）
-        if (x >= 4 && x <= 31 && (x < 17 || x > 19)) {
-          if (y >= 65 && y <= 67) ch = '^';
-          if (y >= 47 && y <= 49) ch = '^';
+        // 巴蜀内部：大巴山横脊（留剑阁关道 x=50..58）与秦岭横脊（留汉中-祁山古道 x=50..58）
+        if (x >= 10 && x <= 93 && (x < 50 || x > 58)) {
+          if (y >= 194 && y <= 202) ch = '^';
+          if (y >= 140 && y <= 148) ch = '^';
         }
-        // 荆楚/江东水网湖泊（洞庭湖 / 鄱阳湖 / 太湖，避开城池、秘宝、地宫与主干道）
-        if (x >= 61 && x <= 67 && y >= 82 && y <= 86 && ((x - 64) * (x - 64) / 9 + (y - 84) * (y - 84) / 4 <= 1.05)) {
+
+        // 荆楚/江东大型湖泊（洞庭湖 / 鄱阳湖 / 太湖）
+        var dDongting = Math.pow((x - 196) / 16, 2) + Math.pow((y - 252) / 10, 2);
+        var dPoyang = Math.pow((x - 262) / 14, 2) + Math.pow((y - 248) / 11, 2);
+        var dTaihu = Math.pow((x - 316) / 10, 2) + Math.pow((y - 216) / 7, 2);
+        if (dDongting <= 1.05 || dPoyang <= 1.05 || dTaihu <= 1.05) {
           ch = '~';
         }
-        if (x >= 84 && x <= 90 && y >= 81 && y <= 85 && ((x - 87) * (x - 87) / 9 + (y - 83) * (y - 83) / 4 <= 1.05)) {
+
+        // 汉水与渭水支流景观（道路穿过处会自动生成桥梁 'B'）
+        if (x >= 158 && x <= 214 && y === 190 + Math.round(Math.sin(x * 0.08) * 3)) {
           ch = '~';
         }
-        if (x >= 103 && x <= 107 && y >= 71 && y <= 74 && ((x - 105) * (x - 105) / 4 + (y - 72.5) * (y - 72.5) / 2.25 <= 1.1)) {
+        if (x >= 102 && x <= 128 && y === 108 + Math.round(Math.cos(x * 0.12) * 2)) {
           ch = '~';
         }
 
@@ -649,20 +720,48 @@
       grid.push(row);
     }
 
+    function setRoadTile(x, y) {
+      if (y < 0 || y >= MAP_H || x < 0 || x >= MAP_W) return;
+      if (grid[y][x] === '~') grid[y][x] = 'B';
+      else grid[y][x] = '=';
+    }
+
     function carvePath(ax, ay, bx, by) {
       var x = ax, y = ay;
       while (x !== bx) {
-        if (grid[y][x] === '~') grid[y][x] = 'B';
-        else grid[y][x] = '=';
+        setRoadTile(x, y);
         x += (bx > x ? 1 : -1);
       }
       while (y !== by) {
-        if (grid[y][x] === '~') grid[y][x] = 'B';
-        else grid[y][x] = '=';
+        setRoadTile(x, y);
         y += (by > y ? 1 : -1);
       }
-      if (grid[by][bx] === '~') grid[by][bx] = 'B';
-      else grid[by][bx] = '=';
+      setRoadTile(bx, by);
+    }
+
+    // 自然蜿蜒古道（在起止点之间加一点温和弯度，确保永不凿穿主防线）
+    function carveScenicRoad(ax, ay, bx, by, bend) {
+      var dx = bx - ax, dy = by - ay;
+      var dist = Math.hypot(dx, dy);
+      if (dist < 18) { carvePath(ax, ay, bx, by); return; }
+      var steps = Math.ceil(dist * 1.4);
+      var amp = (typeof bend === 'number' ? bend : Math.min(8, Math.max(3, dist * 0.08)));
+      var nx = -dy / dist, ny = dx / dist;
+      var px = ax, py = ay;
+      for (var i = 1; i <= steps; i++) {
+        var t = i / steps;
+        var wave = Math.sin(t * Math.PI) * amp;
+        var tx = Math.max(7, Math.min(MAP_W - 8, Math.round(ax + dx * t + nx * wave)));
+        var ty = Math.max(7, Math.min(MAP_H - 8, Math.round(ay + dy * t + ny * wave)));
+        // 避免弯道意外跨过主山河屏障
+        var crossesBarrier = (ty >= 62 && ty <= 66 && Math.abs(tx - 276) > 2) ||
+          (tx >= 130 && tx <= 135 && Math.abs(ty - 138) > 2) ||
+          (tx >= 94 && tx <= 99 && Math.abs(ty - 234) > 2 && Math.abs(ty - 81) > 2);
+        if (crossesBarrier) { tx = Math.round(ax + dx * t); ty = Math.round(ay + dy * t); }
+        carvePath(px, py, tx, ty);
+        px = tx; py = ty;
+      }
+      carvePath(px, py, bx, by);
     }
 
     function carveH(y, x1, x2, tile) {
@@ -674,57 +773,62 @@
       for (var y = a; y <= b; y++) grid[y][x] = tile || (grid[y][x] === '~' ? 'B' : '=');
     }
 
-    // 区域1：幽州内部道路（绝不跨过 y=21）
-    carvePath(108, 10, 96, 11);
-    carvePath(108, 10, 116, 15);
-    carvePath(96, 11, 92, 20);
-    // 唯一燕山关口：清风寨 (92, 21)
-    carveV(92, 20, 23, '=');
+    // 区域1：幽州内部道路（绝不跨过 y=62..66）
+    carveScenicRoad(324, 30, 288, 33, -4);
+    carveScenicRoad(324, 30, 348, 45, 5);
+    carveScenicRoad(288, 33, 276, 61, 4);
+    // 唯一燕山关口：清风寨 (276, 63)
+    carveV(276, 60, 68, '=');
 
-    // 区域2：冀州广宗（y=23..34）
-    carvePath(92, 23, 76, 27);
-    carvePath(76, 27, 62, 34);
-    carvePath(76, 27, 88, 34);
-    // 唯一黄河双桥：汜水关 (62,36) & 官渡 (88,36)
-    carveV(62, 34, 38, 'B');
-    carveV(88, 34, 38, 'B');
+    // 区域2：冀州广宗（y=67..101）
+    carveScenicRoad(276, 68, 228, 81, -5);
+    carveScenicRoad(228, 81, 252, 92, 4);
+    carveScenicRoad(228, 81, 186, 102, 5);
+    carveScenicRoad(252, 92, 264, 102, 3);
+    // 唯一黄河双桥：汜水关 (186,108) & 官渡 (264,108)
+    carveV(186, 102, 114, 'B');
+    carveV(264, 102, 114, 'B');
 
-    // 区域3：中原腹地（x=46..124, y=38..64）
-    carvePath(62, 38, 74, 46);
-    carvePath(88, 38, 74, 46);
-    carvePath(74, 46, 112, 46);
-    carvePath(74, 46, 90, 52);
-    carvePath(74, 46, 58, 54);
-    carvePath(58, 54, 66, 57);
-    carvePath(66, 57, 90, 52);
-    carvePath(66, 57, 72, 64);
-    carvePath(90, 52, 94, 64);
-    carvePath(74, 46, 46, 46);
-    // 唯一虎牢峡谷：虎牢关 (44, 46)
-    carveH(46, 43, 46, '=');
+    // 区域3：中原腹地（x=136..374, y=114..192）
+    carveScenicRoad(186, 114, 222, 138, 6);
+    carveScenicRoad(264, 114, 222, 138, -5);
+    carveScenicRoad(222, 138, 336, 138, -8);
+    carveScenicRoad(222, 138, 270, 156, 6);
+    carveScenicRoad(222, 138, 174, 162, -6);
+    carveScenicRoad(222, 138, 162, 152, 5);
+    carveScenicRoad(162, 152, 138, 138, -4);
+    carveScenicRoad(174, 162, 198, 171, 4);
+    carveScenicRoad(198, 171, 270, 156, -7);
+    carveScenicRoad(198, 171, 216, 192, 4);
+    carveScenicRoad(270, 156, 282, 192, 5);
+    carveScenicRoad(222, 138, 138, 138, 6);
+    // 唯一虎牢峡谷：虎牢关 (132, 138)
+    carveH(138, 128, 138, '=');
 
-    // 区域4：司隶洛阳 & 关中长安（x=34..43, y=23..64）
-    carvePath(43, 46, 38, 46);
-    carvePath(38, 46, 38, 27);
-    // 蜀北五丈原→长安唯一出口（x=32..33, y=27）
-    carveH(27, 24, 38, '=');
+    // 区域4：司隶洛阳 & 关中长安（x=100..129, y=68..190）
+    carveScenicRoad(128, 138, 114, 138, 0);
+    carveScenicRoad(114, 138, 114, 81, 4);
+    // 蜀北五丈原→长安唯一出口（x=94..99, y=81）
+    carveH(81, 72, 114, '=');
 
-    // 唯一长江双桥：江夏 (72,66) & 赤壁 (94,66)
-    carveV(72, 64, 68, 'B');
-    carveV(94, 64, 68, 'B');
+    // 唯一长江双桥：江夏 (216,198) & 赤壁 (282,198)
+    carveV(216, 192, 205, 'B');
+    carveV(282, 192, 205, 'B');
 
-    // 区域5：荆楚与江东（y=68..96, x=34..124）
-    carvePath(72, 68, 56, 78);
-    carvePath(94, 68, 112, 78);
-    carvePath(56, 78, 94, 68);
-    carvePath(56, 78, 38, 78);
-    // 唯一蜀道入川口：白帝渡口 (38,78) -> 成都 (18,78)
-    carveH(78, 18, 38, '=');
+    // 区域5：荆楚与江东（y=205..266, x=100..374）
+    carveScenicRoad(216, 205, 192, 224, -4);
+    carveScenicRoad(192, 224, 168, 234, 4);
+    carveScenicRoad(282, 205, 308, 226, 5);
+    carveScenicRoad(308, 226, 336, 234, -4);
+    carveScenicRoad(192, 224, 282, 205, 6);
+    carveScenicRoad(168, 234, 114, 234, -5);
+    // 唯一蜀道入川口：白帝渡口 (114,234) -> 成都 (54,234)
+    carveH(234, 54, 114, '=');
 
-    // 区域6：巴蜀西川与秦岭北伐（x=4..31）
-    carvePath(18, 78, 18, 56);
-    carvePath(18, 56, 18, 40);
-    carvePath(18, 40, 24, 27);
+    // 区域6：巴蜀西川与秦岭北伐（x=14..93）
+    carveScenicRoad(54, 234, 54, 168, -3);
+    carveScenicRoad(54, 168, 54, 120, 3);
+    carveScenicRoad(54, 120, 72, 81, 5);
 
     // 写回所有城池/关隘/村庄标志
     Object.keys(TSG.TOWNS).forEach(function (tid) {
@@ -732,18 +836,23 @@
       grid[t.y][t.x] = t.type === 'village' ? 'V' : (t.type === 'gate' ? 'G' : 'C');
     });
 
+    function isMainWallAt(x, y) {
+      return (y >= 62 && y <= 66) ||
+        (x >= 130 && x <= 135 && y <= 194) ||
+        (x >= 94 && x <= 99);
+    }
+
     // 确保所有宝箱在各自区域内可达，绝不凿穿任何屏障墙/大河！
     TSG.TREASURES.forEach(function (tr) {
-      // 确定目标相连的本区域最近城镇
       var regionCheck = function (tx, ty, tw) {
-        if (ty <= 20) return tw.y <= 20;
-        if (ty <= 34 && tx >= 46) return tw.y >= 23 && tw.y <= 34 && tw.x >= 46;
-        if (tx <= 31) return tw.x <= 31;
-        if (tx >= 34 && tx <= 43 && ty <= 64) return tw.x >= 34 && tw.x <= 43 && tw.y <= 64;
-        if (ty >= 68) return tw.y >= 68 && tw.x >= 34;
-        return tw.y >= 38 && tw.y <= 64 && tw.x >= 46;
+        if (ty <= 61) return tw.y <= 61;
+        if (ty <= 104 && tx >= 136) return tw.y >= 67 && tw.y <= 104 && tw.x >= 136;
+        if (tx <= 93) return tw.x <= 93;
+        if (tx >= 100 && tx <= 129 && ty <= 194) return tw.x >= 100 && tw.x <= 129 && tw.y <= 194;
+        if (ty >= 203) return tw.y >= 203 && tw.x >= 100;
+        return tw.y >= 112 && tw.y <= 194 && tw.x >= 136;
       };
-      var best = null, bestD = 9999;
+      var best = null, bestD = 99999;
       Object.keys(TSG.TOWNS).forEach(function (tid) {
         var tw = TSG.TOWNS[tid];
         if (!regionCheck(tr.x, tr.y, tw)) return;
@@ -753,14 +862,12 @@
       if (best) {
         var cx = tr.x, cy = tr.y;
         while (cx !== best.x) {
-          var isMainWallX = (cy === 21 || cy === 22) || (cx === 44 || cx === 45) || (cx === 32 || cx === 33);
-          if (grid[cy][cx] === '^' && !isMainWallX) grid[cy][cx] = '.';
+          if (grid[cy][cx] === '^' && !isMainWallAt(cx, cy)) grid[cy][cx] = '.';
           else if (grid[cy][cx] === '~') grid[cy][cx] = 'B';
           cx += best.x > cx ? 1 : -1;
         }
         while (cy !== best.y) {
-          var isMainWallY = (cy === 21 || cy === 22) || (cx === 44 || cx === 45) || (cx === 32 || cx === 33);
-          if (grid[cy][cx] === '^' && !isMainWallY) grid[cy][cx] = '.';
+          if (grid[cy][cx] === '^' && !isMainWallAt(cx, cy)) grid[cy][cx] = '.';
           else if (grid[cy][cx] === '~') grid[cy][cx] = 'B';
           cy += best.y > cy ? 1 : -1;
         }
@@ -768,7 +875,7 @@
       if (grid[tr.y][tr.x] === '^' || grid[tr.y][tr.x] === '~' || grid[tr.y][tr.x] === 'T') grid[tr.y][tr.x] = '.';
     });
 
-    // 为全部 24 座据点标注三级建筑轮廓字段 fortTier（保留原有数字 tier 供商店/宿屋使用）
+    // 为全部 28 座据点标注三级建筑轮廓字段 fortTier
     Object.keys(TSG.TOWNS).forEach(function (tid) {
       var t = TSG.TOWNS[tid];
       if (!t.fortTier) {
@@ -777,39 +884,23 @@
       grid[t.y][t.x] = t.type === 'village' ? 'V' : (t.type === 'gate' ? 'G' : 'C');
     });
 
-    // 写入7座地下迷宫洞口标志并确保四周连通可达（不凿穿任何主山河防线）
+    // 写入7座地下迷宫洞口标志并确保连通至对应城池（不凿穿主防线）
     if (TSG.DUNGEONS) {
-      var isMainWallTile = function (x, y) {
-        return (y === 21 || y === 22) || (x === 44 || x === 45) || (x === 32 || x === 33);
-      };
-      var isWalkCh = function (ch) {
-        return ch === '.' || ch === 'T' || ch === '=' || ch === 'B' || ch === 'C' || ch === 'G' || ch === 'V' || ch === 'D';
-      };
       Object.keys(TSG.DUNGEONS).forEach(function (did) {
         var dg = TSG.DUNGEONS[did];
         grid[dg.worldY][dg.worldX] = 'D';
-        var dx = dg.worldX, dy = dg.worldY;
-        var hasNbr = isWalkCh(grid[dy - 1] && grid[dy - 1][dx]) ||
-          isWalkCh(grid[dy + 1] && grid[dy + 1][dx]) ||
-          isWalkCh(grid[dy][dx - 1]) ||
-          isWalkCh(grid[dy][dx + 1]);
         var linked = dg.linkedTown && TSG.TOWNS[dg.linkedTown];
-        if (!hasNbr || linked) {
-          var target = linked || TSG.TOWNS.taoyuan;
-          if (!target) return;
-          var cx = dx, cy = dy;
-          // 仅在必要时（无相邻可行格）或遇非主防线障碍时打通路径
-          if (!hasNbr) {
-            while (cx !== target.x) {
-              cx += target.x > cx ? 1 : -1;
-              if (grid[cy][cx] === '^' && !isMainWallTile(cx, cy)) grid[cy][cx] = '.';
-              else if (grid[cy][cx] === '~') grid[cy][cx] = 'B';
-            }
-            while (cy !== target.y) {
-              cy += target.y > cy ? 1 : -1;
-              if (grid[cy][cx] === '^' && !isMainWallTile(cx, cy)) grid[cy][cx] = '.';
-              else if (grid[cy][cx] === '~') grid[cy][cx] = 'B';
-            }
+        if (linked) {
+          var cx = dg.worldX, cy = dg.worldY;
+          while (cx !== linked.x) {
+            cx += linked.x > cx ? 1 : -1;
+            if (grid[cy][cx] === '^' && !isMainWallAt(cx, cy)) grid[cy][cx] = '.';
+            else if (grid[cy][cx] === '~') grid[cy][cx] = 'B';
+          }
+          while (cy !== linked.y) {
+            cy += linked.y > cy ? 1 : -1;
+            if (grid[cy][cx] === '^' && !isMainWallAt(cx, cy)) grid[cy][cx] = '.';
+            else if (grid[cy][cx] === '~') grid[cy][cx] = 'B';
           }
         }
       });
@@ -908,11 +999,13 @@
   };
 
   TSG.getZoneAt = function (x, y) {
-    if (y <= 21) return TSG.ENCOUNTER_ZONES.starter;
-    if (y <= 35 && x >= 45) return TSG.ENCOUNTER_ZONES.north;
-    if (x <= 32) return TSG.ENCOUNTER_ZONES.west;
-    if (y >= 67 && x >= 88) return TSG.ENCOUNTER_ZONES.jin;
-    if (y >= 67) return TSG.ENCOUNTER_ZONES.jingchu;
+    var nx = x / (TSG.MAP_WIDTH || MAP_W);
+    var ny = y / (TSG.MAP_HEIGHT || MAP_H);
+    if (ny <= 0.21) return TSG.ENCOUNTER_ZONES.starter;
+    if (ny <= 0.35 && nx >= 0.32) return TSG.ENCOUNTER_ZONES.north;
+    if (nx <= 0.23) return TSG.ENCOUNTER_ZONES.west;
+    if (ny >= 0.67 && nx >= 0.625) return TSG.ENCOUNTER_ZONES.jin;
+    if (ny >= 0.67) return TSG.ENCOUNTER_ZONES.jingchu;
     return TSG.ENCOUNTER_ZONES.central;
   };
 

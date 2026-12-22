@@ -931,6 +931,7 @@
         choices: {},
         exploredWorld: [],
         exploredDungeon: {},
+        mapVersion: 2,
         difficulty: (TSG.SETTINGS && TSG.SETTINGS.difficulty) || 'normal',
         playerX: startTown.x,
         playerY: startTown.y + 1,
@@ -1702,7 +1703,7 @@
 
         ren.drawText(ctx, '吞 食 天 地', W / 2, 118, '#ffd85a', 68, 'center', true);
         ren.drawText(ctx, '— 暗影龙玺 · 蜀汉逆天改命（184～280）—', W / 2, 214, '#ff8573', 24, 'center', true);
-        ren.drawText(ctx, '桃园新手村起步 × 140×100 宏大九州 × 十章魔改剧情 × 招降名将', W / 2, 268, '#cbd6f5', 16, 'center');
+        ren.drawText(ctx, '桃园新手村起步 × 420×300 宏大九州 × 十章魔改剧情 × 招降名将', W / 2, 268, '#cbd6f5', 16, 'center');
 
         var titleItems = this.getTitleMenuItems();
         var titleMenuH = titleItems.length === 4 ? 196 : 152;

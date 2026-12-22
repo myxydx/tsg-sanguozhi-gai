@@ -1,20 +1,386 @@
 (function () {
   window.TSG = window.TSG || {};
 
-  // # 石墙  . 地面  E 出口  S 机关  L 铁闸门  F 火把  T 宝箱  B 祭坛精英
-  // 每座迷宫严格 24x18
+  // ' ' 岩外虚空（勾勒非矩形异形洞窟轮廓）  # 石墙  . 地面  E 出口  S 机关  L 铁闸门  F 火把  T 宝箱  B 祭坛精英
+  function createCanvasGrid(w, h) {
+    var g = [];
+    for (var y = 0; y < h; y++) {
+      var r = [];
+      for (var x = 0; x < w; x++) r.push(' ');
+      g.push(r);
+    }
+    return {
+      w: w,
+      h: h,
+      g: g,
+      carveRect: function (x, y, rw, rh) {
+        for (var j = y; j < y + rh; j++) {
+          if (j <= 0 || j >= h - 1) continue;
+          for (var i = x; i < x + rw; i++) {
+            if (i <= 0 || i >= w - 1) continue;
+            g[j][i] = '.';
+          }
+        }
+      },
+      carveEllipse: function (cx, cy, rx, ry) {
+        for (var j = Math.floor(cy - ry); j <= Math.ceil(cy + ry); j++) {
+          if (j <= 0 || j >= h - 1) continue;
+          for (var i = Math.floor(cx - rx); i <= Math.ceil(cx + rx); i++) {
+            if (i <= 0 || i >= w - 1) continue;
+            var dx = (i - cx) / rx, dy = (j - cy) / ry;
+            if (dx * dx + dy * dy <= 1.0) g[j][i] = '.';
+          }
+        }
+      },
+      carveDiamond: function (cx, cy, rx, ry) {
+        for (var j = Math.floor(cy - ry); j <= Math.ceil(cy + ry); j++) {
+          if (j <= 0 || j >= h - 1) continue;
+          for (var i = Math.floor(cx - rx); i <= Math.ceil(cx + rx); i++) {
+            if (i <= 0 || i >= w - 1) continue;
+            if (Math.abs(i - cx) / rx + Math.abs(j - cy) / ry <= 1.0) g[j][i] = '.';
+          }
+        }
+      },
+      carveCorridor: function (x1, y1, x2, y2, thickness) {
+        var th = thickness || 2;
+        var off = Math.floor((th - 1) / 2);
+        var x = x1, y = y1;
+        while (x !== x2) {
+          this.carveRect(x - off, y - off, th, th);
+          x += x2 > x ? 1 : -1;
+        }
+        while (y !== y2) {
+          this.carveRect(x - off, y - off, th, th);
+          y += y2 > y ? 1 : -1;
+        }
+        this.carveRect(x2 - off, y2 - off, th, th);
+      },
+      carveWall: function (x, y, rw, rh) {
+        for (var j = y; j < y + rh; j++) {
+          if (j < 0 || j >= h) continue;
+          for (var i = x; i < x + rw; i++) {
+            if (i < 0 || i >= w) continue;
+            g[j][i] = '#';
+          }
+        }
+      },
+      carvePillar: function (x, y) {
+        if (y > 0 && y < h - 1 && x > 0 && x < w - 1) g[y][x] = '#';
+      },
+      set: function (x, y, ch) {
+        if (y >= 0 && y < h && x >= 0 && x < w) g[y][x] = ch;
+      },
+      wrapWalls: function () {
+        var out = [];
+        for (var y = 0; y < h; y++) out.push(g[y].slice());
+        for (var j = 0; j < h; j++) {
+          for (var i = 0; i < w; i++) {
+            if (g[j][i] !== ' ') continue;
+            var adj = false;
+            for (var dy = -1; dy <= 1 && !adj; dy++) {
+              for (var dx = -1; dx <= 1 && !adj; dx++) {
+                var ny = j + dy, nx = i + dx;
+                if (ny >= 0 && ny < h && nx >= 0 && nx < w && g[ny][nx] !== ' ' && g[ny][nx] !== '#') {
+                  adj = true;
+                }
+              }
+            }
+            if (adj) out[j][i] = '#';
+          }
+        }
+        g = out;
+        this.g = out;
+      },
+      toRows: function () {
+        return g.map(function (r) { return r.join(''); });
+      },
+    };
+  }
+
+  // 1. 清风山洞：Y 字形分叉山洞（40×30）
+  function buildQingfengCave() {
+    var b = createCanvasGrid(40, 30);
+    // 南入口溶洞
+    b.carveEllipse(20, 24, 6, 4);
+    b.carveRect(18, 17, 4, 6);
+    // 中央分叉大厅
+    b.carveEllipse(20, 15, 5, 4);
+    // 西翼贼营（通往宝箱1）
+    b.carveCorridor(16, 15, 8, 13, 3);
+    b.carveEllipse(7, 11, 5, 5);
+    b.carveCorridor(8, 8, 15, 6, 2);
+    // 东翼崖库（机关房与宝箱2）
+    b.carveCorridor(24, 15, 32, 13, 3);
+    b.carveEllipse(32, 11, 5, 5);
+    b.carveCorridor(31, 8, 25, 6, 2);
+    // 北端独立祭坛密室（仅由铁闸门 L 连通）
+    b.carveRect(14, 2, 12, 6);
+    b.wrapWalls();
+    // 用石墙严密封闭祭坛入口，只在 (19..20,8) 留铁闸门
+    b.carveWall(13, 8, 14, 1);
+    b.set(19, 8, 'L'); b.set(20, 8, 'L');
+    // 打通两侧外廊与闸门前厅
+    b.carveRect(18, 9, 4, 3);
+    b.set(20, 26, 'E');
+    b.set(34, 10, 'S');
+    b.set(20, 4, 'B');
+    b.set(5, 9, 'T');
+    b.set(33, 14, 'T');
+    // 火把点缀
+    [[16, 23], [24, 23], [16, 15], [24, 15], [9, 13], [29, 10], [16, 4], [24, 4]].forEach(function (p) { b.set(p[0], p[1], 'F'); });
+    b.carvePillar(7, 11);
+    return {
+      map: b.toRows(),
+      spawn: { x: 20, y: 25 },
+      chests: {
+        '5,9': { id: 'dc_qf_1', name: '山洞藏金箱', gold: 260, itemId: 'gejin' },
+        '33,14': { id: 'dc_qf_2', name: '山贼私藏宝匣', gold: 150, itemId: 'mudun' },
+      },
+    };
+  }
+
+  // 2. 广宗黄巾地宫：斜切八角形地窖（40×30）
+  function buildGuangzongCrypt() {
+    var b = createCanvasGrid(40, 30);
+    // 八角外廊轮廓
+    b.carveRect(11, 4, 18, 22);
+    b.carveRect(4, 10, 32, 10);
+    b.carveDiamond(20, 15, 16, 12);
+    b.wrapWalls();
+    // 内部回廊石柱群，营造对称祭坛气氛
+    b.carveWall(12, 11, 4, 8);
+    b.carveWall(24, 11, 4, 8);
+    b.carveWall(16, 18, 2, 3);
+    b.carveWall(22, 18, 2, 3);
+    // 北方祭坛内殿（被铁闸封闭）
+    b.carveWall(13, 9, 14, 1);
+    b.carveWall(13, 3, 1, 6);
+    b.carveWall(26, 3, 1, 6);
+    b.set(19, 9, 'L'); b.set(20, 9, 'L');
+    // 机关与宝箱
+    b.set(20, 25, 'E');
+    b.set(34, 15, 'S');
+    b.set(20, 5, 'B');
+    b.set(6, 15, 'T');
+    b.set(24, 5, 'T');
+    [[14, 24], [26, 24], [10, 11], [30, 11], [16, 6], [23, 6], [19, 14], [21, 14]].forEach(function (p) { b.set(p[0], p[1], 'F'); });
+    return {
+      map: b.toRows(),
+      spawn: { x: 20, y: 24 },
+      chests: {
+        '6,15': { id: 'dc_gz_1', name: '地宫铜匣', gold: 340, itemId: 'tiedoumou' },
+        '24,5': { id: 'dc_gz_2', name: '道士密箱', gold: 220, itemId: 'sanlue' },
+      },
+    };
+  }
+
+  // 3. 洛阳皇陵密道：宏伟十字形帝陵（42×32）
+  function buildLuoyangTomb() {
+    var b = createCanvasGrid(42, 32);
+    // 南北神道主轴
+    b.carveRect(17, 20, 8, 10);
+    b.carveRect(18, 11, 6, 10);
+    // 东西墓室双翼
+    b.carveRect(3, 12, 16, 8);
+    b.carveRect(23, 12, 16, 8);
+    b.carveEllipse(6, 16, 4, 5);
+    b.carveEllipse(35, 16, 4, 5);
+    // 北端帝王主陵（十字顶室）
+    b.carveRect(14, 2, 14, 8);
+    b.wrapWalls();
+    // 主陵铁闸封锁
+    b.carveWall(14, 10, 14, 1);
+    b.set(20, 10, 'L'); b.set(21, 10, 'L');
+    // 墓室立柱
+    b.carvePillar(11, 14); b.carvePillar(11, 17);
+    b.carvePillar(30, 14); b.carvePillar(30, 17);
+    b.carvePillar(19, 24); b.carvePillar(22, 24);
+    b.set(20, 28, 'E');
+    b.set(36, 16, 'S');
+    b.set(21, 5, 'B');
+    b.set(5, 16, 'T');
+    b.set(25, 4, 'T');
+    [[18, 27], [23, 27], [15, 15], [26, 15], [8, 13], [33, 13], [16, 5], [25, 8]].forEach(function (p) { b.set(p[0], p[1], 'F'); });
+    return {
+      map: b.toRows(),
+      spawn: { x: 20, y: 27 },
+      chests: {
+        '5,16': { id: 'dc_ly_1', name: '皇陵御宝', gold: 520, itemId: 'liangyinkui' },
+        '25,4': { id: 'dc_ly_2', name: '西凉将军秘匣', gold: 380, itemId: 'xipidun' },
+      },
+    };
+  }
+
+  // 4. 赤壁水寨暗道：S 形蜿蜒地下暗渠（44×28）
+  function buildChibiWaterway() {
+    var b = createCanvasGrid(44, 28);
+    // 起点西南船坞
+    b.carveEllipse(6, 22, 4, 4);
+    // S 型弯曲水渠
+    b.carveCorridor(9, 22, 21, 22, 4);
+    b.carveEllipse(22, 21, 4, 4);
+    b.carveCorridor(22, 18, 22, 13, 3);
+    b.carveCorridor(22, 13, 8, 13, 4);
+    b.carveEllipse(8, 11, 5, 4);
+    b.carveCorridor(11, 8, 30, 8, 3);
+    b.carveEllipse(30, 14, 5, 4);
+    b.carveCorridor(26, 14, 34, 14, 3);
+    // 东北铁索锁闸与火油锚地 Boss 室
+    b.carveRect(33, 3, 9, 8);
+    b.carveCorridor(35, 11, 35, 14, 3);
+    b.wrapWalls();
+    // 铁闸封锁 Boss 室
+    b.carveWall(32, 10, 11, 1);
+    b.set(34, 10, 'L'); b.set(35, 10, 'L');
+    // 标记点
+    b.set(4, 22, 'E');
+    b.set(7, 11, 'S');
+    b.set(37, 5, 'B');
+    b.set(22, 23, 'T');
+    b.set(39, 4, 'T');
+    [[8, 20], [16, 21], [23, 15], [14, 12], [20, 7], [29, 13], [34, 6], [40, 7]].forEach(function (p) { b.set(p[0], p[1], 'F'); });
+    return {
+      map: b.toRows(),
+      spawn: { x: 6, y: 22 },
+      chests: {
+        '22,23': { id: 'dc_cb_1', name: '水寨沉铁箱', gold: 600, itemId: 'liangyinkui' },
+        '39,4': { id: 'dc_cb_2', name: '都督私藏宝匣', gold: 500, itemId: 'xipidun' },
+      },
+    };
+  }
+
+  // 5. 剑阁古栈道：之字形峭壁盘山栈道（38×34）
+  function buildJiangePass() {
+    var b = createCanvasGrid(38, 34);
+    // 第1层：南麓入口台
+    b.carveRect(3, 27, 12, 5);
+    b.carveCorridor(14, 29, 31, 29, 3);
+    b.carveEllipse(31, 28, 4, 3);
+    // 第2层：东折回廊 → 西观景台
+    b.carveCorridor(31, 25, 31, 20, 3);
+    b.carveCorridor(31, 20, 7, 20, 3);
+    b.carveEllipse(6, 19, 4, 4);
+    // 第3层：西折回廊 → 东机关哨台
+    b.carveCorridor(7, 16, 7, 11, 3);
+    b.carveCorridor(7, 11, 30, 11, 3);
+    b.carveEllipse(31, 11, 4, 3);
+    // 顶层：绝壁栈道粮站 Boss 室
+    b.carveRect(12, 2, 13, 6);
+    b.carveCorridor(18, 8, 18, 11, 4);
+    b.wrapWalls();
+    // 铁闸封锁顶层
+    b.carveWall(12, 8, 13, 1);
+    b.set(17, 8, 'L'); b.set(18, 8, 'L');
+    b.set(5, 29, 'E');
+    b.set(32, 11, 'S');
+    b.set(18, 4, 'B');
+    b.set(5, 19, 'T');
+    b.set(22, 3, 'T');
+    [[10, 28], [24, 28], [30, 22], [18, 19], [9, 13], [22, 10], [14, 5], [22, 5]].forEach(function (p) { b.set(p[0], p[1], 'F'); });
+    return {
+      map: b.toRows(),
+      spawn: { x: 7, y: 29 },
+      chests: {
+        '5,19': { id: 'dc_jg_1', name: '栈道军械箱', gold: 750, itemId: 'tiekai' },
+        '22,3': { id: 'dc_jg_2', name: '古道良驹匣', gold: 650, itemId: 'jueying' },
+      },
+    };
+  }
+
+  // 6. 五丈原星坛：菱形七星连环祭坛（42×32）
+  function buildWuzhangAltar() {
+    var b = createCanvasGrid(42, 32);
+    // 大菱形轮廓
+    b.carveDiamond(21, 16, 18, 13);
+    b.wrapWalls();
+    // 内部 carved 星位石障，形成七星环绕格局
+    b.carveDiamond(21, 16, 4, 3);
+    b.carveWall(12, 14, 3, 4);
+    b.carveWall(27, 14, 3, 4);
+    b.carveWall(15, 21, 2, 2);
+    b.carveWall(25, 21, 2, 2);
+    // 中央/北端内坛封锁
+    b.carveWall(16, 9, 10, 1);
+    b.carveWall(16, 3, 1, 6);
+    b.carveWall(25, 3, 1, 6);
+    b.set(20, 9, 'L'); b.set(21, 9, 'L');
+    // 标记点
+    b.set(21, 27, 'E');
+    b.set(6, 16, 'S');
+    b.set(21, 5, 'B');
+    b.set(35, 16, 'T');
+    b.set(23, 5, 'T');
+    [[17, 25], [25, 25], [10, 18], [32, 18], [13, 11], [29, 11], [18, 6], [24, 7]].forEach(function (p) { b.set(p[0], p[1], 'F'); });
+    return {
+      map: b.toRows(),
+      spawn: { x: 21, y: 26 },
+      chests: {
+        '35,16': { id: 'dc_wz_1', name: '星坛御剑匣', gold: 900, itemId: 'qilinjian' },
+        '23,5': { id: 'dc_wz_2', name: '北原仙鹤宝盒', gold: 800, itemId: 'baguapao' },
+      },
+    };
+  }
+
+  // 7. 建业龙玺密殿：品字形三殿皇宫（44×32）
+  function buildJianyeSanctum() {
+    var b = createCanvasGrid(44, 32);
+    // 南庭大院
+    b.carveRect(12, 21, 20, 8);
+    // 中廊
+    b.carveRect(19, 14, 6, 8);
+    // 西偏殿（与北主殿 y<=11 保持一整排宫墙 y=12 相隔）
+    b.carveRect(2, 13, 13, 9);
+    b.carveCorridor(14, 16, 20, 16, 3);
+    // 东偏殿
+    b.carveRect(29, 13, 13, 9);
+    b.carveCorridor(24, 16, 30, 16, 3);
+    // 北主殿（归晋龙玺大殿）
+    b.carveRect(13, 2, 18, 10);
+    b.carveCorridor(21, 12, 21, 15, 4);
+    b.wrapWalls();
+    // 北主殿铁闸门
+    b.carveWall(13, 12, 18, 1);
+    b.set(21, 12, 'L'); b.set(22, 12, 'L');
+    // 殿内石柱
+    b.carvePillar(16, 23); b.carvePillar(27, 23);
+    b.carvePillar(16, 6); b.carvePillar(27, 6);
+    b.carvePillar(7, 17); b.carvePillar(36, 17);
+    b.set(21, 27, 'E');
+    b.set(38, 15, 'S');
+    b.set(21, 5, 'B');
+    b.set(5, 15, 'T');
+    b.set(29, 4, 'T');
+    [[14, 26], [29, 26], [11, 20], [32, 20], [4, 19], [39, 19], [15, 4], [27, 9]].forEach(function (p) { b.set(p[0], p[1], 'F'); });
+    return {
+      map: b.toRows(),
+      spawn: { x: 21, y: 26 },
+      chests: {
+        '5,15': { id: 'dc_jy_1', name: '密殿神戟箱', gold: 1200, itemId: 'fangtianji' },
+        '29,4': { id: 'dc_jy_2', name: '金甲圣宝匣', gold: 1000, itemId: 'huangjinkai' },
+      },
+    };
+  }
+
+  var qf = buildQingfengCave();
+  var gz = buildGuangzongCrypt();
+  var ly = buildLuoyangTomb();
+  var cb = buildChibiWaterway();
+  var jg = buildJiangePass();
+  var wz = buildWuzhangAltar();
+  var jy = buildJianyeSanctum();
+
   TSG.DUNGEONS = {
     qingfeng_cave: {
       id: 'qingfeng_cave',
       name: '清风山洞',
       biome: 'cave',
       biomeName: '青峰岩洞',
-      worldX: 102,
-      worldY: 16,
+      worldX: 306,
+      worldY: 48,
       linkedTown: 'qingfeng',
       recLv: 2,
       desc: '清风寨后山的暗道，摧毁粮仓祭坛可削弱清风寨守军 15% 兵力！',
-      spawn: { x: 2, y: 15 },
+      spawn: qf.spawn,
       encounterPool: [['shanzei', 'shanzei'], ['shanzei', 'huangjin']],
       lvRange: [2, 3],
       introDialog: [
@@ -31,30 +397,8 @@
       boss: [
         { id: 'dengmao', lv: 3 }, { id: 'shanzei', lv: 2 }, { id: 'shanzei', lv: 2 },
       ],
-      chests: {
-        '20,2': { id: 'dc_qf_1', name: '山洞藏金箱', gold: 260, itemId: 'gejin' },
-        '3,2': { id: 'dc_qf_2', name: '山贼私藏宝匣', gold: 150, itemId: 'mudun' },
-      },
-      map: [
-        '########################',
-        '#F....................F#',
-        '#..T....######......T..#',
-        '#.......#....#.........#',
-        '#..##...#..B.#...##....#',
-        '#..##...##LL##...##....#',
-        '#......................#',
-        '####..F...##...F..######',
-        '#.........##...........#',
-        '#..###..........###....#',
-        '#..#.#..######..#.#..S.#',
-        '#..#.#..#F..F#..#.#....#',
-        '#....#..#....#..#..##..#',
-        '#..F.#..........#..##..#',
-        '#....######..####......#',
-        '#.E....................#',
-        '#F....................F#',
-        '########################',
-      ],
+      chests: qf.chests,
+      map: qf.map,
     },
 
     guangzong_crypt: {
@@ -62,12 +406,12 @@
       name: '广宗黄巾地宫',
       biome: 'crypt',
       biomeName: '黄巾地窖',
-      worldX: 80,
-      worldY: 26,
+      worldX: 240,
+      worldY: 78,
       linkedTown: 'guangzong',
       recLv: 4,
       desc: '张角暗中祭炼「黄天残卷」的地下祭坛，摧毁后可大幅削弱广宗敌军！',
-      spawn: { x: 2, y: 15 },
+      spawn: gz.spawn,
       encounterPool: [['huangjin', 'huangjin'], ['huangjin', 'xiliang']],
       lvRange: [4, 5],
       introDialog: [
@@ -84,30 +428,8 @@
       boss: [
         { id: 'zhangbao', lv: 5 }, { id: 'huangjin', lv: 4 }, { id: 'huangjin', lv: 4 },
       ],
-      chests: {
-        '20,2': { id: 'dc_gz_1', name: '地宫铜匣', gold: 340, itemId: 'tiedoumou' },
-        '2,4': { id: 'dc_gz_2', name: '道士密箱', gold: 220, itemId: 'sanlue' },
-      },
-      map: [
-        '########################',
-        '#F..##............##..F#',
-        '#...##..##LL##..##..T..#',
-        '#.......#F..F#.........#',
-        '#.T.##..#..B.#..##.###.#',
-        '#...##..######..##.#S#.#',
-        '#..................#.#.#',
-        '###..F..######..F..#...#',
-        '#.......#....#.....###.#',
-        '#..###..#.##.#..##.....#',
-        '#..#.#..#.##.#..##..F..#',
-        '#..#.#..........##.....#',
-        '#..#.#..######.....##..#',
-        '#..F.#..#F..F#..F..##..#',
-        '#....#..#....#.....##..#',
-        '#.E....................#',
-        '#F....................F#',
-        '########################',
-      ],
+      chests: gz.chests,
+      map: gz.map,
     },
 
     luoyang_tomb: {
@@ -115,12 +437,12 @@
       name: '洛阳皇陵密道',
       biome: 'tomb',
       biomeName: '帝王金陵',
-      worldX: 36,
-      worldY: 42,
+      worldX: 108,
+      worldY: 126,
       linkedTown: 'luoyang',
       recLv: 9,
       desc: '董卓偷藏第一枚暗影龙玺的皇陵地宫，毁掉祭坛后攻克洛阳事半功倍！',
-      spawn: { x: 2, y: 15 },
+      spawn: ly.spawn,
       encounterPool: [['xiliang', 'xiliang'], ['xiliang', 'hubao']],
       lvRange: [8, 10],
       introDialog: [
@@ -138,30 +460,8 @@
         { id: 'huaxiong', lv: 10 }, { id: 'xiliang', lv: 9 }, { id: 'xiliang', lv: 9 },
         { id: 'hubao', lv: 8 },
       ],
-      chests: {
-        '20,2': { id: 'dc_ly_1', name: '皇陵御宝', gold: 520, itemId: 'liangyinkui' },
-        '3,2': { id: 'dc_ly_2', name: '西凉将军秘匣', gold: 380, itemId: 'xipidun' },
-      },
-      map: [
-        '########################',
-        '#F....................F#',
-        '#..T..#####LL#####..T..#',
-        '#.....#F...B....F#.....#',
-        '#.##..#..........#..##.#',
-        '#.##..############..##.#',
-        '#........F....F........#',
-        '####..##........##..####',
-        '#.....##..####..##.....#',
-        '#..F..##..#..#..##..F..#',
-        '#.........#..#......S..#',
-        '#.######..#..#..######.#',
-        '#.#F..F#........#F..F#.#',
-        '#.#....#..####..#....#.#',
-        '#......#..#..#..#......#',
-        '#.E....................#',
-        '#F....................F#',
-        '########################',
-      ],
+      chests: ly.chests,
+      map: ly.map,
     },
 
     chibi_waterway: {
@@ -169,12 +469,12 @@
       name: '赤壁水寨暗道',
       biome: 'waterway',
       biomeName: '赤壁水寨',
-      worldX: 98,
-      worldY: 62,
+      worldX: 294,
+      worldY: 186,
       linkedTown: 'chibi',
       recLv: 16,
       desc: '曹军藏于长江北岸的铁索暗渠，截断火油补给可削弱赤壁水寨守军 15% 兵力！',
-      spawn: { x: 2, y: 15 },
+      spawn: cb.spawn,
       encounterPool: [['shuijun', 'shuijun'], ['shuijun', 'hubao']],
       lvRange: [15, 17],
       introDialog: [
@@ -192,30 +492,8 @@
         { id: 'caimao', lv: 16 }, { id: 'shuijun', lv: 15 }, { id: 'shuijun', lv: 15 },
         { id: 'hubao', lv: 15 },
       ],
-      chests: {
-        '20,2': { id: 'dc_cb_1', name: '水寨沉铁箱', gold: 600, itemId: 'liangyinkui' },
-        '3,2': { id: 'dc_cb_2', name: '都督私藏宝匣', gold: 500, itemId: 'xipidun' },
-      },
-      map: [
-        '########################',
-        '#F....................F#',
-        '#..T...####LL####...T..#',
-        '#..#...#F..B...F#...#..#',
-        '#..#...#........#...#..#',
-        '#..##..##########..##..#',
-        '#.........F..F.........#',
-        '###..###........###..###',
-        '#....#.#..####..#.#....#',
-        '#.S..#.#..#..#..#.#..F.#',
-        '#.#..#....#..#....#..#.#',
-        '#.#..###..#..#..###..#.#',
-        '#.#F...#........#...F#.#',
-        '#..##..#..####..#..##..#',
-        '#......#........#......#',
-        '#.E....................#',
-        '#F....................F#',
-        '########################',
-      ],
+      chests: cb.chests,
+      map: cb.map,
     },
 
     jiange_pass: {
@@ -223,12 +501,12 @@
       name: '剑阁古栈道',
       biome: 'cliff',
       biomeName: '剑阁栈道',
-      worldX: 14,
-      worldY: 60,
+      worldX: 42,
+      worldY: 180,
       linkedTown: 'hanzhong',
       recLv: 21,
       desc: '入汉中必经的峭壁密栈，摧毁魏军前哨粮站可削弱汉中守军 15% 兵力！',
-      spawn: { x: 2, y: 15 },
+      spawn: jg.spawn,
       encounterPool: [['hubao', 'xiliang'], ['hubao', 'hubao']],
       lvRange: [20, 22],
       introDialog: [
@@ -246,30 +524,8 @@
         { id: 'zhanghe', lv: 21 }, { id: 'hubao', lv: 20 }, { id: 'hubao', lv: 20 },
         { id: 'xiliang', lv: 20 },
       ],
-      chests: {
-        '20,2': { id: 'dc_jg_1', name: '栈道军械箱', gold: 750, itemId: 'tiekai' },
-        '3,2': { id: 'dc_jg_2', name: '古道良驹匣', gold: 650, itemId: 'jueying' },
-      },
-      map: [
-        '########################',
-        '#F..#..............#..F#',
-        '#..T#..####LL####..#T..#',
-        '#...#..#F......F#..#...#',
-        '#...#..#...B....#..#...#',
-        '##..#..##########..#..##',
-        '#......F........F......#',
-        '#..####..##..##..####..#',
-        '#..#.....#....#.....#..#',
-        '#..#..F..#.##.#..F..#..#',
-        '#..#.....#.##.#.....#..#',
-        '#..###...#....#...###..#',
-        '#....#...##..##...#..S.#',
-        '###..#..F......F..#..#.#',
-        '#....#............#....#',
-        '#.E....................#',
-        '#F....................F#',
-        '########################',
-      ],
+      chests: jg.chests,
+      map: jg.map,
     },
 
     wuzhang_altar: {
@@ -277,12 +533,12 @@
       name: '五丈原星坛',
       biome: 'altar',
       biomeName: '五丈星坛',
-      worldX: 20,
-      worldY: 31,
+      worldX: 60,
+      worldY: 93,
       linkedTown: 'wuzhang',
       recLv: 24,
       desc: '司马懿暗设的锁星祭坛，破除后不仅削弱五丈原守军 15% 兵力，更能护持七星灯！',
-      spawn: { x: 2, y: 15 },
+      spawn: wz.spawn,
       encounterPool: [['hubao', 'jinbing'], ['hubao', 'hubao']],
       lvRange: [23, 25],
       introDialog: [
@@ -300,30 +556,8 @@
         { id: 'guohuai', lv: 25 }, { id: 'hubao', lv: 24 }, { id: 'hubao', lv: 24 },
         { id: 'jinbing', lv: 23 },
       ],
-      chests: {
-        '20,2': { id: 'dc_wz_1', name: '星坛御剑匣', gold: 900, itemId: 'qilinjian' },
-        '3,2': { id: 'dc_wz_2', name: '北原仙鹤宝盒', gold: 800, itemId: 'baguapao' },
-      },
-      map: [
-        '########################',
-        '#F....................F#',
-        '#..T..#####LL#####..T..#',
-        '#.##..#F........F#..##.#',
-        '#.....#....B.....#.....#',
-        '#..#..############..#..#',
-        '#..#..F..........F..#..#',
-        '#..#..###..##..###..#..#',
-        '#.....#.#..##..#.#.....#',
-        '####..#.#......#.#..####',
-        '#S....#..######..#.....#',
-        '#..#..#..#F..F#..#..#..#',
-        '#..#.....#....#.....#..#',
-        '#..####..#.##.#..####..#',
-        '#......F.#....#.F......#',
-        '#.E....................#',
-        '#F....................F#',
-        '########################',
-      ],
+      chests: wz.chests,
+      map: wz.map,
     },
 
     jianye_sanctum: {
@@ -331,12 +565,12 @@
       name: '建业龙玺密殿',
       biome: 'sanctum',
       biomeName: '建业龙殿',
-      worldX: 106,
-      worldY: 84,
+      worldX: 318,
+      worldY: 252,
       linkedTown: 'jianye',
       recLv: 30,
       desc: '司马炎用以汇聚三玺执念的归晋密殿，毁掉阵眼可削弱建业终战守军 15% 兵力！',
-      spawn: { x: 2, y: 15 },
+      spawn: jy.spawn,
       encounterPool: [['jinbing', 'jinbing'], ['jinbing', 'hubao']],
       lvRange: [29, 31],
       introDialog: [
@@ -354,30 +588,8 @@
         { id: 'duyu', lv: 30 }, { id: 'jinbing', lv: 29 }, { id: 'jinbing', lv: 29 },
         { id: 'jinbing', lv: 29 },
       ],
-      chests: {
-        '20,2': { id: 'dc_jy_1', name: '密殿神戟箱', gold: 1200, itemId: 'fangtianji' },
-        '3,2': { id: 'dc_jy_2', name: '金甲圣宝匣', gold: 1000, itemId: 'huangjinkai' },
-      },
-      map: [
-        '########################',
-        '#F....................F#',
-        '#..T..#####LL#####..T..#',
-        '#.....#F...B....F#.....#',
-        '#.###.#..........#.###.#',
-        '#...#.############.#...#',
-        '#...#.##........##.#...#',
-        '###.#....F.##.F....#.###',
-        '#...####...##...####...#',
-        '#...#..#...##...#..#.S.#',
-        '#...#..#..####..#..#...#',
-        '#.###..#........#..###.#',
-        '#.#F...###.##.###...F#.#',
-        '#.#......#.##.#......#.#',
-        '#...###..........###...#',
-        '#.E....................#',
-        '#F....................F#',
-        '########################',
-      ],
+      chests: jy.chests,
+      map: jy.map,
     },
   };
 
@@ -486,7 +698,7 @@
     while (queue.length > 0) {
       var cur = queue.shift();
       var cx = cur[0], cy = cur[1];
-      if (grid[cy][cx] === '.' && (Math.abs(cx - sx) + Math.abs(cy - sy) >= 4)) {
+      if (grid[cy][cx] === '.' && (Math.abs(cx - sx) + Math.abs(cy - sy) >= 5)) {
         candidates.push({ x: cx, y: cy });
       }
       for (var i = 0; i < dirs.length; i++) {
@@ -494,13 +706,13 @@
         var key = nx + ',' + ny;
         if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen[key]) continue;
         var ch = grid[ny][nx];
-        if (ch === '#' || ch === 'L') continue;
+        if (ch === '#' || ch === ' ' || ch === 'L') continue;
         seen[key] = true;
         queue.push([nx, ny]);
       }
     }
 
-    // 洗牌候选格并尽量分散放置秘策碑 (R) + 奇遇点 (M)，深层略增奇遇数量
+    // 洗牌候选格并尽量分散放置秘策碑 (R) + 奇遇点 (M)
     for (var j = candidates.length - 1; j > 0; j--) {
       var r = Math.floor(Math.random() * (j + 1));
       var tmp = candidates[j]; candidates[j] = candidates[r]; candidates[r] = tmp;
@@ -522,14 +734,14 @@
 
     var steles = [];
     var mysteries = [];
-    var steleCount = 2;
-    var mysteryCount = curFloor >= 3 ? 3 : 2;
+    var steleCount = 3;
+    var mysteryCount = curFloor >= 3 ? 4 : 3;
     for (var s = 0; s < steleCount; s++) {
-      var pR = pickFar(5);
+      var pR = pickFar(6);
       if (pR) { grid[pR.y][pR.x] = 'R'; steles.push(pR.x + ',' + pR.y); }
     }
     for (var u = 0; u < mysteryCount; u++) {
-      var pM = pickFar(4);
+      var pM = pickFar(6);
       if (pM) { grid[pM.y][pM.x] = 'M'; mysteries.push(pM.x + ',' + pM.y); }
     }
 
