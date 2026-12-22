@@ -732,14 +732,15 @@
     },
 
     unlock: function () {
+      var shouldResumeBgm = !this.muted && !this.bgmMuted && this.bgmVolume > 0 && !!this.bgmName &&
+        (this._pendingHdRetry || (!this.bgmTimer && (!this._hdCurrent || this._hdCurrent.paused)));
       if (this.ctx) {
         if (this.ctx.state === 'suspended') {
           try { this.ctx.resume(); } catch (e) {}
         }
-        if (this._pendingHdRetry && this.audioMode === 'hd' && this.bgmName && !this.muted && !this.bgmMuted) {
+        if (shouldResumeBgm) {
           this._pendingHdRetry = false;
-          var rName = this.bgmName;
-          this.playBGM(rName, true);
+          this.playBGM(this.bgmName, true);
         }
         return true;
       }
@@ -750,7 +751,7 @@
         if (this.ctx.state === 'suspended') this.ctx.resume();
         this.setupMaster();
         this.buildNoiseBuffer();
-        if (this._pendingHdRetry && this.audioMode === 'hd' && this.bgmName && !this.muted && !this.bgmMuted) {
+        if (shouldResumeBgm) {
           this._pendingHdRetry = false;
           this.playBGM(this.bgmName, true);
         }
@@ -999,7 +1000,7 @@
       return this.intensity;
     },
 
-    tone: function (freq, duration, type, gainVal, delay) {
+    tone: function (freq, duration, type, gainVal, delay, attackSec) {
       if (this.muted || !freq) return;
       if (!this.ctx && !this.unlock()) return;
       try {
@@ -1007,11 +1008,12 @@
         var osc = this.ctx.createOscillator();
         var gain = this.ctx.createGain();
         var vol = gainVal || 0.045;
+        var atk = (typeof attackSec === 'number' && attackSec > 0) ? Math.min(attackSec, duration * 0.5) : Math.min(0.008, duration * 0.2);
         osc.type = type || 'square';
         osc.frequency.setValueAtTime(freq, t0);
         // 轻微起音包络，消除爆音，听感更温润饱满
         gain.gain.setValueAtTime(0.0005, t0);
-        gain.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.008, duration * 0.2));
+        gain.gain.linearRampToValueAtTime(vol, t0 + atk);
         gain.gain.exponentialRampToValueAtTime(0.0008, t0 + duration);
         osc.connect(gain);
         gain.connect(this.dest());
@@ -1466,8 +1468,8 @@
           break;
         case 'ui_confirm':
         case 'confirm':
-          this.tone(880, 0.09, 'sine', 0.045, 0);
-          this.tone(1320, 0.09, 'sine', 0.028, 0);
+          this.tone(880, 0.09, 'sine', 0.045, 0, 0.004);
+          this.tone(1320, 0.09, 'sine', 0.028, 0, 0.004);
           break;
         case 'ui_seal':
           this.sweepTone(160, 55, 0.12, 'sine', 0.075, 0);
@@ -2245,6 +2247,45 @@
         this.bgmTimer = null;
       }
       this._stopHdElement(0);
+    },
+
+    // SPEC_07 · 只读音频巡检接口（供 QA 与验收核查）
+    getAudioAudit: function () {
+      var coreFiles = [
+        'assets/audio/bgm_title.mp3',
+        'assets/audio/bgm_chronicle.mp3',
+        'assets/audio/bgm_world.mp3',
+        'assets/audio/bgm_dungeon.mp3',
+        'assets/audio/bgm_battle.mp3',
+        'assets/audio/bgm_boss.mp3',
+      ];
+      var hdTracks = {};
+      for (var i = 0; i < coreFiles.length; i++) {
+        var fp = coreFiles[i];
+        hdTracks[fp] = (this._hdStatus && this._hdStatus[fp]) || 'untested';
+      }
+      return {
+        prefsKey: PREFS_KEY,
+        audioMode: this.audioMode,
+        bgmVolume: this.bgmVolume,
+        sfxVolume: this.sfxVolume,
+        muted: !!this.muted,
+        bgmMuted: !!this.bgmMuted,
+        sfxMuted: !!this.sfxMuted,
+        crossfadeSec: CROSSFADE_SEC,
+        masterBus: {
+          lowpassHz: 5200,
+          lowpassQ: 0.7,
+          compressor: { threshold: -14, knee: 18, ratio: 6, attack: 0.005, release: 0.15 },
+          connected: !!this.master,
+        },
+        uiSfx: ['ui_scroll', 'ui_confirm', 'ui_seal'],
+        weaponSfx: ['hit_spear', 'hit_blade', 'hit_sword', 'hit_bow', 'hit_fan'],
+        hdTracks: hdTracks,
+        activeBgm: this.bgmName || null,
+        synthRunning: !!this.bgmTimer,
+        hdRunning: !!(this._hdCurrent && !this._hdCurrent.paused),
+      };
     },
   };
 

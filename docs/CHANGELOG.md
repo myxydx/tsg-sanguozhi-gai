@@ -30,6 +30,21 @@
 
 ---
 
+## [v1.0.0-p3] - 2026-12-22
+
+> 基于 `SPEC_07_AudioPolish` 逐项复核与边界补强。
+
+### 变更与修复 (Changed & Fixed)
+- **首次解锁 BGM 保底起播**（`src/engine/audio.js`）：`unlock()` 恢复/初始化 `AudioContext` 后，若当前未静音且存在待播 `bgmName` 但 synth 与 HD 均未起播，立即补播 `playBGM(this.bgmName, true)`，杜绝缺失 MP3 场景下首次点击/触控后偶发静音。
+- **`ui_confirm` 起音包络精确对齐 SPEC_07**（`src/engine/audio.js`）：`tone()` 支持可选 `attackSec` 参数，`ui_confirm` 双正弦（`880Hz + 1320Hz`, `0.09s`）严格设为 `0.004s` 起音。
+- **只读巡检接口 `TSG.Audio.getAudioAudit()`**（`src/engine/audio.js`）：导出防疲劳母线参数（`5200Hz / Q=0.7`、`compressor -14/18/6/0.005/0.15`）、分轨增益、Crossfade（`0.45s`）、6 首 Lyria MP3 状态及 3 项古典 UI / 5 系武器音效清单。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否
+- 旧存档兼容策略：100% 兼容旧档与 `localStorage['tsg_audio_prefs']`。
+
+---
+
 ## [v1.0.0-p2] - 2026-12-22
 
 > 基于 `SPEC_11_ArtAndPrologue` 需求 3（开局史期导语与全局历史背景描述）。
