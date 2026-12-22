@@ -1070,12 +1070,14 @@
         ren.drawMenu(ctx, W / 2 - 210, 170, 420, 224, slots, this.subIdx, { lineH: 46, size: 15 });
       } else if (this.mode === 'dialog' && this.dialogQueue.length > 0) {
         var line = this.dialogQueue[0];
-        var speakerGen = null;
-        var gKeys = Object.keys(TSG.GENERALS || {});
-        for (var gi = 0; gi < gKeys.length; gi++) {
-          if (TSG.GENERALS[gKeys[gi]].name === line.speaker) {
-            speakerGen = TSG.GENERALS[gKeys[gi]];
-            break;
+        var speakerGen = (TSG.Assets && TSG.Assets.resolveSpeaker) ? TSG.Assets.resolveSpeaker(line.speaker) : null;
+        if (!speakerGen && TSG.GENERALS) {
+          var gKeys = Object.keys(TSG.GENERALS);
+          for (var gi = 0; gi < gKeys.length; gi++) {
+            if (TSG.GENERALS[gKeys[gi]].name === line.speaker) {
+              speakerGen = TSG.GENERALS[gKeys[gi]];
+              break;
+            }
           }
         }
         ren.drawBox(ctx, 20, H - 154, W - 40, 134);

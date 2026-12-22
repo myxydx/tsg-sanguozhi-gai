@@ -28,7 +28,8 @@ Game/
     │   ├── skills.js               # 15 项军师计策、5 大阵型、3 系×3 阶全军共享技能树
     │   ├── items.js                # 6 槽装备（含 5 系共 22 把武器）、8 种消耗品与 Tier 1~3 商店清单
     │   ├── generals.js             # 54 名武将模板、5 阶官职、4 维实战磨炼、10 项专属被动与职能映射
-    │   ├── roster_ext.js           # P3-4 外延名册 TSG.ROSTER_EXT（14 人）与 [将录] 索引 TSG.Roster
+    │   ├── roster_ext.js           # P3-4 外延名册 TSG.ROSTER_EXT（15 人，含庞统零孤儿配对）与 [将录] 索引 TSG.Roster
+    │   ├── five_passes_slice.js    # Task 001 A1_E06_FIVE_PASSES_SLICE（千里走单骑 romance 切片，乌巢 cutscene_only）
     │   ├── dungeons.js             # 7 座 24×18 地宫地图、7 种生态标识与肉鸽词条/奇遇构建器
     │   ├── maps.js                 # 140×100 九州大地图、24 座据点配置、20 处野外秘宝与主线攻城对白
     │   ├── story.js                # 开场/尾声、军帐议事、地方志、战败复盘、羁绊短剧、战略抉择、魏吴幕间、彩蛋与史官系统
@@ -36,11 +37,12 @@ Game/
     ├── engine/
     │   ├── audio.js                # Web Audio 合成器（13 首 64 步四声道配乐、战斗高潮动态分层、40+ 音效）
     │   ├── save.js                 # 自动档+3 手动档读写、存档结构向后兼容归一化（含 activeBuffs 旧档迁移）、JSON 导入导出
-    │   ├── assets.js               # 本地立绘/背景预加载、40×40 离屏像素化缓存与 getPortraitAudit()（无 getImageData）
+    │   ├── assets.js               # Task 001 MANIFEST 零 404 清单、分批非阻塞加载、40×40 量化缓存、resolveSpeaker() 与配对/立绘审计
+    │   ├── story_state.js          # Task 001 StoryState（flags/if_metrics/epitaph_gallery/debt_to_cao）与 DeathProtocolValidator
     │   ├── sprites.js              # 图块、行走小人、11 名专属+通用战斗精灵、5 系武器像素叠加与头像绘制
     │   ├── actor_anim.js           # P1/SPEC_11 4 向步行步态与战斗 7 态姿态机（含 5 系武器跟随与 80ms 柔和受击）
     │   ├── battle_vfx.js           # P4/SPEC_06 克制像素帧 6 系计策与命中/格挡/弹道特效（零霓虹零全屏闪）
-    │   ├── renderer.js             # 低饱和古风色板 TSG.UI_PALETTE、两阶段 TSG.UIHitbox（40px 兜底无抢占）、漆金 UI、6 战场背景、7 地宫生态
+    │   ├── renderer.js             # 低饱和古风色板 TSG.UI_PALETTE、两阶段 TSG.UIHitbox（44px 兜底无抢占）、漆金 UI、6 战场背景、7 地宫生态
     │   ├── touch.js                # 移动端 H5 触控适配 TSG.Touch（竖屏提示、虚拟 D-Pad、双圆钮、[捷] 胶囊、拖动滚轮）
     │   ├── buffs.js                # 统一 Buff 调度层 TSG.Buffs 与 TSG.BUFF_DEFS（地宫词条/史官润色/战略抉择/军令/风物补给）
     │   └── battle.js               # 回合制战斗引擎（场景背景强绑定、回复百分比上限、词条大减法、台词硬节流、4 处 Buff 钩子）
@@ -89,6 +91,8 @@ tests/
 | 全角色 4 向步态/战斗姿态与立绘审计（P1） | 已完成 | `actor_anim.js`, `assets.js`, `sprites.js`, `renderer.js`, `battle.js`, `world.js`, `town_walk.js`, `dungeon.js`：4 向步态与兵种微特征、`idle/advance/attack/cast/hurt/guard/ko` 7 态、5 系武器跟随、80ms 宣纸米白受击与 `getPortraitAudit()`（`e18b025`） |
 | 开局 3 屏史期导语与章节史期摘要（P2） | 已完成 | `story_assets.js`, `main.js`, `renderer.js`, `world.js`, `chronicle_ui.js`：`TSG.PROLOGUE_BRIEF`、`TSG.getChapterEraSummary()`、可跳过导语页、大地图可折叠 `[史期]` 条、攻城战前情报与 `[H]` 竹简史期信息带（`2274bce`） |
 | 音频打磨与巡检补强（P3） | 已完成 | `audio.js`：`unlock()` 首次交互保底起播 BGM、`ui_confirm` 4ms 起音包络对齐 `SPEC_07` 与只读 `getAudioAudit()`（`54af9f4`） |
+| Task 001 移动端启动解耦、`PointerEvent` 与贴图零 404 配对 | 已完成 | `main.js`, `touch.js`, `renderer.js`, `assets.js`, `roster_ext.js`, `world.js`, `style.css`, `index.html`：修复 `prologueBrief` `update()` 致命报错、首帧与资源加载解耦、`try/catch + unhandledrejection` 兜底按钮、统一 `PointerEvent` + `getBoundingClientRect()/DPR` (`0px` 误差) + `>=44px` 热区、`100dvh + safe-area` 非阻断竖屏提示；`MANIFEST` 登记 `7/7` 背景 + `19/19` 立绘 JPG（补录 `pangtong` 清零孤儿，5 `pendingPortraits` 零 404 盲探） |
+| Task 001 `StoryState`、`death_protocol` 校验器与五关切片 | 已完成 | `story_state.js`, `five_passes_slice.js`, `save.js`, `tests/verify_001_p0_mobile_and_five_passes.js`：`StoryState` 序列化接入 `Save.normalize()`、`DeathProtocolValidator` 必填/断链校验、`A1_E06_FIVE_PASSES_SLICE`（`basis: romance`，乌巢 `cutscene_only`），Win/Loss/Turn 3 存读档恢复全绿 |
 | 克制像素帧策略动效收口（P4） | 已完成 | `battle_vfx.js`, `renderer.js`, `battle.js`：6 系计策 4 帧像素网格演出、斩/刺/盾挡/破甲/联携反馈与像素羽箭/符印弹道（`87ba353`） |
 
 ---

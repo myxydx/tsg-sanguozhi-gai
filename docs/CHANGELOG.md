@@ -30,6 +30,29 @@
 
 ---
 
+## [v1.0.0-task001] - 2026-12-22
+
+> 执行 `SYNC_HUB TASK: 001_p0_mobile_and_five_passes`（Google Doc `1gGGPlR2hFqoLB_6MPvuPGvKIq10zzcxGKEE-4MjvLi8`）与全量贴图素材零 404 配对。
+
+### 新增 (Added)
+- **SYNC_HUB 文件化收发目录**：新建 `docs/SYNC_HUB/inbox/001_p0_mobile_and_five_passes.md` 与回执 `docs/SYNC_HUB/outbox/001_p0_mobile_and_five_passes.receipt.json`，并登记至 `docs/gdocs_manifest.json`。
+- **`StoryState` 与 `death_protocol` 校验器**（`src/engine/story_state.js`、`src/engine/save.js`、`index.html`）：挂载 `TSG.StoryState`（`flags / if_metrics / epitaph_gallery / debt_to_cao / serialize() / deserialize()`）与 `TSG.DeathProtocolValidator`（强制校验 `premonition / farewell / epitaph` 必填与 `requiresFlags / setsFlags / flagLinks` 断链）；`TSG.Save.normalize()` 无损补齐旧存档 `storyState`。
+- **`A1_E06_FIVE_PASSES_SLICE` 最小可运行切片**（`src/data/five_passes_slice.js`、`index.html`）：千里走单骑关羽护送切片（`basis: 'romance'`，`escort_move / cleave / extract_zone`，五关守将与挽歌协议，Win/Loss/Turn 3 存读档闭环）；**乌巢火起（`WUCHAO_EVENT`）严格锁定 `mode: 'cutscene_only', playable: false`**。
+- **综合无头验收脚本**（`tests/verify_001_p0_mobile_and_five_passes.js`）：覆盖 `schema_and_flags`、`mobile_390x844_boot`（含 `375×667`）、`pointer_hit_offset_px`（`0px`）、`save_restore_turn3` 与磁盘贴图零孤儿/零 404 校验。
+
+### 修复与重构 (Fixed & Changed)
+- **启动解耦与致命卡死修复**（`src/scenes/main.js`、`index.html`、`style.css`）：
+  - **修复致命缺陷**：移除 `main.js` `update(dt)` 中误调用 `this.renderPrologueBrief(ctx, W, H, ren)` 导致的 `ReferenceError` RAF 冻结，并移除竖屏 `update()` 硬阻断。
+  - 首帧同步绘制并立即启动 RAF（`<= 2s` on `390×844` & `375×667`），贴图预加载改为 `setTimeout(..., 0)` 异步分批调度；RAF 内 `update/render` 分段 `try/catch`；监听全局 `error / unhandledrejection` 激活非阻断兜底按钮 `#fallbackEntryOverlay > #fallbackStartBtn`。
+- **统一 `PointerEvent`、`>=44px` 热区与非阻断竖屏提示**（`src/engine/touch.js`、`src/engine/renderer.js`、`src/scenes/main.js`、`style.css`）：支持 `PointerEvent` 环境统一绑定 `pointerdown/pointermove/pointerup/pointercancel`（不重复绑 `click`），新增 `TSG.Game.getCanvasMetrics()` 精确映射 `getBoundingClientRect()` 与 DPR（`1..2`）；`UIHitbox` 与 `Touch` 胶囊/快捷项最小热区统一提升至 `44px`；`html, body` 启用 `100dvh + overflow: hidden + env(safe-area-inset-*)`，`#gameCanvas` `touch-action: none`、按钮 `touch-action: manipulation`；竖屏改为顶部非阻断提示条，不再全屏遮罩拦截操作。
+- **全量贴图素材零 404 配对**（`src/engine/assets.js`、`src/data/roster_ext.js`、`src/scenes/world.js`、`src/scenes/main.js`、`assets/README.md`）：建立声明式 `TSG.Assets.MANIFEST`（`7/7` 背景 JPG + `19/19` 立绘 JPG + `5` `pendingPortraits`），启动期仅优先加载 `title_main` 并按批异步加载其余已登记资产（杜绝 404 盲探）；补录 `pangtong` 至 `TSG.ROSTER_EXT` 清零孤儿贴图；新增 `TSG.Assets.resolveSpeaker()` 与 `getAssetPairingAudit()` 并接入对话/夜话/抉择/尾声。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：是（新增可选字段 `storyState`）
+- 旧存档兼容策略：`TSG.Save.normalize()` 自动通过 `TSG.StoryState.normalize()` 无损补齐默认值，100% 兼容旧存档。
+
+---
+
 ## [v1.0.0-p4] - 2026-12-22
 
 > 策略动效收口（`SPEC_06` / `src/engine/battle_vfx.js`）。

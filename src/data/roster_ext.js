@@ -87,6 +87,11 @@
       str: 72, int: 68, spd: 70, troopType: 'inf', weaponType: 'sword', color: '#8C6D32',
       bio: '汉末益州郡豪族，先主崩后联络孟获起兵南中，终为夷帅高定部所杀。', isExt: true,
     },
+    pangtong: {
+      id: 'pangtong', name: '庞统', courtesy: '字士元 · 军师中郎将', faction: 'shu', era: '赤壁/入蜀',
+      str: 48, int: 96, spd: 74, troopType: 'str', weaponType: 'fan', color: '#5A8F7B',
+      bio: '襄阳人，号“凤雏”，与诸葛亮齐名。献策取益州，惜于围攻雒城时中流矢卒。', isExt: true,
+    },
   };
 
   TSG.Roster = {

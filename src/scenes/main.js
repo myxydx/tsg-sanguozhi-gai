@@ -40,33 +40,135 @@
     heldKeys: { up: false, down: false, left: false, right: false },
     lastTime: 0,
     toastTimer: null,
+    _firstPaintDone: false,
+    _firstPaintMs: null,
+    _lastRuntimeError: null,
+    _errorGuardsInstalled: false,
+    _bootStartMs: 0,
+
+    showFallbackEntry: function (msg) {
+      if (typeof document === 'undefined' || !document.getElementById) return;
+      var ov = document.getElementById('fallbackEntryOverlay');
+      var txt = document.getElementById('fallbackEntryMsg');
+      if (txt && msg) txt.textContent = String(msg);
+      if (ov) {
+        ov.hidden = false;
+        if (ov.classList && ov.classList.add) ov.classList.add('active');
+      }
+    },
+
+    hideFallbackEntry: function () {
+      if (typeof document === 'undefined' || !document.getElementById) return;
+      var ov = document.getElementById('fallbackEntryOverlay');
+      if (ov) {
+        ov.hidden = true;
+        if (ov.classList && ov.classList.remove) ov.classList.remove('active');
+      }
+    },
+
+    _installGlobalErrorGuards: function () {
+      if (this._errorGuardsInstalled) return;
+      this._errorGuardsInstalled = true;
+      var self = this;
+      if (typeof window !== 'undefined' && window.addEventListener) {
+        window.addEventListener('error', function (ev) {
+          var msg = (ev && ev.message) || '运行时异常';
+          self._lastRuntimeError = msg;
+          if (!self._firstPaintDone || self.scene === 'title' || self.scene === 'prologueBrief') {
+            self.showFallbackEntry('画面初始化异常，可点击下方按钮直接进入：' + String(msg).slice(0, 48));
+          }
+        });
+        window.addEventListener('unhandledrejection', function (ev) {
+          var reason = (ev && ev.reason) ? String(ev.reason.message || ev.reason) : '异步任务异常';
+          self._lastRuntimeError = reason;
+          if (!self._firstPaintDone || self.scene === 'title' || self.scene === 'prologueBrief') {
+            self.showFallbackEntry('资源异步加载失败，可点击下方按钮继续：' + reason.slice(0, 48));
+          }
+        });
+      }
+    },
 
     init: function () {
+      this._bootStartMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      this._installGlobalErrorGuards();
       this.canvas = document.getElementById('gameCanvas');
-      this.dpr = 2;
+      var devDpr = (typeof window !== 'undefined' && typeof window.devicePixelRatio === 'number' && window.devicePixelRatio > 0)
+        ? window.devicePixelRatio
+        : 2;
+      this.dpr = Math.max(1, Math.min(2, devDpr));
       if (this.canvas) {
         this.canvas.width = TSG.CONFIG.WIDTH * this.dpr;
         this.canvas.height = TSG.CONFIG.HEIGHT * this.dpr;
       }
-      this.ctx = this.canvas.getContext('2d');
-      this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      this.ctx.imageSmoothingEnabled = false;
-      if (TSG.Assets && TSG.Assets.preloadAll) TSG.Assets.preloadAll();
+      this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
+      if (this.ctx) {
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        this.ctx.imageSmoothingEnabled = false;
+      }
       if (TSG.Touch && TSG.Touch.init) TSG.Touch.init(this.canvas);
       this.applyLoadedSettings();
       this.bindInputs();
       this.bindUIButtons();
       this.syncTopBarButtons();
-      this.lastTime = performance.now();
+
+      // P0 移动端首帧解耦：先完成首帧绘制与 RAF 循环启动，再异步分批预加载贴图资产
       var self = this;
+      try {
+        if (this.ctx) this.render();
+        this._firstPaintDone = true;
+        var nowBoot = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+        this._firstPaintMs = Math.max(0, Math.round(nowBoot - this._bootStartMs));
+        this.hideFallbackEntry();
+      } catch (eBoot) {
+        this._lastRuntimeError = String((eBoot && eBoot.message) || eBoot);
+        this.showFallbackEntry('首帧绘制异常，点击下方按钮重试或直接开始');
+      }
+
+      this.lastTime = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
       function loop(now) {
-        var dt = Math.min(0.05, (now - self.lastTime) / 1000);
-        self.lastTime = now;
-        self.update(dt);
-        self.render();
+        var curNow = typeof now === 'number' ? now : Date.now();
+        var dt = Math.max(0, Math.min(0.05, (curNow - self.lastTime) / 1000));
+        self.lastTime = curNow;
+        try {
+          self.update(dt);
+        } catch (eu) {
+          self._lastRuntimeError = String((eu && eu.message) || eu);
+          if (!self._firstPaintDone) self.showFallbackEntry('更新循环异常，点击继续');
+        }
+        try {
+          if (self.ctx) {
+            self.render();
+            if (!self._firstPaintDone) {
+              self._firstPaintDone = true;
+              var tFp = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+              self._firstPaintMs = Math.max(0, Math.round(tFp - self._bootStartMs));
+              self.hideFallbackEntry();
+            }
+          }
+        } catch (er) {
+          self._lastRuntimeError = String((er && er.message) || er);
+          self.showFallbackEntry('渲染异常，点击下方按钮继续');
+        }
         requestAnimationFrame(loop);
       }
       requestAnimationFrame(loop);
+
+      if (typeof setTimeout === 'function') {
+        setTimeout(function () {
+          try {
+            if (TSG.Assets && TSG.Assets.preloadAll) TSG.Assets.preloadAll();
+          } catch (ea) {
+            self._lastRuntimeError = String((ea && ea.message) || ea);
+          }
+        }, 0);
+        setTimeout(function () {
+          if (!self._firstPaintDone) {
+            self.showFallbackEntry('启动耗时较长，可点击直接进入游戏');
+          }
+        }, 1800);
+      } else if (TSG.Assets && TSG.Assets.preloadAll) {
+        TSG.Assets.preloadAll();
+      }
     },
 
     applyLoadedSettings: function () {
@@ -253,6 +355,24 @@
       var btnChronicle = document.getElementById('btnChronicle');
       var btnFullscreen = document.getElementById('btnFullscreen');
       var importInput = document.getElementById('saveImportInput');
+      var fallbackStartBtn = document.getElementById('fallbackStartBtn');
+      if (fallbackStartBtn) {
+        fallbackStartBtn.addEventListener('click', function () {
+          try { if (TSG.Audio && TSG.Audio.unlock) TSG.Audio.unlock(); } catch (e) {}
+          self._lastRuntimeError = null;
+          self.hideFallbackEntry();
+          try {
+            if (self.scene === 'title') {
+              self.startNewGame();
+            } else if (self.ctx) {
+              self.render();
+            }
+          } catch (ef) {
+            self._lastRuntimeError = String((ef && ef.message) || ef);
+            self.toast('重试进入失败，请刷新页面');
+          }
+        });
+      }
       if (btnSpeed) {
         btnSpeed.addEventListener('click', function () {
           TSG.CONFIG.BATTLE_SPEED = TSG.CONFIG.BATTLE_SPEED === 2 ? 1 : 2;
@@ -423,31 +543,34 @@
       });
 
       if (this.canvas) {
-        this.canvas.addEventListener('click', function (e) {
-          if (TSG.Touch && TSG.Touch.shouldIgnoreSyntheticClick && TSG.Touch.shouldIgnoreSyntheticClick()) {
-            return;
-          }
-          TSG.Audio.unlock();
-          var pt = self.canvasEventToLogical(e);
-          if (!pt) return;
-          if (!self.transition && !self.settingsOpen && !self.chronicleOpen && TSG.UIHitbox && TSG.UIHitbox.handleClick(pt.x, pt.y)) {
-            return;
-          }
-          self.handleCanvasClick(pt.x, pt.y);
-        });
-        this.canvas.addEventListener('mousemove', function (e) {
-          var pt = self.canvasEventToLogical(e);
-          if (!pt) return;
-          if (!self.transition && !self.settingsOpen && !self.chronicleOpen && TSG.UIHitbox) {
-            var hit = TSG.UIHitbox.handleMove(pt.x, pt.y);
-            if (!hit && self.scene === 'battle' && TSG.Battle && TSG.Battle.handleMove) {
-              hit = TSG.Battle.handleMove(pt.x, pt.y);
+        var unifiedPointer = !!(TSG.Touch && TSG.Touch.usesPointerEvents);
+        if (!unifiedPointer) {
+          this.canvas.addEventListener('click', function (e) {
+            if (TSG.Touch && TSG.Touch.shouldIgnoreSyntheticClick && TSG.Touch.shouldIgnoreSyntheticClick()) {
+              return;
             }
-            self.canvas.style.cursor = hit ? 'pointer' : '';
-          } else {
-            self.canvas.style.cursor = '';
-          }
-        });
+            TSG.Audio.unlock();
+            var pt = self.canvasEventToLogical(e);
+            if (!pt) return;
+            if (!self.transition && !self.settingsOpen && !self.chronicleOpen && TSG.UIHitbox && TSG.UIHitbox.handleClick(pt.x, pt.y)) {
+              return;
+            }
+            self.handleCanvasClick(pt.x, pt.y);
+          });
+          this.canvas.addEventListener('mousemove', function (e) {
+            var pt = self.canvasEventToLogical(e);
+            if (!pt) return;
+            if (!self.transition && !self.settingsOpen && !self.chronicleOpen && TSG.UIHitbox) {
+              var hit = TSG.UIHitbox.handleMove(pt.x, pt.y);
+              if (!hit && self.scene === 'battle' && TSG.Battle && TSG.Battle.handleMove) {
+                hit = TSG.Battle.handleMove(pt.x, pt.y);
+              }
+              self.canvas.style.cursor = hit ? 'pointer' : '';
+            } else {
+              self.canvas.style.cursor = '';
+            }
+          });
+        }
         this.canvas.addEventListener('contextmenu', function (e) {
           e.preventDefault();
           if (!self.transition && !self.settingsOpen && !self.chronicleOpen && TSG.UIHitbox) {
@@ -462,10 +585,10 @@
       }
     },
 
-    canvasEventToLogical: function (e) {
-      if (!this.canvas) return null;
+    getCanvasMetrics: function () {
+      if (!this.canvas || !this.canvas.getBoundingClientRect) return null;
       var rect = this.canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return null;
+      if (!rect || !rect.width || !rect.height) return null;
       var W = TSG.CONFIG.WIDTH;
       var H = TSG.CONFIG.HEIGHT;
       var targetRatio = W / H;
@@ -482,8 +605,25 @@
         offsetY = (rect.height - drawH) * 0.5;
       }
       return {
-        x: (e.clientX - rect.left - offsetX) * (W / drawW),
-        y: (e.clientY - rect.top - offsetY) * (H / drawH),
+        dpr: this.dpr || 1,
+        logicalW: W,
+        logicalH: H,
+        rect: rect,
+        drawW: drawW,
+        drawH: drawH,
+        offsetX: offsetX,
+        offsetY: offsetY,
+        scaleX: W / drawW,
+        scaleY: H / drawH,
+      };
+    },
+
+    canvasEventToLogical: function (e) {
+      var m = this.getCanvasMetrics();
+      if (!m || !e) return null;
+      return {
+        x: (e.clientX - m.rect.left - m.offsetX) * m.scaleX,
+        y: (e.clientY - m.rect.top - m.offsetY) * m.scaleY,
       };
     },
 
@@ -1739,7 +1879,6 @@
         return;
       }
       if (this.settingsOpen) return;
-      if (TSG.Touch && TSG.Touch.enabled && TSG.Touch.isPortrait) return;
       if (this.banterQueue && this.banterQueue.length > 0) return;
       var moveKeys = this.heldKeys;
       if (TSG.Touch && TSG.Touch.enabled && TSG.Touch.getVirtualKeys) {
@@ -1754,7 +1893,7 @@
       if (this.scene === 'world') {
         TSG.WorldScene.update(dt, moveKeys);
       } else if (this.scene === 'prologueBrief') {
-        this.renderPrologueBrief(ctx, W, H, ren);
+        // 静态史期导语页，渲染在 render() 中执行
       } else if (this.scene === 'chapterCard' && this.chapterCardInfo) {
         this.chapterCardInfo.elapsed = (this.chapterCardInfo.elapsed || 0) + dt;
         if (this.chapterCardInfo.elapsed >= 2.0) {
@@ -1880,8 +2019,8 @@
         ctx.fillRect(0, 0, W, H);
         ren.drawBox(ctx, 76, 60, W - 152, H - 120, C.gold);
         ren.drawText(ctx, '重大史策 · ' + sc.title, W / 2, 92, C.gold, 28, 'center', true);
-        var scGen = null;
-        if (sc.speaker && TSG.GENERALS) {
+        var scGen = (TSG.Assets && TSG.Assets.resolveSpeaker) ? TSG.Assets.resolveSpeaker(sc.speaker) : null;
+        if (!scGen && sc.speaker && TSG.GENERALS) {
           Object.keys(TSG.GENERALS).forEach(function (gk) {
             if (!scGen && TSG.GENERALS[gk].name === sc.speaker) scGen = TSG.GENERALS[gk];
           });
@@ -2014,8 +2153,8 @@
             ren.drawText(ctx, slide.subtitle, W / 2, 192, '#ff9c7a', 19, 'center', true);
           }
 
-          var epGen = null;
-          if (slide.speaker && TSG.GENERALS) {
+          var epGen = (TSG.Assets && TSG.Assets.resolveSpeaker) ? TSG.Assets.resolveSpeaker(slide.speaker) : null;
+          if (!epGen && slide.speaker && TSG.GENERALS) {
             if (TSG.GENERALS[slide.speaker]) {
               epGen = TSG.GENERALS[slide.speaker];
             } else {
@@ -2279,8 +2418,8 @@
       ctx.fillStyle = 'rgba(4, 6, 16, 0.35)';
       ctx.fillRect(0, H - 178, W, 178);
       ren.drawBox(ctx, 20, H - 160, W - 40, 142, C.gold);
-      var spGen = null;
-      if (line.speaker && TSG.GENERALS) {
+      var spGen = (TSG.Assets && TSG.Assets.resolveSpeaker) ? TSG.Assets.resolveSpeaker(line.speaker) : null;
+      if (!spGen && line.speaker && TSG.GENERALS) {
         if (TSG.GENERALS[line.speaker]) spGen = TSG.GENERALS[line.speaker];
         else {
           var gKeys = Object.keys(TSG.GENERALS);

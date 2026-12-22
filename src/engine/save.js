@@ -109,6 +109,12 @@
       if (TSG.Roster && typeof TSG.Roster.syncFromState === 'function') {
         TSG.Roster.syncFromState(d);
       }
+      // Task 001 · StoryState 向后兼容归一化
+      if (TSG.StoryState && typeof TSG.StoryState.normalize === 'function') {
+        d.storyState = TSG.StoryState.normalize(d.storyState).toPlain();
+      } else if (!d.storyState || typeof d.storyState !== 'object') {
+        d.storyState = { version: 1, flags: {}, if_metrics: { loyalty: 0, mercy: 0, renown: 0, hubris: 0 }, epitaph_gallery: [], debt_to_cao: 100 };
+      }
       // P3-2 · 大地图与地宫战争迷雾持久化字段归一化
       if (Array.isArray(d.exploredWorld)) {
         var ewSeen = {};

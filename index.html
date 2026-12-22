@@ -30,6 +30,12 @@
 
     <main class="screen-wrap">
       <canvas id="gameCanvas" width="960" height="640" tabindex="0"></canvas>
+      <div id="fallbackEntryOverlay" class="fallback-entry-overlay" hidden aria-live="polite">
+        <div class="fallback-entry-card">
+          <div id="fallbackEntryMsg" class="fallback-entry-msg">画面加载缓慢或遇到异常，可直接继续进入游戏</div>
+          <button id="fallbackStartBtn" type="button">继续 / 进入游戏</button>
+        </div>
+      </div>
     </main>
 
     <footer class="controls-bar">
@@ -50,6 +56,8 @@
   <script src="src/data/maps.js"></script>
   <script src="src/data/story.js"></script>
   <script src="src/data/story_assets.js"></script>
+  <script src="src/engine/story_state.js"></script>
+  <script src="src/data/five_passes_slice.js"></script>
   <script src="src/data/portraits.js"></script>
   <script src="src/engine/audio.js"></script>
   <script src="src/engine/save.js"></script>

@@ -241,8 +241,8 @@
           return z;
         }
       }
-      // Pass 2: 仅移动端开启小按钮 40px 对称外扩兜底，按距中心最近优先
-      var minSize = (TSG.Touch && TSG.Touch.enabled) ? 40 : 0;
+      // Pass 2: 仅移动端开启小按钮 44px 对称外扩兜底，按距中心最近优先
+      var minSize = (TSG.Touch && TSG.Touch.enabled) ? 44 : 0;
       if (minSize > 0) {
         var best = null;
         var bestDistSq = Infinity;
