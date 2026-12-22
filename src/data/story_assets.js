@@ -6,19 +6,147 @@
   // 红线：正史克制风、无玩法系统词、去污名化称谓（黄巾军/太平道众/流民军）
   // ══════════════════════════════════════════════════════════════
 
-  // 1. 全 10 章"竖排古卷"过场标题卡
-  TSG.CHAPTER_CARDS = [
-    { chapterIdx: 0, era: '中平元年', title: '黄巾起事', comment: '大饥岁荒，道众聚起，州郡裂土英雄生。' },
-    { chapterIdx: 1, era: '初平元年', title: '虎牢伐董', comment: '关东诸侯各怀异志，唯剑锋直指洛阳。' },
-    { chapterIdx: 2, era: '兴平元年', title: '徐州易主', comment: '仁德得民心，然孤城无援，终难久安。' },
-    { chapterIdx: 3, era: '建安五年', title: '官渡风云', comment: '袁曹争衡于河朔，寄人篱下非长久计。' },
-    { chapterIdx: 4, era: '建安十三年', title: '赤壁焚舟', comment: '东南风起，火照大江，三分之势初定。' },
-    { chapterIdx: 5, era: '建安十九年', title: '益州既定', comment: '跨有荆益，保其岩阻，始得立国之基。' },
-    { chapterIdx: 6, era: '建安二十四年', title: '汉中称王', comment: '定军山一战功成，进位汉中，北望关陇。' },
-    { chapterIdx: 7, era: '建兴十二年', title: '秋风五丈', comment: '鞠躬尽瘁，死而后已，星落而志不移。' },
-    { chapterIdx: 8, era: '延熙年间', title: '问鼎中原', comment: '孤军北出，直叩许洛，以攻代守续汉祚。' },
-    { chapterIdx: 9, era: '咸熙至太康', title: '归晋终局', comment: '天下大势合久必分，史册只录忠义之名。' },
+  // 0. SPEC_11 · 需求 3：开局史期导语（3 屏克制正史导语，单屏 <= 45 字、每句 <= 20 字，无玩法系统词）
+  TSG.PROLOGUE_BRIEF = [
+    {
+      id: 'era',
+      tag: '其一 · 时代坐标',
+      era: '中平元年（184）',
+      lines: [
+        '东汉末年，中平元年，',
+        '黄巾四起，州郡失序。',
+      ],
+    },
+    {
+      id: 'factions',
+      tag: '其二 · 各方处境',
+      era: '汉室倾颓',
+      lines: [
+        '朝廷威微，豪强并起，',
+        '无绝对正邪，唯求存续与安民。',
+      ],
+    },
+    {
+      id: 'perspective',
+      tag: '其三 · 开局视角',
+      era: '季汉初起',
+      lines: [
+        '以蜀汉视角起步，自幽冀边地行军，',
+        '记乱世代偿，录兴废春秋。',
+      ],
+    },
   ];
+
+  // 1. 全 10 章"竖排古卷"过场标题卡（附声明式历史时期摘要）
+  TSG.CHAPTER_CARDS = [
+    {
+      chapterIdx: 0,
+      era: '中平元年',
+      eraSpan: '184–189 年',
+      keyEvent: '黄巾起事·汉灵末年',
+      factionSituation: '朝廷征调州郡，太平道众据冀青，豪强初蓄兵力。',
+      title: '黄巾起事',
+      comment: '大饥岁荒，道众聚起，州郡裂土英雄生。',
+    },
+    {
+      chapterIdx: 1,
+      era: '初平元年',
+      eraSpan: '190–193 年',
+      keyEvent: '关东讨董·迁都长安',
+      factionSituation: '董卓挟天子居洛阳，关东联军各守地界，互不相下。',
+      title: '虎牢伐董',
+      comment: '关东诸侯各怀异志，唯剑锋直指洛阳。',
+    },
+    {
+      chapterIdx: 2,
+      era: '兴平元年',
+      eraSpan: '194–198 年',
+      keyEvent: '徐州易主·群雄割据',
+      factionSituation: '曹操据兖州，吕布争徐州，袁术称淮南，刘备无根基。',
+      title: '徐州易主',
+      comment: '仁德得民心，然孤城无援，终难久安。',
+    },
+    {
+      chapterIdx: 3,
+      era: '建安五年',
+      eraSpan: '199–205 年',
+      keyEvent: '官渡争衡·河北易手',
+      factionSituation: '袁绍拥四州之众南下，曹操扼守官渡，刘备辗转汝南。',
+      title: '官渡风云',
+      comment: '袁曹争衡于河朔，寄人篱下非长久计。',
+    },
+    {
+      chapterIdx: 4,
+      era: '建安十三年',
+      eraSpan: '207–209 年',
+      keyEvent: '三顾茅庐·赤壁水战',
+      factionSituation: '曹军南下荆襄，孙刘暂结盟好，依托江防拒北师。',
+      title: '赤壁焚舟',
+      comment: '东南风起，火照大江，三分之势初定。',
+    },
+    {
+      chapterIdx: 5,
+      era: '建安十九年',
+      eraSpan: '211–215 年',
+      keyEvent: '入蜀定益·鼎足初成',
+      factionSituation: '曹操稳中原，孙权固江东，刘备跨荆益初成鼎足。',
+      title: '益州既定',
+      comment: '跨有荆益，保其岩阻，始得立国之基。',
+    },
+    {
+      chapterIdx: 6,
+      era: '建安二十四年',
+      eraSpan: '217–223 年',
+      keyEvent: '汉中之战·称王立国',
+      factionSituation: '曹魏失汉中退守关陇，孙刘荆州生隙，三国分立渐定。',
+      title: '汉中称王',
+      comment: '定军山一战功成，进位汉中，北望关陇。',
+    },
+    {
+      chapterIdx: 7,
+      era: '建兴十二年',
+      eraSpan: '228–234 年',
+      keyEvent: '五出祁山·秋风五丈',
+      factionSituation: '蜀汉以一州北抗曹魏，司马懿坚壁消耗，僵持渭水。',
+      title: '秋风五丈',
+      comment: '鞠躬尽瘁，死而后已，星落而志不移。',
+    },
+    {
+      chapterIdx: 8,
+      era: '延熙年间',
+      eraSpan: '238–262 年',
+      keyEvent: '凉州拉锯·问鼎中原',
+      factionSituation: '姜维倚陇右牵制曹魏，司马氏渐执魏政，三国疲敝。',
+      title: '问鼎中原',
+      comment: '孤军北出，直叩许洛，以攻代守续汉祚。',
+    },
+    {
+      chapterIdx: 9,
+      era: '咸熙至太康',
+      eraSpan: '263–280 年',
+      keyEvent: '三分归晋·时代落幕',
+      factionSituation: '晋代魏室而东下，旧臣各怀忠义，百年乱世归于一统。',
+      title: '归晋终局',
+      comment: '天下大势合久必分，史册只录忠义之名。',
+    },
+  ];
+
+  TSG.getChapterEraSummary = function (chapterIdx) {
+    var list = TSG.CHAPTER_CARDS || [];
+    var idx = (typeof chapterIdx === 'number' && !isNaN(chapterIdx))
+      ? Math.max(0, Math.min(list.length - 1, Math.floor(chapterIdx)))
+      : 0;
+    var card = list[idx] || list[0];
+    if (!card) return null;
+    return {
+      chapterIdx: idx,
+      era: card.era || '',
+      eraSpan: card.eraSpan || card.era || '',
+      keyEvent: card.keyEvent || card.title || '',
+      factionSituation: card.factionSituation || card.comment || '',
+      title: card.title || '',
+    };
+  };
 
   // 2. 核心战役与支线 [史注]（正史 / 演义双视角批注）
   TSG.HIST_NOTES = {

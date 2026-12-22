@@ -681,6 +681,14 @@
       this.drawText(ctx, '季', sx + 22, sy + 4, '#E6DEC8', 15, 'center', true);
       this.drawText(ctx, '汉', sx + 22, sy + 22, '#E6DEC8', 15, 'center', true);
 
+      // 顶部纪年跨度与底部格局简注（SPEC_11 需求 3）
+      if (card && card.eraSpan) {
+        this.drawText(ctx, card.eraSpan + (card.keyEvent ? ('  ·  ' + card.keyEvent) : ''), W / 2, 74, '#A89F8D', 13, 'center', false);
+      }
+      if (card && card.factionSituation) {
+        this.drawText(ctx, card.factionSituation, W / 2, H - 102, '#C9BFAA', 13, 'center', false);
+      }
+
       this.drawText(ctx, '按任意键 / 点击跳过', W / 2, H - 72, '#8C6D32', 13, 'center', false);
       ctx.restore();
     },

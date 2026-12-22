@@ -37,6 +37,7 @@
     prevY: 0,
     trail: [],
     showMinimap: true,
+    eraBriefExpanded: false,
 
     enter: function (gameState) {
       if (TSG.Branch && TSG.Branch.recoverIfCorrupted) {
@@ -44,6 +45,7 @@
       }
       this.state = gameState;
       this.mode = 'explore';
+      this.eraBriefExpanded = !!(gameState && !gameState.openingPlayed);
       this.moving = false;
       this.moveProgress = 0;
       this.fromX = gameState.playerX;
@@ -882,6 +884,45 @@
         ren.drawMinimap(ctx, W - 180, 52, 168, 120, this.state);
       }
 
+      // SPEC_11 需求 3：左上可折叠 [史期] 简报条（不遮挡左下 D-Pad 与右上小地图/胶囊）
+      if (this.mode === 'explore' && typeof TSG.getChapterEraSummary === 'function') {
+        var eraSum = TSG.getChapterEraSummary(this.state.chapterIdx || 0);
+        if (eraSum) {
+          var selfEra = this;
+          if (!this.eraBriefExpanded) {
+            var ebX = 12, ebY = 52, ebW = 216, ebH = 28;
+            ctx.fillStyle = 'rgba(14, 13, 12, 0.84)';
+            ctx.fillRect(ebX, ebY, ebW, ebH);
+            ctx.strokeStyle = '#8C6D32';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(ebX + 0.5, ebY + 0.5, ebW - 1, ebH - 1);
+            ren.drawText(ctx, '[史期] ' + eraSum.eraSpan + ' · 展开 ▾', ebX + 10, ebY + 7, '#C8A252', 12, 'left', true);
+            if (TSG.UIHitbox) {
+              TSG.UIHitbox.register('world_era_brief_toggle', ebX, ebY, ebW, ebH, function () {
+                selfEra.eraBriefExpanded = true;
+                if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_scroll');
+              });
+            }
+          } else {
+            var ebX2 = 12, ebY2 = 52, ebW2 = 336, ebH2 = 66;
+            ctx.fillStyle = 'rgba(14, 13, 12, 0.88)';
+            ctx.fillRect(ebX2, ebY2, ebW2, ebH2);
+            ctx.strokeStyle = '#C8A252';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(ebX2 + 0.5, ebY2 + 0.5, ebW2 - 1, ebH2 - 1);
+            ren.drawText(ctx, '[史期] ' + eraSum.eraSpan + ' · ' + eraSum.keyEvent, ebX2 + 10, ebY2 + 8, '#C8A252', 12, 'left', true);
+            ren.drawText(ctx, '收起 ▴', ebX2 + ebW2 - 10, ebY2 + 8, '#A89F8D', 11, 'right', false);
+            ren.drawWrappedText(ctx, eraSum.factionSituation, ebX2 + 10, ebY2 + 30, ebW2 - 20, 16, '#E6DEC8', 11, false);
+            if (TSG.UIHitbox) {
+              TSG.UIHitbox.register('world_era_brief_toggle', ebX2, ebY2, ebW2, ebH2, function () {
+                selfEra.eraBriefExpanded = false;
+                if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_scroll');
+              });
+            }
+          }
+        }
+      }
+
       // 左下角地宫携带词条紧凑提示条
       var wCave = (TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || [])).filter(function (e) { return e && e.battlesLeft > 0; });
       if (wCave.length > 0 && this.mode === 'explore') {
@@ -1071,11 +1112,15 @@
         if (scPreBr) scItems.push('［支线］' + (scPreBr.entryLabel || scPreBr.title));
         scItems.push('暂且退兵（稍后再战）');
         var scHighlight = this.confirmIdx === 0 ? 0 : (scPreBr ? (this.confirmIdx === 1 ? 2 : 3) : 2);
-        ren.drawBox(ctx, 20, H - 166, W - 360, 146);
-        ren.drawText(ctx, '攻打【' + pt.name + '】 推荐Lv.' + (pt.recLv || 1) + '  (' + warn + ')', 40, H - 144, C.gold, 16, 'left', true);
-        ren.drawText(ctx, '敌阵：' + (garSummary || '未知'), 40, H - 110, C.text, 13);
-        ren.drawText(ctx, '我阵：' + curFmObj.name + '  （[Q]/←→ 或点击右侧一键换阵）', 40, H - 78, C.hpGreen, 13);
-        ren.drawText(ctx, pt.desc, 40, H - 48, C.dim, 12);
+        var scEra = (typeof TSG.getChapterEraSummary === 'function') ? TSG.getChapterEraSummary(this.state.chapterIdx || 0) : null;
+        ren.drawBox(ctx, 20, H - 184, W - 360, 164);
+        ren.drawText(ctx, '攻打【' + pt.name + '】 推荐Lv.' + (pt.recLv || 1) + '  (' + warn + ')', 40, H - 166, C.gold, 16, 'left', true);
+        if (scEra) {
+          ren.drawText(ctx, '史期：' + scEra.eraSpan + ' · ' + scEra.keyEvent + '（' + scEra.factionSituation.slice(0, 18) + (scEra.factionSituation.length > 18 ? '…' : '') + '）', 40, H - 138, '#C8A252', 11, 'left', false);
+        }
+        ren.drawText(ctx, '敌阵：' + (garSummary || '未知'), 40, H - 114, C.text, 13);
+        ren.drawText(ctx, '我阵：' + curFmObj.name + '  （[Q]/←→ 或点击右侧一键换阵）', 40, H - 84, C.hpGreen, 13);
+        ren.drawText(ctx, pt.desc, 40, H - 52, C.dim, 12);
         ren.drawMenu(ctx, W - 328, scMenuY, 308, scMenuH, scItems, scHighlight, {
           lineH: 38, size: 14, hitboxPrefix: 'siege_confirm',
           onItemHover: function (i) {

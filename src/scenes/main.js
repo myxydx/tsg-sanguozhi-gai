@@ -20,6 +20,7 @@
     banterTitle: '',
     afterBanter: null,
     chapterCardInfo: null,
+    prologueIdx: 0,
     interludeInfo: null,
     interludeIdx: 0,
     interludeLeftId: null,
@@ -540,6 +541,11 @@
         return;
       }
 
+      if (this.scene === 'prologueBrief') {
+        this.advancePrologueBrief();
+        return;
+      }
+
       if (this.scene === 'chapterCard') {
         this._exitChapterCard();
         return;
@@ -835,6 +841,18 @@
         return;
       }
 
+      if (this.scene === 'prologueBrief') {
+        if (action === 'confirm' || action === 'right') {
+          this.advancePrologueBrief();
+        } else if (action === 'left' && this.prologueIdx > 0) {
+          this.prologueIdx--;
+          if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_scroll');
+        } else if (action === 'cancel') {
+          this.skipPrologueBrief();
+        }
+        return;
+      }
+
       if (this.scene === 'chapterCard') {
         if (action === 'confirm' || action === 'cancel' || action) {
           this._exitChapterCard();
@@ -887,6 +905,32 @@
       }
     },
 
+    showPrologueBrief: function () {
+      var slides = Array.isArray(TSG.PROLOGUE_BRIEF) ? TSG.PROLOGUE_BRIEF : [];
+      if (slides.length === 0) {
+        this.showChapterCard(TSG.CHAPTERS[0], null);
+        return;
+      }
+      this.prologueIdx = 0;
+      this.scene = 'prologueBrief';
+      if (TSG.Audio && TSG.Audio.playBGM) TSG.Audio.playBGM('chronicle');
+    },
+
+    advancePrologueBrief: function () {
+      var slides = Array.isArray(TSG.PROLOGUE_BRIEF) ? TSG.PROLOGUE_BRIEF : [];
+      if (this.prologueIdx + 1 < slides.length) {
+        this.prologueIdx++;
+        if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_scroll');
+      } else {
+        this.skipPrologueBrief();
+      }
+    },
+
+    skipPrologueBrief: function () {
+      if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_seal');
+      this.showChapterCard(TSG.CHAPTERS[0], null);
+    },
+
     _exitChapterCard: function () {
       if (this._exitingChapterCard) return;
       this._exitingChapterCard = true;
@@ -929,7 +973,7 @@
           TSG.Audio.playBGM('council');
         }
       };
-      if (this.scene === 'title' || this.scene === 'loadMenu') go();
+      if (this.scene === 'title' || this.scene === 'loadMenu' || this.scene === 'prologueBrief') go();
       else this.transitionTo(go, 'fade', 0.35);
     },
 
@@ -991,7 +1035,7 @@
       if (TSG.Save && TSG.Save.normalize) {
         this.state = TSG.Save.normalize(this.state);
       }
-      this.showChapterCard(TSG.CHAPTERS[0], null);
+      this.showPrologueBrief();
     },
 
     syncChapterProgress: function (showCard) {
@@ -1709,6 +1753,8 @@
       }
       if (this.scene === 'world') {
         TSG.WorldScene.update(dt, moveKeys);
+      } else if (this.scene === 'prologueBrief') {
+        this.renderPrologueBrief(ctx, W, H, ren);
       } else if (this.scene === 'chapterCard' && this.chapterCardInfo) {
         this.chapterCardInfo.elapsed = (this.chapterCardInfo.elapsed || 0) + dt;
         if (this.chapterCardInfo.elapsed >= 2.0) {
@@ -1777,6 +1823,8 @@
         });
         ren.drawMenu(ctx, 130, 178, W - 260, 232, items, this.loadIdx, { lineH: 48, size: 17 });
         ren.drawText(ctx, 'Enter / Z 读取   X / ESC 返回', W / 2, 450, C.dim, 15, 'center');
+      } else if (this.scene === 'prologueBrief') {
+        this.renderPrologueBrief(ctx, W, H, ren);
       } else if (this.scene === 'chapterCard' && this.chapterCardInfo) {
         var selfCcR = this;
         if (ren.drawVerticalChapterCard && this.chapterCardInfo.vCard) {
@@ -2159,6 +2207,69 @@
         }
         ren.drawText(ctx, '←/→ 选择   Enter / 点击 确认', W / 2, H - 118, C.dim, 12, 'center');
       }
+    },
+
+    renderPrologueBrief: function (ctx, W, H, ren) {
+      var slides = Array.isArray(TSG.PROLOGUE_BRIEF) ? TSG.PROLOGUE_BRIEF : [];
+      var idx = Math.max(0, Math.min(Math.max(0, slides.length - 1), this.prologueIdx || 0));
+      var slide = slides[idx] || { tag: '开局导语', era: '中平元年（184）', lines: ['东汉末年，中平元年。'] };
+      var selfP = this;
+
+      ctx.save();
+      ctx.fillStyle = '#0E0D0C';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#8C6D32';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(56.5, 48.5, W - 113, H - 97);
+      ctx.strokeStyle = 'rgba(200, 162, 82, 0.30)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(68.5, 60.5, W - 137, H - 121);
+
+      // 顶部史期角标与跳过按钮
+      ren.drawText(ctx, '史 期 导 语', 96, 84, '#8C6D32', 14, 'left', true);
+      var skX = W - 196, skY = 76, skW = 100, skH = 34;
+      ctx.fillStyle = 'rgba(14, 13, 12, 0.88)';
+      ctx.fillRect(skX, skY, skW, skH);
+      ctx.strokeStyle = '#C8A252';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(skX + 0.5, skY + 0.5, skW - 1, skH - 1);
+      ren.drawText(ctx, '跳过 [Esc]', skX + skW / 2, skY + 9, '#E6DEC8', 13, 'center', false);
+      if (TSG.UIHitbox) {
+        TSG.UIHitbox.register('prologue_skip', skX, skY, skW, skH, function () {
+          selfP.skipPrologueBrief();
+        });
+      }
+
+      // 中央竹简细线与纪年标题
+      ctx.strokeStyle = 'rgba(140, 109, 50, 0.32)';
+      ctx.beginPath();
+      ctx.moveTo(140, 162);
+      ctx.lineTo(W - 140, 162);
+      ctx.moveTo(140, H - 162);
+      ctx.lineTo(W - 140, H - 162);
+      ctx.stroke();
+
+      ren.drawText(ctx, slide.tag || '', W / 2, 196, '#5A8F7B', 15, 'center', true);
+      ren.drawText(ctx, slide.era || '', W / 2, 238, '#C8A252', 32, 'center', true);
+
+      var lines = Array.isArray(slide.lines) ? slide.lines : [];
+      var ly = 318;
+      for (var i = 0; i < lines.length; i++) {
+        ren.drawText(ctx, lines[i], W / 2, ly + i * 44, '#E6DEC8', 22, 'center', false);
+      }
+
+      // 进度点（1/3 ~ 3/3）
+      var total = Math.max(1, slides.length);
+      var dotGap = 24;
+      var dotStartX = W / 2 - ((total - 1) * dotGap) / 2;
+      for (var d = 0; d < total; d++) {
+        var dx = dotStartX + d * dotGap;
+        ctx.fillStyle = d === idx ? '#C8A252' : 'rgba(140, 109, 50, 0.38)';
+        ctx.fillRect(Math.round(dx - (d === idx ? 7 : 4)), H - 134, d === idx ? 14 : 8, 4);
+      }
+      var hint = (idx + 1 < total) ? '点击 / Enter 继续下一屏' : '点击 / Enter 启卷第一章';
+      ren.drawText(ctx, hint + '  （' + (idx + 1) + ' / ' + total + '）', W / 2, H - 102, '#A89F8D', 13, 'center', false);
+      ctx.restore();
     },
 
     renderBanterOverlay: function (ctx, W, H, ren) {

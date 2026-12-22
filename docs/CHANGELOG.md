@@ -30,6 +30,20 @@
 
 ---
 
+## [v1.0.0-p2] - 2026-12-22
+
+> 基于 `SPEC_11_ArtAndPrologue` 需求 3（开局史期导语与全局历史背景描述）。
+
+### 新增 (Added)
+- **开局 3 屏克制史期导语**（`src/data/story_assets.js`、`src/scenes/main.js`）：新增 `TSG.PROLOGUE_BRIEF`（时代坐标 / 各方处境 / 开局视角，单屏 ≤ 45 字、每句 ≤ 20 字、零系统词）；`startNewGame()` 先进入 `prologueBrief` 场景（配合 `chronicle` 古琴留白 BGM 与 `ui_scroll / ui_seal` 音效），支持键盘/鼠标/触控逐屏推进、回退及右上 `[跳过]` 一键直入第一章。
+- **全 10 章历史时期摘要**（`src/data/story_assets.js`、`src/engine/renderer.js`、`src/scenes/world.js`、`src/scenes/chronicle_ui.js`）：为 `TSG.CHAPTER_CARDS` 补充 `eraSpan / keyEvent / factionSituation` 与统一只读入口 `TSG.getChapterEraSummary()`；竖排章回过场补充顶部纪年跨度与底部格局简注；大地图左上新增可折叠 `[史期]` 简报条（新开局默认展开一次，读档默认收起）；攻城战前情报窗补充 1 行 `史期`；`[H]` 史官竹简首屏顶部补充「当前史期」信息带。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否
+- 旧存档兼容策略：100% 兼容旧档。
+
+---
+
 ## [v1.0.0-p1] - 2026-12-22
 
 > 基于 `SPEC_11_ArtAndPrologue` 需求 2 与需求 1 巡检钩子。

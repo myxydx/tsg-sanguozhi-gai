@@ -191,25 +191,37 @@
       if (this.tab === 'chronicle') {
         var list = ch.entries || [];
         var notes = TSG.HIST_NOTES || {};
+        var eraNow = (typeof TSG.getChapterEraSummary === 'function') ? TSG.getChapterEraSummary(state.chapterIdx || 0) : null;
+        var eraOffsetY = 0;
+        if (eraNow) {
+          ctx.fillStyle = 'rgba(200, 162, 82, 0.10)';
+          ctx.fillRect(bx + 26, by + 106, bw - 52, 34);
+          ctx.strokeStyle = 'rgba(140, 109, 50, 0.45)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(bx + 26.5, by + 106.5, bw - 53, 33);
+          ren.drawText(ctx, '【当前史期】' + eraNow.eraSpan + ' · ' + eraNow.keyEvent + '  —  ' + eraNow.factionSituation, bx + 38, by + 116, '#C8A252', 12, 'left', false);
+          eraOffsetY = 36;
+        }
         if (list.length === 0) {
-          ren.drawText(ctx, '竹简未落墨——攻克重镇后，史官将执笔呈简候裁。', W / 2, by + 240, '#B8B09A', 15, 'center');
+          ren.drawText(ctx, '竹简未落墨——攻克重镇后，史官将执笔呈简候裁。', W / 2, by + 240 + Math.floor(eraOffsetY * 0.5), '#B8B09A', 15, 'center');
         } else {
           var recent = list.slice(-4);
-          var ey = by + 114;
+          var ey = by + 114 + eraOffsetY;
           for (var i = recent.length - 1; i >= 0; i--) {
             var e = recent[i];
             var realIdx = list.length - recent.length + i;
             var isPend = (ch.pendingIdx === realIdx);
+            var cardH = eraOffsetY > 0 ? 64 : 74;
             ctx.fillStyle = isPend ? 'rgba(200, 162, 82, 0.14)' : 'rgba(230, 222, 200, 0.05)';
-            ctx.fillRect(bx + 26, ey, bw - 52, 74);
+            ctx.fillRect(bx + 26, ey, bw - 52, cardH);
             var badge = isPend ? '［待批］' : (e.verdict === 'spin' ? '［润色］' : '［直书］');
             var badgeCol = isPend ? '#C8A252' : (e.verdict === 'spin' ? '#B83B2A' : '#5A8F7B');
-            ren.drawText(ctx, badge + ' ' + e.title, bx + 38, ey + 7, badgeCol, 14, 'left', true);
+            ren.drawText(ctx, badge + ' ' + e.title, bx + 38, ey + 6, badgeCol, 13, 'left', true);
 
             // [史注] 角标按钮
             var noteObj = (e.townId && notes[e.townId]) ? notes[e.townId] : null;
             if (noteObj) {
-              var nbx = bx + bw - 102, nby = ey + 6, nbw = 64, nbh = 20;
+              var nbx = bx + bw - 102, nby = ey + 5, nbw = 64, nbh = 20;
               ctx.fillStyle = 'rgba(200, 162, 82, 0.2)';
               ctx.fillRect(nbx, nby, nbw, nbh);
               ctx.strokeStyle = '#C8A252';
@@ -226,11 +238,11 @@
             }
 
             var bodyText = e.verdict === 'spin' ? e.spinText : e.honestText;
-            ren.drawWrappedText(ctx, bodyText, bx + 38, ey + 28, bw - 82, 18, '#E6DEC8', 13, false);
-            if (e.verdict === 'spin' && e.barbText) {
+            ren.drawWrappedText(ctx, bodyText, bx + 38, ey + 26, bw - 82, 16, '#E6DEC8', 12, false);
+            if (e.verdict === 'spin' && e.barbText && cardH >= 70) {
               ren.drawText(ctx, e.barbText, bx + 38, ey + 51, '#C8A252', 12, 'left', false);
             }
-            ey += 81;
+            ey += (eraOffsetY > 0 ? 70 : 81);
           }
         }
 
