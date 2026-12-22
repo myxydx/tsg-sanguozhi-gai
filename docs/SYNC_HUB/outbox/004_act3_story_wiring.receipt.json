@@ -1,0 +1,41 @@
+{
+  "task_id": "004_act3_story_wiring",
+  "status": "pass",
+  "commit_or_patch_id": "df76f05",
+  "changed_files": [
+    "data/story/acts.json",
+    "data/story/act2_events.json",
+    "data/story/act3_events.json",
+    "src/data/act1_events.js",
+    "src/data/act2_events.js",
+    "src/data/act3_events.js",
+    "src/engine/story_flow.js",
+    "src/engine/sprites.js",
+    "src/scenes/main.js",
+    "src/data/maps.js",
+    "index.html",
+    "docs/gdocs_manifest.json",
+    "docs/SYNC_HUB/inbox/004_act3_story_wiring.md",
+    "tests/verify_002_story_art_city_visuals.js",
+    "tests/verify_003_act2_story_wiring.js",
+    "tests/verify_004_act3_story_wiring.js",
+    "docs/CHANGELOG.md",
+    "docs/CURRENT_STATE.md",
+    "CURRENT_STATE.md"
+  ],
+  "checks": {
+    "zhang_fei_epitaph_finalized": "pass (A2_E09_DEATH_ZHANG_FEI updated to finalized 3-part Death Protocol with epitaph_zhang_fei_unlocked; patch_pending_epitaph removed; ACT_2 validator pendingPatches=0 warnings=0; safe-area render pass on 390x844, 375x667, 960x640)",
+    "zhao_yun_death_protocol_finalized": "pass (A3_E03_DEATH_ZHAO_YUN finalized 3-part Death Protocol with epitaph_zhao_yun_unlocked; A3_E05_DEATH_ZHUGE_LIANG finalized with epitaph_zhuge_liang_unlocked & act3_cleared; ACT_3 validator pendingPatches=0 warnings=0; safe-area render pass on 390x844, 375x667, 960x640)",
+    "act3_story_wired": "pass (acts.json ACT_1/2/3 ready & ACT_4 placeholder; act3_events.json mirrored in src/data/act3_events.js; 5 events A3_E01..A3_E05 gated behind act2_cleared with supply_limit tag & act3_cleared; StoryFlow writes gallery_flag)",
+    "act3_city_biomes_mapped": "pass (nanzhong->nanzhong_mist, qishan/jieting/wuzhang->shu_mountain, chencang->north_plains; live Sprites.drawBattle resolves core-6 *_2f sheets & main.js chains CharArtLoader.preloadCore6 after preloadAll)",
+    "save_restore_mid_act3": "pass (stopped after A3_E03_DEATH_ZHAO_YUN, round-tripped via TSG.Save.normalize & TSG.StoryState.deserialize, resumed A3_E04..A3_E05 to act3_cleared with all 8 declared flags & 10 total epitaphs persisted; Task 001-003 & P0-P4 regressions PASS; sim_balance COORD CHECK PASS)"
+  },
+  "balance_notes": {
+    "ch2_xuzhou_epic_basic": "30-run baseline win=76.67% (TOO_EASY). Recommendation only (no combat numbers modified): consider +8% to +12% HP or DEF on xuzhou epic garrison or +1 Lv for epic non-boss scaling so epic stays near 45-60% without risking 0-timeout / 0-BOSS_PHASE_SKIP baseline."
+  },
+  "open_blockers": [
+    "6 Lyria BGM MP3 tracks (assets/audio/bgm_*.mp3) remain deferred by user; Web Audio 13-track synth active",
+    "5 remaining P1 portrait JPGs (menghuo, tianyu, lukang, wudang, qiangdi) remain deferred by user; 19/24 JPGs active with zero-404 manifest",
+    "ACT_4 remains placeholder in data/story/acts.json awaiting future task brief"
+  ]
+}
