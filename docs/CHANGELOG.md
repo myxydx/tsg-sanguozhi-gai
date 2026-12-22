@@ -30,6 +30,26 @@
 
 ---
 
+## [v1.0.0-p1] - 2026-12-22
+
+> 基于 `SPEC_11_ArtAndPrologue` 需求 2 与需求 1 巡检钩子。
+
+### 新增 (Added)
+- **`SPEC_11` 本地镜像与登记**：新增 `docs/specs/art_and_prologue.md` 并登记至 `docs/gdocs_manifest.json`。
+- **独立动画与姿态状态机 `TSG.ActorAnim`**（`src/engine/actor_anim.js`、`index.html`）：
+  - **4 向步态帧**：大地图/城内/地宫 `getOverworldGait` 静止归位，移动时 4 拍周期左右摆步 + 1px 微伏 + 低饱和扬尘微点，声明式叠加阵营肩带与兵种轮廓标识（骑/弓/策/盾），与 `TSG.Touch` 虚拟 D-Pad 同步无跳帧。
+  - **战斗 7 态姿态机**：`idle / advance / attack / cast / hurt / guard / ko` 统一解析与渲染；5 系武器（枪/刀/剑/弓/扇）`WEAPON_POSE_OFFSETS` 随姿态跟随偏移，敌方自动镜像；`hurt` 收紧至 `80ms` 宣纸米白柔和轮廓叠加，`cast` 改为克制漆金/青玉像素符点环，`guard` 身前漆金像素方盾，`ko` 倒伏灰暗压扁态不突兀消失。
+- **立绘只读审计钩子**（`src/engine/assets.js`、`assets/README.md`）：新增 `TSG.Assets.getPortraitAudit()`（零 `fetch()` / 零 `getImageData()`），实时输出 `PORTRAIT_IDS` 的 `loaded / missing / pending / coveragePct / fallbackIds`。
+
+### 变更与重构 (Changed)
+- `src/engine/sprites.js`、`src/engine/renderer.js`、`src/engine/battle.js`、`src/scenes/world.js`、`src/scenes/town_walk.js`、`src/scenes/dungeon.js`：通过轻量钩子接入 `TSG.ActorAnim`（保留无头模拟器与缺省降级兜底）；`battle.js` 将 `hitFlashTimer` 由 `0.16s` 收紧为 `0.08s`、`recoilTimer` 为 `0.24s` 并透传 `advancing / casting / hurt / hitFlash`。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否
+- 旧存档兼容策略：100% 兼容旧档。
+
+---
+
 ## [v0.15.1-hotfix] - 2026-12-22
 
 > 基于 `v1.0.0-rc1`（`1628434`）的 P0 移动端 H5 触控专项热修补丁。

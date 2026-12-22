@@ -796,13 +796,13 @@
         var fx = Math.round(fwx - camPxX);
         var fy = Math.round(fwy - camPxY);
         if (fx > -T && fy > -T && fx < W && fy < H) {
-          ren.drawPlayerSprite(ctx, fx, fy, tPos.dir || this.dir, this.stepFrame + pi, follower.color || fCol, follower);
+          ren.drawPlayerSprite(ctx, fx, fy, tPos.dir || this.dir, this.stepFrame + pi, follower.color || fCol, follower, this.moving);
         }
       }
       var leader = this.state.party[0] || { id: 'liubei', color: fCol, accent: '#ffd85a' };
       var px = Math.round(leaderWX - camPxX);
       var py = Math.round(leaderWY - camPxY);
-      ren.drawPlayerSprite(ctx, px, py, this.dir, this.stepFrame, fCol, leader);
+      ren.drawPlayerSprite(ctx, px, py, this.dir, this.stepFrame, fCol, leader, this.moving);
 
       // 置顶绘制据点/村庄/地宫名牌，避免被相邻瓦片或行军队列遮挡截断
       if (mapLabels.length > 0) {

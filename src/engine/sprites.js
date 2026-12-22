@@ -1948,12 +1948,15 @@
     return (wt && wt.color) || '#fff3bf';
   }
 
-  function drawWeaponOverlay(ctx, wType, dx, dy, sc, frame, flipX, flash) {
+  function drawWeaponOverlay(ctx, wType, dx, dy, sc, frame, flipX, flash, pose) {
     var pixels = wType && WEAPON_OVERLAYS[wType];
     if (!pixels) return;
-    var isLunge = (frame === 2 || frame === 'lunge' || frame === 'attack');
-    var offX = isLunge ? 2 : 0;
-    var offY = (typeof frame === 'number' && !isNaN(frame) && (Math.abs(Math.floor(frame)) % 2 === 1)) ? -1 : 0;
+    var isLunge = (frame === 2 || frame === 'lunge' || frame === 'attack' || pose === 'attack');
+    var poseOff = (TSG.ActorAnim && typeof TSG.ActorAnim.getWeaponPoseOffset === 'function')
+      ? TSG.ActorAnim.getWeaponPoseOffset(wType, pose || (isLunge ? 'attack' : 'idle'), frame)
+      : { ox: isLunge ? 2 : 0, oy: (typeof frame === 'number' && !isNaN(frame) && (Math.abs(Math.floor(frame)) % 2 === 1)) ? -1 : 0 };
+    var offX = poseOff.ox || 0;
+    var offY = poseOff.oy || 0;
     var accent = getWeaponColor(wType);
     var pMap = {
       k: '#10121c',
@@ -1972,7 +1975,7 @@
       var lx = pt[0] + offX;
       var ly = pt[1] + offY;
       if (lx < -2 || lx > 25 || ly < 0 || ly > 23) continue;
-      ctx.fillStyle = flash ? '#ffffff' : (pMap[pt[2]] || accent);
+      ctx.fillStyle = flash ? '#E6DEC8' : (pMap[pt[2]] || accent);
       ctx.fillRect(
         Math.round(dx + (flipX ? (23 - lx) : lx) * sc),
         Math.round(dy + ly * sc),
@@ -2051,8 +2054,9 @@
       blit(ctx, 'ow_' + key, rows, pal, dx, dy, scale || 2, flipX);
     },
 
-    drawBattle: function (ctx, unit, frame, dx, dy, scale, flipX, flash) {
+    drawBattle: function (ctx, unit, frame, dx, dy, scale, flipX, flash, pose) {
       var sc = scale || 2;
+      var effPose = pose || (frame === 2 || frame === 'lunge' || frame === 'attack' ? 'attack' : 'idle');
       var wType = unit && (unit.weaponType || (TSG.getUnitWeaponType ? TSG.getUnitWeaponType(unit) : null));
       var custom = unit && unit.id && !flash ? TSG.Assets.get('battle', unit.id) : null;
       if (custom && ctx.drawImage) {
@@ -2072,13 +2076,13 @@
       var bespoke = unit && unit.id && BESPOKE_BATTLE[unit.id];
       if (bespoke) {
         var fIdx = 0;
-        if (frame === 2 || frame === 'lunge' || frame === 'attack') fIdx = 2;
+        if (frame === 2 || frame === 'lunge' || frame === 'attack' || effPose === 'attack') fIdx = 2;
         else if (typeof frame === 'number' && !isNaN(frame)) fIdx = Math.abs(Math.floor(frame)) % 2;
         var bRows = bespoke[fIdx] || bespoke[0];
         var bPal = bespokeBattlePalette(unit, flash);
         blit(ctx, 'bt_sp_' + unit.id + '_' + fIdx + (flash ? '_f' : ''), bRows, bPal, dx, dy, sc, !!flipX);
         // 专属战斗精灵仅在突刺帧加一点克制的 1 像素刃尖微芒
-        if (!flash && wType && (frame === 2 || frame === 'lunge')) {
+        if (!flash && wType && (frame === 2 || frame === 'lunge' || effPose === 'attack')) {
           var glintPos = BESPOKE_LUNGE_GLINT[wType];
           if (glintPos) {
             var gx = flipX ? (23 - glintPos[0]) : glintPos[0];
@@ -2100,7 +2104,7 @@
       var pal = unitPalette(unit || {}, flash);
       blit(ctx, 'bt_' + key + (flash ? '_f' : ''), rows, pal, dx, dy, sc, !!flipX);
       if (wType && WEAPON_OVERLAYS[wType]) {
-        drawWeaponOverlay(ctx, wType, dx, dy, sc, frame, !!flipX, !!flash);
+        drawWeaponOverlay(ctx, wType, dx, dy, sc, frame, !!flipX, !!flash, effPose);
       }
     },
 

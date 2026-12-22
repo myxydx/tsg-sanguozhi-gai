@@ -1457,8 +1457,8 @@
           self.lungeUnit = attacker;
           self.flashUnit = actualTarget;
           if (actualTarget) {
-            actualTarget.hitFlashTimer = 0.16;
-            actualTarget.recoilTimer = 0.28;
+            actualTarget.hitFlashTimer = 0.08;
+            actualTarget.recoilTimer = 0.24;
             actualTarget.recoilDir = side === 'ally' ? 1 : -1;
           }
           var tp = side === 'ally' ? self.getEnemyPos(actualSlot) : self.getAllyPos(actualSlot);
@@ -3480,9 +3480,9 @@
       var anim = this.actionAnim;
       var getAnimTransform = function (unit, side, basePos) {
         var dir = side === 'ally' ? 1 : -1;
-        var offX = 0, offY = 0, isAtk = false, glow = null;
+        var offX = 0, offY = 0, isAtk = false, isAdv = false, isCast = false, glow = null;
         if (unit && unit.recoilTimer > 0) {
-          offX += (unit.recoilDir || -dir) * 18 * Math.sin((unit.recoilTimer / 0.28) * Math.PI);
+          offX += (unit.recoilDir || -dir) * 18 * Math.sin((unit.recoilTimer / 0.24) * Math.PI);
         }
         if (anim && anim.actor === unit) {
           var t = anim.t;
@@ -3496,13 +3496,15 @@
               var pw = t / windEnd;
               offX += -12 * dir * Math.sin(pw * Math.PI * 0.5);
               offY += -3 * pw;
+              isAdv = true;
               isAtk = false;
             } else if (t < hitT) {
               var pd = (t - windEnd) / Math.max(0.01, hitT - windEnd);
               var ease = pd * (2 - pd);
               offX += dx * ease;
               offY += dy * ease - 14 * Math.sin(pd * Math.PI);
-              isAtk = true;
+              isAdv = t < hitT * 0.7;
+              isAtk = !isAdv;
             } else {
               var pr = Math.min(1, (t - hitT) / Math.max(0.01, dur - hitT));
               var easeR = 1 - pr * pr;
@@ -3513,6 +3515,7 @@
           } else if (anim.kind === 'ranged') {
             if (t < 0.16) {
               offX += -8 * dir * (t / 0.16);
+              isAdv = true;
             } else if (t < anim.impactTime + 0.08) {
               offX += 18 * dir;
               isAtk = true;
@@ -3523,15 +3526,18 @@
           } else if (anim.kind === 'skill') {
             var stepOut = Math.sin(Math.min(1, t / Math.max(0.01, anim.duration)) * Math.PI);
             offX += 22 * dir * stepOut;
-            glow = anim.fxColor || '#8ce8ff';
+            glow = anim.fxColor || '#5A8F7B';
+            isCast = true;
             isAtk = t >= 0.18 && t < anim.impactTime + 0.1;
           } else if (anim.kind === 'defend' || anim.kind === 'item') {
-            glow = anim.fxColor || '#ffd85a';
+            glow = anim.fxColor || '#C8A252';
+            isCast = anim.kind === 'item';
           }
         } else if (self.lungeUnit === unit && !anim) {
           offX += 38 * dir;
+          isAtk = true;
         }
-        return { offX: offX, offY: offY, attacking: isAtk, castGlow: glow };
+        return { offX: offX, offY: offY, attacking: isAtk, advancing: isAdv, casting: isCast, castGlow: glow };
       };
 
       var activeManualUnit = (manual && (this.phase === 'command' || this.phase === 'subSkill' || this.phase === 'subItem' || this.phase === 'targetEnemy' || this.phase === 'targetAlly'))
@@ -3551,7 +3557,7 @@
         if (anim && anim.actor === g && anim.kind === 'melee' && anim.t >= 0.16 && anim.t < anim.impactTime) {
           actorDrawQueue.push({ unit: g, side: 'ally', pos: pos, tf: tf, slot: i, caveState: allyCaveState });
         } else {
-          ren.drawBattleUnit(ctx, pos.x, pos.y, g, 'ally', { flash: self.flashUnit === g || g.hitFlashTimer > 0, lungeX: tf.offX, offsetY: tf.offY, attacking: tf.attacking, castGlow: tf.castGlow, slot: i, caveState: allyCaveState, troopType: g.troopType, weaponType: g.weaponType || (TSG.getUnitWeaponType ? TSG.getUnitWeaponType(g) : 'sword') });
+          ren.drawBattleUnit(ctx, pos.x, pos.y, g, 'ally', { flash: self.flashUnit === g || g.hitFlashTimer > 0, hitFlash: g.hitFlashTimer > 0, hurt: self.flashUnit === g || g.hitFlashTimer > 0 || g.recoilTimer > 0, lungeX: tf.offX, offsetY: tf.offY, attacking: tf.attacking, advancing: tf.advancing, casting: tf.casting, castGlow: tf.castGlow, slot: i, caveState: allyCaveState, troopType: g.troopType, weaponType: g.weaponType || (TSG.getUnitWeaponType ? TSG.getUnitWeaponType(g) : 'sword') });
         }
         var hpColor = g.soldiers / g.maxSoldiers > 0.5 ? C.hpGreen : (g.soldiers / g.maxSoldiers > 0.25 ? C.hpYellow : C.hpRed);
         var rowId = TSG.getSlotRow ? TSG.getSlotRow(i) : (i <= 1 ? 'front' : (i === 2 ? 'mid' : 'back'));
@@ -3576,7 +3582,7 @@
         if (anim && anim.actor === e && anim.kind === 'melee' && anim.t >= 0.16 && anim.t < anim.impactTime) {
           actorDrawQueue.push({ unit: e, side: 'enemy', pos: pos, tf: tf, slot: i, caveState: null });
         } else {
-          ren.drawBattleUnit(ctx, pos.x, pos.y, e, 'enemy', { flash: self.flashUnit === e || e.hitFlashTimer > 0, lungeX: tf.offX, offsetY: tf.offY, attacking: tf.attacking, castGlow: tf.castGlow, slot: i, troopType: e.troopType, weaponType: e.weaponType || (TSG.getUnitWeaponType ? TSG.getUnitWeaponType(e) : 'sword') });
+          ren.drawBattleUnit(ctx, pos.x, pos.y, e, 'enemy', { flash: self.flashUnit === e || e.hitFlashTimer > 0, hitFlash: e.hitFlashTimer > 0, hurt: self.flashUnit === e || e.hitFlashTimer > 0 || e.recoilTimer > 0, lungeX: tf.offX, offsetY: tf.offY, attacking: tf.attacking, advancing: tf.advancing, casting: tf.casting, castGlow: tf.castGlow, slot: i, troopType: e.troopType, weaponType: e.weaponType || (TSG.getUnitWeaponType ? TSG.getUnitWeaponType(e) : 'sword') });
         }
         var hpColor = e.soldiers / e.maxSoldiers > 0.5 ? C.hpGreen : (e.soldiers / e.maxSoldiers > 0.25 ? C.hpYellow : C.hpRed);
         var abTag = (e.armorBreak > 0 || e.mDefBreak > 0) ? ('[减防' + Math.max(e.armorBreak || 0, e.mDefBreak || 0) + '] ') : '';
@@ -3594,7 +3600,7 @@
         var dirG = aq.side === 'ally' ? 1 : -1;
         ren.drawBattleUnit(ctx, aq.pos.x, aq.pos.y, aq.unit, aq.side, { lungeX: aq.tf.offX - dirG * 34, offsetY: aq.tf.offY, attacking: true, alpha: 0.22, ghost: true, slot: aq.slot });
         ren.drawBattleUnit(ctx, aq.pos.x, aq.pos.y, aq.unit, aq.side, { lungeX: aq.tf.offX - dirG * 17, offsetY: aq.tf.offY, attacking: true, alpha: 0.42, ghost: true, slot: aq.slot });
-        ren.drawBattleUnit(ctx, aq.pos.x, aq.pos.y, aq.unit, aq.side, { flash: self.flashUnit === aq.unit || aq.unit.hitFlashTimer > 0, lungeX: aq.tf.offX, offsetY: aq.tf.offY, attacking: true, castGlow: aq.tf.castGlow, slot: aq.slot, caveState: aq.caveState, troopType: aq.unit.troopType, weaponType: aq.unit.weaponType || (TSG.getUnitWeaponType ? TSG.getUnitWeaponType(aq.unit) : 'sword') });
+        ren.drawBattleUnit(ctx, aq.pos.x, aq.pos.y, aq.unit, aq.side, { flash: self.flashUnit === aq.unit || aq.unit.hitFlashTimer > 0, hitFlash: aq.unit.hitFlashTimer > 0, hurt: self.flashUnit === aq.unit || aq.unit.hitFlashTimer > 0 || aq.unit.recoilTimer > 0, lungeX: aq.tf.offX, offsetY: aq.tf.offY, attacking: aq.tf.attacking, advancing: aq.tf.advancing, casting: aq.tf.casting, castGlow: aq.tf.castGlow, slot: aq.slot, caveState: aq.caveState, troopType: aq.unit.troopType, weaponType: aq.unit.weaponType || (TSG.getUnitWeaponType ? TSG.getUnitWeaponType(aq.unit) : 'sword') });
       });
 
       // 远程箭矢与计策灵球弹道

@@ -165,6 +165,50 @@
       return !!this.getPortrait(id);
     },
 
+    // SPEC_11 · 需求 1：立绘加载与缺失只读巡检钩子（严禁 fetch / getImageData）
+    getPortraitAudit: function () {
+      var ids = this.PORTRAIT_IDS || [];
+      var loaded = [];
+      var missing = [];
+      var pending = [];
+      for (var i = 0; i < ids.length; i++) {
+        var id = ids[i];
+        var slot = this.portraits[id];
+        if (slot && slot.complete && slot.naturalWidth > 0) {
+          loaded.push(id);
+        } else if (slot === null) {
+          missing.push(id);
+        } else if (this._started && typeof Image === 'undefined') {
+          missing.push(id);
+        } else {
+          pending.push(id);
+        }
+      }
+      var fallbackIds = [];
+      if (TSG.Roster && typeof TSG.Roster.getAllEntries === 'function') {
+        var allRoster = TSG.Roster.getAllEntries();
+        for (var j = 0; j < allRoster.length; j++) {
+          var rid = allRoster[j] && allRoster[j].id;
+          if (!rid) continue;
+          if (loaded.indexOf(rid) < 0 && fallbackIds.indexOf(rid) < 0) {
+            fallbackIds.push(rid);
+          }
+        }
+      }
+      var total = ids.length;
+      return {
+        total: total,
+        readyCount: loaded.length,
+        missingCount: missing.length,
+        pendingCount: pending.length,
+        coveragePct: total > 0 ? Math.round((loaded.length / total) * 1000) / 10 : 0,
+        loaded: loaded,
+        missing: missing,
+        pending: pending,
+        fallbackIds: fallbackIds,
+      };
+    },
+
     // 若本地立绘就绪则以 80×80 像素统一风格锐利绘制并返回 true；否则返回 false 交由 24×24 像素头像回退
     drawHDPortrait: function (ctx, id, x, y, w, h, opts) {
       var src = this.getPixelizedPortrait(id);

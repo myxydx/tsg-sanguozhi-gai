@@ -1147,7 +1147,15 @@
       ctx.fillRect(px, py, T, T);
     },
 
-    drawPlayerSprite: function (ctx, px, py, dir, stepFrame, factionColor, general) {
+    drawPlayerSprite: function (ctx, px, py, dir, stepFrame, factionColor, general, moving) {
+      if (TSG.ActorAnim && typeof TSG.ActorAnim.drawOverworldActor === 'function') {
+        TSG.ActorAnim.drawOverworldActor(ctx, general, dir || 'down', stepFrame, px, py, 2, {
+          factionColor: factionColor || C.shu,
+          moving: !!moving,
+          timeMs: Date.now(),
+        });
+        return;
+      }
       ctx.save();
       ctx.fillStyle = 'rgba(0,0,0,0.42)';
       ctx.fillRect(px + 6, py + 27, 20, 4);
@@ -2105,12 +2113,14 @@
 
     drawBattleUnit: function (ctx, x, y, unit, side, opts) {
       opts = opts || {};
-      if (unit.soldiers <= 0) return;
+      var hasActorAnim = !!(TSG.ActorAnim && typeof TSG.ActorAnim.drawBattleActor === 'function');
+      if (unit.soldiers <= 0 && !hasActorAnim) return;
       ctx.save();
       var flash = opts.flash;
       var lungeX = opts.lungeX || 0;
       var offsetY = opts.offsetY || 0;
       var isGhost = !!opts.ghost;
+      var isKO = unit.soldiers <= 0;
       var isAttacking = !!(opts.attacking || opts.pose === 'lunge' || Math.abs(lungeX) > 4);
       var frame = isAttacking ? 2 : (Math.floor(Date.now() / 360 + (opts.slot || 0)) % 2);
       var ux = Math.round(x + lungeX);
@@ -2118,59 +2128,73 @@
       var flip = side === 'enemy';
       if (typeof opts.alpha === 'number') ctx.globalAlpha *= opts.alpha;
 
-      // 接地椭圆锚点影
-      if (!isGhost) this.drawUnitShadow(ctx, ux, Math.round(y) + 23, 21, 6);
-
-      // 施法 / 防御脉冲光环
-      if (opts.castGlow && !isGhost) {
-        var gp = (Date.now() % 600) / 600;
-        ctx.save();
-        ctx.strokeStyle = opts.castGlow;
-        ctx.globalAlpha *= (0.78 - gp * 0.48);
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        if (ctx.ellipse) ctx.ellipse(ux, uy + 8, 22 + gp * 22, 10 + gp * 9, 0, 0, Math.PI * 2);
-        else ctx.arc(ux, uy + 4, 22 + gp * 16, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 0.85;
-        ctx.fillStyle = opts.castGlow;
-        for (var spk = 0; spk < 4; spk++) {
-          var sa = gp * Math.PI * 2 + spk * (Math.PI / 2);
-          ctx.fillRect(Math.round(ux + Math.cos(sa) * 26) - 2, Math.round(uy - 6 - gp * 22 + Math.sin(sa) * 10), 4, 4);
-        }
-        ctx.restore();
-      }
-
-      // 地宫状态光效（祝福：脚下淡金微光边）
       var tNow = Date.now();
-      if (!isGhost && opts.caveState === 'blessing') {
-        var bPulse = Math.floor(tNow / 340 + (opts.slot || 0)) % 2;
-        ctx.fillStyle = bPulse ? 'rgba(255, 224, 128, 0.34)' : 'rgba(255, 212, 96, 0.22)';
-        ctx.fillRect(ux - 21, uy + 20, 42, 4);
-        ctx.fillRect(ux - 17, uy + 24, 34, 3);
-        ctx.fillStyle = 'rgba(255, 245, 190, 0.45)';
-        ctx.fillRect(ux - 18, uy + 19, 3, 2);
-        ctx.fillRect(ux + 15, uy + 19, 3, 2);
-        ctx.fillRect(ux - 2, uy + 25, 4, 2);
-      }
-
-      // 受击瞬间淡白轮廓高光冲击块（增强打击与暴击利落感）
-      if (flash) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
-        ctx.fillRect(ux - 26, uy - 26, 52, 52);
-        ctx.fillStyle = 'rgba(255, 250, 224, 0.72)';
-        ctx.fillRect(ux - 24, uy - 28, 48, 2);
-        ctx.fillRect(ux - 24, uy + 26, 48, 2);
-        ctx.fillRect(ux - 28, uy - 24, 2, 48);
-        ctx.fillRect(ux + 26, uy - 24, 2, 48);
-      }
-
-      if (TSG.Sprites) {
-        // 24x24 精灵 2x 放大至 48x48
-        TSG.Sprites.drawBattle(ctx, unit, frame, ux - 24, uy - 24, 2, flip, flash);
+      if (hasActorAnim) {
+        // 地宫祝福微光（仅存活非残影）
+        if (!isGhost && !isKO && opts.caveState === 'blessing') {
+          var bPulseA = Math.floor(tNow / 340 + (opts.slot || 0)) % 2;
+          ctx.fillStyle = bPulseA ? 'rgba(200, 162, 82, 0.28)' : 'rgba(200, 162, 82, 0.16)';
+          ctx.fillRect(ux - 21, uy + 20, 42, 4);
+        }
+        TSG.ActorAnim.drawBattleActor(ctx, x, y, unit, side, opts);
+        if (isKO) {
+          ctx.restore();
+          return;
+        }
       } else {
-        ctx.fillStyle = flash ? '#ffffff' : unit.color;
-        ctx.fillRect(ux - 14, uy - 18, 28, 36);
+        // 接地椭圆锚点影
+        if (!isGhost) this.drawUnitShadow(ctx, ux, Math.round(y) + 23, 21, 6);
+
+        // 施法 / 防御脉冲光环
+        if (opts.castGlow && !isGhost) {
+          var gp = (Date.now() % 600) / 600;
+          ctx.save();
+          ctx.strokeStyle = opts.castGlow;
+          ctx.globalAlpha *= (0.78 - gp * 0.48);
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          if (ctx.ellipse) ctx.ellipse(ux, uy + 8, 22 + gp * 22, 10 + gp * 9, 0, 0, Math.PI * 2);
+          else ctx.arc(ux, uy + 4, 22 + gp * 16, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.globalAlpha = 0.85;
+          ctx.fillStyle = opts.castGlow;
+          for (var spk = 0; spk < 4; spk++) {
+            var sa = gp * Math.PI * 2 + spk * (Math.PI / 2);
+            ctx.fillRect(Math.round(ux + Math.cos(sa) * 26) - 2, Math.round(uy - 6 - gp * 22 + Math.sin(sa) * 10), 4, 4);
+          }
+          ctx.restore();
+        }
+
+        // 地宫状态光效（祝福：脚下淡金微光边）
+        if (!isGhost && opts.caveState === 'blessing') {
+          var bPulse = Math.floor(tNow / 340 + (opts.slot || 0)) % 2;
+          ctx.fillStyle = bPulse ? 'rgba(255, 224, 128, 0.34)' : 'rgba(255, 212, 96, 0.22)';
+          ctx.fillRect(ux - 21, uy + 20, 42, 4);
+          ctx.fillRect(ux - 17, uy + 24, 34, 3);
+          ctx.fillStyle = 'rgba(255, 245, 190, 0.45)';
+          ctx.fillRect(ux - 18, uy + 19, 3, 2);
+          ctx.fillRect(ux + 15, uy + 19, 3, 2);
+          ctx.fillRect(ux - 2, uy + 25, 4, 2);
+        }
+
+        // 受击瞬间淡白轮廓高光冲击块（增强打击与暴击利落感）
+        if (flash) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+          ctx.fillRect(ux - 26, uy - 26, 52, 52);
+          ctx.fillStyle = 'rgba(255, 250, 224, 0.72)';
+          ctx.fillRect(ux - 24, uy - 28, 48, 2);
+          ctx.fillRect(ux - 24, uy + 26, 48, 2);
+          ctx.fillRect(ux - 28, uy - 24, 2, 48);
+          ctx.fillRect(ux + 26, uy - 24, 2, 48);
+        }
+
+        if (TSG.Sprites) {
+          // 24x24 精灵 2x 放大至 48x48
+          TSG.Sprites.drawBattle(ctx, unit, frame, ux - 24, uy - 24, 2, flip, flash);
+        } else {
+          ctx.fillStyle = flash ? '#ffffff' : unit.color;
+          ctx.fillRect(ux - 14, uy - 18, 28, 36);
+        }
       }
 
       // 地宫状态光效（诅咒：脚下与四周暗紫色摇曳雾气像素）

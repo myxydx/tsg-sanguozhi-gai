@@ -60,6 +60,7 @@
 
 > 重要：以下 24 个 ID 已写入 `src/engine/assets.js` 的 `PORTRAIT_IDS` 队列，运行期**强制读取 `.jpg`**，并在离屏 Canvas 自动量化缓存为 `40×40`、以最近邻绘制。
 > - **推荐尺寸**：正方形源图（如 `512×512` / `256×256` / `40×40` 拼豆像素风；**严格无塑料圆孔、不做图纸导出**）。
+> - **运行时只读巡检**：打开控制台执行 `TSG.Assets.getPortraitAudit()` 可实时查看 `loaded / missing / pending / coveragePct / fallbackIds`（兼容 `file://`，不调用 `fetch()` 与 `getImageData()`）。当前磁盘已就位 `19 / 24` JPG（`79.2%`），剩余 `menghuo / tianyu / lukang / wudang / qiangdi` 5 张待配额恢复后补齐。
 > - **已发现细节**：`pangtong` 位于 `PORTRAIT_IDS` 且已有 `pangtong.jpg`，但不在 `TSG.GENERALS` / `TSG.ROSTER_EXT` 中。
 
 ### 4.1 待补 5 张（`.jpg`，待生图配额恢复后补齐）
