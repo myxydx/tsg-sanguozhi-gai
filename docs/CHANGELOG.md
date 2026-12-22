@@ -30,6 +30,25 @@
 
 ---
 
+## [v1.0.0-task002] - 2026-12-22
+
+> 执行 `SYNC_HUB TASK: 002_story_art_city_visuals`（Google Doc `1CufbOx7UCuZF9FF89lF12NMm-svKPDXBf5oui6b12dA`）。
+
+### 新增 (Added)
+- **ACT_1 剧情资产与场景流编排**（`data/story/acts.json`、`data/story/act1_events.json`、`src/data/act1_events.js`、`src/engine/story_flow.js`、`index.html`）：
+  - `acts.json` 保留 `ACT_1 (ready)` 与 `ACT_2 / ACT_3 / ACT_4 (placeholder)` 索引占位；
+  - `act1_events.json` 完整落盘 7 项 ACT_1 事件（含 `A1_E02_REC_GUAN_ZHANG`、`A1_E08_THREE_VISITS_LONGZHONG`、`A1_E09_CHANGBAN_REC_ZHAO`、`A1_E06_FIVE_PASSES_SLICE` 及 `black_screen_white_text` 挽歌卡钩子）；
+  - `TSG.StoryFlow` 串联 `Cutscene -> PreBattleDialogue -> BattleSlice -> Settlement -> EpitaphCard` 五阶段，写入 `TSG.StoryState` 标志位并支持 `renderEpitaphCard()`（空闲态非阻断）。
+- **核心 6 将拼豆立绘与 2 帧小人轻量加载器**（`data/assets/characters_manifest.json`、`src/engine/char_art_loader.js`、`index.html`）：挂载 `TSG.CharArtLoader`（`liu_bei / guan_yu / zhang_fei / zhao_yun / cao_cao / zhuge_liang`），支持静态 40×40 拼豆风立绘与 2 帧 `idle / attack` 小人绘制及缺图静默回退（零 404 盲探，零启动阻塞）。
+- **4 类差异化城池生态与地标**（`src/data/maps.js`、`src/scenes/town_walk.js`）：新增 `TSG.CITY_BIOMES`（`north_plains`、`jing_river`、`shu_mountain`、`nanzhong_mist`）、`TSG.CITY_BIOME_MAP`（全部 28 座城池映射 `biome` 与 `landmark_id`）及 `TSG.getTownBiome()`（未映射回退 `north_plains`）；`town_walk.js` 按生态切换背景底色、墙垛样式（平顶砖垛 / 河岸护堤 / 苔岩木梁 / 尖顶木栅）、地标绘制、雾层与氛围粒子。
+- **综合验收脚本与回执**（`tests/verify_002_story_art_city_visuals.js`、`docs/SYNC_HUB/inbox/002_story_art_city_visuals.md`、`docs/SYNC_HUB/outbox/002_story_art_city_visuals.receipt.json`）。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否（复用 Task 001 `storyState`）
+- 旧存档兼容策略：100% 兼容旧存档。
+
+---
+
 ## [v1.0.0-task001] - 2026-12-22
 
 > 执行 `SYNC_HUB TASK: 001_p0_mobile_and_five_passes`（Google Doc `1gGGPlR2hFqoLB_6MPvuPGvKIq10zzcxGKEE-4MjvLi8`）与全量贴图素材零 404 配对。

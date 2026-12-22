@@ -290,6 +290,9 @@
     state: null,
     town: null,
     styleKey: 'village',
+    biomeKey: 'north_plains',
+    biomeTheme: null,
+    landmarkId: 'oath_stele',
     layout: LAYOUTS.village,
     LAYOUTS: LAYOUTS,
     getTownStyle: getTownStyle,
@@ -314,6 +317,9 @@
       this.state = gameState;
       this.town = town;
       this.styleKey = getTownStyle(town);
+      this.biomeKey = (TSG.getTownBiome ? TSG.getTownBiome(town) : ((town && town.biome) || 'north_plains'));
+      this.biomeTheme = (TSG.CITY_BIOMES && TSG.CITY_BIOMES[this.biomeKey]) || (TSG.CITY_BIOMES && TSG.CITY_BIOMES.north_plains) || null;
+      this.landmarkId = (town && town.landmark_id) || (this.biomeTheme && this.biomeTheme.defaultLandmark) || 'oath_stele';
       this.layout = LAYOUTS[this.styleKey] || LAYOUTS.village;
       if (!keepPos) {
         this.px = this.layout.spawn.x;
@@ -586,12 +592,27 @@
       var ren = R();
       var time = Date.now();
       var ly = this.layout;
+      var bt = this.biomeTheme || {
+        id: this.biomeKey || 'north_plains',
+        name: '北疆平原',
+        bg: ly.bg || '#1A1612',
+        wallBase: ly.wallBase,
+        wallTop: ly.wallTop,
+        wallStyle: 'flat_battlement',
+        roofBase: ly.roofBase,
+        roofTrim: ly.roofTrim,
+        groundTint: null,
+        fogTint: null,
+        accent: '#C8A252',
+        particleColor: 'rgba(206, 178, 126, 0.42)',
+        particleKind: 'dust',
+      };
       var map = ly.map;
       var rows = map.length, cols = map[0].length;
       var offX = Math.floor((W - cols * T) / 2);
       var offY = Math.floor((H - rows * T) / 2) + 18;
 
-      ctx.fillStyle = ly.bg || '#0f1622';
+      ctx.fillStyle = bt.bg || ly.bg || '#0f1622';
       ctx.fillRect(0, 0, W, H);
 
       for (var y = 0; y < rows; y++) {
@@ -599,24 +620,51 @@
           var ch = map[y][x];
           var sx = offX + x * T, sy = offY + y * T;
           if (ch === '#') {
-            ctx.fillStyle = ly.wallBase;
+            ctx.fillStyle = bt.wallBase || ly.wallBase;
             ctx.fillRect(sx, sy, T, T);
-            // 砌砖与墙垛细节
-            ctx.fillStyle = ly.wallTop;
-            ctx.fillRect(sx + 2, sy + 2, 13, 10);
-            ctx.fillRect(sx + 17, sy + 2, 13, 10);
-            ctx.fillRect(sx + 8, sy + 15, 16, 10);
+            if (bt.wallStyle === 'wood_stockade') {
+              // 南中迷雾：尖顶木栅寨墙
+              ctx.fillStyle = bt.wallTop || '#5A7D6A';
+              for (var pxW = 2; pxW < T; pxW += 7) {
+                ctx.fillRect(sx + pxW, sy + 2, 5, T - 6);
+                ctx.fillRect(sx + pxW + 1, sy, 3, 2);
+              }
+              ctx.fillStyle = '#1C261A';
+              ctx.fillRect(sx, sy + 10, T, 2);
+              ctx.fillRect(sx, sy + 22, T, 2);
+            } else if (bt.wallStyle === 'mossy_cliff') {
+              // 巴蜀山城：青苔岩壁 + 原木梁柱
+              ctx.fillStyle = bt.wallTop || '#73806B';
+              ctx.fillRect(sx + 2, sy + 4, 14, 11);
+              ctx.fillRect(sx + 16, sy + 12, 14, 12);
+              ctx.fillStyle = 'rgba(92, 134, 82, 0.55)';
+              ctx.fillRect(sx + 1, sy + 2, 10, 4);
+              ctx.fillRect(sx + 18, sy + 10, 9, 3);
+            } else if (bt.wallStyle === 'river_dock') {
+              // 荆江水城：深青护堤 + 浅水浪缘
+              ctx.fillStyle = bt.wallTop || '#4A7A85';
+              ctx.fillRect(sx + 1, sy + 2, T - 2, 12);
+              ctx.fillRect(sx + 3, sy + 16, T - 6, 8);
+              ctx.fillStyle = 'rgba(130, 200, 210, 0.35)';
+              ctx.fillRect(sx, sy + T - 4, T, 2);
+            } else {
+              // north_plains：沙赭石色平顶城垛
+              ctx.fillStyle = bt.wallTop || ly.wallTop;
+              ctx.fillRect(sx + 2, sy + 2, 13, 10);
+              ctx.fillRect(sx + 17, sy + 2, 13, 10);
+              ctx.fillRect(sx + 8, sy + 15, 16, 10);
+            }
             ctx.fillStyle = 'rgba(0,0,0,0.32)';
             ctx.fillRect(sx, sy + T - 3, T, 3);
           } else if (ch === 'W' || ch === '1' || ch === '2' || ch === '3' || ch === '4' || ch === '5') {
             // 瓦檐屋脊 + 木柱阴影 + 店铺幡旗
-            ctx.fillStyle = ly.roofBase;
+            ctx.fillStyle = bt.roofBase || ly.roofBase;
             ctx.fillRect(sx, sy, T, T);
             ctx.fillStyle = 'rgba(255,255,255,0.16)';
             ctx.fillRect(sx, sy, T, 5);
             ctx.fillStyle = 'rgba(0,0,0,0.22)';
             for (var rx = 4; rx < T; rx += 6) ctx.fillRect(sx + rx, sy + 5, 2, T - 10);
-            ctx.fillStyle = ly.roofTrim;
+            ctx.fillStyle = bt.roofTrim || ly.roofTrim;
             ctx.fillRect(sx, sy + T - 5, T, 5);
             var lbl = { '1': '宿', '2': '店', '3': '铁', '4': '酒', '5': '府' }[ch];
             if (lbl) {
@@ -663,12 +711,60 @@
             ctx.fillRect(sx, sy, T, T);
           } else {
             ren.drawTile(ctx, '.', sx, sy, time, 'shu', x, y);
+            if (bt.groundTint) {
+              ctx.fillStyle = bt.groundTint;
+              ctx.fillRect(sx, sy, T, T);
+            }
             if (ch === 'H' && !(this.state.townHiddenFound && this.state.townHiddenFound[this.town.id])) {
               var hDist = Math.hypot(x - this.px, y - this.py);
               ren.drawTreasure(ctx, sx, sy, { hidden: true }, false, time, hDist);
             }
           }
         }
+      }
+
+      // Task 002 · 城池生态专属地标（北门广场内侧显著位置，纯视觉不阻塞行走）
+      var lmX = offX + 10 * T + 16;
+      var lmY = offY + 4 * T;
+      if (this.biomeKey === 'jing_river') {
+        // 深青水岸木栈码头与系舟桩
+        ctx.fillStyle = '#14333C';
+        ctx.fillRect(lmX - 24, lmY - 4, 48, 18);
+        ctx.fillStyle = '#6E5034';
+        for (var pl = 0; pl < 6; pl++) ctx.fillRect(lmX - 20 + pl * 7, lmY - 2, 5, 14);
+        ctx.fillStyle = '#9C7A52';
+        ctx.fillRect(lmX - 22, lmY - 6, 4, 16);
+        ctx.fillRect(lmX + 18, lmY - 6, 4, 16);
+      } else if (this.biomeKey === 'shu_mountain') {
+        // 原木山门与苔石阶梯
+        ctx.fillStyle = '#3E3328';
+        ctx.fillRect(lmX - 22, lmY - 10, 6, 24);
+        ctx.fillRect(lmX + 16, lmY - 10, 6, 24);
+        ctx.fillStyle = '#6B5540';
+        ctx.fillRect(lmX - 26, lmY - 12, 52, 6);
+        ctx.fillStyle = '#5A7852';
+        ctx.fillRect(lmX - 24, lmY - 14, 18, 3);
+        ctx.fillRect(lmX + 8, lmY - 14, 14, 3);
+      } else if (this.biomeKey === 'nanzhong_mist') {
+        // 木栅雾寨旗杆与青翠图腾
+        ctx.fillStyle = '#3D3022';
+        ctx.fillRect(lmX - 20, lmY - 8, 5, 22);
+        ctx.fillRect(lmX + 15, lmY - 8, 5, 22);
+        ctx.fillStyle = '#5A8F7B';
+        ctx.fillRect(lmX - 18, lmY - 12, 36, 4);
+        ctx.fillStyle = '#C8A252';
+        ctx.fillRect(lmX - 3, lmY - 6, 6, 18);
+        ctx.fillStyle = '#B83B2A';
+        ctx.fillRect(lmX - 1, lmY - 2, 2, 8);
+      } else {
+        // north_plains：幽燕沙赭铭碑
+        ctx.fillStyle = '#4A3F32';
+        ctx.fillRect(lmX - 10, lmY + 6, 20, 8);
+        ctx.fillStyle = '#8C7A62';
+        ctx.fillRect(lmX - 7, lmY - 10, 14, 18);
+        ctx.fillStyle = '#C8A252';
+        ctx.fillRect(lmX - 4, lmY - 6, 8, 2);
+        ctx.fillRect(lmX - 4, lmY - 1, 8, 2);
       }
 
       // 广场纯装饰点缀（像素石灯笼与古井，不影响碰撞与寻路）
@@ -741,35 +837,40 @@
       }
       ren.drawPlayerSprite(ctx, Math.round(offX + lwx), Math.round(offY + lwy), this.dir, this.stepFrame, '#3fb950', this.state.party[0], this.moving);
 
-      // 城内氛围粒子（村落桃花瓣 / 古都与山城暖色灯火 / 水城微光）
+      // Task 002 · 生态氛围雾层与粒子（风沙 / 江雾 / 山岚 / 翠雾）
+      if (bt.fogTint) {
+        ctx.fillStyle = bt.fogTint;
+        ctx.fillRect(offX, offY, cols * T, rows * T);
+      }
       for (var pt = 0; pt < 10; pt++) {
-        var pxp = offX + ((pt * 73 + Math.floor(time / (this.styleKey === 'village' ? 28 : 40))) % (cols * T));
+        var speedDiv = bt.particleKind === 'dust' ? 24 : (bt.particleKind === 'mist' ? 46 : 36);
+        var pxp = offX + ((pt * 73 + Math.floor(time / speedDiv)) % (cols * T));
         var pyp = offY + ((pt * 53 + Math.floor(time / 34)) % (rows * T));
-        if (this.styleKey === 'village') {
-          ctx.fillStyle = pt % 2 === 0 ? 'rgba(255,175,200,0.75)' : 'rgba(255,220,230,0.7)';
-          ctx.fillRect(pxp, pyp, 3, 3);
-        } else if (this.styleKey === 'capital' || this.styleKey === 'mountain') {
-          ctx.fillStyle = pt % 2 === 0 ? 'rgba(255,200,90,0.55)' : 'rgba(255,130,60,0.45)';
-          ctx.fillRect(pxp, pyp, 2, 2);
+        ctx.fillStyle = bt.particleColor || 'rgba(206, 178, 126, 0.42)';
+        if (bt.particleKind === 'mist' || bt.particleKind === 'fog') {
+          ctx.fillRect(pxp, pyp, 14, 3);
+        } else if (bt.particleKind === 'dust') {
+          ctx.fillRect(pxp, pyp, 4, 2);
         } else {
-          ctx.fillStyle = 'rgba(170,225,255,0.45)';
-          ctx.fillRect(pxp, pyp, 3, 2);
+          ctx.fillRect(pxp, pyp, 3, 3);
         }
       }
 
       // 顶部提示
       ren.drawBox(ctx, 12, 8, W - 24, 38);
-      ren.drawText(ctx, '【' + this.town.name + ' · ' + ly.label + '】 走入门口进店 · 找「谈」闲聊 · 角落寻宝', 28, 18, C.gold, 13, 'left', true);
+      ren.drawText(ctx, '【' + this.town.name + ' · ' + (bt.name || ly.label) + '】 走入门口进店 · 找「谈」闲聊 · 角落寻宝', 28, 18, bt.accent || C.gold, 13, 'left', true);
       ren.drawText(ctx, '金:' + this.state.gold + '  [X]快捷菜单', W - 28, 18, '#dbe4ff', 14, 'right');
 
       if (this.mode === 'dialog' && this.dialogQueue.length > 0) {
         var line = this.dialogQueue[0];
-        var speakerGen = null;
-        var gKeys = Object.keys(TSG.GENERALS || {});
-        for (var gi = 0; gi < gKeys.length; gi++) {
-          if (TSG.GENERALS[gKeys[gi]].name === line.speaker) {
-            speakerGen = TSG.GENERALS[gKeys[gi]];
-            break;
+        var speakerGen = (TSG.Assets && TSG.Assets.resolveSpeaker) ? TSG.Assets.resolveSpeaker(line.speaker) : null;
+        if (!speakerGen && TSG.GENERALS) {
+          var gKeys = Object.keys(TSG.GENERALS);
+          for (var gi = 0; gi < gKeys.length; gi++) {
+            if (TSG.GENERALS[gKeys[gi]].name === line.speaker) {
+              speakerGen = TSG.GENERALS[gKeys[gi]];
+              break;
+            }
           }
         }
         ren.drawBox(ctx, 20, H - 154, W - 40, 134);

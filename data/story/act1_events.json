@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "act": "ACT_1",
+  "stages": [
+    "Cutscene",
+    "PreBattleDialogue",
+    "BattleSlice",
+    "Settlement",
+    "EpitaphCard"
+  ],
+  "declared_flags": [
+    "a1_e01_prologue_done",
+    "a1_e02_guan_zhang_recruited",
+    "a1_e05_hulao_seen",
+    "a1_e06_five_passes_ready",
+    "a1_e06_wuchao_cutscene_only",
+    "a1_e08_zhugeliang_recruited",
+    "a1_e09_zhaoyun_recruited",
+    "a1_e10_epitaph_seen"
+  ],
+  "events": [
+    {
+      "id": "A1_E01_YELLOW_TURBAN_PROLOGUE",
+      "act": "ACT_1",
+      "title": "中平起事·幽燕烽火",
+      "stage": "Cutscene",
+      "basis": "history",
+      "requires_flags": [],
+      "sets_flags": ["a1_e01_prologue_done"],
+      "recruits": [],
+      "dialogue": [
+        { "speaker": "旁白", "text": "中平元年（184年），大饥岁荒，太平道众四起，州郡征调乡勇。" },
+        { "speaker": "刘备", "text": "朝廷威微，贼兵迫近幽州。既受邹校尉所托，当先护一方百姓。" }
+      ],
+      "epitaph_card": null
+    },
+    {
+      "id": "A1_E02_REC_GUAN_ZHANG",
+      "act": "ACT_1",
+      "title": "桃园结义·誓共患难",
+      "stage": "Cutscene",
+      "basis": "romance",
+      "requires_flags": ["a1_e01_prologue_done"],
+      "sets_flags": ["a1_e02_guan_zhang_recruited"],
+      "recruits": ["guan_yu", "zhang_fei"],
+      "dialogue": [
+        { "speaker": "张飞", "text": "庄后桃园花正盛，俺有田庄酒肉，正缺几位敢扶弱抑强的兄弟！" },
+        { "speaker": "关羽", "text": "关某虽微末之人，愿随玄德兄同行，不求同年同月生，但求不相负。" },
+        { "speaker": "刘备", "text": "既如此，今日便结为昆仲，起乡勇、安桑梓，不违本心。" }
+      ],
+      "epitaph_card": null
+    },
+    {
+      "id": "A1_E05_HULAO_VANGUARD",
+      "act": "ACT_1",
+      "title": "虎牢关前·各怀异志",
+      "stage": "PreBattleDialogue",
+      "basis": "history",
+      "requires_flags": ["a1_e02_guan_zhang_recruited"],
+      "sets_flags": ["a1_e05_hulao_seen"],
+      "recruits": [],
+      "dialogue": [
+        { "speaker": "曹操", "text": "关东诸侯十余万，日夜饮宴却无一人先登。玄德公以为如何？" },
+        { "speaker": "刘备", "text": "兵贵心齐。若只顾保身，洛阳百姓终究难逃劫火。" }
+      ],
+      "epitaph_card": null
+    },
+    {
+      "id": "A1_E06_FIVE_PASSES_SLICE",
+      "act": "ACT_1",
+      "title": "千里走单骑·五关护车",
+      "stage": "BattleSlice",
+      "basis": "romance",
+      "slice_id": "A1_E06_FIVE_PASSES_SLICE",
+      "wuchao_mode": "cutscene_only",
+      "requires_flags": ["a1_e05_hulao_seen"],
+      "sets_flags": ["a1_e06_five_passes_ready", "a1_e06_wuchao_cutscene_only"],
+      "recruits": [],
+      "dialogue": [
+        { "speaker": "关羽", "text": "挂印封金已辞丞相，今日护送二位嫂夫人北上寻兄，无文书亦必过此五关。" },
+        { "speaker": "旁白", "text": "此役同步衔接乌巢夜火过场（cutscene_only），不设可操作关卡。" }
+      ],
+      "epitaph_card": null
+    },
+    {
+      "id": "A1_E08_THREE_VISITS_LONGZHONG",
+      "act": "ACT_1",
+      "title": "三顾茅庐·隆中对策",
+      "stage": "Settlement",
+      "basis": "history",
+      "requires_flags": ["a1_e06_five_passes_ready"],
+      "sets_flags": ["a1_e08_zhugeliang_recruited"],
+      "recruits": ["zhuge_liang"],
+      "dialogue": [
+        { "speaker": "刘备", "text": "汉室倾颓，备孤寄新野，屡求生路而不得，敢问先生有何定策？" },
+        { "speaker": "诸葛亮", "text": "曹操拥百万而挟天子，孙权据江东而历三世；将军宜先跨荆益，外结孙权，内修政理。" },
+        { "speaker": "诸葛亮", "text": "将军既三顾相邀，亮愿效犬马之劳，共图存续。" }
+      ],
+      "epitaph_card": null
+    },
+    {
+      "id": "A1_E09_CHANGBAN_REC_ZHAO",
+      "act": "ACT_1",
+      "title": "长坂孤骑·子龙归阵",
+      "stage": "Settlement",
+      "basis": "history",
+      "requires_flags": ["a1_e08_zhugeliang_recruited"],
+      "sets_flags": ["a1_e09_zhaoyun_recruited"],
+      "recruits": ["zhao_yun"],
+      "dialogue": [
+        { "speaker": "赵云", "text": "主公勿忧！甘夫人与少主已脱险境，云护驾来迟。" },
+        { "speaker": "刘备", "text": "子龙一身是胆，救民于乱军之中，备永不敢忘。" }
+      ],
+      "epitaph_card": null
+    },
+    {
+      "id": "A1_E10_ACT1_EPITAPH_HOOK",
+      "act": "ACT_1",
+      "title": "长坂余烬·忠义挽歌",
+      "stage": "EpitaphCard",
+      "basis": "romance",
+      "requires_flags": ["a1_e09_zhaoyun_recruited"],
+      "sets_flags": ["a1_e10_epitaph_seen"],
+      "recruits": [],
+      "dialogue": [
+        { "speaker": "旁白", "text": "南渡江汉，白骨蔽野；每一场奔亡之后，史笔都为逝者留下一行墓铭。" }
+      ],
+      "epitaph_card": {
+        "id": "a1_changban_fallen_vanguard",
+        "generalId": "zhaoyun",
+        "name": "长坂殿后卒",
+        "era": "建安十三年",
+        "basis": "history",
+        "style": "black_screen_white_text",
+        "premonition": "江陵道上尘埃蔽日，后军断桥者皆知未必生还。",
+        "farewell": "夫人与小儿先渡，某等守此桥头片刻。",
+        "epitaph": "名姓未登列传，然长坂生灵因之得渡。"
+      }
+    }
+  ]
+}

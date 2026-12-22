@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "style": "perler_bead_pixel_40x40",
+  "frames": ["idle", "attack"],
+  "characters": {
+    "liu_bei": {
+      "legacyId": "liubei",
+      "name": "刘备",
+      "portrait": "assets/portraits/liubei.jpg",
+      "spriteSheet": null,
+      "fallbackArchetype": "lord",
+      "frames": ["idle", "attack"],
+      "color": "#B83B2A"
+    },
+    "guan_yu": {
+      "legacyId": "guanyu",
+      "name": "关羽",
+      "portrait": "assets/portraits/guanyu.jpg",
+      "spriteSheet": null,
+      "fallbackArchetype": "blade",
+      "frames": ["idle", "attack"],
+      "color": "#2E6B4F"
+    },
+    "zhang_fei": {
+      "legacyId": "zhangfei",
+      "name": "张飞",
+      "portrait": "assets/portraits/zhangfei.jpg",
+      "spriteSheet": null,
+      "fallbackArchetype": "spear",
+      "frames": ["idle", "attack"],
+      "color": "#3B3734"
+    },
+    "zhao_yun": {
+      "legacyId": "zhaoyun",
+      "name": "赵云",
+      "portrait": "assets/portraits/zhaoyun.jpg",
+      "spriteSheet": null,
+      "fallbackArchetype": "spear",
+      "frames": ["idle", "attack"],
+      "color": "#D4CFC4"
+    },
+    "cao_cao": {
+      "legacyId": "caocao",
+      "name": "曹操",
+      "portrait": "assets/portraits/caocao.jpg",
+      "spriteSheet": null,
+      "fallbackArchetype": "lord",
+      "frames": ["idle", "attack"],
+      "color": "#3E5A80"
+    },
+    "zhuge_liang": {
+      "legacyId": "zhugeliang",
+      "name": "诸葛亮",
+      "portrait": "assets/portraits/zhugeliang.jpg",
+      "spriteSheet": null,
+      "fallbackArchetype": "strategist",
+      "frames": ["idle", "attack"],
+      "color": "#5A8F7B"
+    }
+  }
+}

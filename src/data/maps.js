@@ -590,6 +590,130 @@
     return town.fortTier || (town.type === 'gate' ? 'pass' : (town.type || 'city'));
   };
 
+  // Task 002 · 4 套差异化城池生态（north_plains / jing_river / shu_mountain / nanzhong_mist）
+  TSG.CITY_BIOMES = {
+    north_plains: {
+      id: 'north_plains',
+      name: '北疆平原',
+      bg: '#1A1612',
+      wallBase: '#6E5B45',
+      wallTop: '#9C8465',
+      wallStyle: 'flat_battlement',
+      roofBase: '#7D5C3B',
+      roofTrim: '#2E2216',
+      groundTint: 'rgba(186, 152, 98, 0.14)',
+      fogTint: null,
+      accent: '#C8A252',
+      particleColor: 'rgba(206, 178, 126, 0.42)',
+      particleKind: 'dust',
+      defaultLandmark: 'oath_stele',
+    },
+    jing_river: {
+      id: 'jing_river',
+      name: '荆江水城',
+      bg: '#0E1C22',
+      wallBase: '#2A4B54',
+      wallTop: '#4A7A85',
+      wallStyle: 'river_dock',
+      roofBase: '#2D5866',
+      roofTrim: '#142930',
+      groundTint: 'rgba(58, 128, 138, 0.15)',
+      fogTint: 'rgba(64, 128, 136, 0.08)',
+      accent: '#5A8F7B',
+      particleColor: 'rgba(168, 218, 224, 0.36)',
+      particleKind: 'mist',
+      defaultLandmark: 'river_pier',
+    },
+    shu_mountain: {
+      id: 'shu_mountain',
+      name: '巴蜀山城',
+      bg: '#141914',
+      wallBase: '#4A5648',
+      wallTop: '#73806B',
+      wallStyle: 'mossy_cliff',
+      roofBase: '#5C4B3B',
+      roofTrim: '#241F19',
+      groundTint: 'rgba(92, 118, 82, 0.14)',
+      fogTint: 'rgba(140, 158, 134, 0.07)',
+      accent: '#8C9E76',
+      particleColor: 'rgba(182, 200, 170, 0.34)',
+      particleKind: 'drift',
+      defaultLandmark: 'timber_gate',
+    },
+    nanzhong_mist: {
+      id: 'nanzhong_mist',
+      name: '南中迷雾',
+      bg: '#101B16',
+      wallBase: '#2E4A3E',
+      wallTop: '#5A7D6A',
+      wallStyle: 'wood_stockade',
+      roofBase: '#46593F',
+      roofTrim: '#1C261A',
+      groundTint: 'rgba(64, 118, 92, 0.18)',
+      fogTint: 'rgba(82, 132, 108, 0.14)',
+      accent: '#689C7F',
+      particleColor: 'rgba(156, 208, 180, 0.38)',
+      particleKind: 'fog',
+      defaultLandmark: 'mist_stockade',
+    },
+  };
+
+  TSG.CITY_BIOME_MAP = {
+    // north_plains (幽/冀/中原沙赭平顶城垛)
+    taoyuan: { biome: 'north_plains', landmark_id: 'peach_stele' },
+    zhuojun: { biome: 'north_plains', landmark_id: 'oath_stele' },
+    yuyang: { biome: 'north_plains', landmark_id: 'watch_beacon' },
+    guangzong: { biome: 'north_plains', landmark_id: 'yellow_altar' },
+    guandu: { biome: 'north_plains', landmark_id: 'depot_banner' },
+    yecheng_v: { biome: 'north_plains', landmark_id: 'north_arch' },
+    chenliu_v: { biome: 'north_plains', landmark_id: 'relay_post' },
+    xuzhou: { biome: 'north_plains', landmark_id: 'tao_stele' },
+    wancheng_v: { biome: 'north_plains', landmark_id: 'frontier_well' },
+    xinye: { biome: 'north_plains', landmark_id: 'camp_drum' },
+    xuchang: { biome: 'north_plains', landmark_id: 'han_plaza' },
+    luoyang: { biome: 'north_plains', landmark_id: 'ruined_academy' },
+    changan: { biome: 'north_plains', landmark_id: 'imperial_bell' },
+    // jing_river (荆江/江东深青水岸与码头)
+    jiangxia: { biome: 'jing_river', landmark_id: 'han_pier' },
+    chibi: { biome: 'jing_river', landmark_id: 'fire_cliff_dock' },
+    xiangyang_v: { biome: 'jing_river', landmark_id: 'ferry_arch' },
+    chaisang_v: { biome: 'jing_river', landmark_id: 'wu_wharf' },
+    jingzhou: { biome: 'jing_river', landmark_id: 'river_pier' },
+    jianye: { biome: 'jing_river', landmark_id: 'stone_wharf' },
+    // shu_mountain (巴蜀苔岩木关与阶梯石台)
+    qingfeng: { biome: 'shu_mountain', landmark_id: 'bandit_timber_gate' },
+    sishui: { biome: 'shu_mountain', landmark_id: 'pass_gate' },
+    hulao: { biome: 'shu_mountain', landmark_id: 'tiger_gate' },
+    chengdu: { biome: 'shu_mountain', landmark_id: 'timber_gate' },
+    hanzhong: { biome: 'shu_mountain', landmark_id: 'dingjun_altar' },
+    qishan: { biome: 'shu_mountain', landmark_id: 'mountain_camp' },
+    wuzhang: { biome: 'shu_mountain', landmark_id: 'star_lantern' },
+    // nanzhong_mist (南中/峡谷/隐林翠雾木栅)
+    longzhong_v: { biome: 'nanzhong_mist', landmark_id: 'bamboo_sanctuary' },
+    baidi_v: { biome: 'nanzhong_mist', landmark_id: 'mist_stockade' },
+  };
+
+  TSG.getTownBiome = function (town) {
+    var fallback = 'north_plains';
+    if (!town) return fallback;
+    if (town.biome && TSG.CITY_BIOMES[town.biome]) return town.biome;
+    var id = town.id || '';
+    var mapped = TSG.CITY_BIOME_MAP[id];
+    if (mapped && TSG.CITY_BIOMES[mapped.biome]) return mapped.biome;
+    return fallback;
+  };
+
+  // 为全部现有城池声明式注入 biome 与 landmark_id
+  if (TSG.TOWNS) {
+    Object.keys(TSG.TOWNS).forEach(function (tid) {
+      var tw = TSG.TOWNS[tid];
+      if (!tw) return;
+      var entry = TSG.CITY_BIOME_MAP[tid];
+      tw.biome = (entry && TSG.CITY_BIOMES[entry.biome]) ? entry.biome : (tw.biome || 'north_plains');
+      tw.landmark_id = (entry && entry.landmark_id) || tw.landmark_id || (TSG.CITY_BIOMES[tw.biome].defaultLandmark);
+    });
+  }
+
   // 构建 420x300 自然地理 + 连片森林群落 + 蜿蜒大河 + 咽喉关隘阻断
   (function buildWorldMap() {
     var grid = [];
