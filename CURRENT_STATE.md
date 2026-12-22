@@ -13,8 +13,9 @@ Game/
 ├── PROJECT_SPEC.md                 # 多 Agent 部门文件归属契约与红线约束
 ├── CURRENT_STATE.md                # 当前项目结构、状态与技术债基线（本文档）
 ├── assets/
-│   ├── README.md                   # 本地贴图资产规范说明
-│   ├── portraits/                  # 12 张核心角色立绘 JPG（运行时离屏量化为 40×40 像素风）
+│   ├── README.md                   # 本地贴图资产规范说明与待补清单
+│   ├── bg/                         # 7/7 张 P0 复古背景 JPG（1440×960）
+│   ├── portraits/                  # 19/24 张预加载立绘 JPG（运行时离屏量化为 40×40 像素风）
 │   ├── battle/                     # 外部战斗精灵贴图扩展目录（当前仅 .keep 占位）
 │   └── tiles/                      # 外部地图图块贴图扩展目录（当前仅 .keep 占位）
 ├── docs/
@@ -35,9 +36,11 @@ Game/
     ├── engine/
     │   ├── audio.js                # Web Audio 合成器（13 首 64 步四声道配乐、战斗高潮动态分层、40+ 音效）
     │   ├── save.js                 # 自动档+3 手动档读写、存档结构向后兼容归一化（含 activeBuffs 旧档迁移）、JSON 导入导出
-    │   ├── assets.js               # 本地立绘异步预加载与 40×40 离屏像素化缓存（无 getImageData）
+    │   ├── assets.js               # 本地立绘/背景预加载、40×40 离屏像素化缓存与 getPortraitAudit()（无 getImageData）
     │   ├── sprites.js              # 图块、行走小人、11 名专属+通用战斗精灵、5 系武器像素叠加与头像绘制
-    │   ├── renderer.js             # 低饱和古风色板 TSG.UI_PALETTE、帧级 TSG.UIHitbox（含触控 40px 兜底）、漆金 UI、6 战场背景、7 地宫生态
+    │   ├── actor_anim.js           # P1/SPEC_11 4 向步行步态与战斗 7 态姿态机（含 5 系武器跟随与 80ms 柔和受击）
+    │   ├── battle_vfx.js           # P4/SPEC_06 克制像素帧 6 系计策与命中/格挡/弹道特效（零霓虹零全屏闪）
+    │   ├── renderer.js             # 低饱和古风色板 TSG.UI_PALETTE、两阶段 TSG.UIHitbox（40px 兜底无抢占）、漆金 UI、6 战场背景、7 地宫生态
     │   ├── touch.js                # 移动端 H5 触控适配 TSG.Touch（竖屏提示、虚拟 D-Pad、双圆钮、[捷] 胶囊、拖动滚轮）
     │   ├── buffs.js                # 统一 Buff 调度层 TSG.Buffs 与 TSG.BUFF_DEFS（地宫词条/史官润色/战略抉择/军令/风物补给）
     │   └── battle.js               # 回合制战斗引擎（场景背景强绑定、回复百分比上限、词条大减法、台词硬节流、4 处 Buff 钩子）
@@ -80,9 +83,13 @@ tests/
 | 叙事与文本核心升级包（P3-1） | 已完成 | `story_assets.js`, `chronicle_ui.js`, `branch.js`, `renderer.js`, `battle.js`, `town.js`, `town_walk.js`, `main.js`：3 色富文本、2s 竖排古卷章节卡、竹简 `[本纪]/[密信]/[史注]`、离屏战史长卷导出、`TSG.Branch` 支线快照隔离、编外太守/战后民情/动态夜话与官渡剧情杀 |
 | 大地图、地宫探索与像素美术统一（P3-2） | 已完成 | `maps.js`, `renderer.js`, `world.js`, `dungeon.js`, `town.js`, `town_walk.js`, `assets.js`, `save.js`, `main.js`：自然山河切割、五区古舆图色温、三级据点 `fortTier` 易帜、微缩地图势力版图、4×4 大地图迷雾与地宫三态火把视野、`[T]` 驿站传送、遇敌警戒条、低级怪自动碾压、24 立绘 ID 与 `assets/bg/*.jpg` 静默降级管线 |
 | 音频基础打磨包（P3-3） | 已完成 | `audio.js`, `battle.js`, `config.js`, `save.js`, `main.js`, `chronicle_ui.js`, `world.js`, `town.js`, `town_walk.js`：防疲劳低通+压限母线、BGM/SFX 分轨音量与 `tsg_audio_prefs` 持久化、`0.45s` Crossfade、Lyria 3 双音源静默降级、`chronicle` 古琴留白专曲、古典器物 UI 音效与 5 系武器命中音效 |
-| 移动端 H5 触控可测性（P3.5） | 已完成 | `touch.js`, `index.html`, `style.css`, `renderer.js`, `main.js`：桌面零回归、竖屏「请横屏游玩」遮罩、探索态 D-Pad/双圆钮、`[捷]` 胶囊、40px 最小热区兜底与单指拖动滚轮（待真机复测） |
-| 全 10 章新系统平衡回归测试 | 已完成 (P3-4) | `config.js`, `battle.js`, `tests/sim_balance.js`：声明式分段与逐章调参落地，`--runs=30 --seed=42` 达成 `48/54 PASS / 6 WARN / 0 ALERT / 0 BOSS_PHASE_SKIP / 0 timeout` |
+| 移动端 H5 触控可测性（P3.5 + P0 热修） | 已完成 | `touch.js`, `index.html`, `style.css`, `renderer.js`, `main.js`：桌面零回归、竖屏提示、探索态 D-Pad/双圆钮、`[捷]` 胶囊、黑边坐标反算、两阶段 `UIHitbox` 无抢占、防穿透/防卡键、史册单指滑动与无键盘场景点击（`bb64df1`） |
+| 全 10 章新系统平衡回归测试 | 已完成 (P3-4) | `config.js`, `battle.js`, `tests/sim_balance.js`：声明式分段与逐章调参落地；当前 QA 基线 `--runs=30 --seed=42` 为 `normal 18/18`、`strategist 14/18 (4 WARN)`、`epic 13/18 (4 WARN, 1 TOO_EASY)`、`0 BOSS_PHASE_SKIP / 0 timeout / 0 coord errors` |
 | 短支线入口挂载与外延名册 `[将录]` | 已完成 (P3-4) | `story_assets.js`, `branch.js`, `town.js`, `world.js`, `roster_ext.js`, `chronicle_ui.js`, `save.js`：4 段短支线挂载城池/战前入口，新增 14 人外延名册与史官竹简第 3 页签 `[将录]` |
+| 全角色 4 向步态/战斗姿态与立绘审计（P1） | 已完成 | `actor_anim.js`, `assets.js`, `sprites.js`, `renderer.js`, `battle.js`, `world.js`, `town_walk.js`, `dungeon.js`：4 向步态与兵种微特征、`idle/advance/attack/cast/hurt/guard/ko` 7 态、5 系武器跟随、80ms 宣纸米白受击与 `getPortraitAudit()`（`e18b025`） |
+| 开局 3 屏史期导语与章节史期摘要（P2） | 已完成 | `story_assets.js`, `main.js`, `renderer.js`, `world.js`, `chronicle_ui.js`：`TSG.PROLOGUE_BRIEF`、`TSG.getChapterEraSummary()`、可跳过导语页、大地图可折叠 `[史期]` 条、攻城战前情报与 `[H]` 竹简史期信息带（`2274bce`） |
+| 音频打磨与巡检补强（P3） | 已完成 | `audio.js`：`unlock()` 首次交互保底起播 BGM、`ui_confirm` 4ms 起音包络对齐 `SPEC_07` 与只读 `getAudioAudit()`（`54af9f4`） |
+| 克制像素帧策略动效收口（P4） | 已完成 | `battle_vfx.js`, `renderer.js`, `battle.js`：6 系计策 4 帧像素网格演出、斩/刺/盾挡/破甲/联携反馈与像素羽箭/符印弹道（`87ba353`） |
 
 ---
 

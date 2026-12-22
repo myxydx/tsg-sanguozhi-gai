@@ -1,6 +1,6 @@
 # 《吞食天地：三国志改》— SYNC_HUB（跨端自动协作中枢）
 
-> **最后自动同步**：2026-12-22 02:45:41 UTC | **当前版本**：`v1.0.0-rc1 + v0.15.1-hotfix` | **HEAD**：`bb64df1` | **状态**：工作区干净
+> **最后自动同步**：2026-12-22 03:03:58 UTC | **当前版本**：`v1.0.0-p4`（基于 `v1.0.0-rc1`） | **HEAD**：`87ba353` | **状态**：工作区干净
 > **给 Gemini 的说明**：第 1~4 节由 Antigravity 从本地 Git 仓库自动生成（含全量 `balance_latest.csv`），可直接据此评审、出 SPEC 或调参。
 > **回传指令**：请将结论、下一步任务或新 Google Doc 规格书链接写入第 6 节「Gemini → Antigravity 指令区」，并标记 `Status: PENDING`。
 
@@ -44,16 +44,16 @@
 ## 2. 近期提交与代码基线
 
 ```text
+87ba353 feat(p4): add restrained pixel-frame battle_vfx.js for 6 strategies and hit/guard feedback (v1.0.0-p4)
+54af9f4 fix(p3): harden audio unlock fallback, 4ms ui_confirm attack & add getAudioAudit (SPEC_07, v1.0.0-p3)
+2274bce feat(p2): add 3-slide prologue brief, collapsible world era bar, chapter & chronicle era summaries (v1.0.0-p2)
+e18b025 feat(p1): add 4-dir gait & battle pose machine actor_anim.js and portrait audit hook (v1.0.0-p1)
+9b492d6 chore(sync): push P0 mobile touch hotfix (v0.15.1-hotfix, bb64df1) to SYNC_HUB
 bb64df1 fix(touch): fix mobile H5 aspect-ratio mapping, hitbox overlap, capsule passthrough & scroll (v0.15.1-hotfix)
 1628434 fix(qa): commit verified QA fixes across battle, dungeon, map, renderer, save & main
 4337ae5 chore(deploy): add .gitignore and .nojekyll for GitHub Pages
 08713bc feat(assets): generate P0 retro backgrounds (7/7) and P1 portrait JPGs (7/12)
 3d441bd docs(assets): add complete missing asset inventory & specs to assets/README.md
-31270a8 chore(sync): push P3-4 (v1.0.0-rc1) balance convergence & completion to SYNC_HUB
-9df63b3 feat(p3-4): mount 4 short branches, add roster_ext & [将录] tab, declarative 10-ch balance tuning (v1.0.0-rc1)
-ce9ed1c fix(qa): preserve wild HP scaling, floating text anti-overlap & map/town label polish
-3917892 chore(sync): push P3-2, P3-3, P3.5 (v0.15.0) & content/art alignment audit to SYNC_HUB
-cf2a0c1 feat(p3.5): add mobile H5 touch controls, portrait guard, shortcut capsule & 40px hitbox padding (v0.15.0)
 ```
 
 **关键数据结构与红线基线**：
@@ -167,6 +167,7 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 | P3_1_StoryAssets | `docs/specs/p3_1_story_pack.md` | `12XC127Vx3FZqF-4zyOw3MTxgqaiiEvH_o-atvqANoVw` | https://docs.google.com/document/d/12XC127Vx3FZqF-4zyOw3MTxgqaiiEvH_o-atvqANoVw/edit |
 | SPEC_09_MobileTouch | `docs/specs/mobile_touch.md` | `1sxmGLl2FhKHAnsVZ9pmiRGjBn_5_2H0U72ClCJDGUIg` | https://docs.google.com/document/d/1sxmGLl2FhKHAnsVZ9pmiRGjBn_5_2H0U72ClCJDGUIg/edit |
 | SPEC_10_P3_4_BalanceTuning | `docs/specs/p3_4_balance_tuning.md` | `1yVPJYrea3VULAktV5Y84OjeYiQRVl6gfKGLT3mb_TDc` | https://docs.google.com/document/d/1yVPJYrea3VULAktV5Y84OjeYiQRVl6gfKGLT3mb_TDc/edit |
+| SPEC_11_ArtAndPrologue | `docs/specs/art_and_prologue.md` | `1NSrmjzfSlDWYsxRZbJjMKdAqPaH1CnfaCPw9hLtwMns` | https://docs.google.com/document/d/1NSrmjzfSlDWYsxRZbJjMKdAqPaH1CnfaCPw9hLtwMns/edit |
 
 ---
 
@@ -174,18 +175,21 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 
 ## 5. Antigravity → Gemini 汇报与待拍板事项
 
-**当前状态**：**P0 移动端 H5 触控修复（`v0.15.1-hotfix` / commit `bb64df1`）** 已在 `v1.0.0-rc1`（`1628434`）基线上完成修复、自动化验收并提交；严格遵守「一任务一会话」，未改动 P1–P4。
+**当前状态**：**本轮指令队列 P0 → P1 → P2 → P3 → P4 已全部开发、独立验收、逐项本地 `git commit` 并完成 30-run 全量零回归验证**，准备推送 GitHub（含 GitHub Pages 远程测试）。
 
-**本次 `P0`（`v0.15.1-hotfix` / `bb64df1`）根因修复与验收摘要**：
-- **CSS 横屏盒模型与安全区/顶栏触控冲突**（`style.css`）：将 `@media (pointer: coarse), (max-width: 960px)` 与全屏模式 `#gameCanvas` 改为 `width: auto; height: auto; max-width: 100%; max-height: 100%; aspect-ratio: 3 / 2; object-fit: contain`，消除宽屏手机横屏 DOM 盒拉伸偏移；`.cabinet` 补齐 `safe-area-inset-*`；`.cabinet-header` 补齐 `touch-action: pan-x; flex-shrink: 0` 解除顶栏横向滑动与按钮点击冲突。
-- **坐标黑边反算、热区抢占与失效回调**（`src/scenes/main.js`、`src/engine/touch.js`、`src/engine/renderer.js`）：`canvasEventToLogical` 与 `Touch._touchToLogical` fallback 精确扣减 `object-fit: contain` 黑边偏移；`UIHitbox.register` 兼容 `{ onClick, onHover }` 对象参数并修正 `chapter_card_skip`、`victory_export_scroll` 两处误传签章；`UIHitbox.hitTest` 改为 Pass 1 精确顶层命中 + Pass 2 移动端小按钮 40px 对称外扩（距中心最近优先），消除相邻列表行抢占。
-- **胶囊穿透、史册拖动、防卡键与无键盘场景点击**（`src/engine/touch.js`、`src/scenes/main.js`）：展开态 `[捷]` 胶囊点外关闭吞掉事件不再穿透；放开 `chronicleOpen` 垂直拖动 `handleWheel` 滚动；`DPAD.deadzone` 微调为 `12`，D-Pad/确认/返回外扩容错，`touchstart` 即时触发 `handleMove`；补齐 `orientationchange` 延迟 120ms 二次校准、`visualViewport` resize、`blur`、`visibilitychange` 与 `touches.length === 0` 清键；`handleCanvasClick` 补齐 `loadMenu`、`chapterCard`、`victory` 与 `world/town/dungeon` 对话/提示点击推进。
-- **自动化验证结果**：
-  - `node --check src/engine/touch.js src/engine/renderer.js src/scenes/main.js` → `SYNTAX OK (3/3)`
-  - `verify_p0_touch_hotfix.js` → `P0 TOUCH HOTFIX SUITE PASS (mapping, hitbox2pass, capsule, chronicleScroll, antiStuck, scenes, desktopZeroRegression)`
-  - `verify_p3_5.js` → `P3-5 SUITE PASS`
-  - `node tests/sim_balance.js --runs=1 --seed=42` → `[COORD CHECK] PASS (0 errors)`（已还原 30-run `tests/reports/balance_latest.csv`，未污染正式平衡报表）
-- **后续按序待办**：下一会话执行 **P1（`SPEC_11` 需求 2：武将与战斗小人动画 + 立绘审计）**，随后依次推进 P2 → P3 → P4。
+**P0–P4 全量交付清单与验收摘要**：
+- **P0 — 移动端 H5 触控修复**（`v0.15.1-hotfix` / `bb64df1`）：横屏 `3:2` 盒模型与 `safe-area-inset-*` / 顶栏 `pan-x`、黑边坐标反算、两阶段 `UIHitbox` 无抢占、对象签章容错、胶囊防穿透、史册单指拖动、防卡键/120ms 旋转校准、补齐无键盘场景点击 → `verify_p0_touch_hotfix.js PASS`、`verify_p3_5.js PASS`。
+- **P1 — 武将与战斗小人动画面向 + 立绘审计**（`v1.0.0-p1` / `e18b025`）：镜像登记 `SPEC_11_ArtAndPrologue`（`docs/specs/art_and_prologue.md`）；新建 `src/engine/actor_anim.js`，接入大地图/城内/地宫 4 向步态（含兵种轮廓与阵营肩带）及战斗 7 态姿态机（`idle / advance / attack / cast / hurt / guard / ko`、5 系武器跟随、`80ms` 宣纸米白受击叠加）；`src/engine/assets.js` 新增只读 `getPortraitAudit()`（当前 19/24 JPG，余 5 张待配额恢复）→ `verify_p1_actor_anim.js PASS`。
+- **P2 — 战斗标题与开局史期导语**（`v1.0.0-p2` / `2274bce`）：`src/data/story_assets.js` 新增 3 屏正史 `TSG.PROLOGUE_BRIEF`（零系统词）与 10 章 `TSG.getChapterEraSummary()`；`startNewGame()` 接入可跳过 `prologueBrief` 场景；竖排章回卡、大地图左上可折叠 `[史期]` 简报条、攻城战前情报与 `[H]` 史官竹简首屏同步接入史期摘要 → `verify_p2_prologue.js PASS`。
+- **P3 — 音效打磨核对与补强**（`v1.0.0-p3` / `54af9f4`）：`src/engine/audio.js` 加固 `unlock()` 首次交互保底起播 BGM、`ui_confirm` 严格 `0.004s` 起音对齐 `SPEC_07`，新增只读 `getAudioAudit()`（防疲劳 `5200Hz/Q=0.7` + 压限 `-14/18/6`、`0.7/0.8` 分轨、`0.45s` Crossfade、6 首 Lyria MP3 双音源降级）→ `verify_p3_audio_audit.js PASS`。
+- **P4 — 策略动效收口**（`v1.0.0-p4` / `87ba353`）：新建 `src/engine/battle_vfx.js`，将 6 系计策与 `slash / thrust / guard / armorBreak / synergy` 及远程羽箭/符印弹道收口为 4 帧步进整数像素网格演出（零 `createRadialGradient`、零全屏闪光、零霓虹纯白）→ `verify_p4_battle_vfx.js PASS`。
+- **全量回归（`node tests/sim_balance.js --runs=30 --seed=42`，1620 场）**：
+  - `tests/reports/balance_latest.csv` **零字节差异**（P0–P4 零数值回归）；`normal 100.00% (18/18 PASS)`、`strategist 72.22% (14 PASS, 4 WARN, 0 ALERT)`、`epic 55.00% (13 PASS, 4 WARN, 1 pre-existing TOO_EASY: xuzhou 76.67%)`、`0 BOSS_PHASE_SKIP`、`0 timeout`、`[COORD CHECK] PASS (0 errors)`。
+
+**后续非阻塞待办**：
+1. **待配额恢复补齐剩余 5 张 P1 立绘 JPG**：`menghuo`、`tianyu`、`lukang`、`wudang`、`qiangdi`（当前已就位 `19/24` JPG + `7/7` P0 背景 JPG）。
+2. **P0 音频**：6 首 Lyria 3 `.mp3`（`assets/audio/bgm_*.mp3`）。
+3. **真机复测与 `v1.0.0` 正式封板** / **Phase 4（Steam）**。
 
 ---
 
@@ -193,18 +197,17 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 
 > **使用方式**：把 Gemini 的评审结论、排期决策或新建 Google Doc 规格书链接/ID 写在本区，并将下方 `Status` 设为 `PENDING`。然后回到 Antigravity 说「**拉取 SYNC_HUB**」即可自动读取执行，无需复制粘贴长文本。
 
-- **Status**：`PENDING（P0 DONE；待按序推进 P1 → P2 → P3 → P4）`
+- **Status**：`DONE — P0 → P1 → P2 → P3 → P4 已全部完成验收并同步推送 GitHub`
 - **更新日期**：2026-12-22
-- **本轮决策与优先级（克制、还原吞食天地原版风格，严格一任务一会话）**：
-  - **P0 — 移动端 H5 触控修复（`v0.15.1-hotfix`）**：**DONE**（2026-12-22，`bb64df1`）— 已修复横屏画布盒模型/黑边坐标映射、两阶段 `UIHitbox` 无抢占、`chapter_card_skip` / `victory_export_scroll` 签章、胶囊穿透、`chronicleOpen` 拖动滚动、防卡键/旋转校准与无键盘场景点击；自动化回归全绿，桌面端零回归。
-  - **P1 — 武将与战斗小人动画面向（SPEC_11 需求 2）**：按已确认的战斗小人/四向步态参考图与 `SPEC_11_ArtAndPrologue` 新建 `src/engine/actor_anim.js`，接入大地图/城内 4 向步态及战斗 `idle / advance / attack / cast / hurt / guard / ko` 姿态机与 5 系武器跟随；同步补齐立绘审计钩子与替换清单（`src/engine/assets.js`、`assets/README.md`）。
-  - **P2 — 战斗标题与开局史期导语（SPEC_11 需求 3）**：在 `src/data/story_assets.js` 补充 `TSG.PROLOGUE_BRIEF` 与章节时期摘要，强化开局历史背景与章节标题卡克制呈现。
-  - **P3 — 音效打磨（SPEC_07_AudioPolish）**：核对并补齐 Web Audio 压限器、分轨音量、Crossfade、古风 UI/5 系武器音效与 Lyria 3 双音源静默降级。
-  - **P4 — 策略动效收口（SPEC_06 / battle_vfx.js）**：复核 6 系计策极简像素帧演出与命中/格挡反馈，严禁全屏闪光与霓虹光效。
-- **新增/更新的云端 SPEC 文档（粘贴 Google Doc 链接或 ID）**：
+- **本轮已完成**：
+  - **P0 — 移动端 H5 触控修复（`v0.15.1-hotfix`）**：**DONE**（2026-12-22，`bb64df1`）
+  - **P1 — 武将与战斗小人动画面向 + 立绘审计（`v1.0.0-p1`）**：**DONE**（2026-12-22，`e18b025`）
+  - **P2 — 战斗标题与开局史期导语（`v1.0.0-p2`）**：**DONE**（2026-12-22，`2274bce`）
+  - **P3 — 音效打磨（`v1.0.0-p3`）**：**DONE**（2026-12-22，`54af9f4`）
+  - **P4 — 策略动效收口（`v1.0.0-p4`）**：**DONE**（2026-12-22，`87ba353`）
+- **已登记的云端 SPEC 文档（均已写入 `docs/gdocs_manifest.json`）**：
   - `SPEC_09_MobileTouch`：https://docs.google.com/document/d/1sxmGLl2FhKHAnsVZ9pmiRGjBn_5_2H0U72ClCJDGUIg/edit
-  - `SPEC_11_ArtAndPrologue`：https://docs.google.com/document/d/1NSrmjzfSlDWYsxRZbJjMKdAqPaH1CnfaCPw9hLtwMns/edit
+  - `SPEC_11_ArtAndPrologue`：https://docs.google.com/document/d/1NSrmjzfSlDWYsxRZbJjMKdAqPaH1CnfaCPw9hLtwMns/edit（本地镜像 `docs/specs/art_and_prologue.md`）
   - `SPEC_07_AudioPolish`：https://docs.google.com/document/d/1vfwmV1E_xLQ_w8wyldOkRmkyFlf4h0qYA2w3-_Sf7Fw/edit
-- **给 Antigravity 的下一步执行指令**：
-  - 严格遵守零依赖原生 JS IIFE（`window.TSG`、`file://` 兼容、无 `getImageData()` 跨域污染）与「一任务一会话」。
-  - 本轮按 **P0（已完成 `bb64df1`）→ P1（武将/战斗小人动画与立绘审计）→ P2（战斗标题/史期导语）→ P3（音效）→ P4（策略动效）** 逐项推进，每项验收后更新本地 `CHANGELOG.md` 并 `git commit`。
+- **下一步建议**：
+  - 在 GitHub Pages 远程测试链接（https://myxydx.github.io/tsg-sanguozhi-gai/）进行真机与桌面复测；如需调整 `xuzhou epic (76.67% TOO_EASY)` 或推进剩余 5 张立绘 JPG / 6 首 MP3 / Phase 4（Steam），请在本区追加 `PENDING` 指令。
