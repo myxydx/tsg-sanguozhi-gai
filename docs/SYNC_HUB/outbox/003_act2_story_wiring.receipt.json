@@ -1,0 +1,34 @@
+{
+  "task_id": "003_act2_story_wiring",
+  "status": "pass",
+  "commit_or_patch_id": "f72ce5d",
+  "changed_files": [
+    "data/story/acts.json",
+    "data/story/act1_events.json",
+    "data/story/act2_events.json",
+    "src/data/act1_events.js",
+    "src/data/act2_events.js",
+    "src/engine/story_state.js",
+    "src/engine/story_flow.js",
+    "src/data/maps.js",
+    "index.html",
+    "docs/gdocs_manifest.json",
+    "docs/SYNC_HUB/inbox/003_act2_story_wiring.md",
+    "tests/verify_002_story_art_city_visuals.js",
+    "tests/verify_003_act2_story_wiring.js",
+    "docs/CHANGELOG.md",
+    "docs/CURRENT_STATE.md",
+    "CURRENT_STATE.md"
+  ],
+  "checks": {
+    "act2_story_wired": "pass (acts.json ACT_1 & ACT_2 ready, ACT_3/4 placeholder; act2_events.json 10 events A2_E01..A2_E10 mirrored in src/data/act2_events.js; gated behind act1_cleared and sets jing_base_ready/ma_chao_distrust/yi_acquired/cao_zhang_north_cut_seen/rising_water/act2_cleared)",
+    "death_protocol_3part_rendered": "pass (7 ACT_2 epitaph cards checked across 390x844, 375x667, and 960x640 with withinSafeArea=true and strictly increasing Y coordinates; Guan family queues 3 cards; DeathProtocolValidator flags A2_E09_DEATH_ZHANG_FEI as patch_pending_epitaph in pendingPatches/warnings without crashing build)",
+    "act2_city_biomes_mapped": "pass (changsha/jiangling/fancheng -> jing_river, baidi/jiameng/chengdu/hanzhong -> shu_mountain, baidi_v preserved as nanzhong_mist; core-6 2-frame sprites intact and ACT_2 officers fall back silently)",
+    "save_restore_mid_act2": "pass (stopped after A2_E05_DEATH_PANG_TONG, round-tripped via TSG.Save.normalize & TSG.StoryState.deserialize, resumed A2_E06..A2_E10 to act2_cleared with all 14 declared flags and patch_pending_epitaph persisted; Task 001 & Task 002 regressions PASS; sim_balance COORD CHECK PASS)"
+  },
+  "open_blockers": [
+    "A2_E09_DEATH_ZHANG_FEI carries placeholder epitaph flagged patch_pending_epitaph awaiting finalized copy",
+    "6 Lyria BGM MP3 tracks and 5 remaining P1 portrait JPGs (menghuo, tianyu, lukang, wudang, qiangdi) remain deferred by user; HTTP 503 capacity error on gemini-nano-banana-3",
+    "ACT_3 and ACT_4 remain placeholders in data/story/acts.json awaiting future task briefs"
+  ]
+}
