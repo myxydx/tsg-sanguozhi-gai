@@ -1,0 +1,32 @@
+{
+  "task_id": "002_story_art_city_visuals",
+  "status": "pass",
+  "commit_or_patch_id": "7ec09be",
+  "changed_files": [
+    "docs/SYNC_HUB/inbox/002_story_art_city_visuals.md",
+    "docs/gdocs_manifest.json",
+    "data/story/acts.json",
+    "data/story/act1_events.json",
+    "data/assets/characters_manifest.json",
+    "src/data/act1_events.js",
+    "src/engine/story_flow.js",
+    "src/engine/char_art_loader.js",
+    "src/data/maps.js",
+    "src/scenes/town_walk.js",
+    "index.html",
+    "tests/verify_002_story_art_city_visuals.js",
+    "docs/CHANGELOG.md",
+    "docs/CURRENT_STATE.md",
+    "CURRENT_STATE.md"
+  ],
+  "checks": {
+    "act1_story_wired": "pass (acts.json ACT_1 ready + ACT_2/3/4 placeholder; act1_events.json 7 events incl. A1_E02_REC_GUAN_ZHANG, A1_E08_THREE_VISITS_LONGZHONG, A1_E09_CHANGBAN_REC_ZHAO, A1_E06_FIVE_PASSES_SLICE & black_screen_white_text epitaph hook; StoryFlow traverses Cutscene->PreBattleDialogue->BattleSlice->Settlement->EpitaphCard; all 8 declared flags persist across StoryState serialize/deserialize)",
+    "core6_portraits_and_sprites": "pass (characters_manifest.json + TSG.CharArtLoader wired for liu_bei, guan_yu, zhang_fei, zhao_yun, cao_cao, zhuge_liang; 40x40 perler-bead portrait + 2-frame idle/attack mini-sprites with silent fallback)",
+    "city_biomes_4_distinct": "pass (4 biomes north_plains/jing_river/shu_mountain/nanzhong_mist with distinct palettes/walls/landmarks/particles; 28/28 towns mapped; unmapped falls back to north_plains; 4 distinct rendered signatures)",
+    "boot_fallback_no_block": "pass (missing images fall back silently with zero console errors and non-blocking preload; Task 001 regression PASS; sim_balance COORD CHECK PASS)"
+  },
+  "open_blockers": [
+    "External 2-frame battle sprite sheets for the 6 core characters are not yet placed (manifest spriteSheet=null; built-in pixel sprite fallback active)",
+    "ACT_2, ACT_3, ACT_4 remain placeholders in data/story/acts.json awaiting future task briefs"
+  ]
+}
