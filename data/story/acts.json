@@ -29,9 +29,9 @@
       "id": "ACT_4",
       "title": "陇右孤军·三分归晋",
       "era_span": "235-280",
-      "status": "placeholder",
-      "events_file": null,
-      "event_count": 0
+      "status": "ready",
+      "events_file": "data/story/act4_events.json",
+      "event_count": 8
     }
   ]
 }

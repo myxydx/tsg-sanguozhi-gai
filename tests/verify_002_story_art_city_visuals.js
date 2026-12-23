@@ -109,9 +109,9 @@ const act1Disk = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/story/act1_eve
 assert.strictEqual(actsDisk.acts.length, 4, 'acts.json must have 4 acts');
 assert.strictEqual(actsDisk.acts[0].id, 'ACT_1');
 assert.strictEqual(actsDisk.acts[0].status, 'ready');
-for (const aid of ['ACT_4']) {
+for (const aid of ['ACT_1', 'ACT_2', 'ACT_3', 'ACT_4']) {
   const act = actsDisk.acts.find(a => a.id === aid);
-  assert.ok(act && act.status === 'placeholder', `${aid} must stay placeholder`);
+  assert.ok(act && act.status === 'ready', `${aid} must be ready`);
 }
 assert.strictEqual(JSON.stringify(act1Disk), JSON.stringify(TSG.ACT1_EVENTS), 'act1_events.json must match TSG.ACT1_EVENTS');
 assert.strictEqual(JSON.stringify(actsDisk), JSON.stringify(TSG.ACTS_INDEX), 'acts.json must match TSG.ACTS_INDEX');

@@ -33,6 +33,7 @@ Game/
     │   ├── act1_events.js          # Task 002 data/story/acts.json 与 act1_events.json 零 fetch 运行时镜像（含 act1_cleared）
     │   ├── act2_events.js          # Task 003/004 data/story/act2_events.json 零 fetch 运行时镜像（含张飞终稿挽歌）
     │   ├── act3_events.js          # Task 004 data/story/act3_events.json 零 fetch 运行时镜像（225–234 年 5 事件）
+    │   ├── act4_events.js          # Task 005 data/story/act4_events.json 零 fetch 运行时镜像（235–280 年 8 事件，含双结局与 IF 门禁）
     │   ├── dungeons.js             # 7 座 24×18 地宫地图、7 种生态标识与肉鸽词条/奇遇构建器
     │   ├── maps.js                 # 140×100 九州大地图、24 座据点配置、20 处野外秘宝与主线攻城对白
     │   ├── story.js                # 开场/尾声、军帐议事、地方志、战败复盘、羁绊短剧、战略抉择、魏吴幕间、彩蛋与史官系统
@@ -42,7 +43,7 @@ Game/
     │   ├── save.js                 # 自动档+3 手动档读写、存档结构向后兼容归一化（含 activeBuffs 旧档迁移）、JSON 导入导出
     │   ├── assets.js               # Task 001 MANIFEST 零 404 清单、分批非阻塞加载、40×40 量化缓存、resolveSpeaker() 与配对/立绘审计
     │   ├── story_state.js          # Task 001/003 StoryState（flags/if_metrics/epitaph_gallery/debt_to_cao，保留 patch_pending_epitaph）与 DeathProtocolValidator
-    │   ├── story_flow.js           # Task 002/003/004 ACT_1/ACT_2/ACT_3 5 阶段场景流编排器（支持多卡队列、gallery_flag、安全区自动换行挽歌卡与 validateAct）
+    │   ├── story_flow.js           # Task 002–005 ACT_1–ACT_4 5 阶段场景流编排器（支持多卡队列、gallery_flag、forbids_flags、IF 门禁评估、安全区换行挽歌卡与 validateAct）
     │   ├── char_art_loader.js      # Task 002 / v1.0.1 核心 6 将拼豆立绘与 2 帧（idle/attack）外部精灵表加载器（characters_manifest.json 镜像）
     │   ├── sprites.js              # 图块、行走小人、12 名专属（含曹操）+通用战斗精灵、5 系武器像素叠加、2 帧外部精灵表切片与头像绘制
     │   ├── actor_anim.js           # P1/SPEC_11 4 向步行步态与战斗 7 态姿态机（含 5 系武器跟随与 80ms 柔和受击）
@@ -99,7 +100,8 @@ tests/
 | Task 001 移动端启动解耦、`PointerEvent` 与贴图零 404 配对 | 已完成 | `main.js`, `touch.js`, `renderer.js`, `assets.js`, `roster_ext.js`, `world.js`, `style.css`, `index.html`：修复 `prologueBrief` `update()` 致命报错、首帧与资源加载解耦、`try/catch + unhandledrejection` 兜底按钮、统一 `PointerEvent` + `getBoundingClientRect()/DPR` (`0px` 误差) + `>=44px` 热区、`100dvh + safe-area` 非阻断竖屏提示；`MANIFEST` 登记 `7/7` 背景 + `19/19` 立绘 JPG（补录 `pangtong` 清零孤儿，5 `pendingPortraits` 零 404 盲探） |
 | Task 002 ACT_1 剧情场景流、核心 6 将加载器与 4 类城池生态 | 已完成 (v1.0.1 补齐 6 表) | `data/story/*.json`, `act1_events.js`, `story_flow.js`, `data/assets/characters_manifest.json`, `char_art_loader.js`, `assets/battle/*_2f.png`, `tools/build_core6_spritesheets.js`, `maps.js`, `town_walk.js`, `tests/verify_002_story_art_city_visuals.js`：7 项 ACT_1 事件全通 5 阶段流、核心 6 将 `96×48` 2 帧外部战斗精灵表全通且缺图静默回退、全部 28 座城池映射 4 类差异化生态与地标（未映射回退 `north_plains`）；6 首 BGM 与余下 5 张 P1 立绘暂缓 |
 | Task 003 ACT_2 剧情衔接、三段挽歌校验与城池生态延续 | 已完成 (v1.0.2/v1.0.3 终稿) | `data/story/act2_events.json`, `act2_events.js`, `acts.json`, `story_state.js`, `story_flow.js`, `maps.js`, `tests/verify_003_act2_story_wiring.js`：10 项 ACT_2 事件衔接 `act1_cleared`→`act2_cleared`（含 `rising_water`、`ma_chao_distrust`、`yi_acquired`、关家 3 卡队列）；Task 004 已补齐 `A2_E09_DEATH_ZHANG_FEI` 终稿三段式挽歌并清零 `patch_pending_epitaph` 警告 |
-| Task 004 ACT_3 剧情衔接、赵云/诸葛亮终稿挽歌与 `*_2f.png` 实机接线 | 已完成 (v1.0.3) | `data/story/act3_events.json`, `act3_events.js`, `acts.json`, `story_flow.js`, `maps.js`, `sprites.js`, `main.js`, `tests/verify_004_act3_story_wiring.js`：5 项 ACT_3 事件衔接 `act2_cleared`→`act3_cleared`（南中安辑/街亭之裂/赵云终稿挽歌/木牛流马交接/五丈原落幕），ACT_2 & ACT_3 零 `patch_pending_epitaph` 警告，`390×844`/`375×667`/`960×640` 安全区零重叠；`Sprites.drawBattle` 自动解析 `*_2f` 且 `main.js` 回调启动 `preloadCore6()`；`ACT_4` 维持占位，6 首 BGM 与余下 5 张 P1 立绘暂缓 |
+| Task 004 ACT_3 剧情衔接、赵云/诸葛亮终稿挽歌与 `*_2f.png` 实机接线 | 已完成 (v1.0.3) | `data/story/act3_events.json`, `act3_events.js`, `acts.json`, `story_flow.js`, `maps.js`, `sprites.js`, `main.js`, `tests/verify_004_act3_story_wiring.js`：5 项 ACT_3 事件衔接 `act2_cleared`→`act3_cleared`（南中安辑/街亭之裂/赵云终稿挽歌/木牛流马交接/五丈原落幕），ACT_2 & ACT_3 零 `patch_pending_epitaph` 警告，`390×844`/`375×667`/`960×640` 安全区零重叠；`Sprites.drawBattle` 自动解析 `*_2f` 且 `main.js` 回调启动 `preloadCore6()` |
+| Task 005 ACT_4 剧情衔接、IF 硬判据双结局路由与全 4 幕完结 | 已完成 (v1.0.4) | `data/story/act4_events.json`, `act4_events.js`, `acts.json`, `story_flow.js`, `maps.js`, `tests/verify_005_act4_story_wiring.js`：8 项 ACT_4 事件衔接 `act3_cleared`→正史/IF 双结局与双线完本彩蛋 `meta_complete`；`evaluateAct4IfGate()` 实现 `IF_C1_COURT / IF_C2_LOGISTICS / IF_C3_VETERANS` 确定性求值与 `forbids_flags` 互斥路由；5 张挽歌安全区渲染通过；7 座城池生态映射完成；`ACT_1–ACT_4` 全 4 幕 `ready`；6 首 BGM 与余下 5 张 P1 立绘维持暂缓 |
 | Task 001 `StoryState`、`death_protocol` 校验器与五关切片 | 已完成 | `story_state.js`, `five_passes_slice.js`, `save.js`, `tests/verify_001_p0_mobile_and_five_passes.js`：`StoryState` 序列化接入 `Save.normalize()`、`DeathProtocolValidator` 必填/断链校验、`A1_E06_FIVE_PASSES_SLICE`（`basis: romance`，乌巢 `cutscene_only`），Win/Loss/Turn 3 存读档恢复全绿 |
 | 克制像素帧策略动效收口（P4） | 已完成 | `battle_vfx.js`, `renderer.js`, `battle.js`：6 系计策 4 帧像素网格演出、斩/刺/盾挡/破甲/联携反馈与像素羽箭/符印弹道（`87ba353`） |
 

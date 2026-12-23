@@ -30,6 +30,26 @@
 
 ---
 
+## [v1.0.4-task005] - 2026-12-22
+
+> 执行 `SYNC_HUB TASK: 005_act4_story_wiring`（Google Doc `1rzsysk_BjEu5vPjQ8zQG87EY8AQnEXqxUDcCFTDZT10`）。
+
+### 新增 (Added)
+- **ACT_4 全量剧情接入与双结局分支**（`data/story/acts.json`、`data/story/act4_events.json`、`src/data/act1_events.js`、`src/data/act4_events.js`、`index.html`）：
+  - `acts.json` 启用 `ACT_4 (ready, 235-280, 8 events)`，至此 **ACT_1–ACT_4 四幕全部 `ready`**；
+  - 完整落盘 8 项事件：`A4_E01_GONGSUN_YUAN_SIDE`（辽东对照支线挽歌）、`A4_E02_LONGYOU_DANGU`（段谷创痕）、`A4_E03_TAZHONG_GARRISON`（沓中屯麦）、`A4_E04_JIange_YINPING_MIANZHU`（诸葛瞻/尚双挽歌 + IF 门禁求值）、`A4_E05A_ENDING_HISTORICAL`（正史姜维终局）、`A4_E05B_ENDING_IF_CHANGAN`（克复长安 IF 终局）、`A4_E06A_AFTERMATH_LU_KANG`（陆抗后日谈）、`A4_E06B_AFTERMATH_META_CHEAT`（双线完本彩蛋 `meta_complete`）。
+- **克复长安 IF 线 3 条硬判据与互斥路由**（`src/engine/story_flow.js`）：
+  - 新增确定性评估器 `TSG.StoryFlow.evaluateAct4IfGate()`：`IF_C1_COURT`（`court_stability >= 70 && huang_hao_influence <= 30`）、`IF_C2_LOGISTICS`（`supply_reserve_ratio >= 0.35 && civilians_saved === true`）、`IF_C3_VETERANS`（`jiang_wei_alive_check && (liao_hua_alive || zhang_yi_alive)`）；
+  - `meetsRequires()` 支持 `forbids_flags` 确保正史与 IF 结局严格互斥，`getActData()`/`getActiveActId()` 接入 `ACT_4`。
+- **ACT_4 城池生态映射与综合验收脚本**（`src/data/maps.js`、`tests/verify_005_act4_story_wiring.js`、`docs/SYNC_HUB/inbox/005_act4_story_wiring.md`）：映射 `xiangping / dangu`（`north_plains`）、`tazhong / jianmen / yinping / mianzhu`（`shu_mountain`）、`xiling`（`jing_river`）。
+- **`[Ch2] xuzhou [epic/basic]`（`TOO_EASY`, win=76.67%）**：仅记录轻调建议（未改动战斗数值基线）。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否（复用 `storyState`）
+- 旧存档兼容策略：100% 兼容旧存档。
+
+---
+
 ## [v1.0.3-task004] - 2026-12-22
 
 > 执行 `SYNC_HUB TASK: 004_act3_story_wiring`（Google Doc `1n2bvGczqrAddxvKRN5PHThImyf37XxFp_MJib0CNLXc`）并打通核心 6 将外部 `*_2f.png` 实机运行接线。

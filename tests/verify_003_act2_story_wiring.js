@@ -102,7 +102,7 @@ const act2Meta = actsDisk.acts.find(a => a.id === 'ACT_2');
 assert.strictEqual(act2Meta.status, 'ready');
 assert.strictEqual(act2Meta.event_count, 10);
 assert.strictEqual(actsDisk.acts.find(a => a.id === 'ACT_3').status, 'ready');
-assert.strictEqual(actsDisk.acts.find(a => a.id === 'ACT_4').status, 'placeholder');
+assert.strictEqual(actsDisk.acts.find(a => a.id === 'ACT_4').status, 'ready');
 
 const expectedEventIds = [
   'A2_E01_NANJUN_FOUR_COMMANDERIES',

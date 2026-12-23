@@ -63,6 +63,10 @@
     for (var i = 0; i < reqs.length; i++) {
       if (!ss.hasFlag(reqs[i])) return false;
     }
+    var forbids = Array.isArray(evt.forbids_flags) ? evt.forbids_flags : [];
+    for (var j = 0; j < forbids.length; j++) {
+      if (ss.hasFlag(forbids[j])) return false;
+    }
     return true;
   }
 
@@ -74,14 +78,63 @@
       if (actId === 'ACT_1') return TSG.ACT1_EVENTS || null;
       if (actId === 'ACT_2') return TSG.ACT2_EVENTS || null;
       if (actId === 'ACT_3') return TSG.ACT3_EVENTS || null;
+      if (actId === 'ACT_4') return TSG.ACT4_EVENTS || null;
       return null;
     },
 
     getActiveActId: function (storyState) {
       var ss = ensureStoryState(storyState);
+      if (ss.hasFlag('act3_cleared') && TSG.ACT4_EVENTS) return 'ACT_4';
       if (ss.hasFlag('act2_cleared') && TSG.ACT3_EVENTS) return 'ACT_3';
       if (ss.hasFlag('act1_cleared') && TSG.ACT2_EVENTS) return 'ACT_2';
       return 'ACT_1';
+    },
+
+    // Task 005 · 克复长安 IF 线 3 条硬判据（确定性评估）
+    evaluateAct4IfGate: function (storyState, input) {
+      var ss = ensureStoryState(storyState);
+      var src = (input && typeof input === 'object') ? input : {};
+      var m = ss.if_metrics || {};
+      var courtStability = typeof src.court_stability === 'number'
+        ? src.court_stability
+        : (typeof m.court_stability === 'number' ? m.court_stability : 0);
+      var huangHaoInfluence = typeof src.huang_hao_influence === 'number'
+        ? src.huang_hao_influence
+        : (typeof m.huang_hao_influence === 'number' ? m.huang_hao_influence : 100);
+      var supplyReserveRatio = typeof src.supply_reserve_ratio === 'number'
+        ? src.supply_reserve_ratio
+        : (typeof m.supply_reserve_ratio === 'number' ? m.supply_reserve_ratio : 0);
+      var civiliansSaved = typeof src.civilians_saved === 'boolean'
+        ? src.civilians_saved
+        : ss.hasFlag('civilians_saved');
+      var jiangWeiAliveCheck = typeof src.jiang_wei_alive_check === 'boolean'
+        ? src.jiang_wei_alive_check
+        : (ss.hasFlag('jiang_wei_alive_check') || (ss.hasFlag('jiang_wei_alive') && !ss.hasFlag('dead_jiang_wei')));
+      var liaoHuaAlive = typeof src.liao_hua_alive === 'boolean'
+        ? src.liao_hua_alive
+        : ss.hasFlag('liao_hua_alive');
+      var zhangYiAlive = typeof src.zhang_yi_alive === 'boolean'
+        ? src.zhang_yi_alive
+        : ss.hasFlag('zhang_yi_alive');
+
+      var c1 = (courtStability >= 70) && (huangHaoInfluence <= 30);
+      var c2 = (supplyReserveRatio >= 0.35) && (civiliansSaved === true);
+      var c3 = !!jiangWeiAliveCheck && (liaoHuaAlive === true || zhangYiAlive === true);
+      return {
+        unlocked: !!(c1 && c2 && c3),
+        IF_C1_COURT: c1,
+        IF_C2_LOGISTICS: c2,
+        IF_C3_VETERANS: c3,
+        snapshot: {
+          court_stability: courtStability,
+          huang_hao_influence: huangHaoInfluence,
+          supply_reserve_ratio: supplyReserveRatio,
+          civilians_saved: civiliansSaved,
+          jiang_wei_alive_check: !!jiangWeiAliveCheck,
+          liao_hua_alive: liaoHuaAlive,
+          zhang_yi_alive: zhangYiAlive,
+        },
+      };
     },
 
     validateAct: function (actData, extraDeclaredFlags) {
@@ -146,6 +199,12 @@
         ss.setFlag(sets[i], true);
       }
 
+      var ifGateResult = null;
+      if (evt.if_gate_eval === 'ACT4_RESTORE_CHANGAN') {
+        ifGateResult = this.evaluateAct4IfGate(ss);
+        ss.setFlag('if_route_unlocked', ifGateResult.unlocked);
+      }
+
       var cards = extractEpitaphCards(evt);
       for (var ci = 0; ci < cards.length; ci++) {
         ss.unlockEpitaph(cards[ci]);
@@ -164,6 +223,7 @@
         epitaph_card: epitaphUnlocked,
         epitaph_cards: cards,
         epitaph_status: evt.epitaph_status || (epitaphUnlocked && epitaphUnlocked.epitaph_status) || null,
+        if_gate_result: ifGateResult,
         city_id: evt.city_id || null,
         mechanic_tag: evt.mechanic_tag || null,
         slice_id: evt.slice_id || null,

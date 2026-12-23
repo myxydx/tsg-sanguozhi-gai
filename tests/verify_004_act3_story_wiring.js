@@ -124,7 +124,7 @@ assert.strictEqual(actsDisk.acts.find(a => a.id === 'ACT_1').status, 'ready');
 assert.strictEqual(actsDisk.acts.find(a => a.id === 'ACT_2').status, 'ready');
 assert.strictEqual(actsDisk.acts.find(a => a.id === 'ACT_3').status, 'ready');
 assert.strictEqual(actsDisk.acts.find(a => a.id === 'ACT_3').event_count, 5);
-assert.strictEqual(actsDisk.acts.find(a => a.id === 'ACT_4').status, 'placeholder');
+assert.strictEqual(actsDisk.acts.find(a => a.id === 'ACT_4').status, 'ready');
 
 const expectedAct3Ids = [
   'A3_E01_NANZHONG_PACIFY',

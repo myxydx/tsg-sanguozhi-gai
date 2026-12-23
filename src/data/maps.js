@@ -674,6 +674,8 @@
     luoyang: { biome: 'north_plains', landmark_id: 'ruined_academy' },
     changan: { biome: 'north_plains', landmark_id: 'imperial_bell' },
     chencang: { biome: 'north_plains', landmark_id: 'chencang_wall' },
+    xiangping: { biome: 'north_plains', landmark_id: 'liaodong_citadel' },
+    dangu: { biome: 'north_plains', landmark_id: 'dangu_battle_stele' },
     // jing_river (荆江/江东深青水岸与码头)
     jiangxia: { biome: 'jing_river', landmark_id: 'han_pier' },
     chibi: { biome: 'jing_river', landmark_id: 'fire_cliff_dock' },
@@ -685,6 +687,7 @@
     changsha: { biome: 'jing_river', landmark_id: 'xiang_river_dock' },
     jiangling: { biome: 'jing_river', landmark_id: 'nanjun_pier' },
     fancheng: { biome: 'jing_river', landmark_id: 'fancheng_dyke' },
+    xiling: { biome: 'jing_river', landmark_id: 'xiling_river_fort' },
     // shu_mountain (巴蜀苔岩木关与阶梯石台)
     qingfeng: { biome: 'shu_mountain', landmark_id: 'bandit_timber_gate' },
     sishui: { biome: 'shu_mountain', landmark_id: 'pass_gate' },
@@ -696,6 +699,10 @@
     jieting: { biome: 'shu_mountain', landmark_id: 'jieting_ridge' },
     qishan: { biome: 'shu_mountain', landmark_id: 'mountain_camp' },
     wuzhang: { biome: 'shu_mountain', landmark_id: 'star_lantern' },
+    tazhong: { biome: 'shu_mountain', landmark_id: 'tazhong_farm_camp' },
+    jianmen: { biome: 'shu_mountain', landmark_id: 'jianmen_cliff_gate' },
+    yinping: { biome: 'shu_mountain', landmark_id: 'yinping_plank_road' },
+    mianzhu: { biome: 'shu_mountain', landmark_id: 'mianzhu_memorial' },
     // nanzhong_mist (南中/峡谷/隐林翠雾木栅)
     longzhong_v: { biome: 'nanzhong_mist', landmark_id: 'bamboo_sanctuary' },
     baidi_v: { biome: 'nanzhong_mist', landmark_id: 'mist_stockade' },
