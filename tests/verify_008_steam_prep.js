@@ -305,15 +305,15 @@ function main() {
   env.__setPads([makePad([])]); gp.poll(0.016);
   env.__setPads([makePad([0])]); gp.poll(0.016); // A confirm -> open equip
   assert.strictEqual(env.TSG.TownScene.mode, 'equip');
-  // In forge mode LB/RB switch slot via left/right
-  env.TSG.TownScene.mode = 'forge';
-  env.TSG.TownScene.forgeSlot = 0;
+  // In skillTree mode LB/RB switch branch via left/right
+  env.TSG.TownScene.mode = 'skillTree';
+  env.TSG.TownScene.treeBranch = 0;
   env.__setPads([makePad([])]); gp.poll(0.016);
   env.__setPads([makePad([5])]); gp.poll(0.016); // RB -> right
-  assert.strictEqual(env.TSG.TownScene.forgeSlot, 1);
+  assert.strictEqual(env.TSG.TownScene.treeBranch, 1);
   env.__setPads([makePad([])]); gp.poll(0.016);
   env.__setPads([makePad([4])]); gp.poll(0.016); // LB -> left
-  assert.strictEqual(env.TSG.TownScene.forgeSlot, 0);
+  assert.strictEqual(env.TSG.TownScene.treeBranch, 0);
   env.__setPads([makePad([])]); gp.poll(0.016);
   env.__setPads([makePad([1])]); gp.poll(0.016); // B -> back to menu
   assert.strictEqual(env.TSG.TownScene.mode, 'menu');

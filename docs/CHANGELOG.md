@@ -30,6 +30,29 @@
 
 ---
 
+## [v1.0.8-task009] - 2026-12-25
+
+> 执行 `SYNC_HUB TASK: 009_full_script_and_inbattle_dialogue`（Google Doc `1NyKcolVZz13trSGwNkXtbIclmjxR-t4JjCh3xRqxpOc`），同步完成城池与战后简化重构及 Gemini 像素风美术替换。
+
+### 新增与完善 (Added & Changed)
+- **战中开场对白钩子 `stage: "on_battle_open"`**（`src/engine/battle.js`、`src/engine/story_flow.js`）：
+  - `TSG.StoryFlow` 新增 `DIALOGUE_STAGES`、`getBeatsByStage()`、`findBattleOpenBeats()`、`validateDialogueSafeArea()`；
+  - `TSG.Battle` 新增 `openDialogue` 阶段：先完整绘制战场背景、天候、阵型光环与双方精灵（含核心 6 将 `*_2f.png`），再渲染底部对白框与 `TSG.Assets.drawHDPortrait()` 新版立绘（缺图静默回退），并锁定战斗指令直到玩家通过 `Enter/Space/Z/X`、点击或手柄 `A/B` 推进完毕。
+- **全 4 幕多节拍剧本扩充（30 事件 / 264 节拍）**（`data/story/act1..4_events.json`、`src/data/act1..4_events.js`）：
+  - 保留全部既有事件 ID、旗标、三段式 `death_protocol` 挽歌与 `IF_C1..C3` 判据；
+  - 所有 30 项事件均扩充至 `8–16` 个顺序节拍（`dialogue_beats` + 兼容镜像 `dialogue`），单屏 `≤45` 字、分句 `≤20` 字、零系统词/零蔑称，并将 11 场核心交锋迁移至 `stage: "on_battle_open"`（乌巢保持 `cutscene_only`）。
+- **交互减法与简化重构**（`src/scenes/town.js`、`src/scenes/town_walk.js`、`src/scenes/world.js`、`src/scenes/main.js`、`src/engine/save.js`、`src/engine/battle.js`、`src/engine/gamepad.js`）：
+  - 城池菜单精简为 10 项：移除 **「铁匠铺强化」(`forge`)** 与 **「军令与补给」(`campBuffs`)** 及 6 套城内布局的 `forge` 门点、大地图/战斗对应角标；`TSG.Save.normalize()` 自动过滤旧档残留的 `camp_edict` / `town_supply`；保留 `TSG.ACHIEVEMENTS` 20 项 ID 不变以兼容 `TSG.SteamBridge`；
+  - 移除攻城/Boss 战后的 **3 选 1 军政界面 (`siegeReward`)**，攻城胜利直接进入战后对白、`StoryFlow` 与章节推进；
+  - 同步保留工作区现有体验打磨（敌军弱点特性 `ENEMY_TRAIT_DEFS`、4 系 16 节点军略技能树、开局直达章节卡、标题 BGM 等）。
+- **Gemini 像素风资产替换（`bcc3f73`，`v1.0.8`）**：
+  - 替换 15 张原生像素风立绘（`169×169` JPG，保留锐利原图渲染）与核心 6 将 2 帧透明 PNG 战斗精灵表（`96×48` RGBA）；`window.TSG_ASSET_VERSION = '1.0.8'`。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否（旧存档 `camp_edict` / `town_supply` 自动清洗迁移，100% 向后兼容）。
+
+---
+
 ## [v1.0.7-task008] - 2026-12-24
 
 > 执行 `SYNC_HUB TASK: 008_steam_compliance_and_packaging_prep`（Google Doc `1nyWsgZ_o9yZeKkt3YwjyB7QuJprTSGksCkz7v_qhIsc`）。

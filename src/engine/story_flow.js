@@ -8,6 +8,7 @@
   // ══════════════════════════════════════════════════════════════
 
   var STAGES = ['Cutscene', 'PreBattleDialogue', 'BattleSlice', 'Settlement', 'EpitaphCard'];
+  var DIALOGUE_STAGES = ['pre_battle_map', 'on_battle_open', 'on_boss_phase', 'post_battle'];
 
   var ACT1_TOWN_HINTS = {
     A1_E01_YELLOW_TURBAN_PROLOGUE: ['taoyuan', 'zhuojun'],
@@ -121,7 +122,95 @@
 
   TSG.StoryFlow = {
     STAGES: STAGES,
+    DIALOGUE_STAGES: DIALOGUE_STAGES,
     lastEpitaphLayout: null,
+
+    getBeatsByStage: function (evt, stage) {
+      if (!evt) return [];
+      var beats = Array.isArray(evt.dialogue_beats) ? evt.dialogue_beats : null;
+      if (beats && beats.length > 0) {
+        if (!stage) return beats.slice();
+        var filtered = [];
+        for (var i = 0; i < beats.length; i++) {
+          if (beats[i] && beats[i].stage === stage) filtered.push(beats[i]);
+        }
+        return filtered;
+      }
+      if (!stage && Array.isArray(evt.dialogue)) return evt.dialogue.slice();
+      return [];
+    },
+
+    findBattleOpenBeats: function (gameState, opts) {
+      opts = opts || {};
+      var townId = opts.townId || null;
+      if (!townId) return null;
+      var ss = this.syncFromGameState(gameState);
+      var allActs = this.getAllActs();
+      var activeActId = this.getActiveActId(ss);
+      var ordered = allActs.slice().sort(function (a, b) {
+        return (a.id === activeActId ? 0 : 1) - (b.id === activeActId ? 0 : 1);
+      });
+      var seenFlagKey = 'battle_open_seen_' + townId;
+      if (ss.hasFlag(seenFlagKey)) return null;
+
+      for (var ai = 0; ai < ordered.length; ai++) {
+        var act = ordered[ai];
+        var list = getEventsList(act.data);
+        for (var ei = 0; ei < list.length; ei++) {
+          var evt = list[ei];
+          if (!evt) continue;
+          if (!eventMatchesTown(evt, townId)) continue;
+          var openBeats = this.getBeatsByStage(evt, 'on_battle_open');
+          if (openBeats.length > 0) {
+            return {
+              actId: act.id,
+              eventId: evt.id,
+              title: evt.title || evt.id,
+              beats: openBeats,
+              seenFlagKey: seenFlagKey,
+            };
+          }
+        }
+      }
+      return null;
+    },
+
+    validateDialogueSafeArea: function (beats, viewports) {
+      var list = Array.isArray(beats) ? beats : [];
+      var vps = Array.isArray(viewports) && viewports.length > 0
+        ? viewports
+        : [{ width: 960, height: 640 }, { width: 390, height: 844 }, { width: 375, height: 667 }];
+      var errors = [];
+      for (var i = 0; i < list.length; i++) {
+        var b = list[i];
+        var txt = String((b && b.text) || '');
+        if (txt.length > 45) {
+          errors.push('beat[' + i + '] exceeds 45 chars: ' + txt.length);
+        }
+      }
+      var boxW = 960 - 24;
+      var boxH = 144;
+      var portraitSize = 96;
+      var textX = 140;
+      var textMaxW = boxW - (textX - 12) - 32;
+      for (var v = 0; v < vps.length; v++) {
+        var vp = vps[v];
+        var scale = Math.min(vp.width / 960, vp.height / 640);
+        if (scale <= 0) errors.push('invalid viewport scale');
+        var scaledTextW = textMaxW * scale;
+        var scaledBoxH = boxH * scale;
+        if (scaledTextW < 240 || scaledBoxH < 50) {
+          errors.push('viewport ' + vp.width + 'x' + vp.height + ' dialogue safe area too small');
+        }
+      }
+      return {
+        ok: errors.length === 0,
+        errors: errors,
+        checkedBeats: list.length,
+        checkedViewports: vps.length,
+        layout: { boxW: boxW, boxH: boxH, portraitSize: portraitSize, textX: textX, textMaxW: textMaxW },
+      };
+    },
 
     getActData: function (actId) {
       if (actId === 'ACT_1') return TSG.ACT1_EVENTS || null;

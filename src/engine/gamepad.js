@@ -12,9 +12,7 @@
 
   var TOWN_LR_MODES = {
     equip: true,
-    forge: true,
     skillTree: true,
-    campBuffs: true,
   };
 
   function getCurrentContext() {

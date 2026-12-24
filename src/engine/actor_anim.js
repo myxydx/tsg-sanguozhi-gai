@@ -265,6 +265,14 @@
         spriteFrame = 0;
       }
 
+      var isBossScale = !!(unit && (unit.id === 'zhangjiao' || unit.id === 'lvbu' || unit.id === 'dongzhuo' ||
+        unit.id === 'zhouyu' || unit.id === 'simayi' || unit.id === 'simayan' || unit.id === 'caocao'));
+      var sc = (typeof opts.scale === 'number') ? opts.scale : (isBossScale ? 2.75 : 2.5);
+      var spSize = Math.round(24 * sc);
+      var halfW = Math.round(spSize * 0.5);
+      var anchorTop = Math.round(spSize * 0.58);
+      var footY = Math.round(y) + 25;
+
       ctx.save();
       if (typeof opts.alpha === 'number') ctx.globalAlpha *= opts.alpha;
 
@@ -272,14 +280,14 @@
         // 退场倒伏灰暗态：下沉压扁，不突兀消失、不绘制施法/盾牌/高光
         ctx.globalAlpha *= 0.34;
         ctx.fillStyle = PAL.shadow;
-        ctx.fillRect(ux - 22, Math.round(y) + 18, 44, 5);
-        ctx.translate(ux, Math.round(y) + 18);
-        ctx.scale(1, 0.52);
+        ctx.fillRect(ux - halfW + 4, footY - 4, spSize - 8, 5);
+        ctx.translate(ux, footY - 3);
+        ctx.scale(1, 0.5);
         if (TSG.Sprites && typeof TSG.Sprites.drawBattle === 'function') {
-          TSG.Sprites.drawBattle(ctx, unit, 0, -24, -40, 2, flip, false, 'ko');
+          TSG.Sprites.drawBattle(ctx, unit, 0, -halfW, -Math.round(spSize * 0.85), sc, flip, false, 'ko');
         } else {
           ctx.fillStyle = '#5C5852';
-          ctx.fillRect(-16, -24, 32, 24);
+          ctx.fillRect(-18, -28, 36, 28);
         }
         ctx.restore();
         return true;
@@ -287,20 +295,21 @@
 
       // 接地锚点影
       if (!isGhost) {
+        var shRx = Math.round(halfW * 0.82);
         if (TSG.Renderer && typeof TSG.Renderer.drawUnitShadow === 'function') {
-          TSG.Renderer.drawUnitShadow(ctx, ux + poseOx, Math.round(y) + 23, 21, 6);
+          TSG.Renderer.drawUnitShadow(ctx, ux + poseOx, footY, shRx, 7);
         } else {
           ctx.fillStyle = PAL.shadow;
-          ctx.fillRect(ux - 18, Math.round(y) + 20, 36, 6);
+          ctx.fillRect(ux - shRx, footY - 3, shRx * 2, 7);
         }
       }
 
       // 前冲脚后低饱和像素尘点
       if (pose === 'advance' && !isGhost) {
         ctx.fillStyle = PAL.dust;
-        ctx.fillRect(ux - dir * 18, Math.round(y) + 18, 4, 3);
+        ctx.fillRect(ux - dir * (halfW - 4), footY - 5, 5, 3);
         ctx.fillStyle = PAL.dustSoft;
-        ctx.fillRect(ux - dir * 24, Math.round(y) + 15, 3, 2);
+        ctx.fillRect(ux - dir * (halfW + 4), footY - 8, 4, 2);
       }
 
       // 施计举诀：克制低饱和漆金/青玉像素符点环（禁止高饱和霓虹光圈）
@@ -311,47 +320,47 @@
         ctx.strokeStyle = castCol;
         ctx.globalAlpha *= 0.52;
         ctx.lineWidth = 1.5;
-        ctx.strokeRect(ux - 22, uy - 22 + Math.round(Math.sin(gp * Math.PI * 2) * 2), 44, 44);
+        ctx.strokeRect(ux - halfW + 2, uy - anchorTop + Math.round(Math.sin(gp * Math.PI * 2) * 2), spSize - 4, spSize - 4);
         ctx.fillStyle = PAL.paper;
         ctx.globalAlpha = 0.72;
         for (var spk = 0; spk < 4; spk++) {
           var sa = gp * Math.PI * 2 + spk * (Math.PI * 0.5);
-          ctx.fillRect(Math.round(ux + Math.cos(sa) * 24) - 1, Math.round(uy - 4 + Math.sin(sa) * 14) - 1, 3, 3);
+          ctx.fillRect(Math.round(ux + Math.cos(sa) * (halfW + 2)) - 1, Math.round(uy - 6 + Math.sin(sa) * 16) - 1, 3, 3);
         }
         ctx.restore();
       }
 
-      // 绘制主体精灵（含 5 系武器跟随偏移）
-      var drawX = ux + poseOx - 24;
-      var drawY = uy + poseOy - 24;
+      // 绘制主体精灵（含 5 系武器跟随偏移与放大比例）
+      var drawX = ux + poseOx - halfW;
+      var drawY = uy + poseOy - anchorTop;
       if (TSG.Sprites && typeof TSG.Sprites.drawBattle === 'function') {
-        TSG.Sprites.drawBattle(ctx, unit, spriteFrame, drawX, drawY, 2, flip, hitFlash, pose);
+        TSG.Sprites.drawBattle(ctx, unit, spriteFrame, drawX, drawY, sc, flip, hitFlash, pose);
       } else {
         ctx.fillStyle = hitFlash ? PAL.paper : (unit.color || PAL.cinnabar);
-        ctx.fillRect(ux + poseOx - 14, uy + poseOy - 18, 28, 36);
+        ctx.fillRect(ux + poseOx - 18, uy + poseOy - 24, 36, 46);
       }
 
       // 80ms 柔和宣纸米白受击轮廓提示（取代刺眼纯白整块闪烁）
       if (hitFlash && !isGhost) {
         ctx.fillStyle = PAL.paperFlash;
-        ctx.fillRect(ux + poseOx - 20, uy + poseOy - 24, 40, 2);
-        ctx.fillRect(ux + poseOx - 20, uy + poseOy + 22, 40, 2);
-        ctx.fillRect(ux + poseOx - 22, uy + poseOy - 22, 2, 44);
-        ctx.fillRect(ux + poseOx + 20, uy + poseOy - 22, 2, 44);
+        ctx.fillRect(drawX + 4, drawY, spSize - 8, 2);
+        ctx.fillRect(drawX + 4, drawY + spSize - 2, spSize - 8, 2);
+        ctx.fillRect(drawX + 2, drawY + 2, 2, spSize - 4);
+        ctx.fillRect(drawX + spSize - 4, drawY + 2, 2, spSize - 4);
       }
 
       // 格挡姿态：身前极简漆金像素方盾徽标
       if (pose === 'guard' && !isGhost) {
-        var shX = ux + dir * 18;
+        var shX = ux + dir * (halfW - 4);
         var shY = uy - 6;
         ctx.fillStyle = PAL.ink;
-        ctx.fillRect(shX - 5, shY - 7, 10, 14);
+        ctx.fillRect(shX - 6, shY - 8, 12, 16);
         ctx.strokeStyle = PAL.gold;
         ctx.lineWidth = 1.5;
-        ctx.strokeRect(shX - 4.5, shY - 6.5, 9, 13);
+        ctx.strokeRect(shX - 5.5, shY - 7.5, 11, 15);
         ctx.fillStyle = PAL.goldDim;
-        ctx.fillRect(shX - 1, shY - 4, 2, 8);
-        ctx.fillRect(shX - 3, shY - 1, 6, 2);
+        ctx.fillRect(shX - 1, shY - 5, 2, 10);
+        ctx.fillRect(shX - 4, shY - 1, 8, 2);
       }
 
       ctx.restore();

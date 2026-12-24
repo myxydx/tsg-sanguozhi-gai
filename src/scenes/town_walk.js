@@ -5,7 +5,7 @@
   var C = TSG.CONFIG.COLORS;
   var T = TSG.CONFIG.TILE;
 
-  // 4 套差异化 22×16 可行走城内布局
+  // 6 套差异化城池规模与结构布局（village 18×14 / pass 20×18 / town 24×16 / mountain 24×18 / water 26×18 / capital 30×20）
   // # 城墙/栅栏  . 地面  = 石街  T 树木  ~ 水渠  ^ 峭壁  W 屋墙  1宿 2店 3铁 4酒 5府  D 屋门  H 隐藏角落宝物  E 出城口
   var LAYOUTS = {
     village: {
@@ -13,36 +13,115 @@
       bg: '#111b14',
       wallBase: '#5c4028', wallTop: '#855f3b',
       roofBase: '#b8763c', roofTrim: '#2b1b10',
-      spawn: { x: 11, y: 12 },
+      spawn: { x: 9, y: 11 },
       doors: {
-        '6,3':  { id: 'inn',    label: '宿屋',   mode: 'inn' },
-        '11,3': { id: 'shop',   label: '商店',   mode: 'shop' },
-        '16,3': { id: 'forge',  label: '铁匠铺', mode: 'forge' },
-        '8,8':  { id: 'tavern', label: '酒馆',   mode: 'tavern' },
-        '14,8': { id: 'hall',   label: '军府',   mode: 'menu' },
+        '4,3':  { id: 'inn',    label: '宿屋',   mode: 'inn' },
+        '8,3':  { id: 'shop',   label: '商店',   mode: 'shop' },
+        '6,8':  { id: 'tavern', label: '酒馆',   mode: 'tavern' },
+        '11,8': { id: 'hall',   label: '军府',   mode: 'menu' },
       },
       npcs: [
-        { x: 7, y: 10, name: '村中老者', color: '#8f9db5', kind: 'info' },
-        { x: 15, y: 5, name: '巡林乡勇', color: '#3fb950', kind: 'hint' },
-        { x: 11, y: 10, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
+        { x: 6, y: 10, name: '村中老者', color: '#8f9db5', kind: 'info' },
+        { x: 13, y: 5, name: '巡林乡勇', color: '#3fb950', kind: 'hint' },
+        { x: 9, y: 9, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
       ],
+      landmark: { x: 9, y: 4 },
+      decos: [{ kind: 'lantern', x: 7, y: 5 }, { kind: 'well', x: 11, y: 5 }],
       map: [
-        '######################',
-        '#TT..WWW..WWW..WWW..H#',
-        '#T...W1W..W2W..W3W..T#',
-        '#....=D====D====D=...#',
-        '#..T.=============.T.#',
-        '#..T.==.........==.T.#',
-        '#....==..WWWWW..==...#',
-        '#....==..W4W5W..==...#',
-        '#..T.===D=====D===.T.#',
-        '#....=============...#',
-        '#..T.==.........==.T.#',
-        '#....==...===...==...#',
-        '#....======E======...#',
-        '#T........===.......T#',
-        '#T........===.......T#',
-        '##########EEE#########',
+        '##################',
+        '#T.WWW.WWW.WWW..H#',
+        '#T.W1W.W2W.W3W..T#',
+        '#..=D===D===D==..#',
+        '#..============..#',
+        '#T.==........==.T#',
+        '#..==WWW..WWW==..#',
+        '#..==W4W..W5W==..#',
+        '#..===D====D===..#',
+        '#..==........==..#',
+        '#T.====.===.===.T#',
+        '#..============..#',
+        '#T......===.....T#',
+        '########EEE#######',
+      ],
+    },
+
+    town: {
+      label: '郡城商邑',
+      bg: '#14171c',
+      wallBase: '#5b564f', wallTop: '#8e867c',
+      roofBase: '#7a5234', roofTrim: '#261a12',
+      spawn: { x: 12, y: 13 },
+      doors: {
+        '6,3':  { id: 'inn',    label: '宿屋',   mode: 'inn' },
+        '12,3': { id: 'shop',   label: '商店',   mode: 'shop' },
+        '9,9':  { id: 'tavern', label: '酒馆',   mode: 'tavern' },
+        '15,9': { id: 'hall',   label: '军府',   mode: 'menu' },
+      },
+      npcs: [
+        { x: 7, y: 12, name: '郡中长老', color: '#8f9db5', kind: 'info' },
+        { x: 16, y: 5, name: '巡城甲士', color: '#3fb950', kind: 'hint' },
+        { x: 12, y: 11, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
+      ],
+      landmark: { x: 12, y: 5 },
+      decos: [{ kind: 'lantern', x: 9, y: 5 }, { kind: 'well', x: 15, y: 5 }],
+      map: [
+        '########################',
+        '#TT..WWW...WWW...WWW..H#',
+        '#T...W1W...W2W...W3W..T#',
+        '#....=D=====D=====D=...#',
+        '#..T.===============.T.#',
+        '#....==...........==...#',
+        '#....==...........==...#',
+        '#....==.WWW...WWW.==...#',
+        '#..T.==.W4W...W5W.==.T.#',
+        '#....====D=====D====...#',
+        '#..T.==...........==.T.#',
+        '#....==...=====...==...#',
+        '#....==...=====...==...#',
+        '#....===============...#',
+        '#T........=====.......T#',
+        '##########EEEEE#########',
+      ],
+    },
+
+    pass: {
+      label: '雄关险隘',
+      bg: '#161412',
+      wallBase: '#4b4540', wallTop: '#786e64',
+      roofBase: '#5d473d', roofTrim: '#231b18',
+      spawn: { x: 10, y: 15 },
+      doors: {
+        '6,3':  { id: 'inn',    label: '宿屋',   mode: 'inn' },
+        '10,3': { id: 'shop',   label: '商店',   mode: 'shop' },
+        '5,10': { id: 'tavern', label: '酒馆',   mode: 'tavern' },
+        '15,10':{ id: 'hall',   label: '军府',   mode: 'menu' },
+      },
+      npcs: [
+        { x: 7, y: 13, name: '守关校尉', color: '#8f9db5', kind: 'info' },
+        { x: 10, y: 5, name: '哨兵队长', color: '#f59e0b', kind: 'hint' },
+        { x: 10, y: 12, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
+      ],
+      landmark: { x: 10, y: 4 },
+      decos: [{ kind: 'lantern', x: 7, y: 11 }, { kind: 'lantern', x: 13, y: 11 }],
+      map: [
+        '####################',
+        '##^..WWW.WWW.WWW..H#',
+        '##^..W1W.W2W.W3W..^#',
+        '##...=D===D===D=..##',
+        '##...===========..##',
+        '##^^^...=====...^^##',
+        '##^^^^..=====..^^^##',
+        '##...==..===..==..##',
+        '##..WWW..===..WWW.##',
+        '##..W4W..===..W5W.##',
+        '##...D=========D..##',
+        '##...==..===..==..##',
+        '##^^.==..===..==.^^#',
+        '##...===========..##',
+        '##^^^...=====...^^##',
+        '##......=====.....##',
+        '##^^....=====...^^##',
+        '########EEEEE#######',
       ],
     },
 
@@ -51,74 +130,82 @@
       bg: '#16131c',
       wallBase: '#5e5652', wallTop: '#968b84',
       roofBase: '#8f3028', roofTrim: '#261412',
-      spawn: { x: 11, y: 12 },
+      spawn: { x: 15, y: 16 },
       doors: {
-        '5,3':  { id: 'inn',    label: '宿屋',   mode: 'inn' },
-        '10,3': { id: 'shop',   label: '商店',   mode: 'shop' },
-        '15,3': { id: 'forge',  label: '铁匠铺', mode: 'forge' },
-        '4,9':  { id: 'tavern', label: '酒馆',   mode: 'tavern' },
-        '18,9': { id: 'hall',   label: '军府',   mode: 'menu' },
+        '6,3':  { id: 'inn',    label: '宿屋',   mode: 'inn' },
+        '14,3': { id: 'shop',   label: '商店',   mode: 'shop' },
+        '5,11': { id: 'tavern', label: '酒馆',   mode: 'tavern' },
+        '26,11':{ id: 'hall',   label: '军府',   mode: 'menu' },
       },
       npcs: [
-        { x: 8, y: 11, name: '京都学士', color: '#8f9db5', kind: 'info' },
-        { x: 13, y: 5, name: '禁卫军官', color: '#f59e0b', kind: 'hint' },
-        { x: 11, y: 8, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
+        { x: 10, y: 15, name: '京都学士', color: '#8f9db5', kind: 'info' },
+        { x: 18, y: 5, name: '禁卫军官', color: '#f59e0b', kind: 'hint' },
+        { x: 15, y: 12, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
       ],
+      landmark: { x: 15, y: 4 },
+      decos: [{ kind: 'lantern', x: 11, y: 14 }, { kind: 'lantern', x: 20, y: 14 }, { kind: 'well', x: 8, y: 15 }],
       map: [
-        '######################',
-        '#H..WWW..WWW..WWW..==#',
-        '#...W1W..W2W..W3W..==#',
-        '#...=D====D====D===..#',
-        '#...===============..#',
-        '#...==...=====...==..#',
-        '#...==...=T=T=...==..#',
-        '#..WWW...=====...WWW.#',
-        '#..W4W...=====...W5W.#',
-        '#..=D=====...=====D=.#',
-        '#..==.............==.#',
-        '#..==....=====....==.#',
-        '#..========E========.#',
-        '#T.......=====......T#',
-        '#........=====.......#',
-        '##########EEE#########',
+        '##############################',
+        '#H...WWW.....WWW.....WWW....=#',
+        '#....W1W.....W2W.....W3W....=#',
+        '#....=D=======D=======D=====.#',
+        '#..T.=======================.#',
+        '#..T.==...=============...==.#',
+        '#....==...==TT=====TT==...==.#',
+        '#....==...==~~=====~~==...==.#',
+        '#....==...==~~=====~~==...==.#',
+        '#...WWW...=============..WWW.#',
+        '#...W4W...=============..W5W.#',
+        '#....D====...=======...===D..#',
+        '#....==......=======......==.#',
+        '#..T.==..T...=======...T..==.#',
+        '#....==......=======......==.#',
+        '#....=======================.#',
+        '#....==......=======......==.#',
+        '#T...====....=======....====T#',
+        '#T...........=======........T#',
+        '#############EEEEEEE##########',
       ],
     },
 
     mountain: {
-      label: '险峻山城',
+      label: '峻岭要塞',
       bg: '#161614',
       wallBase: '#4c4640', wallTop: '#7a7066',
       roofBase: '#506470', roofTrim: '#1f262b',
-      spawn: { x: 11, y: 12 },
+      spawn: { x: 12, y: 15 },
       doors: {
         '6,3':  { id: 'inn',    label: '宿屋',   mode: 'inn' },
-        '11,3': { id: 'shop',   label: '商店',   mode: 'shop' },
-        '16,3': { id: 'forge',  label: '铁匠铺', mode: 'forge' },
-        '4,8':  { id: 'tavern', label: '酒馆',   mode: 'tavern' },
-        '18,8': { id: 'hall',   label: '军府',   mode: 'menu' },
+        '12,3': { id: 'shop',   label: '商店',   mode: 'shop' },
+        '4,11': { id: 'tavern', label: '酒馆',   mode: 'tavern' },
+        '20,11':{ id: 'hall',   label: '军府',   mode: 'menu' },
       },
       npcs: [
-        { x: 8, y: 10, name: '守关校尉', color: '#8f9db5', kind: 'info' },
-        { x: 14, y: 5, name: '哨兵队长', color: '#3fb950', kind: 'hint' },
-        { x: 11, y: 9, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
+        { x: 7, y: 14, name: '山寨老卒', color: '#8f9db5', kind: 'info' },
+        { x: 12, y: 7, name: '哨兵队长', color: '#3fb950', kind: 'hint' },
+        { x: 12, y: 12, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
       ],
+      landmark: { x: 12, y: 4 },
+      decos: [{ kind: 'lantern', x: 8, y: 12 }, { kind: 'well', x: 16, y: 12 }],
       map: [
-        '######################',
-        '#^...WWW..WWW..WWW..H#',
-        '#^...W1W..W2W..W3W..^#',
-        '#....=D====D====D=...#',
-        '#..^.=============.^.#',
-        '#....==...^^^...==...#',
-        '#..WWW...=====...WWW.#',
-        '#..W4W...=====...W5W.#',
-        '#..=D=====...=====D=.#',
-        '#..==.............==.#',
-        '#^.==.....===.....==^#',
-        '#..==.....===.....==.#',
-        '#..========E========.#',
-        '#^........===.......^#',
-        '#^^.......===......^^#',
-        '##########EEE#########',
+        '########################',
+        '#^^..WWW...WWW...WWW..H#',
+        '#^^..W1W...W2W...W3W..^#',
+        '#....=D=====D=====D=...#',
+        '#..^.===============.^.#',
+        '#....==...^^^^^...==...#',
+        '#..^.==..^^^^^^^..==.^.#',
+        '#....==...........==...#',
+        '#..^.===============.^.#',
+        '#..WWW...=======...WWW.#',
+        '#..W4W...=======...W5W.#',
+        '#...D=====.....=====D..#',
+        '#..^.==...=====...==.^.#',
+        '#....==...=====...==...#',
+        '#..^.===============.^.#',
+        '#^^.......=====......^^#',
+        '#^^.......=====......^^#',
+        '##########EEEEE#########',
       ],
     },
 
@@ -127,48 +214,52 @@
       bg: '#0e1726',
       wallBase: '#485464', wallTop: '#76869c',
       roofBase: '#2f5680', roofTrim: '#14263b',
-      spawn: { x: 11, y: 12 },
+      spawn: { x: 13, y: 15 },
       doors: {
-        '6,3':  { id: 'inn',    label: '宿屋',   mode: 'inn' },
-        '11,3': { id: 'shop',   label: '商店',   mode: 'shop' },
-        '16,3': { id: 'forge',  label: '铁匠铺', mode: 'forge' },
-        '7,8':  { id: 'tavern', label: '酒馆',   mode: 'tavern' },
-        '14,8': { id: 'hall',   label: '军府',   mode: 'menu' },
+        '7,3':  { id: 'inn',    label: '宿屋',   mode: 'inn' },
+        '13,3': { id: 'shop',   label: '商店',   mode: 'shop' },
+        '10,11':{ id: 'tavern', label: '酒馆',   mode: 'tavern' },
+        '16,11':{ id: 'hall',   label: '军府',   mode: 'menu' },
       },
       npcs: [
-        { x: 7, y: 11, name: '渡口老渔翁', color: '#8f9db5', kind: 'info' },
-        { x: 15, y: 5, name: '水师哨卒', color: '#4c8dff', kind: 'hint' },
-        { x: 11, y: 10, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
+        { x: 8, y: 14, name: '渡口老渔翁', color: '#8f9db5', kind: 'info' },
+        { x: 13, y: 8, name: '水师哨卒', color: '#4c8dff', kind: 'hint' },
+        { x: 13, y: 12, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
       ],
+      landmark: { x: 13, y: 4 },
+      decos: [{ kind: 'lantern', x: 9, y: 8 }, { kind: 'well', x: 17, y: 8 }],
       map: [
-        '######################',
-        '#~~..WWW..WWW..WWW..H#',
-        '#~~..W1W..W2W..W3W..~#',
-        '#....=D====D====D=...#',
-        '#....=============...#',
-        '#~~..==.........==.~~#',
-        '#~~..==..WWWWW..==.~~#',
-        '#~~..==..W4W5W..==.~~#',
-        '#....==D======D===...#',
-        '#....=============...#',
-        '#~~..==..~~~~~..==.~~#',
-        '#~~..==...===...==.~~#',
-        '#....======E======...#',
-        '#~~.......===......~~#',
-        '#~~.......===......~~#',
-        '##########EEE#########',
+        '##########################',
+        '#~~...WWW...WWW...WWW...H#',
+        '#~~...W1W...W2W...W3W...~#',
+        '#.....=D=====D=====D=....#',
+        '#.....===============....#',
+        '#~~...==...........==..~~#',
+        '#~~~~===~~~=====~~~===~~~#',
+        '#~~~~===~~~=====~~~===~~~#',
+        '#.....==...........==....#',
+        '#.....==.WWW...WWW.==....#',
+        '#..~~.==.W4W...W5W.==.~~.#',
+        '#.....====D=====D====....#',
+        '#..~~.==...=====...==.~~.#',
+        '#..~~.==...=====...==.~~.#',
+        '#.....===============....#',
+        '#~~........=====.......~~#',
+        '#~~........=====.......~~#',
+        '###########EEEEE##########',
       ],
     },
   };
 
   function getTownStyle(town) {
-    if (!town) return 'water';
+    if (!town) return 'town';
     if (town.type === 'village') return 'village';
     var id = town.id || '';
-    if (id === 'luoyang' || id === 'changan' || id === 'xuchang') return 'capital';
-    if (id === 'qingfeng' || id === 'sishui' || id === 'hulao' || id === 'guandu' ||
-        id === 'chengdu' || id === 'hanzhong' || id === 'qishan' || id === 'wuzhang') return 'mountain';
-    return 'water';
+    if (id === 'luoyang' || id === 'changan' || id === 'xuchang' || id === 'chengdu' || id === 'jianye') return 'capital';
+    if (id === 'jiangxia' || id === 'chibi' || id === 'jingzhou') return 'water';
+    if (id === 'hanzhong' || id === 'wuzhang') return 'mountain';
+    if (town.type === 'gate' || id === 'qingfeng' || id === 'sishui' || id === 'hulao' || id === 'guandu' || id === 'qishan') return 'pass';
+    return 'town';
   }
 
   var TOWN_REFLECTIONS = {
@@ -350,6 +441,27 @@
         }
         return { x: n.x, y: n.y, name: n.name, color: n.color, kind: n.kind, text: txt, dialogLines: lines };
       });
+      // 桃园村招募张飞 / 涿郡招募关羽（仅在尚未结识时动态出现）
+      gameState.recruitedBrothers = gameState.recruitedBrothers || { zhangfei: false, guanyu: false, oathDone: false };
+      var rb = gameState.recruitedBrothers;
+      var hasUnit = function (gid) {
+        var pool = (gameState.party || []).concat(gameState.reserves || []);
+        return pool.some(function (u) { return u && u.id === gid; });
+      };
+      if (town && town.id === 'taoyuan' && !rb.zhangfei && !hasUnit('zhangfei')) {
+        this.npcs.push({
+          x: 11, y: 9, name: '张飞', color: '#1f6f3c', kind: 'recruit_zhangfei',
+          generalId: 'zhangfei', unit: { id: 'zhangfei', color: '#1f6f3c', accent: '#222222' },
+          text: '俺姓张名飞，字翼德！',
+        });
+      }
+      if (town && town.id === 'zhuojun' && !rb.guanyu && !hasUnit('guanyu')) {
+        this.npcs.push({
+          x: 14, y: 11, name: '关羽', color: '#2ea043', kind: 'recruit_guanyu',
+          generalId: 'guanyu', unit: { id: 'guanyu', color: '#2ea043', accent: '#ff5252' },
+          text: '关某愿随玄德兄同行！',
+        });
+      }
       // 若队伍有第二名武将，用其配色装饰随军幕僚NPC
       if (gameState.party && gameState.party[1]) {
         var p1 = gameState.party[1];
@@ -415,7 +527,6 @@
       this.mode = 'service';
       TSG.TownScene.enter(this.state, this.town, true);
       if (doorMode === 'shop') { TSG.TownScene.mode = 'shop'; TSG.TownScene.subIdx = 0; }
-      else if (doorMode === 'forge') { TSG.TownScene.mode = 'forge'; TSG.TownScene.subIdx = 0; TSG.TownScene.forgeSlot = 0; }
       else if (doorMode === 'fastTravel') { TSG.TownScene.mode = 'fastTravel'; TSG.TownScene.subIdx = 0; }
       else { TSG.TownScene.mode = 'menu'; TSG.TownScene.idx = 0; }
     },
@@ -488,6 +599,42 @@
       for (var i = 0; i < this.npcs.length; i++) {
         var npc = this.npcs[i];
         if (Math.abs(npc.x - tx) + Math.abs(npc.y - ty) === 0) {
+          if (npc.kind === 'recruit_zhangfei' || npc.kind === 'recruit_guanyu') {
+            var selfRec = this;
+            var gidRec = npc.generalId;
+            var dLines = gidRec === 'zhangfei'
+              ? (TSG.RECRUIT_ZHANGFEI_DIALOG || [{ speaker: '张飞', text: '俺愿随大哥起事！' }])
+              : (TSG.RECRUIT_GUANYU_DIALOG || [{ speaker: '关羽', text: '关某愿随玄德兄同行！' }]);
+            this.playDialog(dLines, function () {
+              var st = selfRec.state;
+              st.recruitedBrothers = st.recruitedBrothers || { zhangfei: false, guanyu: false, oathDone: false };
+              var lv = (st.party && st.party[0] && st.party[0].lv) ? Math.max(1, st.party[0].lv) : 1;
+              var already = (st.party || []).concat(st.reserves || []).some(function (u) { return u && u.id === gidRec; });
+              if (!already && TSG.createGeneral) {
+                var newGen = TSG.createGeneral(gidRec, lv);
+                if (st.party.length < (TSG.CONFIG.MAX_PARTY || 5)) st.party.push(newGen);
+                else { st.reserves = st.reserves || []; st.reserves.push(newGen); }
+              }
+              st.recruitedBrothers[gidRec] = true;
+              selfRec.npcs = selfRec.npcs.filter(function (item) { return item !== npc; });
+              if (TSG.Audio) TSG.Audio.playSFX('levelUp');
+              if (TSG.Game && TSG.Game.toast) TSG.Game.toast('「' + (gidRec === 'zhangfei' ? '张飞' : '关羽') + '」加入了队伍！');
+              if (st.recruitedBrothers.zhangfei && st.recruitedBrothers.guanyu && !st.recruitedBrothers.oathDone) {
+                st.recruitedBrothers.oathDone = true;
+                st.gold = (st.gold || 0) + 100;
+                if (TSG.StoryState && TSG.StoryState.normalize) {
+                  var ss = TSG.StoryState.normalize(st.storyState);
+                  ss.setFlag('a1_e01_prologue_done', true);
+                  ss.setFlag('a1_e02_guan_zhang_recruited', true);
+                  st.storyState = ss.toPlain();
+                }
+                if (TSG.PEACH_GARDEN_OATH_DIALOG && TSG.PEACH_GARDEN_OATH_DIALOG.length) {
+                  selfRec.playDialog(TSG.PEACH_GARDEN_OATH_DIALOG);
+                }
+              }
+            });
+            return;
+          }
           if (npc.kind === 'banter') {
             // P3-1 · 军帐夜话联动哀兵 / 骄心 / 常态休整（强制校验在队与时间线）
             if (TSG.CAMP_TALKS && TSG.getCampTalk) {
@@ -609,8 +756,12 @@
       };
       var map = ly.map;
       var rows = map.length, cols = map[0].length;
-      var offX = Math.floor((W - cols * T) / 2);
-      var offY = Math.floor((H - rows * T) / 2) + 18;
+      var mapW = cols * T, mapH = rows * T;
+      var tCam = this.moving ? Math.min(1, this.moveProgress) : 0;
+      var camPX = (this.moving ? this.fromX + (this.toX - this.fromX) * tCam : this.px) * T + T * 0.5;
+      var camPY = (this.moving ? this.fromY + (this.toY - this.fromY) * tCam : this.py) * T + T * 0.5;
+      var offX = mapW <= W ? Math.floor((W - mapW) / 2) : Math.max(W - mapW, Math.min(0, Math.round(W * 0.5 - camPX)));
+      var offY = mapH <= (H - 48) ? Math.floor((H - mapH) / 2) + 18 : Math.max(H - mapH, Math.min(48, Math.round(H * 0.5 - camPY)));
 
       ctx.fillStyle = bt.bg || ly.bg || '#0f1622';
       ctx.fillRect(0, 0, W, H);
@@ -723,9 +874,10 @@
         }
       }
 
-      // Task 002 · 城池生态专属地标（北门广场内侧显著位置，纯视觉不阻塞行走）
-      var lmX = offX + 10 * T + 16;
-      var lmY = offY + 4 * T;
+      // 城池生态专属地标（按布局声明位置绘制，纯视觉不阻塞行走）
+      var lmTile = ly.landmark || { x: Math.floor(cols / 2), y: 4 };
+      var lmX = offX + lmTile.x * T + 16;
+      var lmY = offY + lmTile.y * T;
       if (this.biomeKey === 'jing_river') {
         // 深青水岸木栈码头与系舟桩
         ctx.fillStyle = '#14333C';
@@ -768,12 +920,7 @@
       }
 
       // 广场纯装饰点缀（像素石灯笼与古井，不影响碰撞与寻路）
-      var decos = {
-        village:  [{ kind: 'lantern', x: 8, y: 5 }, { kind: 'well', x: 13, y: 5 }],
-        capital:  [{ kind: 'lantern', x: 6, y: 10 }, { kind: 'well', x: 15, y: 10 }],
-        mountain: [{ kind: 'lantern', x: 6, y: 10 }, { kind: 'well', x: 15, y: 10 }],
-        water:    [{ kind: 'lantern', x: 8, y: 5 }, { kind: 'well', x: 13, y: 5 }],
-      }[this.styleKey] || [];
+      var decos = ly.decos || [];
       for (var di = 0; di < decos.length; di++) {
         var dc = decos[di];
         var dx = offX + dc.x * T, dy = offY + dc.y * T;
@@ -814,11 +961,14 @@
         }
       }
 
-      // NPC 居民与随军幕僚（营地闲谈）
+      // NPC 居民、可招募兄弟与随军幕僚（营地闲谈）
       this.npcs.forEach(function (npc) {
         var u = npc.unit || { id: npc.kind === 'banter' ? 'jianyon' : 'soldier', color: npc.color, accent: '#ffd85a' };
         ren.drawPlayerSprite(ctx, offX + npc.x * T, offY + npc.y * T, 'down', 0, npc.color, u);
-        if (npc.kind === 'banter' && Math.floor(time / 400) % 2 === 0) {
+        if ((npc.kind === 'recruit_zhangfei' || npc.kind === 'recruit_guanyu')) {
+          var qBob = Math.floor(time / 280) % 2;
+          ren.drawText(ctx, '！', offX + npc.x * T + 16, offY + npc.y * T - 16 - qBob * 2, '#ffd85a', 16, 'center', true);
+        } else if (npc.kind === 'banter' && Math.floor(time / 400) % 2 === 0) {
           ren.drawText(ctx, '谈', offX + npc.x * T + 16, offY + npc.y * T - 12, '#ffd85a', 10, 'center', true);
         }
       });

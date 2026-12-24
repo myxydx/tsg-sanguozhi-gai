@@ -745,28 +745,36 @@
       this.drawText(ctx, '全军共享 · 蜀汉军略技能树', x + 28, y + 18, C.gold, 21, 'left', true);
       this.drawText(ctx, '可用军略点: ' + sp + ' 点   （升级 / 攻城各 +1）', x + w - 28, y + 22, sp > 0 ? '#7dffab' : C.dim, 15, 'right', true);
 
-      var branches = TSG.TREE_BRANCHES || ['martial', 'command', 'strategy'];
-      var colW = Math.floor((w - 72) / 3);
-      var startY = y + 92;
-      var rowStep = 104;
+      var branches = TSG.TREE_BRANCHES || ['martial', 'command', 'strategy', 'tactics'];
+      var bLen = branches.length;
+      var gapX = bLen >= 4 ? 10 : 12;
+      var colW = Math.floor((w - 48 - (bLen - 1) * gapX) / bLen);
+      var maxTiers = 3;
+      for (var bt = 0; bt < bLen; bt++) {
+        var bObj = TSG.SKILL_TREE[branches[bt]];
+        if (bObj && bObj.nodes && bObj.nodes.length > maxTiers) maxTiers = bObj.nodes.length;
+      }
+      var startY = y + 82;
+      var nodeH = maxTiers >= 4 ? 58 : 72;
+      var rowStep = maxTiers >= 4 ? 72 : 104;
       var selNode = null;
       var selBr = null;
 
-      for (var b = 0; b < branches.length; b++) {
+      for (var b = 0; b < bLen; b++) {
         var br = TSG.SKILL_TREE[branches[b]];
-        var cx = x + 24 + b * (colW + 12);
-        this.drawText(ctx, br.name, cx + colW / 2, y + 58, br.color, 17, 'center', true);
+        if (!br) continue;
+        var cx = x + 24 + b * (colW + gapX);
+        this.drawText(ctx, br.name, cx + colW / 2, y + 54, br.color, 16, 'center', true);
 
         // 连接线
-        for (var k = 0; k < 2; k++) {
+        for (var k = 0; k < br.nodes.length - 1; k++) {
           var nA = br.nodes[k];
-          var nB = br.nodes[k + 1];
           var lineOn = !!unlocked[nA.id];
           ctx.save();
           ctx.strokeStyle = lineOn ? br.color : '#445070';
           ctx.lineWidth = lineOn ? 4 : 2;
           ctx.beginPath();
-          ctx.moveTo(cx + colW / 2, startY + k * rowStep + 72);
+          ctx.moveTo(cx + colW / 2, startY + k * rowStep + nodeH);
           ctx.lineTo(cx + colW / 2, startY + (k + 1) * rowStep);
           ctx.stroke();
           ctx.restore();
@@ -781,21 +789,21 @@
           var isSel = (b === selBranch && t === selTier);
           if (isSel) { selNode = node; selBr = br; }
           var border = isSel ? C.gold : (isU ? br.color : (canU ? '#9ae6b4' : '#4d587a'));
-          this.drawBox(ctx, cx, ny, colW, 72, border);
+          this.drawBox(ctx, cx, ny, colW, nodeH, border);
           if (isSel) {
-            ctx.fillStyle = 'rgba(255, 216, 90, 0.10)';
-            ctx.fillRect(cx + 5, ny + 5, colW - 10, 62);
+            ctx.fillStyle = 'rgba(255, 216, 90, 0.12)';
+            ctx.fillRect(cx + 4, ny + 4, colW - 8, nodeH - 8);
           }
-          var tag = isU ? '★ 已习得' : (canU ? '○ 可点亮' : '· 未解锁');
+          var tag = isU ? '★已学' : (canU ? '○可点' : '·锁');
           var tagCol = isU ? '#7dffab' : (canU ? C.gold : '#687088');
-          this.drawText(ctx, node.name, cx + 16, ny + 14, isU ? '#ffffff' : (canU ? '#eef2ff' : '#8a95bd'), 16, 'left', isSel || isU);
-          this.drawText(ctx, tag, cx + colW - 14, ny + 16, tagCol, 12, 'right', isU || canU);
-          this.drawText(ctx, '消耗 ' + node.cost + ' 点  |  第 ' + node.tier + ' 层', cx + 16, ny + 44, C.dim, 12);
+          this.drawText(ctx, node.name, cx + 12, ny + 10, isU ? '#ffffff' : (canU ? '#eef2ff' : '#8a95bd'), maxTiers >= 4 ? 14 : 16, 'left', isSel || isU);
+          this.drawText(ctx, tag, cx + colW - 10, ny + 12, tagCol, 11, 'right', isU || canU);
+          this.drawText(ctx, '耗 ' + node.cost + ' 点 · 第' + node.tier + '层', cx + 12, ny + (maxTiers >= 4 ? 33 : 44), C.dim, 11);
           if (TSG.UIHitbox && (opts.onSelect || opts.onActivate)) {
             (function (bb, tt) {
               TSG.UIHitbox.register(
                 'skilltree_' + bb + '_' + tt,
-                cx, ny, colW, 72,
+                cx, ny, colW, nodeH,
                 opts.onActivate ? function () { opts.onActivate(bb, tt); } : null,
                 opts.onSelect ? function () { opts.onSelect(bb, tt); } : null
               );
@@ -1267,20 +1275,20 @@
       ctx.fillRect(moonX + 9, moonY - 3, 18, 22);
       ctx.fillRect(moonX + 13, moonY + 1, 14, 14);
 
-      // 3. 缓慢漂移的分层像素云带
+      // 3. 缓慢漂移的分层像素云带（严格非重叠阶梯条带）
       var cloudShift = Math.floor(t / 130);
       for (var ci = 0; ci < 5; ci++) {
         var cSpan = cw + 240;
         var clx = ((ci * 235 + cloudShift) % cSpan) - 120;
         var cly = Math.floor(horizonY * 0.42) + (ci % 3) * 34;
-        var clw = 78 + (ci % 3) * 26;
+        var clw = 80 + (ci % 3) * 24;
         ctx.fillStyle = '#331c30';
+        ctx.fillRect(clx + 26, cly - 10, clw - 52, 6);
+        ctx.fillRect(clx + 12, cly - 4, clw - 24, 8);
         ctx.fillRect(clx, cly + 4, clw, 10);
-        ctx.fillRect(clx + 12, cly - 4, clw - 28, 8);
-        ctx.fillRect(clx + 26, cly - 10, clw - 56, 6);
-        // 霞光照亮的云底边
+        // 霞光照亮的云底边（贴齐底缘无重叠）
         ctx.fillStyle = '#7c3632';
-        ctx.fillRect(clx + 4, cly + 12, clw - 8, 3);
+        ctx.fillRect(clx + 4, cly + 14, clw - 8, 2);
       }
 
       // 4. 缓慢滚动的双层远山剪影
@@ -1639,22 +1647,10 @@
       if (mode === 'cave') mode = 'dungeon';
       if (mode === 'field') mode = 'plain';
 
-      // P3-2 · 优先尝试本地战场复古背景位图（缺图静默回退程序化分层场景）
-      var bgMap = {
-        dungeon: 'battle_cave',
-        siege: 'battle_siege',
-        forest: 'battle_forest',
-        mountain: 'battle_mountain',
-        water: 'battle_water',
-        plain: 'battle_plain',
-      };
-      var bgKey = bgMap[mode] || 'battle_plain';
-      if (TSG.Assets && TSG.Assets.drawRetroBackground && TSG.Assets.drawRetroBackground(ctx, bgKey, 0, 0, cw, ch, { scrimAlpha: 0.20 })) {
-        return;
-      }
-
+      // 使用纯程序化复古像素分层战场背景（禁用写实位图，呈现 FC/SFC 颗粒感）
       var horizonY = Math.round(Math.min(220, Math.max(176, ch * 0.31)));
       ctx.save();
+      ctx.imageSmoothingEnabled = false;
 
       var drawMtnLayer = function (baseY, count, minH, maxH, colLeft, colRight, seed) {
         var step = Math.ceil((cw + 120) / count);
@@ -1685,23 +1681,46 @@
       };
 
       var drawGroundPerspective = function (topCol, botCol, seamCol) {
-        if (ctx.createLinearGradient) {
-          var gg = ctx.createLinearGradient(0, horizonY, 0, ch);
-          gg.addColorStop(0, topCol);
-          gg.addColorStop(1, botCol);
-          ctx.fillStyle = gg;
-        } else {
-          ctx.fillStyle = topCol;
+        // 阶梯像素色带地面（无平滑渐变，突出复古像素质感）
+        var bands = 6;
+        var gH = ch - horizonY + 16;
+        var bH = Math.ceil(gH / bands);
+        var hexToRgb = function (h) {
+          var s = (h || '#223322').replace('#', '');
+          if (s.length !== 6) return [34, 51, 34];
+          return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
+        };
+        var c1 = hexToRgb(topCol), c2 = hexToRgb(botCol);
+        for (var bi = 0; bi < bands; bi++) {
+          var p = bi / (bands - 1);
+          var r = Math.round(c1[0] + (c2[0] - c1[0]) * p);
+          var g = Math.round(c1[1] + (c2[1] - c1[1]) * p);
+          var b = Math.round(c1[2] + (c2[2] - c1[2]) * p);
+          var by = horizonY + bi * bH;
+          ctx.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
+          ctx.fillRect(-16, by, cw + 32, bH + 1);
+          if (bi > 0) {
+            ctx.fillStyle = 'rgba(0,0,0,0.12)';
+            for (var dx = (bi % 2) * 8; dx < cw + 16; dx += 16) {
+              ctx.fillRect(dx, by, 8, 4);
+            }
+          }
         }
-        ctx.fillRect(-16, horizonY, cw + 32, ch - horizonY + 16);
-        // 透视横向地层纹理（越靠近前景间距越宽）
+        // 透视横向地层像素砖缝（越靠近前景间距越宽）
         ctx.fillStyle = seamCol;
-        var yAcc = horizonY + 8;
-        var gap = 9;
+        var yAcc = horizonY + 10;
+        var gap = 10;
         while (yAcc < ch) {
-          ctx.fillRect(-16, Math.round(yAcc), cw + 32, gap > 22 ? 2 : 1);
+          ctx.fillRect(-16, Math.round(yAcc), cw + 32, gap > 24 ? 3 : 2);
           yAcc += gap;
-          gap = Math.round(gap * 1.24);
+          gap = Math.round(gap * 1.28);
+        }
+        // 零星像素草石质感点
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+        for (var tx = 0; tx < 28; tx++) {
+          var pxT = ((tx * 73 + 19) % (cw - 24)) + 8;
+          var pyT = horizonY + 14 + ((tx * 47) % Math.max(40, ch - horizonY - 120));
+          ctx.fillRect(Math.floor(pxT / 4) * 4, Math.floor(pyT / 4) * 4, (tx % 2 === 0 ? 8 : 4), 4);
         }
       };
 
@@ -2137,6 +2156,8 @@
       if (typeof opts.alpha === 'number') ctx.globalAlpha *= opts.alpha;
 
       var tNow = Date.now();
+      var scFb = (unit && (unit.id === 'zhangjiao' || unit.id === 'lvbu' || unit.id === 'dongzhuo' ||
+        unit.id === 'zhouyu' || unit.id === 'simayi' || unit.id === 'simayan' || unit.id === 'caocao')) ? 2.75 : 2.5;
       if (hasActorAnim) {
         // 地宫祝福微光（仅存活非残影）
         if (!isGhost && !isKO && opts.caveState === 'blessing') {
@@ -2197,11 +2218,11 @@
         }
 
         if (TSG.Sprites) {
-          // 24x24 精灵 2x 放大至 48x48
-          TSG.Sprites.drawBattle(ctx, unit, frame, ux - 24, uy - 24, 2, flip, flash);
+          var halfFb = Math.round(12 * scFb);
+          TSG.Sprites.drawBattle(ctx, unit, frame, ux - halfFb, uy - Math.round(14 * scFb), scFb, flip, flash, isAttacking ? 'attack' : 'idle');
         } else {
           ctx.fillStyle = flash ? '#ffffff' : unit.color;
-          ctx.fillRect(ux - 14, uy - 18, 28, 36);
+          ctx.fillRect(ux - 18, uy - 24, 36, 46);
         }
       }
 
@@ -2219,15 +2240,15 @@
       }
 
       if (unit.confused > 0) {
-        this.drawText(ctx, '乱', ux, uy - 40, '#ffd85a', 14, 'center', true);
+        this.drawText(ctx, '乱', ux, uy - 48, '#ffd85a', 14, 'center', true);
       }
       // 官职达到镇军将军(rank >= 2)及以上显示金色勋章星点
       if (!isGhost && unit.rank >= 2) {
         var crestCol = unit.rank >= 4 ? '#ffe866' : (unit.rank >= 3 ? '#ffcf5c' : '#d8c47a');
         ctx.fillStyle = crestCol;
-        ctx.fillRect(ux + (flip ? -22 : 16), uy - 22, 4, 4);
+        ctx.fillRect(ux + (flip ? -27 : 21), uy - 28, 4, 4);
         ctx.fillStyle = '#fff8dc';
-        ctx.fillRect(ux + (flip ? -21 : 17), uy - 21, 2, 2);
+        ctx.fillRect(ux + (flip ? -26 : 22), uy - 27, 2, 2);
       }
 
       // 微型兵种色牌（骑/步/弓/策/水），读取 TSG.TROOP_TYPES[unit.troopType]

@@ -12,8 +12,6 @@
     titleIdx: 0,
     loadIdx: 0,
     epilogueIdx: 0,
-    siegeRewardInfo: null,
-    siegeRewardIdx: 0,
     choiceInfo: null,
     choiceIdx: 0,
     banterQueue: null,
@@ -110,6 +108,7 @@
       }
       if (TSG.Touch && TSG.Touch.init) TSG.Touch.init(this.canvas);
       this.applyLoadedSettings();
+      if (TSG.Audio && TSG.Audio.playBGM) TSG.Audio.playBGM('title');
       this.bindInputs();
       this.bindUIButtons();
       this.syncTopBarButtons();
@@ -516,6 +515,9 @@
         if (!action) return;
         e.preventDefault();
         TSG.Audio.unlock();
+        if (self.scene === 'title' && TSG.Audio && TSG.Audio.bgmName !== 'title' && TSG.Audio.playBGM) {
+          TSG.Audio.playBGM('title');
+        }
         if (action === 'mute') {
           var m = TSG.Audio.toggleMute();
           var btn = document.getElementById('btnMute');
@@ -674,7 +676,7 @@
       if (this.scene === 'title') {
         var titleItems = this.getTitleMenuItems();
         var mx = TSG.CONFIG.WIDTH / 2 - 160;
-        var my = 336;
+        var my = 324;
         if (cx >= mx && cx <= mx + 320 && cy >= my + 8 && cy < my + 8 + 44 * titleItems.length) {
           this.titleIdx = Math.floor((cy - (my + 8)) / 44);
           this.handleKey('confirm');
@@ -772,19 +774,6 @@
           if (cx >= 120 && cx <= Wc - 120 && cy >= cyOpt && cy <= cyOpt + 94) {
             this.choiceIdx = ci;
             this.applyStrategicChoice(ci);
-            return;
-          }
-        }
-        return;
-      }
-
-      if (this.scene === 'siegeReward') {
-        var W2 = TSG.CONFIG.WIDTH;
-        for (var i = 0; i < 3; i++) {
-          var oy = 216 + i * 92;
-          if (cx >= 136 && cx <= W2 - 136 && cy >= oy && cy <= oy + 76) {
-            this.siegeRewardIdx = i;
-            this.applySiegeReward(i);
             return;
           }
         }
@@ -1034,16 +1023,6 @@
         TSG.DungeonScene.handleKey(action);
       } else if (this.scene === 'battle') {
         TSG.Battle.handleKey(action);
-      } else if (this.scene === 'siegeReward') {
-        if (action === 'up') {
-          this.siegeRewardIdx = (this.siegeRewardIdx + 2) % 3;
-          if (TSG.Audio) TSG.Audio.playSFX('cursor');
-        } else if (action === 'down') {
-          this.siegeRewardIdx = (this.siegeRewardIdx + 1) % 3;
-          if (TSG.Audio) TSG.Audio.playSFX('cursor');
-        } else if (action === 'confirm') {
-          this.applySiegeReward(this.siegeRewardIdx);
-        }
       } else if (this.scene === 'victory') {
         var baseSlides = (Array.isArray(TSG.EPILOGUE_SLIDES) && TSG.EPILOGUE_SLIDES.length > 0) ? TSG.EPILOGUE_SLIDES : [];
         var totalSlides = baseSlides.length + (TSG.ChronicleUI ? 1 : 0);
@@ -1071,14 +1050,8 @@
     },
 
     showPrologueBrief: function () {
-      var slides = Array.isArray(TSG.PROLOGUE_BRIEF) ? TSG.PROLOGUE_BRIEF : [];
-      if (slides.length === 0) {
-        this.showChapterCard(TSG.CHAPTERS[0], null);
-        return;
-      }
-      this.prologueIdx = 0;
-      this.scene = 'prologueBrief';
-      if (TSG.Audio && TSG.Audio.playBGM) TSG.Audio.playBGM('chronicle');
+      // 取消开局史期导语（避免剧透），直接切入第一章序幕
+      this.showChapterCard(TSG.CHAPTERS[0], null);
     },
 
     advancePrologueBrief: function () {
@@ -1206,7 +1179,7 @@
       if (TSG.Save && TSG.Save.normalize) {
         this.state = TSG.Save.normalize(this.state);
       }
-      this.showPrologueBrief();
+      this.showChapterCard(TSG.CHAPTERS[0], null);
     },
 
     syncChapterProgress: function (showCard) {
@@ -1801,15 +1774,7 @@
             });
             this.toast('史官已记「' + town.name + '之役」，按 [H] 批阅竹简');
           }
-          var lootTier = chIdx <= 2 ? 1 : (chIdx <= 5 ? 2 : 3);
-          this.siegeRewardInfo = {
-            town: town,
-            bonus: bonus,
-            extraGold: Math.floor(bonus * 0.6),
-            lootTier: lootTier,
-          };
-          this.siegeRewardIdx = 0;
-          this.scene = 'siegeReward';
+          this.finishSiegeVictory(town, bonus);
           return;
         }
         this.scene = 'world';
@@ -1865,62 +1830,8 @@
       }
     },
 
-    applySiegeReward: function (idx) {
-      var info = this.siegeRewardInfo;
-      if (!info) return;
-      var town = info.town;
-      var bonus = info.bonus;
-      var policyMsg = '';
-      if (typeof this.state.reputation !== 'number') this.state.reputation = 0;
-
-      if (idx === 0) {
-        // 开仓济民：声望 +15，全军恢复 15% 兵力
-        this.state.reputation += 15;
-        this.state.party.forEach(function (g) {
-          g.soldiers = Math.min(g.maxSoldiers, g.soldiers + Math.floor(g.maxSoldiers * 0.15));
-        });
-        if (TSG.Audio) TSG.Audio.playSFX('heal');
-        policyMsg = '【开仓济民】声望+15（现 ' + this.state.reputation + '），全军恢复15%兵力！';
-      } else if (idx === 1) {
-        // 收编降卒：全军恢复 45% 兵力，出阵全员随机一项实战磨炼 +1（尊重上限）
-        var tKeys = ['blade', 'guard', 'swift', 'mind'];
-        var caps = TSG.TEMPER_CAPS || { blade: 12, guard: 12, swift: 10, mind: 10 };
-        var upCount = 0;
-        this.state.party.forEach(function (g) {
-          g.soldiers = Math.min(g.maxSoldiers, g.soldiers + Math.floor(g.maxSoldiers * 0.45));
-          if (!g.temper) g.temper = { blade: 0, guard: 0, swift: 0, mind: 0 };
-          var avail = tKeys.filter(function (k) { return (g.temper[k] || 0) < (caps[k] || 10); });
-          if (avail.length > 0) {
-            var pk = avail[Math.floor(Math.random() * avail.length)];
-            g.temper[pk] = Math.min(caps[pk] || 10, (g.temper[pk] || 0) + 1);
-            upCount++;
-          }
-        });
-        if (TSG.Audio) TSG.Audio.playSFX('recruit');
-        policyMsg = '【收编降卒】全军恢复45%兵力，' + upCount + ' 名武将实战磨炼+1！';
-      } else {
-        // 搜缴府库：额外黄金 floor(bonus * 0.6) + 按章节分阶随机战利品装备 1 件，声望 -5
-        var extra = info.extraGold || Math.floor(bonus * 0.6);
-        this.state.gold += extra;
-        this.state.reputation = Math.max(0, this.state.reputation - 5);
-        var shopList = (TSG.SHOPS && TSG.SHOPS[info.lootTier]) || [];
-        var equipPool = shopList.filter(function (id) {
-          return TSG.ITEMS && TSG.ITEMS[id] && TSG.isEquipItem && TSG.isEquipItem(TSG.ITEMS[id]);
-        });
-        var lootName = '';
-        if (equipPool.length > 0) {
-          var lootId = equipPool[Math.floor(Math.random() * equipPool.length)];
-          this.state.gearBag = this.state.gearBag || [];
-          this.state.gearBag.push({ id: lootId, plus: 0 });
-          lootName = TSG.ITEMS[lootId].name;
-        }
-        if (TSG.Audio) TSG.Audio.playSFX('treasure');
-        policyMsg = '【搜缴府库】额外黄金+' + extra + (lootName ? ('、战利品「' + lootName + '」') : '') + '，声望-5！';
-      }
-
-      this.siegeRewardInfo = null;
-      this.toast(policyMsg);
-
+    finishSiegeVictory: function (town, bonus) {
+      if (!town) return;
       var self = this;
       var afterPost = function () {
         var prevChIdx = self.state.chapterIdx || 0;
@@ -2053,19 +1964,39 @@
           }
         }
 
-        ren.drawText(ctx, '吞 食 天 地', W / 2, 118, '#ffd85a', 68, 'center', true);
-        ren.drawText(ctx, '— 暗影龙玺 · 蜀汉逆天改命（184～280）—', W / 2, 214, '#ff8573', 24, 'center', true);
-        ren.drawText(ctx, '桃园新手村起步 × 420×300 宏大九州 × 十章魔改剧情 × 招降名将', W / 2, 268, '#cbd6f5', 16, 'center');
+        // 简洁标题 + 柔和呼吸浮沉与金色流光扫掠动效
+        var titleNow = Date.now();
+        var floatY = Math.sin(titleNow / 900) * 3.5;
+        var glowAlpha = 0.22 + 0.14 * Math.sin(titleNow / 650);
+        var titleY = Math.round(138 + floatY);
+        ctx.save();
+        ctx.globalAlpha = glowAlpha;
+        ren.drawText(ctx, '吞 食 天 地', W / 2, titleY + 2, '#ffd85a', 70, 'center', true);
+        ren.drawText(ctx, '吞 食 天 地', W / 2, titleY - 1, '#fff0b3', 68, 'center', true);
+        ctx.restore();
+        ren.drawText(ctx, '吞 食 天 地', W / 2, titleY, '#e8c468', 68, 'center', true);
+
+        // 周期性流光横扫装饰线
+        var sweepP = (titleNow % 3200) / 3200;
+        var lineW = 240 + Math.round(Math.sin(titleNow / 800) * 14);
+        var lineX = Math.round(W / 2 - lineW / 2);
+        ctx.fillStyle = 'rgba(200, 162, 82, 0.45)';
+        ctx.fillRect(lineX, titleY + 84, lineW, 2);
+        var shimmerX = lineX + Math.round((lineW - 44) * sweepP);
+        ctx.fillStyle = 'rgba(255, 240, 180, 0.88)';
+        ctx.fillRect(shimmerX, titleY + 83, 44, 4);
+
+        ren.drawText(ctx, '— 三 国 志 改 —', W / 2, titleY + 98, '#C8A252', 20, 'center', true);
 
         var titleItems = this.getTitleMenuItems();
         var titleMenuH = titleItems.length === 4 ? 196 : 152;
-        ren.drawMenu(ctx, W / 2 - 160, 336, 320, titleMenuH, titleItems, this.titleIdx, {
+        ren.drawMenu(ctx, W / 2 - 160, 324, 320, titleMenuH, titleItems, this.titleIdx, {
           lineH: 44, size: 19,
         });
         if (titleItems.length === 4) {
-          ren.drawText(ctx, '✦', W / 2 + 126, 336 + 12 + 3 * 44, '#c9a94e', 16, 'center', true);
+          ren.drawText(ctx, '✦', W / 2 + 126, 324 + 12 + 3 * 44, '#c9a94e', 16, 'center', true);
         }
-        ren.drawText(ctx, '↑↓ 选择   Enter / Z 确认   O/F2 设置   V 变速   M 静音', W / 2, titleItems.length === 4 ? 554 : 540, '#9aa4c8', 15, 'center');
+        ren.drawText(ctx, '↑↓ 选择   Enter / Z 确认   O 设置   M 静音', W / 2, titleItems.length === 4 ? 548 : 532, '#9aa4c8', 14, 'center');
       } else if (this.scene === 'loadMenu') {
         ctx.fillStyle = '#0e1326';
         ctx.fillRect(0, 0, W, H);
@@ -2169,52 +2100,6 @@
           ren.drawWrappedText(ctx, opt.desc, 172, oy + 52, W - 320, 22, '#cbd6f5', 14, false);
         });
         ren.drawText(ctx, '↑/↓ 选择方略   Enter / Z / 点击 决断出师', W / 2, H - 96, C.dim, 14, 'center');
-      } else if (this.scene === 'siegeReward' && this.siegeRewardInfo) {
-        var sr = this.siegeRewardInfo;
-        var srGrad = ctx.createLinearGradient(0, 0, 0, H);
-        srGrad.addColorStop(0, '#0a0d22');
-        srGrad.addColorStop(0.55, '#181d38');
-        srGrad.addColorStop(1, '#261a28');
-        ctx.fillStyle = srGrad;
-        ctx.fillRect(0, 0, W, H);
-        ren.drawBox(ctx, 96, 86, W - 192, H - 172, C.gold);
-        ren.drawText(ctx, '攻克【' + sr.town.name + '】· 战后军政抉择', W / 2, 122, C.gold, 28, 'center', true);
-        var curRep = (this.state && typeof this.state.reputation === 'number') ? this.state.reputation : 0;
-        var repPct = Math.min(18, Math.floor(curRep / 5));
-        ren.drawText(ctx, '基础军资 +' + sr.bonus + ' 金  ·  军略点 +1  ·  当前声望：' + curRep + '（劝降+' + repPct + '%）', W / 2, 168, '#cbd6f5', 14, 'center');
-        var srOpts = [
-          {
-            name: '开仓济民',
-            tag: '仁政·声望',
-            color: '#7dffab',
-            desc: '声望 +15（永久提升劝降率，上限 +18%），全军恢复 15% 兵力',
-          },
-          {
-            name: '收编降卒',
-            tag: '整军·磨炼',
-            color: '#8ce8ff',
-            desc: '全军恢复 45% 兵力，出阵全员随机一项实战磨炼 +1（不超上限）',
-          },
-          {
-            name: '搜缴府库',
-            tag: '充饷·战利',
-            color: '#ffd85a',
-            desc: '额外黄金 +' + sr.extraGold + ' + ' + sr.lootTier + '阶随机装备 1 件，声望 -5',
-          },
-        ];
-        var selfSr = this;
-        srOpts.forEach(function (op, idx) {
-          var oy = 216 + idx * 92;
-          var sel = idx === selfSr.siegeRewardIdx;
-          ctx.fillStyle = sel ? '#24325c' : '#141930';
-          ctx.fillRect(136, oy, W - 272, 76);
-          ctx.strokeStyle = sel ? op.color : '#4a5478';
-          ctx.lineWidth = sel ? 2 : 1;
-          ctx.strokeRect(136, oy, W - 272, 76);
-          ren.drawText(ctx, (sel ? '▶ ' : '  ') + op.name + '  [' + op.tag + ']', 162, oy + 14, op.color, 19, 'left', sel);
-          ren.drawText(ctx, op.desc, 190, oy + 46, '#eef2ff', 14);
-        });
-        ren.drawText(ctx, '↑/↓ 选择军政方针   Enter / Z 确认颁行', W / 2, 506, C.dim, 14, 'center');
       } else if (this.scene === 'victory') {
         var epSlides = (Array.isArray(TSG.EPILOGUE_SLIDES) && TSG.EPILOGUE_SLIDES.length > 0) ? TSG.EPILOGUE_SLIDES : [];
         var totalEp = epSlides.length + (TSG.ChronicleUI ? 1 : 0);

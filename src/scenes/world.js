@@ -355,8 +355,13 @@
           this.pendingTown = town;
           this.confirmIdx = 0;
           var lines = (town.preDialog && town.preDialog.length)
-            ? town.preDialog
+            ? town.preDialog.slice()
             : [{ speaker: town.name, text: town.desc }];
+          // 若尚未结识关羽、张飞且单人闯关清风寨，给出贴心提示
+          var rb = this.state.recruitedBrothers || {};
+          if (town.id === 'qingfeng' && (this.state.party || []).length < 3 && !rb.oathDone) {
+            lines.unshift({ speaker: '刘备', text: '（单骑难破山寨……不妨先去桃园村结识张飞、涿郡寻访关羽，结义后再战也不迟！）' });
+          }
           this.playDialog(lines, function () {
             self.mode = 'siegeConfirm';
             self.confirmIdx = 0;
@@ -373,6 +378,10 @@
         if (Math.random() < chance) {
           this.stepsSinceBattle = 0;
           var foes = TSG.rollWildEncounter(nx, ny);
+          // 刘备单人起步阶段限制野外遇敌为 1 名，确保能安全往返桃园村与涿郡
+          if ((this.state.party || []).length <= 1 && foes.length > 1) {
+            foes = foes.slice(0, 1);
+          }
           var wildBg = 'plain';
           if (ch === 'T') wildBg = 'forest';
           else if (TSG.getTile && (TSG.getTile(nx - 1, ny) === '^' || TSG.getTile(nx + 1, ny) === '^' || TSG.getTile(nx, ny - 1) === '^' || TSG.getTile(nx, ny + 1) === '^')) {
@@ -590,10 +599,13 @@
       }
 
       if (this.mode === 'skillTree') {
-        if (action === 'left') { this.treeBranch = (this.treeBranch + 2) % 3; TSG.Audio.playSFX('cursor'); }
-        else if (action === 'right') { this.treeBranch = (this.treeBranch + 1) % 3; TSG.Audio.playSFX('cursor'); }
-        else if (action === 'up') { this.treeTier = (this.treeTier + 2) % 3; TSG.Audio.playSFX('cursor'); }
-        else if (action === 'down') { this.treeTier = (this.treeTier + 1) % 3; TSG.Audio.playSFX('cursor'); }
+        var bCountW = TSG.TREE_BRANCHES.length;
+        var brCurW = TSG.SKILL_TREE[TSG.TREE_BRANCHES[this.treeBranch]];
+        var tCountW = (brCurW && brCurW.nodes) ? brCurW.nodes.length : 4;
+        if (action === 'left') { this.treeBranch = (this.treeBranch + bCountW - 1) % bCountW; TSG.Audio.playSFX('cursor'); }
+        else if (action === 'right') { this.treeBranch = (this.treeBranch + 1) % bCountW; TSG.Audio.playSFX('cursor'); }
+        else if (action === 'up') { this.treeTier = (this.treeTier + tCountW - 1) % tCountW; TSG.Audio.playSFX('cursor'); }
+        else if (action === 'down') { this.treeTier = (this.treeTier + 1) % tCountW; TSG.Audio.playSFX('cursor'); }
         else if (action === 'cancel') { this.mode = 'menu'; TSG.Audio.playSFX('cancel'); }
         else if (action === 'confirm') {
           var br = TSG.SKILL_TREE[TSG.TREE_BRANCHES[this.treeBranch]];
@@ -793,7 +805,70 @@
             var opened = !!(this.state.openedTreasures && this.state.openedTreasures[tr.id]);
             var dPlayer = Math.hypot(mx - this.state.playerX, my - this.state.playerY);
             ren.drawTreasure(ctx, sx, sy, tr, opened, time, dPlayer);
+          } else {
+            // 丰富大地图地貌景致（纯视觉装饰，零碰撞影响）
+            var hSc = ((mx * 73856093) ^ (my * 19349663)) >>> 0;
+            if (ch === 'T' && Math.abs(mx - 324) <= 14 && Math.abs(my - 30) <= 12) {
+              // 桃园粉樱花簇
+              ctx.fillStyle = '#f9a8d4';
+              ctx.fillRect(sx + 6, sy + 5, 6, 4);
+              ctx.fillRect(sx + 18, sy + 8, 5, 4);
+              ctx.fillStyle = '#fce7f3';
+              ctx.fillRect(sx + 10, sy + 12, 4, 3);
+            } else if (ch === '.' && !tr) {
+              // 村庄近郊农田麦浪
+              var nearVillage = (mx >= 316 && mx <= 332 && my >= 23 && my <= 37) ||
+                (mx >= 280 && mx <= 296 && my >= 27 && my <= 39) ||
+                (mx >= 340 && mx <= 356 && my >= 39 && my <= 51);
+              if (nearVillage && (hSc % 7 === 0)) {
+                var sway = Math.floor(time / 500 + mx) % 2;
+                ctx.fillStyle = '#b7953b';
+                ctx.fillRect(sx + 4, sy + 8, 24, 4);
+                ctx.fillRect(sx + 4, sy + 16, 24, 4);
+                ctx.fillStyle = '#e6c864';
+                ctx.fillRect(sx + 6 + sway, sy + 8, 8, 2);
+                ctx.fillRect(sx + 14 - sway, sy + 16, 8, 2);
+              } else if (hSc % 11 === 0) {
+                // 平原野花与路边碎石
+                ctx.fillStyle = (hSc % 22 === 0) ? '#fef08a' : '#f1f5f9';
+                ctx.fillRect(sx + (hSc % 20) + 5, sy + ((hSc >> 4) % 18) + 6, 3, 3);
+                ctx.fillStyle = '#86efac';
+                ctx.fillRect(sx + (hSc % 20) + 5, sy + ((hSc >> 4) % 18) + 9, 3, 2);
+              } else if (hSc % 17 === 0) {
+                ctx.fillStyle = '#8b857a';
+                ctx.fillRect(sx + 10, sy + 18, 5, 3);
+                ctx.fillRect(sx + 16, sy + 20, 3, 2);
+              }
+            } else if (ch === '~' && (hSc % 29 === 0)) {
+              // 江河湖面帆影（缓慢上下轻晃）
+              var bob = Math.floor(time / 480 + mx) % 2;
+              ctx.fillStyle = '#5c3a21';
+              ctx.fillRect(sx + 9, sy + 18 + bob, 14, 4);
+              ctx.fillStyle = '#e6dec8';
+              ctx.fillRect(sx + 14, sy + 8 + bob, 6, 10);
+              ctx.fillStyle = '#c8a252';
+              ctx.fillRect(sx + 13, sy + 7 + bob, 2, 12);
+            } else if (ch === '^' && (hSc % 31 === 0)) {
+              // 山岭间古烽火台微景
+              ctx.fillStyle = '#6b5e50';
+              ctx.fillRect(sx + 11, sy + 9, 10, 10);
+              ctx.fillStyle = '#a89f91';
+              ctx.fillRect(sx + 10, sy + 8, 12, 3);
+              var bf = Math.floor(time / 220 + mx) % 2;
+              ctx.fillStyle = bf ? '#ff8a24' : '#ffd85a';
+              ctx.fillRect(sx + 14, sy + 4, 4, 4);
+            }
           }
+        }
+      }
+
+      // 若在桃园近郊，飘散柔和粉色花瓣
+      if (Math.abs(this.state.playerX - 324) <= 18 && Math.abs(this.state.playerY - 30) <= 16) {
+        ctx.fillStyle = 'rgba(249, 168, 212, 0.72)';
+        for (var ptI = 0; ptI < 8; ptI++) {
+          var ppx = ((ptI * 127 + Math.floor(time / 28)) % (W + 40)) - 20;
+          var ppy = ((ptI * 83 + Math.floor(time / 36)) % (H - 80)) + 48;
+          ctx.fillRect(ppx, ppy, 3, 2);
         }
       }
 
@@ -847,15 +922,20 @@
         ctx.restore();
       }
 
-      // 飘动的高空像素云影（低透明不遮视线，提升大地图层次感）
-      ctx.fillStyle = 'rgba(10, 18, 36, 0.09)';
-      var clShift = Math.floor(time / 55) % (W + 260);
+      // 飘动的高空像素云影（单路径非重叠分层矩形，彻底消除半透明叠缝）
+      var clShift = Math.floor(time / 55) % (W + 280);
+      ctx.save();
+      ctx.fillStyle = 'rgba(10, 18, 36, 0.08)';
+      ctx.beginPath();
       for (var ci = 0; ci < 3; ci++) {
-        var cpx = ((ci * 380 + clShift) % (W + 260)) - 140;
-        var cpy = 130 + ci * 165;
-        ctx.fillRect(cpx, cpy, 128, 38);
-        ctx.fillRect(cpx + 20, cpy - 14, 88, 16);
+        var cpx = ((ci * 390 + clShift) % (W + 280)) - 150;
+        var cpy = 132 + ci * 162;
+        ctx.rect(cpx + 28, cpy - 16, 72, 16);
+        ctx.rect(cpx, cpy, 128, 22);
+        ctx.rect(cpx + 18, cpy + 22, 92, 12);
       }
+      ctx.fill();
+      ctx.restore();
 
       // 顶部状态条（墨底遮罩 + 安全内边距）
       ren.drawBox(ctx, 6, 6, W - 12, 40);
@@ -871,6 +951,13 @@
         var tw = TSG.TOWNS[tid];
         return tw.name + '(Lv' + (tw.recLv || 1) + ')';
       }).join('、') || '全达成';
+      var rbHud = this.state.recruitedBrothers;
+      if (rbHud && !rbHud.oathDone && (this.state.chapterIdx || 0) === 0) {
+        var missB = [];
+        if (!rbHud.zhangfei) missB.push('张飞(桃园)');
+        if (!rbHud.guanyu) missB.push('关羽(涿郡)');
+        if (missB.length > 0) targetNames = '结识' + missB.join('/');
+      }
       if (targetNames.length > 20) targetNames = targetNames.slice(0, 19) + '…';
       ren.drawText(ctx, '第' + ch.num + '章·' + ch.year + ' ' + ch.title, 18, 17, C.gold, 13, 'left', true);
       ren.drawText(ctx, '目标:' + targetNames, 198, 17, C.danger, 12);
@@ -895,44 +982,7 @@
         ren.drawMinimap(ctx, W - 180, 52, 168, 120, this.state);
       }
 
-      // SPEC_11 需求 3：左上可折叠 [史期] 简报条（不遮挡左下 D-Pad 与右上小地图/胶囊）
-      if (this.mode === 'explore' && typeof TSG.getChapterEraSummary === 'function') {
-        var eraSum = TSG.getChapterEraSummary(this.state.chapterIdx || 0);
-        if (eraSum) {
-          var selfEra = this;
-          if (!this.eraBriefExpanded) {
-            var ebX = 12, ebY = 52, ebW = 216, ebH = 28;
-            ctx.fillStyle = 'rgba(14, 13, 12, 0.84)';
-            ctx.fillRect(ebX, ebY, ebW, ebH);
-            ctx.strokeStyle = '#8C6D32';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(ebX + 0.5, ebY + 0.5, ebW - 1, ebH - 1);
-            ren.drawText(ctx, '[史期] ' + eraSum.eraSpan + ' · 展开 ▾', ebX + 10, ebY + 7, '#C8A252', 12, 'left', true);
-            if (TSG.UIHitbox) {
-              TSG.UIHitbox.register('world_era_brief_toggle', ebX, ebY, ebW, ebH, function () {
-                selfEra.eraBriefExpanded = true;
-                if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_scroll');
-              });
-            }
-          } else {
-            var ebX2 = 12, ebY2 = 52, ebW2 = 336, ebH2 = 66;
-            ctx.fillStyle = 'rgba(14, 13, 12, 0.88)';
-            ctx.fillRect(ebX2, ebY2, ebW2, ebH2);
-            ctx.strokeStyle = '#C8A252';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(ebX2 + 0.5, ebY2 + 0.5, ebW2 - 1, ebH2 - 1);
-            ren.drawText(ctx, '[史期] ' + eraSum.eraSpan + ' · ' + eraSum.keyEvent, ebX2 + 10, ebY2 + 8, '#C8A252', 12, 'left', true);
-            ren.drawText(ctx, '收起 ▴', ebX2 + ebW2 - 10, ebY2 + 8, '#A89F8D', 11, 'right', false);
-            ren.drawWrappedText(ctx, eraSum.factionSituation, ebX2 + 10, ebY2 + 30, ebW2 - 20, 16, '#E6DEC8', 11, false);
-            if (TSG.UIHitbox) {
-              TSG.UIHitbox.register('world_era_brief_toggle', ebX2, ebY2, ebW2, ebH2, function () {
-                selfEra.eraBriefExpanded = false;
-                if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_scroll');
-              });
-            }
-          }
-        }
-      }
+      // 左上 [史期] 简报条已按玩家反馈移除，避免剧透并保持大地图视野清爽
 
       // 左下角地宫携带词条紧凑提示条
       var wCave = (TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || [])).filter(function (e) { return e && e.battlesLeft > 0; });
@@ -980,13 +1030,6 @@
           if (TSG.Buffs.has(this.state, 'aibing_bisheng')) {
             brParts.push({ text: '[哀兵必胜]', color: '#5A8F7B' });
           }
-          TSG.Buffs.getActive(this.state, { source: 'camp' }).forEach(function (b) {
-            var d = TSG.BUFF_DEFS[b.id];
-            if (!d) return;
-            var lbl = d.short || d.name;
-            if (b.stackGroup === 'camp_edict') brParts.push({ text: '[军令:' + lbl + ']', color: C.gold });
-            else if (b.stackGroup === 'town_supply') brParts.push({ text: '[补给:' + lbl + '(' + b.battlesLeft + ')]', color: C.gold });
-          });
         }
         if (brParts.length > 0) {
           var approxW2 = function (s, sz) {
@@ -1023,7 +1066,7 @@
         ren.drawText(ctx, '战功成就与永久加成（共 ' + achs.length + ' 项）', W / 2, 66, C.gold, 20, 'center', true);
         ren.drawText(
           ctx,
-          '歼敌: ' + (stats.killsSoldiers || 0) + '兵 / ' + (stats.killsGenerals || 0) + '将   胜场: ' + (stats.battlesWon || 0) + '   迷宫: ' + Object.keys(this.state.clearedDungeons || {}).length + '/7   事件: ' + (stats.eventsTriggered || 0) + '   强化: +' + (stats.maxForge || 0),
+          '歼敌: ' + (stats.killsSoldiers || 0) + '兵 / ' + (stats.killsGenerals || 0) + '将   胜场: ' + (stats.battlesWon || 0) + '   迷宫: ' + Object.keys(this.state.clearedDungeons || {}).length + '/7   事件: ' + (stats.eventsTriggered || 0),
           W / 2, 92, '#9ae6b4', 12, 'center'
         );
         var colW = Math.floor((W - 140) / 2);

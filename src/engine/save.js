@@ -43,6 +43,7 @@
       d.activeBuffs = Array.isArray(d.activeBuffs)
         ? d.activeBuffs.filter(function (b) {
           return b && typeof b.id === 'string' && b.id &&
+            b.source !== 'camp' && b.stackGroup !== 'camp_edict' && b.stackGroup !== 'town_supply' &&
             (b.battlesLeft === -1 || (typeof b.battlesLeft === 'number' && b.battlesLeft > 0));
         }).map(function (b) {
           return {
@@ -84,6 +85,24 @@
       d.unlockedNodes = d.unlockedNodes || {};
       d.gearBag = d.gearBag || [];
       if (typeof d.openingPlayed !== 'boolean') d.openingPlayed = true;
+      // 刘备单人开局与桃园结义招募状态归一化（旧档若已有张飞/关羽自动标为已结识）
+      d.recruitedBrothers = (d.recruitedBrothers && typeof d.recruitedBrothers === 'object')
+        ? {
+            zhangfei: !!d.recruitedBrothers.zhangfei,
+            guanyu: !!d.recruitedBrothers.guanyu,
+            oathDone: !!d.recruitedBrothers.oathDone,
+          }
+        : { zhangfei: false, guanyu: false, oathDone: false };
+      var allUnits = (d.party || []).concat(d.reserves || []);
+      for (var bi = 0; bi < allUnits.length; bi++) {
+        var bu = allUnits[bi];
+        if (!bu) continue;
+        if (bu.id === 'zhangfei') d.recruitedBrothers.zhangfei = true;
+        if (bu.id === 'guanyu') d.recruitedBrothers.guanyu = true;
+      }
+      if (d.recruitedBrothers.zhangfei && d.recruitedBrothers.guanyu) {
+        d.recruitedBrothers.oathDone = true;
+      }
       function migrateGen(g) {
         if (!g) return;
         if (typeof g.rank !== 'number' || g.rank < 0) g.rank = 0;

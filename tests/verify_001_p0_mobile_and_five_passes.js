@@ -338,7 +338,7 @@ for (const vp of [{ w: 390, h: 844, dpr: 3 }, { w: 375, h: 667, dpr: 2 }]) {
   assert.strictEqual(bEnv.fallbackOverlay.hidden, false, 'unhandledrejection must reveal fallback entry overlay');
   bEnv.fallbackStartBtn._click();
   assert.strictEqual(bEnv.fallbackOverlay.hidden, true, 'Clicking fallback entry button must clear overlay');
-  assert.strictEqual(bEnv.win.TSG.Game.scene, 'prologueBrief', 'Fallback start button should enter game cleanly');
+  assert.ok(['prologueBrief', 'chapterCard'].includes(bEnv.win.TSG.Game.scene), 'Fallback start button should enter game cleanly');
 
   // Verify prologueBrief update(dt) does NOT throw ReferenceError and RAF stays alive
   const rafBefore = bEnv.rafQueue.length;

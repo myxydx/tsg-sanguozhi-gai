@@ -564,6 +564,57 @@
     ],
   };
 
+  // 专属大地图 16×16 行走小人（区分刘备/关羽/张飞/赵云/诸葛亮，告别千人一面）
+  var BESPOKE_OVERWORLD_PALETTES = {
+    liubei:     { k: '#10121c', f: '#2b8a3e', F: '#69db7c', d: '#185c27', a: '#ffd43b', s: '#f5cfa0', S: '#d4a072', e: '#141824', b: '#1e1b22', w: '#e6eefc' },
+    guanyu:     { k: '#10121c', f: '#1f7a38', F: '#40c057', d: '#124a22', a: '#ffd43b', s: '#dc6e54', S: '#ad4932', e: '#14141c', b: '#141218', w: '#dce6f5' },
+    zhangfei:   { k: '#10121c', f: '#2f3542', F: '#57606f', d: '#1a1d24', a: '#f0b429', s: '#e2a678', S: '#b57448', e: '#111118', b: '#141218', w: '#d5deeb' },
+    zhaoyun:    { k: '#10121c', f: '#b8c4d8', F: '#eef3fc', d: '#64748b', a: '#ffd85a', s: '#f6cfa0', S: '#d6a072', e: '#161824', b: '#1e202c', w: '#ffffff' },
+    zhugeliang: { k: '#10121c', f: '#e2e8f0', F: '#ffffff', d: '#2c6b78', a: '#c8a252', s: '#f4cc9c', S: '#d49d6e', e: '#161822', b: '#1b1d26', w: '#ffffff' },
+  };
+  var BESPOKE_OVERWORLD = {
+    liubei: {
+      down0: ['.....kkkkkk.....','....kaFFFFak....','...kFFaFFaFFk...','...kffffffffk...','...kksssssskk...','..kssessssessk..','..kssssssssssk..','...kkssSSsskk...','..kddffffffddk..','.ksskfFFFFfkssk.','.ksskddFFddkssk.','..kkkdfFFfdkkk..','...kddffffddk...','...kbbk..kbbk...','...kbbk..kkkk...','...kkkk.........'],
+      down1: ['.....kkkkkk.....','....kaFFFFak....','...kFFaFFaFFk...','...kffffffffk...','...kksssssskk...','..kssessssessk..','..kssssssssssk..','...kkssSSsskk...','..kddffffffddk..','.ksskfFFFFfkssk.','.ksskddFFddkssk.','..kkkdfFFfdkkk..','...kddffffddk...','...kbbk..kbbk...','...kkkk..kbbk...','.........kkkk...'],
+      up0:   ['.....kkkkkk.....','....kaFFFFak....','...kFFaFFaFFk...','...kffffffffk...','...kbbffffbbk...','...kbbbbbbbbk...','...kbbbbbbbbk...','...kkbbbbbbkk...','..kddffffffddk..','.kddkffffffkddk.','.kddkddwwddkddk.','..kkkddddddkkk..','...kddffffddk...','...kbbk..kbbk...','...kbbk..kkkk...','...kkkk.........'],
+      up1:   ['.....kkkkkk.....','....kaFFFFak....','...kFFaFFaFFk...','...kffffffffk...','...kbbffffbbk...','...kbbbbbbbbk...','...kbbbbbbbbk...','...kkbbbbbbkk...','..kddffffffddk..','.kddkffffffkddk.','.kddkddwwddkddk.','..kkkddddddkkk..','...kddffffddk...','...kbbk..kbbk...','...kkkk..kbbk...','.........kkkk...'],
+      side0: ['.....kkkkkk.....','....kaFFFFak.k..','...kFFaFFaFFkFk.','...kffffffffkfk.','...kksssssskkw..','...kssssessskw..','...kssssssSSkw..','....kksssskkkw..','...kddffffffkw..','..kddkfFFFFfkw..','..ksskffffffk...','...kkdfFFfdkk...','....kddffddk....','...kbbk..kbbk...','...kkkk..kkkk...','................'],
+      side1: ['.....kkkkkk.....','....kaFFFFak.k..','...kFFaFFaFFkFk.','...kffffffffkfk.','...kksssssskkw..','...kssssessskw..','...kssssssSSkw..','....kksssskkkw..','...kddffffffkw..','..kddkfFFFFfkw..','..ksskffffffk...','...kkdfFFfdkk...','....kddffddk....','....kbbkkbbk....','...kbbk..kbbk...','...kkkk..kkkk...'],
+    },
+    guanyu: {
+      down0: ['.....kkkkkk.....','....kffffffk..wk','...kfFFaaFFfk.wk','...kffffffffk.wk','...kksssssskk.ak','..kssessssesskak','..ksssssssssskak','...kkbbbbbbkk.ak','..kddkbbbbkddkak','.ksskkbbbbkksska','.ksskffffffksska','..kkkdfFFfdkkkak','...kddffffddk.ak','...kbbk..kbbk.ak','...kbbk..kkkk...','...kkkk.........'],
+      down1: ['.....kkkkkk.....','....kffffffk..wk','...kfFFaaFFfk.wk','...kffffffffk.wk','...kksssssskk.ak','..kssessssesskak','..ksssssssssskak','...kkbbbbbbkk.ak','..kddkbbbbkddkak','.ksskkbbbbkksska','.ksskffffffksska','..kkkdfFFfdkkkak','...kddffffddk.ak','...kbbk..kbbk.ak','...kkkk..kbbk...','.........kkkk...'],
+      up0:   ['.....kkkkkk...wk','....kffffffk..wk','...kfFFaaFFfk.wk','...kffffffffk.ak','...kbbffffbbk.ak','...kbbbbbbbbk.ak','...kbbbbbbbbk.ak','...kkbbbbbbkk.ak','..kddffffffddkak','.kddkffffffkddka','.kddkddffddkddka','..kkkddddddkkkak','...kddffffddk.ak','...kbbk..kbbk...','...kbbk..kkkk...','...kkkk.........'],
+      up1:   ['.....kkkkkk...wk','....kffffffk..wk','...kfFFaaFFfk.wk','...kffffffffk.ak','...kbbffffbbk.ak','...kbbbbbbbbk.ak','...kbbbbbbbbk.ak','...kkbbbbbbkk.ak','..kddffffffddkak','.kddkffffffkddka','.kddkddffddkddka','..kkkddddddkkkak','...kddffffddk.ak','...kbbk..kbbk...','...kkkk..kbbk...','.........kkkk...'],
+      side0: ['.....kkkkkk..wwk','....kffffffk.wwk','...kfFFaaFFfk.ak','...kffffffffk.ak','...kksssssskk.ak','...kssssesssk.ak','...kssssbbbbk.ak','....kkssbbbbk.ak','...kddffbbbbk.ak','..kddkfFFFFfk.ak','..ksskffffffk.ak','...kkdfFFfdkk...','....kddffddk....','...kbbk..kbbk...','...kkkk..kkkk...','................'],
+      side1: ['.....kkkkkk..wwk','....kffffffk.wwk','...kfFFaaFFfk.ak','...kffffffffk.ak','...kksssssskk.ak','...kssssesssk.ak','...kssssbbbbk.ak','....kkssbbbbk.ak','...kddffbbbbk.ak','..kddkfFFFFfk.ak','..ksskffffffk.ak','...kkdfFFfdkk...','....kddffddk....','....kbbkkbbk....','...kbbk..kbbk...','...kkkk..kkkk...'],
+    },
+    zhangfei: {
+      down0: ['...kkbbbbbbkk...','..kbbbbbbbbbbk..','..kbbkFFFFkbbk..','..kkbssssssbkk..','.kbbessssessbbk.','.kbbssssssssbbk.','.kbbkbbbbbbkbbk.','..kbbbbbbbbbbk..','.kddkffffffkddk.','ksskkffaaFFkkssk','ksskddffffddkssk','.kkkdfFFfdkkkak.','..kddffffffddak.','..kbbk....kbbak.','..kbbk....kkkak.','..kkkk......kwk.'],
+      down1: ['...kkbbbbbbkk...','..kbbbbbbbbbbk..','..kbbkFFFFkbbk..','..kkbssssssbkk..','.kbbessssessbbk.','.kbbssssssssbbk.','.kbbkbbbbbbkbbk.','..kbbbbbbbbbbk..','.kddkffffffkddk.','ksskkffaaFFkkssk','ksskddffffddkssk','.kkkdfFFfdkkkak.','..kddffffffddak.','..kbbk....kbbak.','..kkkk....kbbak.','..........kwk...'],
+      up0:   ['...kkbbbbbbkk...','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','...kkbbbbbbkk...','.kddkffffffkddk.','.kddkffaaFFkddk.','.kddkddffddkddk.','..kkkddddddkkak.','..kddffffffddak.','..kbbk....kbbak.','..kbbk....kkkak.','..kkkk......kwk.'],
+      up1:   ['...kkbbbbbbkk...','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','...kkbbbbbbkk...','.kddkffffffkddk.','.kddkffaaFFkddk.','.kddkddffddkddk.','..kkkddddddkkak.','..kddffffffddak.','..kbbk....kbbak.','..kkkk....kbbak.','..........kwk...'],
+      side0: ['....kkbbbbkk..w.','...kbbbbbbbbk.w.','...kbbkFFkbbk.a.','...kksssssskk.a.','...kssssesssk.a.','...kssssbbbbk.a.','...kkbbbbbbkk.a.','...kddffffffk.a.','..kddkfFFFFfk.a.','..ksskffffffk.a.','...kkdfFFfdkk.a.','...kddffffddk.a.','...kbbk..kbbk...','...kkkk..kkkk...','................','................'],
+      side1: ['....kkbbbbkk..w.','...kbbbbbbbbk.w.','...kbbkFFkbbk.a.','...kksssssskk.a.','...kssssesssk.a.','...kssssbbbbk.a.','...kkbbbbbbkk.a.','...kddffffffk.a.','..kddkfFFFFfk.a.','..ksskffffffk.a.','...kkdfFFfdkk.a.','...kddffffddk.a.','....kbbkkbbk....','...kbbk..kbbk...','...kkkk..kkkk...','................'],
+    },
+    zhaoyun: {
+      down0: ['......kwwk......','.....kFFFFk..wwk','....kFFaaFFk.wk.','...kffffffffk.a.','...kksssssskk.a.','..kssessssesska.','..ksssssssssska.','...kkssSSsskk.a.','..kddffffffddka.','.ksskfFFFFfksska','.ksskffffffksska','..kkkdfFFfdkkka.','...kddffffddk.a.','...kbbk..kbbk...','...kbbk..kkkk...','...kkkk.........'],
+      down1: ['......kwwk......','.....kFFFFk..wwk','....kFFaaFFk.wk.','...kffffffffk.a.','...kksssssskk.a.','..kssessssesska.','..ksssssssssska.','...kkssSSsskk.a.','..kddffffffddka.','.ksskfFFFFfksska','.ksskffffffksska','..kkkdfFFfdkkka.','...kddffffddk.a.','...kbbk..kbbk...','...kkkk..kbbk...','.........kkkk...'],
+      up0:   ['......kwwk...wwk','.....kFFFFk..wk.','....kFFaaFFk..a.','...kffffffffk.a.','...kbbffffbbk.a.','...kbbbbbbbbk.a.','...kbbbbbbbbk.a.','...kkbbbbbbkk.a.','..kddffffffddka.','.kddkffffffkddka','.kddkddwwddkddka','..kkkddddddkkka.','...kddffffddk.a.','...kbbk..kbbk...','...kbbk..kkkk...','...kkkk.........'],
+      up1:   ['......kwwk...wwk','.....kFFFFk..wk.','....kFFaaFFk..a.','...kffffffffk.a.','...kbbffffbbk.a.','...kbbbbbbbbk.a.','...kbbbbbbbbk.a.','...kkbbbbbbkk.a.','..kddffffffddka.','.kddkffffffkddka','.kddkddwwddkddka','..kkkddddddkkka.','...kddffffddk.a.','...kbbk..kbbk...','...kkkk..kbbk...','.........kkkk...'],
+      side0: ['....kwwwwk...wwk','...kFFFFFFk..wk.','...kfFFaaFFk..a.','...kffffffffk.a.','...kksssssskk.a.','...kssssesssk.a.','...kssssssSSk.a.','....kksssskkk.a.','...kddffffffk.a.','..kddkfFFFFfk.a.','..ksskffffffk.a.','...kkdfFFfdkk...','....kddffddk....','...kbbk..kbbk...','...kkkk..kkkk...','................'],
+      side1: ['....kwwwwk...wwk','...kFFFFFFk..wk.','...kfFFaaFFk..a.','...kffffffffk.a.','...kksssssskk.a.','...kssssesssk.a.','...kssssssSSk.a.','....kksssskkk.a.','...kddffffffk.a.','..kddkfFFFFfk.a.','..ksskffffffk.a.','...kkdfFFfdkk...','....kddffddk....','....kbbkkbbk....','...kbbk..kbbk...','...kkkk..kkkk...'],
+    },
+    zhugeliang: {
+      down0: ['.....kddddk.....','....kddddddk....','...kddadddddk...','...kddFFFFddk...','...kksssssskk...','..kssessssessk..','..kssssssssssk..','...kkssbbsskk...','..kddffffffddk..','.ksskfFFFFfkwk..','.ksskffddffkwk..','..kkkdfFFfdwwk..','...kddffffddk...','...kddffffddk...','...kbbk..kbbk...','...kkkk..kkkk...'],
+      down1: ['.....kddddk.....','....kddddddk....','...kddadddddk...','...kddFFFFddk...','...kksssssskk...','..kssessssessk..','..kssssssssssk..','...kkssbbsskk...','..kddffffffddk..','.ksskfFFFFfkwk..','.ksskffddffkwwk.','..kkkdfFFfdwwk..','...kddffffddk...','...kddffffddk...','...kkkk..kbbk...','.........kkkk...'],
+      up0:   ['.....kddddk.....','....kddddddk....','...kddadddddk...','...kddddddddk...','...kbbddddbbk...','...kbbbbbbbbk...','...kbbbbbbbbk...','...kkbbbbbbkk...','..kddffffffddk..','.kddkffffffkddk.','.kddkffddffkddk.','..kkkddddddkkk..','...kddffffddk...','...kddffffddk...','...kbbk..kbbk...','...kkkk..kkkk...'],
+      up1:   ['.....kddddk.....','....kddddddk....','...kddadddddk...','...kddddddddk...','...kbbddddbbk...','...kbbbbbbbbk...','...kbbbbbbbbk...','...kkbbbbbbkk...','..kddffffffddk..','.kddkffffffkddk.','.kddkffddffkddk.','..kkkddddddkkk..','...kddffffddk...','...kddffffddk...','...kkkk..kbbk...','.........kkkk...'],
+      side0: ['.....kddddk.....','....kddddddk....','...kddadddddk...','...kddFFFFddk...','...kksssssskk...','...kssssesssk...','...kssssssbbk...','....kksssskkk...','...kddffffffkw..','..kddkfFFFFfww..','..ksskffffffww..','...kkdfFFfdkk...','...kddffffddk...','...kbbk..kbbk...','...kkkk..kkkk...','................'],
+      side1: ['.....kddddk.....','....kddddddk....','...kddadddddk...','...kddFFFFddk...','...kksssssskk...','...kssssesssk...','...kssssssbbk...','....kksssskkk...','...kddffffffkw..','..kddkfFFFFfww..','..ksskffffffww..','...kkdfFFfdkk...','...kddffffddk...','....kbbkkbbk....','...kbbk..kbbk...','...kkkk..kkkk...'],
+    },
+  };
+
   // ===== 24×24 原版 FC 吞食天地风格 Q版厚实战斗武将（大头身比例、清晰五官、霸气武器） =====
   // c 主色  C 高光  a 辅色  s 肤色  S 暗肤  w 钢白  W 亮白  d 深甲  k 描边  b 发须/靴  r 红缨
   var BATTLE = {
@@ -1921,6 +1972,30 @@
       f: '#1f7a5c', F: '#51cf96', s: '#f2c898', S: '#cc9866',
       w: '#e8eef7', W: '#ffffff', e: '#1a1018', b: '#1a1620', B: '#3b3248', r: '#b81f24',
     },
+    // 敌军小兵与副将专属色板（配合 3 帧模板映射，让每个敌方兵种都具备清晰造型与动作）
+    shanzei:   { c: '#8b4a2b', C: '#c2744a', d: '#4f2816', a: '#e03131', f: '#a63628', F: '#e85d56', s: '#e8be92', S: '#ba8b60', w: '#cbd5e1', W: '#f1f5f9', e: '#181010', b: '#2b201a', B: '#4f3d32', r: '#e03131' },
+    huangjin:  { c: '#b88b1e', C: '#f2c94c', d: '#6b4d0c', a: '#ffe066', f: '#d99e1a', F: '#ffe066', s: '#e6bc8e', S: '#b88a5e', w: '#cbd5e1', W: '#f8fafc', e: '#1b1408', b: '#261e12', B: '#4d3e24', r: '#ffd43b' },
+    xiliang:   { c: '#475569', C: '#94a3b8', d: '#1e293b', a: '#d9480f', f: '#6b2a2a', F: '#b84238', s: '#e4b88a', S: '#b5845a', w: '#d8e0ee', W: '#ffffff', e: '#111827', b: '#1f2937', B: '#374151', r: '#ef4444' },
+    hubao:     { c: '#1f2430', C: '#4b5563', d: '#0f1218', a: '#f0b429', f: '#2b54b8', F: '#60a5fa', s: '#e8be92', S: '#ba8b60', w: '#e2e8f0', W: '#ffffff', e: '#0f172a', b: '#111827', B: '#334155', r: '#f59e0b' },
+    shuijun:   { c: '#1e4e79', C: '#3b82c4', d: '#0f2942', a: '#7dd3fc', f: '#b02a2a', F: '#ef4444', s: '#e8be92', S: '#ba8b60', w: '#cbd5e1', W: '#f8fafc', e: '#0c1c2c', b: '#1e293b', B: '#334155', r: '#38bdf8' },
+    jingbing:  { c: '#3f6246', C: '#6ea378', d: '#213626', a: '#eab308', f: '#2d6a4f', F: '#52b788', s: '#e8be92', S: '#ba8b60', w: '#d8e0ee', W: '#ffffff', e: '#141c16', b: '#1e2620', B: '#3b4a3e', r: '#f59e0b' },
+    jinbing:   { c: '#4c3a6e', C: '#8768b8', d: '#251b38', a: '#e2c268', f: '#6b42a8', F: '#a78bfa', s: '#e8be92', S: '#ba8b60', w: '#e2e8f0', W: '#ffffff', e: '#140f20', b: '#1e1928', B: '#3b334c', r: '#c084fc' },
+    huaxiong:  { c: '#5c2020', C: '#9e3838', d: '#2e0f0f', a: '#f0b429', f: '#3f2838', F: '#8c3b5e', s: '#e0aa80', S: '#ad7852', w: '#e2e8f0', W: '#ffffff', e: '#180c0c', b: '#1c1414', B: '#3d2c2c', r: '#f87171' },
+    dongzhuo:  { c: '#4f1e4f', C: '#8a3a8a', d: '#260d26', a: '#ffd43b', f: '#7a1c1c', F: '#c94040', s: '#e8bc90', S: '#b8885c', w: '#d8e0ee', W: '#ffffff', e: '#1a0a18', b: '#21141e', B: '#4a3142', r: '#f03e3e' },
+    zhangbao:  { c: '#a67c1c', C: '#e8b930', d: '#5c410a', a: '#7dd3fc', f: '#b88b1e', F: '#ffe066', s: '#e8be92', S: '#ba8b60', w: '#e0f2fe', W: '#ffffff', e: '#1b140c', b: '#2e2418', B: '#574630', r: '#facc15' },
+  };
+  // 敌军 3 帧专属动作模板映射（让小兵与副将也具备呼吸与挥击姿态）
+  var BESPOKE_TEMPLATE_ALIAS = {
+    shanzei: 'zhangfei',
+    huangjin: 'zhangjiao',
+    xiliang: 'zhaoyun',
+    hubao: 'lvbu',
+    shuijun: 'jiangwei',
+    jingbing: 'zhaoyun',
+    jinbing: 'simayan',
+    huaxiong: 'guanyu',
+    dongzhuo: 'caocao',
+    zhangbao: 'zhangjiao',
   };
 
   // ===== 24×24 光荣三国志风格精绘像素头像（26套） =====
@@ -2135,6 +2210,14 @@
       if (dir === 'up') key = 'up' + f;
       else if (dir === 'left') { key = 'side' + f; flipX = true; }
       else if (dir === 'right') { key = 'side' + f; flipX = false; }
+      var rawId = unit && unit.id ? ((TSG.Assets && TSG.Assets.resolveAssetId) ? TSG.Assets.resolveAssetId(unit.id) : unit.id) : '';
+      var bespokeOw = rawId && BESPOKE_OVERWORLD[rawId];
+      if (bespokeOw) {
+        var bRows = bespokeOw[key] || bespokeOw.down0;
+        var bPal = BESPOKE_OVERWORLD_PALETTES[rawId] || unitPalette(unit || {}, false);
+        blit(ctx, 'ow_sp_' + rawId + '_' + key, bRows, bPal, dx, dy, scale || 2, flipX);
+        return;
+      }
       var rows = OVERWORLD[key] || OVERWORLD.down0;
       var pal = unitPalette(unit || {}, false);
       blit(ctx, 'ow_' + key, rows, pal, dx, dy, scale || 2, flipX);
@@ -2186,14 +2269,15 @@
       if (TSG.Assets && TSG.Assets._drawStats) {
         TSG.Assets._drawStats.battleFallbacks++;
       }
-      var bespoke = unit && unit.id && BESPOKE_BATTLE[unit.id];
+      var bespokeKey = unit && unit.id && (BESPOKE_BATTLE[unit.id] ? unit.id : BESPOKE_TEMPLATE_ALIAS[unit.id]);
+      var bespoke = bespokeKey && BESPOKE_BATTLE[bespokeKey];
       if (bespoke) {
         var fIdx = 0;
         if (frame === 2 || frame === 'lunge' || frame === 'attack' || effPose === 'attack') fIdx = 2;
         else if (typeof frame === 'number' && !isNaN(frame)) fIdx = Math.abs(Math.floor(frame)) % 2;
         var bRows = bespoke[fIdx] || bespoke[0];
         var bPal = bespokeBattlePalette(unit, flash);
-        blit(ctx, 'bt_sp_' + unit.id + '_' + fIdx + (flash ? '_f' : ''), bRows, bPal, dx, dy, sc, !!flipX);
+        blit(ctx, 'bt_sp_' + bespokeKey + '_' + (unit.id || bespokeKey) + '_' + fIdx + (flash ? '_f' : ''), bRows, bPal, dx, dy, sc, !!flipX);
         // 专属战斗精灵仅在突刺帧加一点克制的 1 像素刃尖微芒
         if (!flash && wType && (frame === 2 || frame === 'lunge' || effPose === 'attack')) {
           var glintPos = BESPOKE_LUNGE_GLINT[wType];
@@ -2211,13 +2295,16 @@
         return;
       }
       var arch = this.getArchetype(unit);
-      var fFallback = (typeof frame === 'number' && !isNaN(frame)) ? (Math.abs(Math.floor(frame)) % 2) : 0;
+      var isFallbackAtk = (frame === 2 || frame === 'lunge' || frame === 'attack' || effPose === 'attack');
+      var fFallback = isFallbackAtk ? 1 : ((typeof frame === 'number' && !isNaN(frame)) ? (Math.abs(Math.floor(frame)) % 2) : 0);
       var key = arch + fFallback;
       var rows = BATTLE[key] || BATTLE.soldier0;
       var pal = unitPalette(unit || {}, flash);
-      blit(ctx, 'bt_' + key + (flash ? '_f' : ''), rows, pal, dx, dy, sc, !!flipX);
+      var atkShiftX = isFallbackAtk ? (flipX ? -Math.round(sc * 2) : Math.round(sc * 2)) : 0;
+      var atkShiftY = isFallbackAtk ? -Math.round(sc * 0.5) : 0;
+      blit(ctx, 'bt_' + key + (flash ? '_f' : ''), rows, pal, dx + atkShiftX, dy + atkShiftY, sc, !!flipX);
       if (wType && WEAPON_OVERLAYS[wType]) {
-        drawWeaponOverlay(ctx, wType, dx, dy, sc, frame, !!flipX, !!flash, effPose);
+        drawWeaponOverlay(ctx, wType, dx + atkShiftX, dy + atkShiftY, sc, frame, !!flipX, !!flash, effPose);
       }
     },
 

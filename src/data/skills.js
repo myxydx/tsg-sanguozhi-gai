@@ -262,7 +262,7 @@
 
   TSG.FORMATION_ORDER = ['san', 'heyi', 'yulin', 'fengshi', 'bagua'];
 
-  // 全军共享三系技能树（P2-5：9 节点全机制化重做，保留原 ID 100% 兼容旧存档）
+  // 全军共享四系十六节点军略技能树（保留原 m1..m3 / c1..c3 / s1..s3 ID，100% 兼容旧存档）
   TSG.SKILL_TREE = {
     martial: {
       id: 'martial',
@@ -283,6 +283,11 @@
           id: 'm3', tier: 3, name: '乘胜追击', cost: 2, req: 'm2',
           desc: '斩杀敌将士气+10且下次普攻增攻+25%，解锁「横扫千军」',
           bonus: { killMomentum: true },
+        },
+        {
+          id: 'm4', tier: 4, name: '万夫莫当', cost: 2, req: 'm3',
+          desc: '暴击伤害+20%，额外穿透10%，斩杀敌将回4 SP',
+          bonus: { critMultBonus: 0.20, armorPierce: 0.10, killSpRegen: 4 },
         },
       ],
     },
@@ -306,6 +311,11 @@
           desc: '劝降+15%，每回合末回兵5%并50%自解混乱',
           bonus: { recruitBonus: 15, regenPct: 0.05, autoCleanseChance: 0.5 },
         },
+        {
+          id: 'c4', tier: 4, name: '铜墙铁壁', cost: 2, req: 'c3',
+          desc: '全军兵力上限+10%，开战士气+10，残血(<25%)减伤20%',
+          bonus: { hpPct: 0.10, startMoraleBonus: 10, lowHpDmgReduce: 0.20 },
+        },
       ],
     },
     strategy: {
@@ -328,11 +338,43 @@
           desc: '顺应天气/地形的计策附加 2 回合减防，战后回 30% SP',
           bonus: { weatherBreak: true, spRecoverPct: 0.30 },
         },
+        {
+          id: 's4', tier: 4, name: '鬼神莫测', cost: 2, req: 's3',
+          desc: '计策伤害 +18%，命中敌军属性弱点额外 +15%',
+          bonus: { magicPct: 0.18, weaknessBonus: 0.15 },
+        },
+      ],
+    },
+    tactics: {
+      id: 'tactics',
+      name: '奇谋系',
+      color: '#4c8dff',
+      nodes: [
+        {
+          id: 't1', tier: 1, name: '观势察微', cost: 1, req: null,
+          desc: '命中敌军属性弱点伤害 +15%，全军先手速度 +10%',
+          bonus: { weaknessBonus: 0.15, spdPct: 0.10 },
+        },
+        {
+          id: 't2', tier: 2, name: '兵贵神速', cost: 1, req: 't1',
+          desc: '普攻闪避 +6%，战后黄金收益 +12%',
+          bonus: { evadeBonus: 0.06, goldPct: 0.12 },
+        },
+        {
+          id: 't3', tier: 3, name: '连环焚舟', cost: 2, req: 't2',
+          desc: '火/水/落石计策 35% 几率返还 3 点 SP',
+          bonus: { elemSpRefundChance: 0.35, elemSpRefundAmt: 3 },
+        },
+        {
+          id: 't4', tier: 4, name: '卧龙天工', cost: 2, req: 't3',
+          desc: '计策消耗再 -10%，道具回复与效果 +25%',
+          bonus: { spDiscount: 0.10, itemPotency: 0.25 },
+        },
       ],
     },
   };
 
-  TSG.TREE_BRANCHES = ['martial', 'command', 'strategy'];
+  TSG.TREE_BRANCHES = ['martial', 'command', 'strategy', 'tactics'];
 
   TSG.findTreeNode = function (nodeId) {
     for (var i = 0; i < TSG.TREE_BRANCHES.length; i++) {
@@ -349,9 +391,12 @@
       atkPct: 0, defPct: 0, hpPct: 0, manualCrit: 0, armorPierce: 0, critMultBonus: 0,
       magicResist: 0, recruitBonus: 0, regenPct: 0,
       spMaxBonus: 0, magicPct: 0, confuseBonus: 0, spDiscount: 0, spRecoverPct: 0,
-      firstTurnTrueBreak: false, critSpRegen: 0, killMomentum: false,
+      firstTurnTrueBreak: false, critSpRegen: 0, killMomentum: false, killSpRegen: 0,
       defendEnhance: false, startBattleShield: false, autoCleanseChance: 0,
+      startMoraleBonus: 0, lowHpDmgReduce: 0,
       turnSpRegen: 0, weatherBreak: false,
+      weaknessBonus: 0, spdPct: 0, evadeBonus: 0, goldPct: 0,
+      elemSpRefundChance: 0, elemSpRefundAmt: 0, itemPotency: 0,
     };
     if (!state || !state.unlockedNodes) return b;
     Object.keys(state.unlockedNodes).forEach(function (nid) {

@@ -101,6 +101,44 @@
     return 'back';
   };
 
+  // 声明式敌军战术特性与属性弱点（鼓励合理运用火/水/落石与破甲技能）
+  TSG.ENEMY_TRAIT_DEFS = {
+    fire_weak:  { id: 'fire_weak',  badge: '弱火', color: '#ff8a24', fireTaken: 1.45 },
+    water_weak: { id: 'water_weak', badge: '弱水', color: '#38bdf8', waterTaken: 1.45, fireTaken: 0.85 },
+    rock_weak:  { id: 'rock_weak',  badge: '弱石', color: '#d4a359', rockTaken: 1.40 },
+    iron_armor: { id: 'iron_armor', badge: '铁甲', color: '#94a3b8', physTaken: 0.82, fireTaken: 1.35, rockTaken: 1.35 },
+    fortify:    { id: 'fortify',    badge: '固守', color: '#eab308', canFortify: true },
+  };
+  TSG.ENEMY_TRAIT_MAP = {
+    shanzei:  ['fire_weak'],
+    huangjin: ['fire_weak'],
+    shuijun:  ['fire_weak'],
+    xiliang:  ['water_weak'],
+    huaxiong: ['water_weak'],
+    zhouyu:   ['water_weak'],
+    jingbing: ['rock_weak'],
+    zhanghe:  ['rock_weak'],
+    guohuai:  ['rock_weak'],
+    hubao:    ['iron_armor'],
+    caoren:   ['iron_armor'],
+    xuchu:    ['iron_armor'],
+    zhangren: ['iron_armor'],
+    dengai:   ['iron_armor'],
+    dongzhuo: ['iron_armor', 'fortify'],
+    jinbing:  ['iron_armor', 'fortify'],
+    simayan:  ['iron_armor', 'fortify'],
+  };
+  TSG.getEnemyTraits = function (unit) {
+    if (!unit || !unit.id) return [];
+    var ids = TSG.ENEMY_TRAIT_MAP[unit.id] || [];
+    var out = [];
+    for (var i = 0; i < ids.length; i++) {
+      var def = TSG.ENEMY_TRAIT_DEFS[ids[i]];
+      if (def) out.push(def);
+    }
+    return out;
+  };
+
   // 六大战术职能原型
   TSG.ROLES = {
     vanguard:  { id: 'vanguard',  name: '先登破阵', short: '先登', color: '#C8A252', ranged: false, bypassFront: false, desc: '前锋主力，高额正面输出与减防' },
@@ -420,7 +458,7 @@
     startTown: 'taoyuan',
     startGold: 300,
     startLv: 1,
-    startParty: ['liubei', 'guanyu', 'zhangfei'],
+    startParty: ['liubei'],
     startStrategist: 'liubei',
     startItems: { chixindan: 5, zhaohundan: 1, zhifudan: 2, zhaoxiangling: 1 },
     desc: '自桃园村新手起步，寻访三枚「暗影龙玺」，逆天改写三国归晋结局！',
@@ -676,8 +714,8 @@
   TSG.BRAND = {
     title: (brandOverride && brandOverride.title) || '吞食天地：三国志改',
     titleDisplay: (brandOverride && brandOverride.titleDisplay) || '吞 食 天 地',
-    subtitle: (brandOverride && brandOverride.subtitle) || '暗影龙玺 · 蜀汉逆天改命（184～280）',
-    tagline: (brandOverride && brandOverride.tagline) || '桃园新手村起步 × 420×300 宏大九州 × 十章魔改剧情 × 招降名将',
+    subtitle: (brandOverride && brandOverride.subtitle) || '三国志改',
+    tagline: (brandOverride && brandOverride.tagline) || '三国志改',
     badge: (brandOverride && brandOverride.badge) || 'FC RETRO',
     scrollTitle: (brandOverride && brandOverride.scrollTitle) || '季汉本纪',
     steamCandidate: {
