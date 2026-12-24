@@ -30,6 +30,30 @@
 
 ---
 
+## [v1.0.5-task006] - 2026-12-23
+
+> 执行 `SYNC_HUB TASK: 006_live_assets_diagnosis_and_steam_prep`（Google Doc `1JxTc92jrB4fNfpf8xiTDaT8mdrvDpYd23q_4C_dkMqA`）。
+
+### 修复与重构 (Fixed & Changed)
+- **线上立绘与核心 6 将 `*_2f.png` 实机根因修复**（`src/engine/assets.js`、`src/engine/char_art_loader.js`、`src/engine/sprites.js`、`src/scenes/dungeon.js`、`index.html`、`src/scenes/main.js`）：
+  - **canonical/legacy 双键名别名统一**：`TSG.Assets` 新增 `ID_ALIASES`（`liu_bei`→`liubei` 等）与 `resolveAssetId()`，同步覆盖 `get / getPortrait / getPixelizedPortrait / hasHDPortrait / drawHDPortrait / loadPortraitOnDemand` 及 `Sprites.drawBattle()`，消除因键名不一致导致的静默回退；
+  - **共享缓存与加载优先级优化**：`preloadAll()` 严格保持第 1 批仅 `title_main.jpg`（不阻塞首帧），随后优先加载仅 ~3.4 KB 的核心 6 将 `*_2f.png`（写入共享 `optionalCache`）与核心 6 将立绘，再加载余下 6 张背景与 13 张立绘；`CharArtLoader` 直接复用共享缓存，杜绝重复下载与首战闪烁回退；
+  - **HTTP/HTTPS 安全缓存穿透**：`index.html` 增加 `<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />` 与 `window.TSG_ASSET_VERSION = '1.0.5'`，`TSG.Assets.withVersion()` 仅在 `http:/https:` 附加 `?v=1.0.5`（`file://` 与无头环境严格跳过）；
+  - **地宫对话外延立绘配对修复**：`src/scenes/dungeon.js` 接入 `TSG.Assets.resolveSpeaker()`，与 `world.js` / `town_walk.js` 对齐；
+  - **只读诊断审计与可选叠加条**：`getPortraitAudit()` 新增 `battle2f` 统计，新增 `getLiveAssetSummary()` 与仅在 `?debug=assets` 显式开启的非阻断左上状态条（`http:/https:` 加载完毕打印单行 `console.info`）。
+- **HTTP 子路径模拟验收**（`tests/verify_006_live_assets_and_steam_prep.js`）：启动临时 `/tsg-sanguozhi-gai/` 子路径服务实测 `7 背景 + 19 立绘 + 6 *_2f.png = 32/32 HTTP 200`、双键名匹配、共享缓存零重复下载、零静默回退及 Phase 4 Steam 就绪边界扫描。
+
+### Phase 4（Steam 准备）只读审计
+- 未引入 Electron / NW.js 依赖（仓库无 `package.json`）；
+- `localStorage` 仅分布在 `src/engine/save.js`（10 处引用）与 `src/engine/audio.js`（6 处引用），后续可封装薄 `StorageAdapter` 无痛迁移 Steam Cloud；
+- `Gamepad API` 暂未接入（0 处引用）；`[Ch2] xuzhou [epic/basic]` 仅记录轻调建议，未改动战斗数值基线。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否
+- 旧存档兼容策略：100% 兼容旧存档与 `file://` 本地运行。
+
+---
+
 ## [v1.0.4-task005] - 2026-12-22
 
 > 执行 `SYNC_HUB TASK: 005_act4_story_wiring`（Google Doc `1rzsysk_BjEu5vPjQ8zQG87EY8AQnEXqxUDcCFTDZT10`）。

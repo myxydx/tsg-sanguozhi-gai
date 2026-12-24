@@ -41,7 +41,7 @@ Game/
     ├── engine/
     │   ├── audio.js                # Web Audio 合成器（13 首 64 步四声道配乐、战斗高潮动态分层、40+ 音效）
     │   ├── save.js                 # 自动档+3 手动档读写、存档结构向后兼容归一化（含 activeBuffs 旧档迁移）、JSON 导入导出
-    │   ├── assets.js               # Task 001 MANIFEST 零 404 清单、分批非阻塞加载、40×40 量化缓存、resolveSpeaker() 与配对/立绘审计
+    │   ├── assets.js               # Task 001/006 MANIFEST 零 404 清单、canonical/legacy 别名、core-6 优先分批预加载、HTTP ?v=1.0.5、共享 *_2f 缓存与 getLiveAssetSummary()
     │   ├── story_state.js          # Task 001/003 StoryState（flags/if_metrics/epitaph_gallery/debt_to_cao，保留 patch_pending_epitaph）与 DeathProtocolValidator
     │   ├── story_flow.js           # Task 002–005 ACT_1–ACT_4 5 阶段场景流编排器（支持多卡队列、gallery_flag、forbids_flags、IF 门禁评估、安全区换行挽歌卡与 validateAct）
     │   ├── char_art_loader.js      # Task 002 / v1.0.1 核心 6 将拼豆立绘与 2 帧（idle/attack）外部精灵表加载器（characters_manifest.json 镜像）
@@ -55,7 +55,7 @@ Game/
     └── scenes/
         ├── town.js                 # 城池菜单交互（全子菜单支持 TSG.UIHitbox 鼠标点选/悬停/右键返回/滚轮，含「军令与补给」）
         ├── town_walk.js            # 4 类 22×16 城内步行探索、NPC 地方志与军帐同伴对话（含时间线校验）
-        ├── dungeon.js              # 1~3 层轻度肉鸽地宫探索、石碑选词条/转咒、奇遇与祭坛 Boss 结算（强制 cave 背景）
+        ├── dungeon.js              # 1~3 层轻度肉鸽地宫探索、石碑选词条/转咒、奇遇与祭坛 Boss 结算（强制 cave 背景，对话已接入 resolveSpeaker）
         ├── world.js                # 大地图平滑卷轴移动、野外遇敌、拾取秘宝、主菜单、状态/成就面板、常驻军令/补给角标
         └── main.js                 # 主循环、HiDPI 画布与逻辑坐标换算、startNewGame 统一归一化、设置、史官竹简与彩蛋
 tests/
@@ -102,6 +102,7 @@ tests/
 | Task 003 ACT_2 剧情衔接、三段挽歌校验与城池生态延续 | 已完成 (v1.0.2/v1.0.3 终稿) | `data/story/act2_events.json`, `act2_events.js`, `acts.json`, `story_state.js`, `story_flow.js`, `maps.js`, `tests/verify_003_act2_story_wiring.js`：10 项 ACT_2 事件衔接 `act1_cleared`→`act2_cleared`（含 `rising_water`、`ma_chao_distrust`、`yi_acquired`、关家 3 卡队列）；Task 004 已补齐 `A2_E09_DEATH_ZHANG_FEI` 终稿三段式挽歌并清零 `patch_pending_epitaph` 警告 |
 | Task 004 ACT_3 剧情衔接、赵云/诸葛亮终稿挽歌与 `*_2f.png` 实机接线 | 已完成 (v1.0.3) | `data/story/act3_events.json`, `act3_events.js`, `acts.json`, `story_flow.js`, `maps.js`, `sprites.js`, `main.js`, `tests/verify_004_act3_story_wiring.js`：5 项 ACT_3 事件衔接 `act2_cleared`→`act3_cleared`（南中安辑/街亭之裂/赵云终稿挽歌/木牛流马交接/五丈原落幕），ACT_2 & ACT_3 零 `patch_pending_epitaph` 警告，`390×844`/`375×667`/`960×640` 安全区零重叠；`Sprites.drawBattle` 自动解析 `*_2f` 且 `main.js` 回调启动 `preloadCore6()` |
 | Task 005 ACT_4 剧情衔接、IF 硬判据双结局路由与全 4 幕完结 | 已完成 (v1.0.4) | `data/story/act4_events.json`, `act4_events.js`, `acts.json`, `story_flow.js`, `maps.js`, `tests/verify_005_act4_story_wiring.js`：8 项 ACT_4 事件衔接 `act3_cleared`→正史/IF 双结局与双线完本彩蛋 `meta_complete`；`evaluateAct4IfGate()` 实现 `IF_C1_COURT / IF_C2_LOGISTICS / IF_C3_VETERANS` 确定性求值与 `forbids_flags` 互斥路由；5 张挽歌安全区渲染通过；7 座城池生态映射完成；`ACT_1–ACT_4` 全 4 幕 `ready`；6 首 BGM 与余下 5 张 P1 立绘维持暂缓 |
+| Task 006 线上资产根因修复、子路径 200 验证与 Steam 就绪审计 | 已完成 (v1.0.5) | `assets.js`, `char_art_loader.js`, `sprites.js`, `dungeon.js`, `index.html`, `main.js`, `tests/verify_006_live_assets_and_steam_prep.js`：补齐 canonical/legacy 别名映射、core-6 `*_2f.png` 优先预加载与共享缓存（零重复下载）、HTTP-only `?v=1.0.5` 缓存穿透（`file://` 跳过）、地宫 `resolveSpeaker()`、`battle2f` 审计与 `?debug=assets` 可选条；`/tsg-sanguozhi-gai/` 子路径实测 `32/32 HTTP 200`；Phase 4 Steam 只读清单已出（`localStorage` 仅限 `save.js:10`、`audio.js:6`，`0` Gamepad 引用，未加打包依赖） |
 | Task 001 `StoryState`、`death_protocol` 校验器与五关切片 | 已完成 | `story_state.js`, `five_passes_slice.js`, `save.js`, `tests/verify_001_p0_mobile_and_five_passes.js`：`StoryState` 序列化接入 `Save.normalize()`、`DeathProtocolValidator` 必填/断链校验、`A1_E06_FIVE_PASSES_SLICE`（`basis: romance`，乌巢 `cutscene_only`），Win/Loss/Turn 3 存读档恢复全绿 |
 | 克制像素帧策略动效收口（P4） | 已完成 | `battle_vfx.js`, `renderer.js`, `battle.js`：6 系计策 4 帧像素网格演出、斩/刺/盾挡/破甲/联携反馈与像素羽箭/符印弹道（`87ba353`） |
 

@@ -987,9 +987,11 @@
 
       if (this.mode === 'dialog' && this.dialogQueue.length > 0) {
         var line = this.dialogQueue[0];
-        var sg = null;
-        var gKeys = Object.keys(TSG.GENERALS || {});
-        for (var gi = 0; gi < gKeys.length; gi++) if (TSG.GENERALS[gKeys[gi]].name === line.speaker) { sg = TSG.GENERALS[gKeys[gi]]; break; }
+        var sg = (TSG.Assets && TSG.Assets.resolveSpeaker) ? TSG.Assets.resolveSpeaker(line.speaker) : null;
+        if (!sg && TSG.GENERALS) {
+          var gKeys = Object.keys(TSG.GENERALS);
+          for (var gi = 0; gi < gKeys.length; gi++) if (TSG.GENERALS[gKeys[gi]].name === line.speaker) { sg = TSG.GENERALS[gKeys[gi]]; break; }
+        }
         ren.drawBox(ctx, 20, H - 150, W - 40, 130);
         var tx = 44, mw = W - 108;
         if (sg && ren.drawPortrait) { ren.drawPortrait(ctx, 38, H - 130, 88, sg); tx = 146; mw = W - 208; }

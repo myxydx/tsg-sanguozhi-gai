@@ -2241,6 +2241,19 @@
       if (TSG.Touch && TSG.Touch.renderOverlay) {
         TSG.Touch.renderOverlay(ctx, this.scene);
       }
+      if (typeof window !== 'undefined' && window.location && typeof window.location.search === 'string' &&
+          window.location.search.indexOf('debug=assets') >= 0 && TSG.Assets && TSG.Assets.getLiveAssetSummary) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(14, 13, 12, 0.82)';
+        ctx.fillRect(8, 8, 430, 22);
+        ctx.strokeStyle = '#C8A252';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(8.5, 8.5, 429, 21);
+        if (ren && ren.drawText) {
+          ren.drawText(ctx, TSG.Assets.getLiveAssetSummary(), 14, 12, '#E6DEC8', 11, 'left', false);
+        }
+        ctx.restore();
+      }
     },
 
     renderDualDialogCompat: function (ctx, W, H, ren, opts) {

@@ -37,7 +37,51 @@
     battle_water: 'assets/bg/battle_water.jpg',
   };
 
+  var CORE_BATTLE_FILES = {
+    liubei_2f: 'assets/battle/liubei_2f.png',
+    guanyu_2f: 'assets/battle/guanyu_2f.png',
+    zhangfei_2f: 'assets/battle/zhangfei_2f.png',
+    zhaoyun_2f: 'assets/battle/zhaoyun_2f.png',
+    caocao_2f: 'assets/battle/caocao_2f.png',
+    zhugeliang_2f: 'assets/battle/zhugeliang_2f.png',
+  };
+
+  var CORE_PORTRAIT_ORDER = ['liubei', 'guanyu', 'zhangfei', 'zhaoyun', 'caocao', 'zhugeliang'];
+
+  // Task 006 · canonical(snake_case) <-> legacy ID 别名映射，杜绝 liu_bei vs liubei 静默回退
+  var ID_ALIASES = {
+    liu_bei: 'liubei',
+    guan_yu: 'guanyu',
+    zhang_fei: 'zhangfei',
+    zhao_yun: 'zhaoyun',
+    cao_cao: 'caocao',
+    zhuge_liang: 'zhugeliang',
+  };
+
   var optionalCache = {};
+
+  function resolveAssetId(id) {
+    if (!id) return '';
+    var k = String(id);
+    return ID_ALIASES[k] || k;
+  }
+
+  function getAssetVersion() {
+    if (typeof window !== 'undefined' && window.TSG_ASSET_VERSION) {
+      return String(window.TSG_ASSET_VERSION);
+    }
+    return '1.0.5';
+  }
+
+  // 仅在 http:/https: 协议下附加缓存穿透版本号，file:// 与无 protocol 无头环境严格跳过
+  function withVersion(relPath) {
+    if (!relPath || typeof relPath !== 'string') return relPath;
+    if (relPath.indexOf('?') >= 0) return relPath;
+    if (typeof location !== 'undefined' && (location.protocol === 'http:' || location.protocol === 'https:')) {
+      return relPath + '?v=' + encodeURIComponent(getAssetVersion());
+    }
+    return relPath;
+  }
 
   TSG.Assets = {
     PORTRAIT_IDS: [
@@ -50,19 +94,13 @@
       'dengai', 'lukang', 'wudang', 'qiangdi',
     ],
     PENDING_PORTRAIT_IDS: PENDING_PORTRAIT_IDS,
+    ID_ALIASES: ID_ALIASES,
     BG_FILES: BG_FILES,
     MANIFEST: {
       bg: BG_FILES,
       portraits: PORTRAIT_FILES,
       pendingPortraits: PENDING_PORTRAIT_IDS,
-      battle: {
-        liubei_2f: 'assets/battle/liubei_2f.png',
-        guanyu_2f: 'assets/battle/guanyu_2f.png',
-        zhangfei_2f: 'assets/battle/zhangfei_2f.png',
-        zhaoyun_2f: 'assets/battle/zhaoyun_2f.png',
-        caocao_2f: 'assets/battle/caocao_2f.png',
-        zhugeliang_2f: 'assets/battle/zhugeliang_2f.png',
-      },
+      battle: CORE_BATTLE_FILES,
       tiles: {},
     },
     portraits: {},
@@ -71,27 +109,40 @@
     PIXEL_PORTRAIT_SIZE: 40,
     loadedCount: 0,
     failedCount: 0,
+    _assetRevision: 0,
     _started: false,
 
-    // 统一按 MANIFEST 查询可选资产（未登记不发 404 请求，静默返回 null 回退内置像素资源）
+    resolveAssetId: resolveAssetId,
+    withVersion: withVersion,
+
+    // 统一按 MANIFEST 查询可选资产（未登记不发 404 请求，支持 canonical/legacy 别名与 *_2f 自动匹配）
     get: function (category, key) {
       if (!category || !key) return null;
+      var normKey = resolveAssetId(key);
       if (category === 'portraits') {
-        var readyP = this.getPortrait(key);
+        var readyP = this.getPortrait(normKey);
         if (readyP) return readyP;
       }
       if (category === 'bg') {
         return this.getBackground(key);
       }
       var bucket = this.MANIFEST && this.MANIFEST[category];
-      var path = bucket && bucket[key];
+      if (!bucket) return null;
+      var path = bucket[key] || bucket[normKey] || (category === 'battle' ? bucket[normKey + '_2f'] : null);
       if (!path || typeof Image === 'undefined') return null;
+      var self = this;
       var entry = optionalCache[path];
       if (!entry) {
         entry = { status: 'loading', img: new Image() };
-        entry.img.onload = function () { entry.status = 'ready'; };
-        entry.img.onerror = function () { entry.status = 'missing'; };
-        entry.img.src = path;
+        entry.img.onload = function () {
+          entry.status = 'ready';
+          self._assetRevision++;
+        };
+        entry.img.onerror = function () {
+          entry.status = 'missing';
+          self._assetRevision++;
+        };
+        entry.img.src = withVersion(path);
         optionalCache[path] = entry;
       }
       if (entry.status === 'ready' && entry.img.complete && entry.img.naturalWidth > 0) {
@@ -102,35 +153,38 @@
 
     // 按需加载单张立绘（用于后续补齐 pendingPortraits 后直接触发，零启动 404）
     loadPortraitOnDemand: function (id, onDone) {
-      if (!id || typeof Image === 'undefined') {
+      var normId = resolveAssetId(id);
+      if (!normId || typeof Image === 'undefined') {
         if (onDone) onDone(false);
         return false;
       }
-      var existing = this.getPortrait(id);
+      var existing = this.getPortrait(normId);
       if (existing) {
         if (onDone) onDone(true);
         return true;
       }
       var self = this;
-      var src = (this.MANIFEST && this.MANIFEST.portraits && this.MANIFEST.portraits[id]) || ('assets/portraits/' + id + '.jpg');
+      var src = (this.MANIFEST && this.MANIFEST.portraits && this.MANIFEST.portraits[normId]) || ('assets/portraits/' + normId + '.jpg');
       var img = new Image();
       img.onload = function () {
-        self.portraits[id] = img;
-        self.pixelCache[id] = null;
-        self.getPixelizedPortrait(id);
+        self.portraits[normId] = img;
+        self.pixelCache[normId] = null;
+        self.getPixelizedPortrait(normId);
         self.loadedCount++;
+        self._assetRevision++;
         if (onDone) onDone(true);
       };
       img.onerror = function () {
-        self.portraits[id] = null;
+        self.portraits[normId] = null;
         self.failedCount++;
+        self._assetRevision++;
         if (onDone) onDone(false);
       };
-      img.src = src;
+      img.src = withVersion(src);
       return true;
     },
 
-    // 非阻塞分批预加载：优先 title_main，其余每批 4 张通过 setTimeout 让出主线程确保首帧 <= 2s
+    // 非阻塞分批预加载：第 1 批仅 title_main，随后优先核心 6 将 *_2f.png(3.4KB) 与核心 6 立绘
     preloadAll: function (onDone) {
       if (this._started) {
         if (onDone) onDone(this.loadedCount);
@@ -139,15 +193,26 @@
       this._started = true;
       var self = this;
       var queue = [];
+      var seenPortrait = {};
 
       if (BG_FILES.title_main) {
         queue.push({ kind: 'bg', key: 'title_main', src: BG_FILES.title_main });
       }
+      // 优先加载核心 6 将 2 帧外部战斗精灵表（仅 ~3.4KB）与核心 6 将立绘，避免首战/对话等待后期立绘
+      Object.keys(CORE_BATTLE_FILES).forEach(function (bk) {
+        queue.push({ kind: 'battle', key: bk, src: CORE_BATTLE_FILES[bk] });
+      });
+      CORE_PORTRAIT_ORDER.forEach(function (pid) {
+        if (PORTRAIT_FILES[pid]) {
+          seenPortrait[pid] = true;
+          queue.push({ kind: 'portrait', key: pid, src: PORTRAIT_FILES[pid] });
+        }
+      });
       Object.keys(BG_FILES).forEach(function (bk) {
         if (bk !== 'title_main') queue.push({ kind: 'bg', key: bk, src: BG_FILES[bk] });
       });
       Object.keys(PORTRAIT_FILES).forEach(function (pid) {
-        queue.push({ kind: 'portrait', key: pid, src: PORTRAIT_FILES[pid] });
+        if (!seenPortrait[pid]) queue.push({ kind: 'portrait', key: pid, src: PORTRAIT_FILES[pid] });
       });
 
       // 未落盘的 pendingPortraits 不在启动时盲探（消除 404 控制台报错），标记为 null 供降级与审计
@@ -164,7 +229,13 @@
       var remaining = queue.length;
       function finishOne() {
         remaining--;
-        if (remaining <= 0 && onDone) onDone(self.loadedCount);
+        if (remaining <= 0) {
+          if (typeof location !== 'undefined' && (location.protocol === 'http:' || location.protocol === 'https:') &&
+              typeof console !== 'undefined' && typeof console.info === 'function') {
+            console.info('[TSG Assets]', self.getLiveAssetSummary());
+          }
+          if (onDone) onDone(self.loadedCount);
+        }
       }
 
       function loadItem(item) {
@@ -172,6 +243,8 @@
           if (item.kind === 'portrait') {
             self.portraits[item.key] = null;
             self.failedCount++;
+          } else if (item.kind === 'battle') {
+            optionalCache[item.src] = { status: 'missing', img: null };
           } else {
             self.backgrounds[item.key] = null;
           }
@@ -179,27 +252,36 @@
           return;
         }
         var img = new Image();
+        if (item.kind === 'battle') {
+          optionalCache[item.src] = { status: 'loading', img: img };
+        }
         img.onload = function () {
           if (item.kind === 'portrait') {
             self.portraits[item.key] = img;
             self.pixelCache[item.key] = null;
             self.getPixelizedPortrait(item.key);
+          } else if (item.kind === 'battle') {
+            optionalCache[item.src] = { status: 'ready', img: img };
           } else {
             self.backgrounds[item.key] = img;
           }
           self.loadedCount++;
+          self._assetRevision++;
           finishOne();
         };
         img.onerror = function () {
           if (item.kind === 'portrait') {
             self.portraits[item.key] = null;
             self.failedCount++;
+          } else if (item.kind === 'battle') {
+            optionalCache[item.src] = { status: 'missing', img: img };
           } else {
             self.backgrounds[item.key] = null;
           }
+          self._assetRevision++;
           finishOne();
         };
-        img.src = item.src;
+        img.src = withVersion(item.src);
       }
 
       // 第 1 批仅立即启动 title_main，其余每批 4 张异步调度
@@ -286,17 +368,19 @@
     },
 
     getPortrait: function (id) {
-      if (!id) return null;
-      var img = this.portraits[id];
+      var normId = resolveAssetId(id);
+      if (!normId) return null;
+      var img = this.portraits[normId];
       if (img && img.complete && img.naturalWidth > 0) return img;
       return null;
     },
 
     // 将高清立绘统一量化缓存至 40×40 离屏画布，与复古像素风场景和谐统一（严禁 getImageData，兼容 file://）
     getPixelizedPortrait: function (id) {
-      var cached = this.pixelCache[id];
+      var normId = resolveAssetId(id);
+      var cached = this.pixelCache[normId];
       if (cached) return cached;
-      var img = this.getPortrait(id);
+      var img = this.getPortrait(normId);
       if (!img || typeof document === 'undefined' || !document.createElement) return img;
       var sz = this.PIXEL_PORTRAIT_SIZE || 40;
       var off = document.createElement('canvas');
@@ -315,15 +399,15 @@
       if (hasFilter) octx.filter = 'contrast(1.22) saturate(0.86)';
       octx.drawImage(img, sx, sy, side, side, 0, 0, sz, sz);
       if (hasFilter) octx.filter = 'none';
-      this.pixelCache[id] = off;
+      this.pixelCache[normId] = off;
       return off;
     },
 
     hasHDPortrait: function (id) {
-      return !!this.getPortrait(id);
+      return !!this.getPortrait(resolveAssetId(id));
     },
 
-    // SPEC_11 · 需求 1：立绘加载与缺失只读巡检钩子（严禁 fetch / getImageData）
+    // SPEC_11 · 需求 1 + Task 006：立绘与 core-6 *_2f.png 只读巡检钩子（严禁 fetch / getImageData）
     getPortraitAudit: function () {
       var ids = this.PORTRAIT_IDS || [];
       var loaded = [];
@@ -353,6 +437,22 @@
           }
         }
       }
+      var battleKeys = Object.keys(this.MANIFEST.battle || {});
+      var bLoaded = [];
+      var bMissing = [];
+      var bPending = [];
+      for (var bi = 0; bi < battleKeys.length; bi++) {
+        var bk = battleKeys[bi];
+        var bp = this.MANIFEST.battle[bk];
+        var be = optionalCache[bp];
+        if (be && be.status === 'ready' && be.img && be.img.complete && be.img.naturalWidth > 0) {
+          bLoaded.push(bk);
+        } else if (be && be.status === 'missing') {
+          bMissing.push(bk);
+        } else {
+          bPending.push(bk);
+        }
+      }
       var total = ids.length;
       return {
         total: total,
@@ -364,7 +464,31 @@
         missing: missing,
         pending: pending,
         fallbackIds: fallbackIds,
+        battle2f: {
+          total: battleKeys.length,
+          readyCount: bLoaded.length,
+          missingCount: bMissing.length,
+          pendingCount: bPending.length,
+          loaded: bLoaded,
+          missing: bMissing,
+          pending: bPending,
+          fallbackIds: bMissing.concat(bPending),
+        },
       };
+    },
+
+    getLiveAssetSummary: function () {
+      var pa = this.getPortraitAudit();
+      var bgKeys = Object.keys(this.MANIFEST.bg || {});
+      var bgReady = 0;
+      for (var i = 0; i < bgKeys.length; i++) {
+        if (this.getBackground(bgKeys[i])) bgReady++;
+      }
+      return 'v' + getAssetVersion() +
+        ' | BG ' + bgReady + '/' + bgKeys.length +
+        ' | PT ' + pa.readyCount + '/' + pa.total + ' (miss:' + pa.missingCount + ')' +
+        ' | B2F ' + pa.battle2f.readyCount + '/' + pa.battle2f.total +
+        ' | rev:' + this._assetRevision;
     },
 
     // Task 001 · 全量贴图素材配对审计（bg / portrait / orphan 检查 / 零 404 盲探）

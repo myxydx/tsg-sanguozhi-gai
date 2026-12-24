@@ -113,13 +113,23 @@
             finishOne();
             return;
           }
-          // 仅当清单中显式声明外部 spriteSheet 时才加载（零 404 盲探，与立绘缓存状态解耦）
-          if (meta.spriteSheet && typeof Image !== 'undefined' && !spriteImages[cid]) {
-            var sp = { status: 'loading', img: new Image() };
-            sp.img.onload = function () { sp.status = 'ready'; };
-            sp.img.onerror = function () { sp.status = 'fallback'; };
-            sp.img.src = meta.spriteSheet;
-            spriteImages[cid] = sp;
+          // 仅当清单中显式声明外部 spriteSheet 时才加载（优先复用 TSG.Assets.get 共享缓存，零重复请求）
+          if (meta.spriteSheet && typeof Image !== 'undefined') {
+            var sharedKey = meta.legacyId + '_2f';
+            var sharedImg = (TSG.Assets && typeof TSG.Assets.get === 'function' && TSG.Assets.MANIFEST && TSG.Assets.MANIFEST.battle && TSG.Assets.MANIFEST.battle[sharedKey])
+              ? TSG.Assets.get('battle', sharedKey)
+              : null;
+            if (sharedImg) {
+              spriteImages[cid] = { status: 'ready', img: sharedImg };
+            } else if (!spriteImages[cid]) {
+              var sp = { status: 'loading', img: new Image() };
+              sp.img.onload = function () { sp.status = 'ready'; };
+              sp.img.onerror = function () { sp.status = 'fallback'; };
+              sp.img.src = (TSG.Assets && typeof TSG.Assets.withVersion === 'function')
+                ? TSG.Assets.withVersion(meta.spriteSheet)
+                : meta.spriteSheet;
+              spriteImages[cid] = sp;
+            }
           }
           // 优先复用 TSG.Assets 按需/已加载缓存，缺失静默标为 fallback
           if (TSG.Assets && typeof TSG.Assets.hasHDPortrait === 'function' && TSG.Assets.hasHDPortrait(meta.legacyId)) {
@@ -189,10 +199,17 @@
         : (state === 'attack' ? 1 : (Math.floor(((opts.timeMs || Date.now()) / 380)) % 2));
       var flipX = !!opts.flipX;
 
+      var spImg = null;
+      if (meta && TSG.Assets && typeof TSG.Assets.get === 'function') {
+        spImg = TSG.Assets.get('battle', meta.legacyId + '_2f') || TSG.Assets.get('battle', meta.legacyId);
+      }
       var spEntry = cid && spriteImages[cid];
-      if (spEntry && spEntry.status === 'ready' && spEntry.img.complete && spEntry.img.naturalWidth > 0 && ctx.drawImage) {
-        var sw = Math.floor(spEntry.img.naturalWidth / 2);
-        var sh = spEntry.img.naturalHeight;
+      if (!spImg && spEntry && spEntry.status === 'ready' && spEntry.img && spEntry.img.complete && spEntry.img.naturalWidth > 0) {
+        spImg = spEntry.img;
+      }
+      if (spImg && ctx.drawImage) {
+        var sw = Math.floor(spImg.naturalWidth / 2);
+        var sh = spImg.naturalHeight;
         var sx = frameIdx * sw;
         var dw = Math.round(24 * sc);
         var dh = Math.round(24 * sc);
@@ -201,9 +218,9 @@
         if (flipX) {
           ctx.translate(Math.round(x) + dw, Math.round(y));
           ctx.scale(-1, 1);
-          ctx.drawImage(spEntry.img, sx, 0, sw, sh, 0, 0, dw, dh);
+          ctx.drawImage(spImg, sx, 0, sw, sh, 0, 0, dw, dh);
         } else {
-          ctx.drawImage(spEntry.img, sx, 0, sw, sh, Math.round(x), Math.round(y), dw, dh);
+          ctx.drawImage(spImg, sx, 0, sw, sh, Math.round(x), Math.round(y), dw, dh);
         }
         ctx.restore();
         return { ok: true, source: 'spritesheet', animState: state, frameIdx: frameIdx };
@@ -230,11 +247,12 @@
         var meta = CORE_CHARACTERS[cid];
         var hasHD = !!(TSG.Assets && TSG.Assets.hasHDPortrait && TSG.Assets.hasHDPortrait(meta.legacyId));
         var sp = spriteImages[cid];
+        var sharedReady = !!(TSG.Assets && typeof TSG.Assets.get === 'function' && TSG.Assets.get('battle', meta.legacyId + '_2f'));
         out.push({
           id: cid,
           legacyId: meta.legacyId,
           portrait: hasHD ? 'ready' : (portraitStatus[cid] || 'fallback'),
-          sprite: (sp && sp.status === 'ready') ? 'ready' : 'fallback',
+          sprite: (sharedReady || (sp && sp.status === 'ready')) ? 'ready' : 'fallback',
           frames: meta.frames.slice(),
         });
       }
