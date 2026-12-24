@@ -30,6 +30,34 @@
 
 ---
 
+## [v1.0.6-task007] - 2026-12-24
+
+> 执行 `SYNC_HUB TASK: 007_live_loop_portraits_sprites_and_steam_prep`（Google Doc `1J7YgRg8TksKRXgSOrGR3NuCAU_Ibxb9ZIdI64J_6Ar8`）。
+
+### 修复与新增 (Fixed & Added)
+- **对话立绘与核心 6 将 `*_2f.png` 实机绘制链路彻底收口**（`src/engine/assets.js`、`src/engine/sprites.js`、`src/engine/renderer.js`、`src/scenes/main.js`、`index.html`）：
+  - `window.TSG_ASSET_VERSION` 升至 **`1.0.7`**，`PIXEL_PORTRAIT_SIZE` 升至 `64×64`（保持 `imageSmoothingEnabled = false` 锐利复古像素质感）；
+  - `TSG.Assets.resolveSpeaker()` 先经 `resolveAssetId()` 归一化 canonical/legacy 别名并支持 `CharArtLoader` 兜底，修复 `liu_bei` / `guan_yu` / `zhang_fei` / `zhao_yun` / `cao_cao` / `zhuge_liang` 及中文名解析；
+  - 新增 `loadingPortraits` 去重、`_notifyAssetReady()` → `TSG.Game.requestRedraw()`（`onload` 即时重绘，含 `_inRender` 防重入保护）、`drawHDPortrait()` 自动触发未启动清单立绘按需加载及 `_drawStats` 实时遥测（`?debug=assets` 条扩宽至 `540px` 显示 `HD:.. 2F:..`）；
+  - `TSG.Sprites.drawBattle()` 移除 `!flash` 对 `*_2f.png` 的拦截，兼容 `unit.id / baseId / tplId`，并实时统计 `battle2fDraws` / `battleFallbacks`。
+- **`TSG.StoryFlow`（`ACT_1–ACT_4`）正式接入主循环**（`src/engine/story_state.js`、`src/engine/story_flow.js`、`src/scenes/main.js`、`src/scenes/world.js`、`src/scenes/town.js`、`src/scenes/chronicle_ui.js`、`src/engine/save.js`）：
+  - `StoryState` 新增 `completedEvents[]` 持久化与 `markEventCompleted / isEventCompleted`，旧存档自动迁移为 `[]`；
+  - `StoryFlow` 新增 `CITY_ALIASES`、`ACT1_TOWN_HINTS`、`syncFromGameState()`、`findLiveEventForContext()`、`executeLiveEvent()`；
+  - 接入进城、战后结算、章节切换、`town.js` 政务菜单 `［史传］` 与 `[H]` 史官竹简第 4 页签 `［史传］四幕本纪`（含 IF 门控状态、挽歌重阅与 `[推演当前幕间事件]`），黑底白字挽歌卡按需覆盖且空闲不阻断。
+- **`[Ch2] xuzhou [epic/basic]` 精准平衡微调**（`src/config.js`、`tests/reports/balance_latest.csv`）：
+  - 仅微调 `TSG.SIEGE_BALANCE_OVERRIDES.xuzhou.epic` 为 `{ hpMult: 1.48, atkMult: 1.34, defMult: 1.04 }`；
+  - 30-run 回归结果：`normal 100.00% (18/18 PASS)`、`strategist 72.22% (14 PASS, 4 WARN)`、`epic 52.96% (14 PASS, 4 WARN, 0 ALERT)`，`xuzhou [epic/basic]` 从 `76.67% TOO_EASY` 收敛至 **`40.00% / 9.03 turns PASS`**，`0` 超时、`0 BOSS_PHASE_SKIP`。
+- **Phase 4（Steam 准备）底座**（`src/engine/storage_adapter.js`、`src/engine/gamepad.js`、`src/engine/save.js`、`src/engine/audio.js`、`index.html`、`src/scenes/main.js`）：
+  - 新增 `TSG.StorageAdapter` 收拢 `save.js` 与 `audio.js` 全部存储读写（保留 `localStorage` 回退以兼容独立测试与 `file://`）；
+  - 新增零依赖 `TSG.Gamepad` 轮询骨架（D-Pad/左摇杆 + `A/B/LB/RB/Select/Start`，无手柄静默空操作）；
+  - 未引入 Electron / NW.js / `package.json`；6 首 Lyria BGM 与余下 5 张 P1 立绘维持暂缓。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：`storyState` 内新增可选 `completedEvents: string[]`
+- 旧存档兼容策略：`TSG.StoryState.normalize()` 与 `TSG.Save.normalize()` 对缺失 `completedEvents` 的旧存档自动补齐为 `[]`，100% 向后兼容。
+
+---
+
 ## [v1.0.5-task006] - 2026-12-23
 
 > 执行 `SYNC_HUB TASK: 006_live_assets_diagnosis_and_steam_prep`（Google Doc `1JxTc92jrB4fNfpf8xiTDaT8mdrvDpYd23q_4C_dkMqA`）。

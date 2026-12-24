@@ -19,6 +19,9 @@
     banterQueue: null,
     banterTitle: '',
     afterBanter: null,
+    storyEpitaphQueue: [],
+    afterStoryEpitaph: null,
+    _inRender: false,
     chapterCardInfo: null,
     prologueIdx: 0,
     interludeInfo: null,
@@ -752,6 +755,11 @@
         return;
       }
 
+      if (this.storyEpitaphQueue && this.storyEpitaphQueue.length > 0) {
+        this.dismissStoryEpitaph();
+        return;
+      }
+
       if (this.banterQueue && this.banterQueue.length > 0) {
         this.advanceBanterOverlay();
         return;
@@ -874,6 +882,13 @@
             if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('confirm');
             if (vResK && vResK.msg) this.toast(vResK.msg);
           }
+        }
+        return;
+      }
+
+      if (this.storyEpitaphQueue && this.storyEpitaphQueue.length > 0) {
+        if (action === 'confirm' || action === 'cancel' || action) {
+          this.dismissStoryEpitaph();
         }
         return;
       }
@@ -1093,9 +1108,15 @@
         if (!selfCc.state.openingPlayed && TSG.OPENING_DIALOG && TSG.OPENING_DIALOG.length > 0) {
           selfCc.state.openingPlayed = true;
           if (TSG.Audio) TSG.Audio.playBGM('council');
-          TSG.WorldScene.playDialog(TSG.OPENING_DIALOG, function () { selfCc.syncWorldBGM(); });
+          TSG.WorldScene.playDialog(TSG.OPENING_DIALOG, function () {
+            selfCc.checkAndTriggerStoryFlow({ trigger: 'chapterAdvance', chapterIdx: selfCc.state.chapterIdx }, function () {
+              selfCc.syncWorldBGM();
+            });
+          });
         } else {
-          selfCc.syncWorldBGM();
+          selfCc.checkAndTriggerStoryFlow({ trigger: 'chapterAdvance', chapterIdx: selfCc.state.chapterIdx }, function () {
+            selfCc.syncWorldBGM();
+          });
         }
       }, 'fade', 0.35);
     },
@@ -1398,6 +1419,70 @@
       }
     },
 
+    requestRedraw: function () {
+      if (!this.ctx || !this._firstPaintDone || this._inRender) return false;
+      this.render();
+      return true;
+    },
+
+    showStoryEpitaphCards: function (cards, afterFn) {
+      var list = Array.isArray(cards) ? cards.filter(Boolean) : (cards ? [cards] : []);
+      if (list.length === 0) {
+        if (afterFn) afterFn();
+        return false;
+      }
+      this.storyEpitaphQueue = list.slice();
+      this.afterStoryEpitaph = afterFn || null;
+      if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_seal');
+      return true;
+    },
+
+    dismissStoryEpitaph: function () {
+      if (!this.storyEpitaphQueue || this.storyEpitaphQueue.length === 0) return;
+      this.storyEpitaphQueue.shift();
+      if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('cursor');
+      if (this.storyEpitaphQueue.length === 0) {
+        var cb = this.afterStoryEpitaph;
+        this.afterStoryEpitaph = null;
+        if (cb) cb();
+      }
+    },
+
+    checkAndTriggerStoryFlow: function (context, afterFn) {
+      if (!this.state || !TSG.StoryFlow || typeof TSG.StoryFlow.findLiveEventForContext !== 'function') {
+        if (afterFn) afterFn();
+        return false;
+      }
+      var hit = TSG.StoryFlow.findLiveEventForContext(this.state, context || { trigger: 'manual' });
+      if (!hit || !hit.event) {
+        if (afterFn) afterFn();
+        return false;
+      }
+      var res = TSG.StoryFlow.executeLiveEvent(this.state, hit.event.id, hit.actData);
+      if (!res || !res.ok) {
+        if (afterFn) afterFn();
+        return false;
+      }
+      var self = this;
+      var finishEpitaph = function () {
+        if (res.epitaph_cards && res.epitaph_cards.length > 0) {
+          self.showStoryEpitaphCards(res.epitaph_cards, afterFn);
+        } else if (res.epitaph_card) {
+          self.showStoryEpitaphCards([res.epitaph_card], afterFn);
+        } else if (afterFn) {
+          afterFn();
+        }
+      };
+      var lines = Array.isArray(res.dialogue) ? res.dialogue.filter(function (l) { return l && l.text; }) : [];
+      if (lines.length > 0) {
+        var title = hit.actId + ' · ' + (hit.event.title || hit.event.id);
+        this.playBanterOverlay(title, lines, finishEpitaph);
+      } else {
+        finishEpitaph();
+      }
+      return true;
+    },
+
     playBanterOverlay: function (title, lines, afterFn) {
       if (!lines || lines.length === 0) {
         if (afterFn) afterFn();
@@ -1497,7 +1582,9 @@
         if (TSG.TownWalkScene) TSG.TownWalkScene.enter(self.state, town, false);
         else TSG.TownScene.enter(self.state, town, false);
         self.checkAndPlayBondBanter(function () {
-          if (TSG.Audio) TSG.Audio.playBGM('town');
+          self.checkAndTriggerStoryFlow({ trigger: 'enterTown', townId: town.id }, function () {
+            if (TSG.Audio) TSG.Audio.playBGM('town');
+          });
         });
       }, 'fade', 0.30);
     },
@@ -1862,8 +1949,10 @@
       TSG.WorldScene.enter(this.state);
       var runBanterThenAfter = function () {
         self.checkAndPlayBondBanter(function () {
-          self.syncWorldBGM();
-          afterPost();
+          self.checkAndTriggerStoryFlow({ trigger: 'afterSiege', townId: town.id, chapterIdx: self.state.chapterIdx }, function () {
+            self.syncWorldBGM();
+            afterPost();
+          });
         });
       };
       if (town.postDialog && town.postDialog.length > 0) {
@@ -1888,17 +1977,29 @@
         }
         return;
       }
+      if (TSG.Gamepad && TSG.Gamepad.poll) TSG.Gamepad.poll(dt);
       if (this.settingsOpen) return;
+      if (this.storyEpitaphQueue && this.storyEpitaphQueue.length > 0) return;
       if (this.banterQueue && this.banterQueue.length > 0) return;
-      var moveKeys = this.heldKeys;
+      var moveKeys = {
+        up: !!this.heldKeys.up,
+        down: !!this.heldKeys.down,
+        left: !!this.heldKeys.left,
+        right: !!this.heldKeys.right,
+      };
       if (TSG.Touch && TSG.Touch.enabled && TSG.Touch.getVirtualKeys) {
         var vk = TSG.Touch.getVirtualKeys();
-        moveKeys = {
-          up: !!(this.heldKeys.up || vk.up),
-          down: !!(this.heldKeys.down || vk.down),
-          left: !!(this.heldKeys.left || vk.left),
-          right: !!(this.heldKeys.right || vk.right),
-        };
+        moveKeys.up = moveKeys.up || !!vk.up;
+        moveKeys.down = moveKeys.down || !!vk.down;
+        moveKeys.left = moveKeys.left || !!vk.left;
+        moveKeys.right = moveKeys.right || !!vk.right;
+      }
+      if (TSG.Gamepad && TSG.Gamepad.getVirtualKeys) {
+        var gk = TSG.Gamepad.getVirtualKeys();
+        moveKeys.up = moveKeys.up || !!gk.up;
+        moveKeys.down = moveKeys.down || !!gk.down;
+        moveKeys.left = moveKeys.left || !!gk.left;
+        moveKeys.right = moveKeys.right || !!gk.right;
       }
       if (this.scene === 'world') {
         TSG.WorldScene.update(dt, moveKeys);
@@ -1919,13 +2020,16 @@
     },
 
     render: function () {
-      var ctx = this.ctx;
-      var W = TSG.CONFIG.WIDTH;
-      var H = TSG.CONFIG.HEIGHT;
-      var ren = R();
-      if (ctx.setTransform) ctx.setTransform(this.dpr || 1, 0, 0, this.dpr || 1, 0, 0);
-      if (TSG.UIHitbox && TSG.UIHitbox.beginFrame) TSG.UIHitbox.beginFrame();
-      ctx.imageSmoothingEnabled = false;
+      if (this._inRender) return;
+      this._inRender = true;
+      try {
+        var ctx = this.ctx;
+        var W = TSG.CONFIG.WIDTH;
+        var H = TSG.CONFIG.HEIGHT;
+        var ren = R();
+        if (ctx.setTransform) ctx.setTransform(this.dpr || 1, 0, 0, this.dpr || 1, 0, 0);
+        if (TSG.UIHitbox && TSG.UIHitbox.beginFrame) TSG.UIHitbox.beginFrame();
+        ctx.imageSmoothingEnabled = false;
 
       if (this.scene === 'title') {
         if (ren.drawTitleBackdrop) {
@@ -2229,6 +2333,10 @@
         this.renderBanterOverlay(ctx, W, H, ren);
       }
 
+      if (this.storyEpitaphQueue && this.storyEpitaphQueue.length > 0 && TSG.StoryFlow && TSG.StoryFlow.renderEpitaphCard) {
+        TSG.StoryFlow.renderEpitaphCard(ctx, W, H, this.storyEpitaphQueue[0]);
+      }
+
       if (this.settingsOpen) {
         this.renderSettingsOverlay(ctx, W, H, ren);
       }
@@ -2244,15 +2352,18 @@
       if (typeof window !== 'undefined' && window.location && typeof window.location.search === 'string' &&
           window.location.search.indexOf('debug=assets') >= 0 && TSG.Assets && TSG.Assets.getLiveAssetSummary) {
         ctx.save();
-        ctx.fillStyle = 'rgba(14, 13, 12, 0.82)';
-        ctx.fillRect(8, 8, 430, 22);
+        ctx.fillStyle = 'rgba(14, 13, 12, 0.85)';
+        ctx.fillRect(8, 8, 540, 22);
         ctx.strokeStyle = '#C8A252';
         ctx.lineWidth = 1;
-        ctx.strokeRect(8.5, 8.5, 429, 21);
+        ctx.strokeRect(8.5, 8.5, 539, 21);
         if (ren && ren.drawText) {
           ren.drawText(ctx, TSG.Assets.getLiveAssetSummary(), 14, 12, '#E6DEC8', 11, 'left', false);
         }
         ctx.restore();
+      }
+      } finally {
+        this._inRender = false;
       }
     },
 

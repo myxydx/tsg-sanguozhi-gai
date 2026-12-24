@@ -161,14 +161,21 @@
       var seenMap = (state && state.rosterSeen) || {};
       ren.drawText(ctx, '谥评：【' + ep.title + '】  |  直书 ' + ch.honest + ' · 润色 ' + ch.spin + '  |  密信 ' + dispatches.length + '  |  将录 ' + rosterCounts.seen + '/' + rosterCounts.total, W / 2, by + 48, '#E6DEC8', 13, 'center', false);
 
-      // 顶部页签：[本纪] / [密信] / [将录]
+      // 顶部页签：[本纪] / [密信] / [将录] / [史传]
+      var storySt = (state.storyState && TSG.StoryState && TSG.StoryState.normalize)
+        ? TSG.StoryState.normalize(state.storyState)
+        : (state.storyState || { completedEvents: [], epitaph_gallery: [] });
+      var activeActId = (TSG.StoryFlow && TSG.StoryFlow.getActiveActId) ? TSG.StoryFlow.getActiveActId(storySt) : 'ACT_1';
+      var completedCnt = Array.isArray(storySt.completedEvents) ? storySt.completedEvents.length : 0;
+      var epiCount = Array.isArray(storySt.epitaph_gallery) ? storySt.epitaph_gallery.length : 0;
       var tabs = [
-        { id: 'chronicle', label: '［本纪］战报实录' },
-        { id: 'dispatches', label: '［密信］敌军塘报 (' + dispatches.length + ')' },
-        { id: 'roster', label: '［将录］群雄名册 (' + rosterCounts.seen + '/' + rosterCounts.total + ')' },
+        { id: 'chronicle', label: '［本纪］实录' },
+        { id: 'dispatches', label: '［密信］塘报(' + dispatches.length + ')' },
+        { id: 'roster', label: '［将录］' + rosterCounts.seen + '/' + rosterCounts.total },
+        { id: 'story', label: '［史传］' + activeActId + '(' + completedCnt + ')' },
       ];
-      var tw = 216, tGap = 18;
-      var tStartX = Math.floor(W / 2 - (tw * 3 + tGap * 2) / 2);
+      var tw = 176, tGap = 12;
+      var tStartX = Math.floor(W / 2 - (tw * tabs.length + tGap * (tabs.length - 1)) / 2);
       for (var ti = 0; ti < tabs.length; ti++) {
         var tx = tStartX + ti * (tw + tGap), ty = by + 72, th = 26;
         var tAct = this.tab === tabs[ti].id;
@@ -403,6 +410,77 @@
           }
         }
         ren.drawText(ctx, '↑/↓ / 滚轮 浏览   ←/→ 切页签   H / Esc 收卷   已录 ' + rosterCounts.seen + '/' + rosterCounts.total, W / 2, by + bh - 34, '#B8B09A', 12, 'center');
+      } else if (this.tab === 'story') {
+        var gateEval = (TSG.StoryFlow && TSG.StoryFlow.evaluateAct4IfGate)
+          ? TSG.StoryFlow.evaluateAct4IfGate(storySt)
+          : { unlocked: false, IF_C1_COURT: false, IF_C2_LOGISTICS: false, IF_C3_VETERANS: false };
+        var nextHit = (TSG.StoryFlow && TSG.StoryFlow.findLiveEventForContext)
+          ? TSG.StoryFlow.findLiveEventForContext(state, { trigger: 'manual' })
+          : null;
+        var sx = bx + 28, sy = by + 114, sw = bw - 56;
+        ctx.fillStyle = 'rgba(200, 162, 82, 0.08)';
+        ctx.fillRect(sx, sy, sw, 68);
+        ctx.strokeStyle = 'rgba(140, 109, 50, 0.45)';
+        ctx.strokeRect(sx + 0.5, sy + 0.5, sw - 1, 67);
+        ren.drawText(ctx, '当前幕：' + activeActId + '  ·  已完成事件 ' + completedCnt + ' / 30  ·  铭文 ' + epiCount, sx + 16, sy + 10, '#C8A252', 14, 'left', true);
+        ren.drawText(
+          ctx,
+          'IF 门控：朝局[' + (gateEval.IF_C1_COURT ? '达成' : '未满') + ']  粮秣[' + (gateEval.IF_C2_LOGISTICS ? '达成' : '未满') + ']  老臣[' + (gateEval.IF_C3_VETERANS ? '达成' : '未满') + ']  → ' + (gateEval.unlocked ? '可入克复长安IF线' : '正史线'),
+          sx + 16, sy + 38, gateEval.unlocked ? '#5A8F7B' : '#B8B09A', 12, 'left', false
+        );
+
+        var nextBtnY = sy + 82;
+        ctx.fillStyle = nextHit ? 'rgba(184, 59, 42, 0.72)' : 'rgba(60, 56, 50, 0.5)';
+        ctx.fillRect(sx, nextBtnY, sw, 38);
+        ctx.strokeStyle = nextHit ? '#C8A252' : '#5C5852';
+        ctx.strokeRect(sx + 0.5, nextBtnY + 0.5, sw - 1, 37);
+        ren.drawText(
+          ctx,
+          nextHit ? ('[推演当前幕间事件]  ' + nextHit.actId + ' · ' + (nextHit.event.title || nextHit.event.id)) : '四幕史传已全部推演完毕',
+          W / 2, nextBtnY + 11, nextHit ? '#E6DEC8' : '#A89F8D', 13, 'center', !!nextHit
+        );
+        if (TSG.UIHitbox && nextHit) {
+          TSG.UIHitbox.register('chronicle_story_trigger', sx, nextBtnY, sw, 38, function () {
+            if (TSG.Game && TSG.Game.checkAndTriggerStoryFlow) {
+              TSG.Game.chronicleOpen = false;
+              TSG.Game.checkAndTriggerStoryFlow({ trigger: 'manual' });
+            }
+          });
+        }
+
+        var epiList = Array.isArray(storySt.epitaph_gallery) ? storySt.epitaph_gallery : [];
+        var gy = nextBtnY + 54;
+        ren.drawText(ctx, '已解锁挽歌铭文（点击重阅黑底白字挽歌卡）：', sx, gy, '#C8A252', 13, 'left', true);
+        gy += 24;
+        if (epiList.length === 0) {
+          ren.drawText(ctx, '尚未解锁挽歌铭文——推进四幕剧情即可收入铭册。', W / 2, gy + 48, '#7D7666', 14, 'center');
+        } else {
+          for (var ei = 0; ei < Math.min(6, epiList.length); ei++) {
+            var ec = epiList[ei];
+            var col = ei % 2;
+            var row = Math.floor(ei / 2);
+            var cwCard = Math.floor((sw - 14) / 2);
+            var cxCard = sx + col * (cwCard + 14);
+            var cyCard = gy + row * 48;
+            ctx.fillStyle = 'rgba(230, 222, 200, 0.06)';
+            ctx.fillRect(cxCard, cyCard, cwCard, 40);
+            ctx.strokeStyle = '#8C6D32';
+            ctx.strokeRect(cxCard + 0.5, cyCard + 0.5, cwCard - 1, 39);
+            ren.drawText(ctx, (ec.name || ec.id) + (ec.era ? (' · ' + ec.era) : ''), cxCard + 12, cyCard + 6, '#E6DEC8', 12, 'left', true);
+            ren.drawText(ctx, (ec.epitaph || '').slice(0, 20), cxCard + 12, cyCard + 23, '#C8A252', 11, 'left', false);
+            if (TSG.UIHitbox) {
+              (function (cardRef) {
+                TSG.UIHitbox.register('chronicle_epi_' + cardRef.id, cxCard, cyCard, cwCard, 40, function () {
+                  if (TSG.Game && TSG.Game.showStoryEpitaphCards) {
+                    TSG.Game.chronicleOpen = false;
+                    TSG.Game.showStoryEpitaphCards([cardRef]);
+                  }
+                });
+              })(ec);
+            }
+          }
+        }
+        ren.drawText(ctx, '←/→ 切页签   点击 [推演当前幕间事件] 推进史传   H / Esc 收卷', W / 2, by + bh - 34, '#B8B09A', 12, 'center');
       }
 
       // [史注] 正史 / 演义对比弹窗
@@ -458,7 +536,7 @@
           return true;
         }
       } else if (action === 'left' || action === 'right') {
-        var tabOrder = ['chronicle', 'dispatches', 'roster'];
+        var tabOrder = ['chronicle', 'dispatches', 'roster', 'story'];
         var tIdx = tabOrder.indexOf(this.tab);
         if (tIdx < 0) tIdx = 0;
         var step = action === 'left' ? -1 : 1;

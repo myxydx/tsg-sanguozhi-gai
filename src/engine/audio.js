@@ -665,10 +665,19 @@
     TRACKS: TRACKS,
     HD_TRACK_MAP: HD_TRACK_MAP,
 
+    _getStorage: function () {
+      if (TSG.StorageAdapter && typeof TSG.StorageAdapter.getItem === 'function') {
+        return TSG.StorageAdapter;
+      }
+      if (typeof localStorage !== 'undefined' && localStorage) return localStorage;
+      return null;
+    },
+
     loadPrefs: function () {
       try {
-        if (typeof localStorage === 'undefined' || !localStorage.getItem) return this.getPrefs();
-        var raw = localStorage.getItem(PREFS_KEY);
+        var st = this._getStorage();
+        if (!st || !st.getItem) return this.getPrefs();
+        var raw = st.getItem(PREFS_KEY);
         if (!raw) return this.getPrefs();
         var p = JSON.parse(raw);
         if (p && typeof p === 'object') {
@@ -703,8 +712,9 @@
 
     savePrefs: function () {
       try {
-        if (typeof localStorage === 'undefined' || !localStorage.setItem) return;
-        localStorage.setItem(PREFS_KEY, JSON.stringify(this.getPrefs()));
+        var st = this._getStorage();
+        if (!st || !st.setItem) return;
+        st.setItem(PREFS_KEY, JSON.stringify(this.getPrefs()));
       } catch (e) {}
     },
 

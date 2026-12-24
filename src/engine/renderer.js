@@ -2638,9 +2638,13 @@
     drawPortrait: function (ctx, x, y, size, general, opts) {
       ctx.save();
       ctx.imageSmoothingEnabled = false;
-      var g = (typeof general === 'string')
-        ? { id: general, color: '#3fb950', accent: '#ffd85a' }
-        : (general || { id: 'default', color: '#3fb950', accent: '#ffd85a' });
+      var resolvedGen = (TSG.Assets && typeof TSG.Assets.resolveSpeaker === 'function')
+        ? TSG.Assets.resolveSpeaker(general)
+        : null;
+      var g = resolvedGen || ((typeof general === 'string')
+        ? { id: (TSG.Assets && TSG.Assets.resolveAssetId) ? TSG.Assets.resolveAssetId(general) : general, color: '#3fb950', accent: '#ffd85a' }
+        : (general || { id: 'default', color: '#3fb950', accent: '#ffd85a' }));
+      var portraitId = g.id && TSG.Assets && TSG.Assets.resolveAssetId ? TSG.Assets.resolveAssetId(g.id) : g.id;
       var o = opts || {};
       var fMeta = (TSG.FACTION_META && TSG.FACTION_META[g.faction]) || { color: '#3fb950' };
       var px = Math.round(x);
@@ -2673,8 +2677,8 @@
       var ix = px + 4;
       var iy = py + 4;
       var drewHD = false;
-      if (!o.pixelOnly && g.id && TSG.Assets && typeof TSG.Assets.drawHDPortrait === 'function') {
-        drewHD = TSG.Assets.drawHDPortrait(ctx, g.id, ix, iy, inner, inner, {
+      if (!o.pixelOnly && portraitId && TSG.Assets && typeof TSG.Assets.drawHDPortrait === 'function') {
+        drewHD = TSG.Assets.drawHDPortrait(ctx, portraitId, ix, iy, inner, inner, {
           clip: true,
           radius: Math.max(2, Math.floor(inner * 0.04)),
           breath: o.breath !== undefined ? o.breath : (Date.now() * 0.0022),
@@ -3214,7 +3218,7 @@
       ctx.fillRect(portX + portSize + 5, portY + portSize - 4, 3, 12);
 
       var portraitUnit = {
-        id: cutin.id || 'default',
+        id: (cutin.id && TSG.Assets && TSG.Assets.resolveAssetId) ? TSG.Assets.resolveAssetId(cutin.id) : (cutin.id || 'default'),
         color: accent,
         accent: gold,
         faction: cutin.faction || 'shu',
@@ -3376,10 +3380,11 @@
           ctx.fillRect(frameX + frameSz - 4, frameY + frameSz - 4, 4, 4);
         }
 
-        // 80×80 像素化立绘精确 2× 绘制（160×160）；缺失时回退至 24×24 像素头像（6×=144×144 整数倍居中）
+        // 像素化立绘优先绘制；缺失时回退至 24×24 像素头像（6×=144×144 整数倍居中）
+        var normPid = (TSG.Assets && TSG.Assets.resolveAssetId) ? TSG.Assets.resolveAssetId(pid) : pid;
         var drewHD = false;
         if (TSG.Assets && typeof TSG.Assets.drawHDPortrait === 'function') {
-          drewHD = TSG.Assets.drawHDPortrait(ctx, pid, px, py, portSize, portSize, {
+          drewHD = TSG.Assets.drawHDPortrait(ctx, normPid, px, py, portSize, portSize, {
             clip: true,
             radius: 0,
             breath: isActive ? now * 0.0022 : 0,

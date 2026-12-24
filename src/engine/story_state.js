@@ -80,6 +80,19 @@
     return out;
   }
 
+  function normalizeCompletedEvents(raw) {
+    if (!Array.isArray(raw)) return [];
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < raw.length; i++) {
+      var id = raw[i];
+      if (typeof id !== 'string' || !id || seen[id]) continue;
+      seen[id] = true;
+      out.push(id);
+    }
+    return out;
+  }
+
   function clampDebt(val) {
     var n = Number(val);
     if (!isFinite(n)) return 100;
@@ -143,12 +156,26 @@
       return true;
     };
 
+    s.markEventCompleted = function (eventId) {
+      if (!eventId || typeof eventId !== 'string') return false;
+      if (!Array.isArray(this.completedEvents)) this.completedEvents = [];
+      if (this.completedEvents.indexOf(eventId) >= 0) return false;
+      this.completedEvents.push(eventId);
+      return true;
+    };
+
+    s.isEventCompleted = function (eventId) {
+      if (!eventId || typeof eventId !== 'string') return false;
+      return Array.isArray(this.completedEvents) && this.completedEvents.indexOf(eventId) >= 0;
+    };
+
     s.toPlain = function () {
       return {
         version: 1,
         flags: normalizeFlags(this.flags),
         if_metrics: normalizeMetrics(this.if_metrics),
         epitaph_gallery: normalizeEpitaphGallery(this.epitaph_gallery),
+        completedEvents: normalizeCompletedEvents(this.completedEvents),
         debt_to_cao: clampDebt(this.debt_to_cao),
       };
     };
@@ -172,6 +199,7 @@
       this.flags = next.flags;
       this.if_metrics = next.if_metrics;
       this.epitaph_gallery = next.epitaph_gallery;
+      this.completedEvents = next.completedEvents;
       this.debt_to_cao = next.debt_to_cao;
       return this;
     };
@@ -195,6 +223,7 @@
       flags: src ? normalizeFlags(src.flags) : {},
       if_metrics: src ? normalizeMetrics(src.if_metrics) : clonePlain(DEFAULT_METRICS),
       epitaph_gallery: src ? normalizeEpitaphGallery(src.epitaph_gallery) : [],
+      completedEvents: src ? normalizeCompletedEvents(src.completedEvents) : [],
       debt_to_cao: src && src.debt_to_cao !== undefined ? clampDebt(src.debt_to_cao) : 100,
     };
     return attachStoryStateMethods(plain);

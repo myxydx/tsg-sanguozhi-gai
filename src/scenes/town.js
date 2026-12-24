@@ -69,6 +69,13 @@
           items.push({ kind: 'branch', branch: br, label: '［支线］' + (br.entryLabel || br.title) });
         });
       }
+      if (TSG.StoryFlow && typeof TSG.StoryFlow.findLiveEventForContext === 'function' && this.town) {
+        var sfHit = TSG.StoryFlow.findLiveEventForContext(this.state, { trigger: 'enterTown', townId: this.town.id }) ||
+          TSG.StoryFlow.findLiveEventForContext(this.state, { trigger: 'manual', townId: this.town.id });
+        if (sfHit && sfHit.event) {
+          items.push({ kind: 'storyFlow', hit: sfHit, label: '［史传］' + (sfHit.event.title || sfHit.event.id) });
+        }
+      }
       items.push({ kind: 'back', label: '返回' });
       return items;
     },
@@ -525,6 +532,9 @@
             this.subIdx = 0;
           } else if (pickedAf.kind === 'branch' && pickedAf.branch && TSG.Branch) {
             TSG.Branch.start(this.state, pickedAf.branch.id, null, { returnScene: 'town', returnTown: this.town });
+          } else if (pickedAf.kind === 'storyFlow' && TSG.Game && typeof TSG.Game.checkAndTriggerStoryFlow === 'function') {
+            var townRef = this.town;
+            TSG.Game.checkAndTriggerStoryFlow({ trigger: 'manual', townId: townRef ? townRef.id : null });
           } else if (pickedAf.kind === 'back') {
             this.mode = 'menu';
           }

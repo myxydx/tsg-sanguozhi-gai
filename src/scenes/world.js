@@ -69,6 +69,14 @@
       if (TSG.Audio) TSG.Audio.playBGM('world');
     },
 
+    triggerStoryFlowAtTown: function (townId, afterFn) {
+      if (TSG.Game && typeof TSG.Game.checkAndTriggerStoryFlow === 'function') {
+        return TSG.Game.checkAndTriggerStoryFlow({ trigger: 'enterTown', townId: townId }, afterFn);
+      }
+      if (afterFn) afterFn();
+      return false;
+    },
+
     say: function (msg, afterFn) {
       this.message = msg;
       this.afterMsg = afterFn || null;
@@ -337,7 +345,10 @@
         var owner = this.state.townOwners[town.id] || town.defaultOwner;
         if (owner === this.state.factionId) {
           TSG.Audio.playSFX('enterTown');
-          TSG.Game.enterTown(town);
+          var enterTownNow = function () { TSG.Game.enterTown(town); };
+          if (!this.triggerStoryFlowAtTown(town.id, enterTownNow)) {
+            enterTownNow();
+          }
         } else {
           var self = this;
           TSG.Audio.playSFX('confirm');

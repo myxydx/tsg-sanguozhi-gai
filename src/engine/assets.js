@@ -59,6 +59,7 @@
   };
 
   var optionalCache = {};
+  var loadingPortraits = {};
 
   function resolveAssetId(id) {
     if (!id) return '';
@@ -70,7 +71,7 @@
     if (typeof window !== 'undefined' && window.TSG_ASSET_VERSION) {
       return String(window.TSG_ASSET_VERSION);
     }
-    return '1.0.5';
+    return '1.0.7';
   }
 
   // 仅在 http:/https: 协议下附加缓存穿透版本号，file:// 与无 protocol 无头环境严格跳过
@@ -106,11 +107,47 @@
     portraits: {},
     backgrounds: {},
     pixelCache: {},
-    PIXEL_PORTRAIT_SIZE: 40,
+    PIXEL_PORTRAIT_SIZE: 64,
     loadedCount: 0,
     failedCount: 0,
     _assetRevision: 0,
     _started: false,
+    _drawStats: {
+      hdPortraitDraws: 0,
+      portraitFallbacks: 0,
+      battle2fDraws: 0,
+      battleFallbacks: 0,
+      onloadRedraws: 0,
+      lastPortraitId: null,
+      lastBattle2fId: null,
+    },
+
+    resetDrawStats: function () {
+      this._drawStats = {
+        hdPortraitDraws: 0,
+        portraitFallbacks: 0,
+        battle2fDraws: 0,
+        battleFallbacks: 0,
+        onloadRedraws: 0,
+        lastPortraitId: null,
+        lastBattle2fId: null,
+      };
+    },
+
+    getDrawStats: function () {
+      return Object.assign({}, this._drawStats);
+    },
+
+    _notifyAssetReady: function () {
+      this._assetRevision++;
+      if (TSG.Game && typeof TSG.Game.requestRedraw === 'function') {
+        try {
+          if (TSG.Game.requestRedraw()) {
+            this._drawStats.onloadRedraws++;
+          }
+        } catch (e) {}
+      }
+    },
 
     resolveAssetId: resolveAssetId,
     withVersion: withVersion,
@@ -136,7 +173,7 @@
         entry = { status: 'loading', img: new Image() };
         entry.img.onload = function () {
           entry.status = 'ready';
-          self._assetRevision++;
+          self._notifyAssetReady();
         };
         entry.img.onerror = function () {
           entry.status = 'missing';
@@ -163,22 +200,31 @@
         if (onDone) onDone(true);
         return true;
       }
+      if (loadingPortraits[normId]) {
+        if (onDone) loadingPortraits[normId].push(onDone);
+        return true;
+      }
       var self = this;
       var src = (this.MANIFEST && this.MANIFEST.portraits && this.MANIFEST.portraits[normId]) || ('assets/portraits/' + normId + '.jpg');
+      loadingPortraits[normId] = onDone ? [onDone] : [];
       var img = new Image();
       img.onload = function () {
         self.portraits[normId] = img;
         self.pixelCache[normId] = null;
         self.getPixelizedPortrait(normId);
         self.loadedCount++;
-        self._assetRevision++;
-        if (onDone) onDone(true);
+        var cbs = loadingPortraits[normId] || [];
+        delete loadingPortraits[normId];
+        self._notifyAssetReady();
+        for (var i = 0; i < cbs.length; i++) cbs[i](true);
       };
       img.onerror = function () {
         self.portraits[normId] = null;
         self.failedCount++;
         self._assetRevision++;
-        if (onDone) onDone(false);
+        var cbs = loadingPortraits[normId] || [];
+        delete loadingPortraits[normId];
+        for (var i = 0; i < cbs.length; i++) cbs[i](false);
       };
       img.src = withVersion(src);
       return true;
@@ -254,25 +300,33 @@
         var img = new Image();
         if (item.kind === 'battle') {
           optionalCache[item.src] = { status: 'loading', img: img };
+        } else if (item.kind === 'portrait') {
+          if (!loadingPortraits[item.key]) loadingPortraits[item.key] = [];
         }
         img.onload = function () {
           if (item.kind === 'portrait') {
             self.portraits[item.key] = img;
             self.pixelCache[item.key] = null;
             self.getPixelizedPortrait(item.key);
+            var pcbs = loadingPortraits[item.key] || [];
+            delete loadingPortraits[item.key];
+            for (var c = 0; c < pcbs.length; c++) pcbs[c](true);
           } else if (item.kind === 'battle') {
             optionalCache[item.src] = { status: 'ready', img: img };
           } else {
             self.backgrounds[item.key] = img;
           }
           self.loadedCount++;
-          self._assetRevision++;
+          self._notifyAssetReady();
           finishOne();
         };
         img.onerror = function () {
           if (item.kind === 'portrait') {
             self.portraits[item.key] = null;
             self.failedCount++;
+            var ecbs = loadingPortraits[item.key] || [];
+            delete loadingPortraits[item.key];
+            for (var c2 = 0; c2 < ecbs.length; c2++) ecbs[c2](false);
           } else if (item.kind === 'battle') {
             optionalCache[item.src] = { status: 'missing', img: img };
           } else {
@@ -344,16 +398,28 @@
       return true;
     },
 
-    // 统一按 id 或中文名同时检索 TSG.GENERALS 与 TSG.ROSTER_EXT（修复外延角色立绘配对断裂）
+    // 统一按 id(含 canonical 别名) 或中文名检索 TSG.GENERALS / TSG.ROSTER_EXT / CharArtLoader
     resolveSpeaker: function (speakerOrUnit) {
       if (!speakerOrUnit) return null;
-      if (typeof speakerOrUnit === 'object' && speakerOrUnit.id) return speakerOrUnit;
-      var key = String(speakerOrUnit);
+      if (typeof speakerOrUnit === 'object') {
+        if (speakerOrUnit.id) {
+          var normObjId = resolveAssetId(speakerOrUnit.id);
+          if (normObjId !== speakerOrUnit.id) {
+            return Object.assign({}, speakerOrUnit, { id: normObjId });
+          }
+          return speakerOrUnit;
+        }
+        if (speakerOrUnit.name) return this.resolveSpeaker(speakerOrUnit.name);
+        return null;
+      }
+      var rawKey = String(speakerOrUnit);
+      var key = resolveAssetId(rawKey);
       var pools = [TSG.GENERALS, TSG.ROSTER_EXT];
       for (var p = 0; p < pools.length; p++) {
         var pool = pools[p];
         if (!pool) continue;
         if (pool[key]) return pool[key];
+        if (pool[rawKey]) return pool[rawKey];
       }
       for (var p2 = 0; p2 < pools.length; p2++) {
         var pool2 = pools[p2];
@@ -361,7 +427,13 @@
         var ids = Object.keys(pool2);
         for (var i = 0; i < ids.length; i++) {
           var item = pool2[ids[i]];
-          if (item && item.name === key) return item;
+          if (item && (item.name === rawKey || item.name === key)) return item;
+        }
+      }
+      if (TSG.CharArtLoader && typeof TSG.CharArtLoader.getEntry === 'function') {
+        var cMeta = TSG.CharArtLoader.getEntry(rawKey) || TSG.CharArtLoader.getEntry(key);
+        if (cMeta) {
+          return { id: cMeta.legacyId, name: cMeta.name, color: cMeta.color, accent: '#E6DEC8', faction: 'shu' };
         }
       }
       return null;
@@ -484,11 +556,13 @@
       for (var i = 0; i < bgKeys.length; i++) {
         if (this.getBackground(bgKeys[i])) bgReady++;
       }
+      var ds = this._drawStats || { hdPortraitDraws: 0, battle2fDraws: 0 };
       return 'v' + getAssetVersion() +
         ' | BG ' + bgReady + '/' + bgKeys.length +
         ' | PT ' + pa.readyCount + '/' + pa.total + ' (miss:' + pa.missingCount + ')' +
         ' | B2F ' + pa.battle2f.readyCount + '/' + pa.battle2f.total +
-        ' | rev:' + this._assetRevision;
+        ' | rev:' + this._assetRevision +
+        ' | HD:' + ds.hdPortraitDraws + ' 2F:' + ds.battle2fDraws;
     },
 
     // Task 001 · 全量贴图素材配对审计（bg / portrait / orphan 检查 / 零 404 盲探）
@@ -524,10 +598,18 @@
       };
     },
 
-    // 若本地立绘就绪则以 40×40 像素统一风格锐利绘制并返回 true；否则返回 false 交由 24×24 像素头像回退
+    // 若本地立绘就绪则以像素量化统一风格锐利绘制并返回 true；未开始加载的清单立绘自动触发按需加载；否则返回 false 交由 24×24 像素头像回退
     drawHDPortrait: function (ctx, id, x, y, w, h, opts) {
-      var src = this.getPixelizedPortrait(id);
-      if (!src) return false;
+      var normId = resolveAssetId(id);
+      var src = this.getPixelizedPortrait(normId);
+      if (!src) {
+        if (normId && this.MANIFEST && this.MANIFEST.portraits && this.MANIFEST.portraits[normId] &&
+            !(normId in this.portraits) && !loadingPortraits[normId]) {
+          this.loadPortraitOnDemand(normId);
+        }
+        this._drawStats.portraitFallbacks++;
+        return false;
+      }
       opts = opts || {};
       var breath = opts.breath ? Math.sin(opts.breath) * (opts.breathAmp || 1.0) : 0;
       var shakeX = opts.shakeX || 0;
@@ -578,6 +660,8 @@
         ctx.fillRect(x, y, w, h);
       }
       ctx.restore();
+      this._drawStats.hdPortraitDraws++;
+      this._drawStats.lastPortraitId = normId;
       return true;
     },
   };

@@ -3,6 +3,14 @@
 
   var PREFIX = 'tsg_fc_save_';
 
+  function getStorage() {
+    if (TSG.StorageAdapter && typeof TSG.StorageAdapter.getItem === 'function') {
+      return TSG.StorageAdapter;
+    }
+    if (typeof localStorage !== 'undefined' && localStorage) return localStorage;
+    return null;
+  }
+
   TSG.Save = {
     getKey: function (slot) {
       if (slot === 'auto') return PREFIX + 'auto';
@@ -113,7 +121,7 @@
       if (TSG.StoryState && typeof TSG.StoryState.normalize === 'function') {
         d.storyState = TSG.StoryState.normalize(d.storyState).toPlain();
       } else if (!d.storyState || typeof d.storyState !== 'object') {
-        d.storyState = { version: 1, flags: {}, if_metrics: { loyalty: 0, mercy: 0, renown: 0, hubris: 0 }, epitaph_gallery: [], debt_to_cao: 100 };
+        d.storyState = { version: 1, flags: {}, if_metrics: { loyalty: 0, mercy: 0, renown: 0, hubris: 0 }, epitaph_gallery: [], completedEvents: [], debt_to_cao: 100 };
       }
       // P3-2 · 大地图与地宫战争迷雾持久化字段归一化
       if (Array.isArray(d.exploredWorld)) {
@@ -196,12 +204,14 @@
 
     save: function (slot, state) {
       try {
+        var st = getStorage();
+        if (!st || !st.setItem) return false;
         var payload = {
           version: 2,
           savedAt: new Date().toLocaleString('zh-CN'),
           data: JSON.parse(JSON.stringify(state)),
         };
-        localStorage.setItem(this.getKey(slot), JSON.stringify(payload));
+        st.setItem(this.getKey(slot), JSON.stringify(payload));
         return true;
       } catch (e) {
         return false;
@@ -210,7 +220,9 @@
 
     load: function (slot) {
       try {
-        var raw = localStorage.getItem(this.getKey(slot));
+        var st = getStorage();
+        if (!st || !st.getItem) return null;
+        var raw = st.getItem(this.getKey(slot));
         if (!raw) return null;
         var parsed = JSON.parse(raw);
         var norm = parsed && parsed.data ? this.normalize(parsed.data) : null;
@@ -225,7 +237,9 @@
 
     getSummary: function (slot) {
       try {
-        var raw = localStorage.getItem(this.getKey(slot));
+        var st = getStorage();
+        if (!st || !st.getItem) return null;
+        var raw = st.getItem(this.getKey(slot));
         if (!raw) return null;
         var parsed = JSON.parse(raw);
         var d = parsed && parsed.data;
@@ -253,7 +267,9 @@
 
     remove: function (slot) {
       try {
-        localStorage.removeItem(this.getKey(slot));
+        var st = getStorage();
+        if (!st || !st.removeItem) return false;
+        st.removeItem(this.getKey(slot));
         return true;
       } catch (e) {
         return false;
@@ -262,6 +278,8 @@
 
     saveSettings: function (s) {
       try {
+        var st = getStorage();
+        if (!st || !st.setItem) return false;
         var clean = {
           bgmVol: typeof s.bgmVol === 'number' ? Math.max(0, Math.min(1, s.bgmVol)) : 0.7,
           sfxVol: typeof s.sfxVol === 'number' ? Math.max(0, Math.min(1, s.sfxVol)) : 0.8,
@@ -271,7 +289,7 @@
           difficulty: (s.difficulty && TSG.DIFFICULTIES && TSG.DIFFICULTIES[s.difficulty]) ? s.difficulty : 'normal',
           commandMode: s.commandMode === 'squad' ? 'squad' : 'manual',
         };
-        localStorage.setItem('tsg_fc_settings_v1', JSON.stringify(clean));
+        st.setItem('tsg_fc_settings_v1', JSON.stringify(clean));
         return true;
       } catch (e) {
         return false;
@@ -280,7 +298,9 @@
 
     loadSettings: function () {
       try {
-        var raw = localStorage.getItem('tsg_fc_settings_v1');
+        var st = getStorage();
+        if (!st || !st.getItem) return null;
+        var raw = st.getItem('tsg_fc_settings_v1');
         if (!raw) return null;
         var s = JSON.parse(raw);
         if (!s || typeof s !== 'object') return null;
@@ -302,9 +322,11 @@
       var slots = ['auto', 1, 2, 3];
       var saves = {};
       var self = this;
+      var st = getStorage();
       slots.forEach(function (slot) {
         try {
-          var raw = localStorage.getItem(self.getKey(slot));
+          if (!st || !st.getItem) return;
+          var raw = st.getItem(self.getKey(slot));
           if (raw) saves[String(slot)] = JSON.parse(raw);
         } catch (e) { /* skip broken slot */ }
       });
@@ -327,11 +349,13 @@
         var allowed = ['auto', '1', '2', '3'];
         var count = 0;
         var self = this;
+        var st = getStorage();
+        if (!st || !st.setItem) return { ok: false, error: '存储不可用' };
         allowed.forEach(function (k) {
           var payload = obj.saves[k];
           if (payload && typeof payload === 'object' && payload.data && typeof payload.data === 'object') {
             var slotKey = k === 'auto' ? 'auto' : parseInt(k, 10);
-            localStorage.setItem(self.getKey(slotKey), JSON.stringify(payload));
+            st.setItem(self.getKey(slotKey), JSON.stringify(payload));
             count++;
           }
         });
@@ -350,7 +374,9 @@
 
     markCleared: function () {
       try {
-        localStorage.setItem('tsg_fc_cleared_v1', '1');
+        var st = getStorage();
+        if (!st || !st.setItem) return false;
+        st.setItem('tsg_fc_cleared_v1', '1');
         return true;
       } catch (e) {
         return false;
@@ -359,7 +385,9 @@
 
     isCleared: function () {
       try {
-        return localStorage.getItem('tsg_fc_cleared_v1') === '1';
+        var st = getStorage();
+        if (!st || !st.getItem) return false;
+        return st.getItem('tsg_fc_cleared_v1') === '1';
       } catch (e) {
         return false;
       }

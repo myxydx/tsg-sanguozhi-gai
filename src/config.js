@@ -325,7 +325,7 @@
     sishui:    { normal: { hpMult: 1.48 }, strategist: { hpMult: 1.42, atkMult: 1.22 }, epic: { hpMult: 1.38, atkMult: 1.04 } },
     hulao:     { all: { bossHpMult: 1.35, earlyTurnDmgCap: 0.25 }, normal: { hpMult: 0.72, atkMult: 1.02 }, strategist: { hpMult: 0.68, atkMult: 0.98 }, epic: { hpMult: 0.62, atkMult: 0.85, defMult: 0.94 } },
     luoyang:   { normal: { hpMult: 0.95 }, strategist: { hpMult: 0.92, atkMult: 0.95 }, epic: { hpMult: 0.86, atkMult: 0.88 } },
-    xuzhou:    { normal: { hpMult: 1.45 }, strategist: { hpMult: 1.50, atkMult: 1.46 }, epic: { hpMult: 1.40, atkMult: 1.28 } },
+    xuzhou:    { normal: { hpMult: 1.45 }, strategist: { hpMult: 1.50, atkMult: 1.46 }, epic: { hpMult: 1.48, atkMult: 1.34, defMult: 1.04 } },
     guandu:    { all: { atkMult: 1.18 }, strategist: { hpMult: 1.15, atkMult: 1.10 }, epic: { hpMult: 0.98, atkMult: 0.98 } },
     xinye:     { normal: { hpMult: 0.95 }, strategist: { hpMult: 1.02, atkMult: 1.12 }, epic: { hpMult: 0.90, atkMult: 1.11 } },
     jiangxia:  { normal: { hpMult: 1.18, atkMult: 1.22 }, strategist: { hpMult: 1.18, atkMult: 1.22 }, epic: { hpMult: 1.02, atkMult: 1.08 } },

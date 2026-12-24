@@ -9,6 +9,55 @@
 
   var STAGES = ['Cutscene', 'PreBattleDialogue', 'BattleSlice', 'Settlement', 'EpitaphCard'];
 
+  var ACT1_TOWN_HINTS = {
+    A1_E01_YELLOW_TURBAN_PROLOGUE: ['taoyuan', 'zhuojun'],
+    A1_E02_REC_GUAN_ZHANG: ['taoyuan', 'zhuojun', 'qingfeng'],
+    A1_E05_HULAO_VANGUARD: ['sishui', 'hulao'],
+    A1_E06_FIVE_PASSES_SLICE: ['luoyang', 'xuzhou'],
+    A1_E08_THREE_VISITS_LONGZHONG: ['longzhong_v', 'xinye'],
+    A1_E09_CHANGBAN_REC_ZHAO: ['jiangxia', 'chibi'],
+    A1_E10_ACT1_EPITAPH_HOOK: ['chibi', 'jingzhou'],
+  };
+
+  var CITY_ALIASES = {
+    baidi: ['baidi', 'baidi_v'],
+    jiangling: ['jiangling', 'jingzhou'],
+    fancheng: ['fancheng', 'xinye'],
+    jiameng: ['jiameng', 'hanzhong'],
+    nanzhong: ['nanzhong', 'chengdu'],
+    jieting: ['jieting', 'qishan'],
+    chencang: ['chencang', 'changan'],
+    xiangping: ['xiangping', 'changan', 'xuchang', 'chengdu'],
+    dangu: ['dangu', 'changan', 'xuchang', 'chengdu'],
+    tazhong: ['tazhong', 'changan', 'xuchang', 'chengdu'],
+    mianzhu: ['mianzhu', 'chengdu', 'xuchang'],
+    xiling: ['xiling', 'jianye', 'jiangxia'],
+  };
+
+  function getEventTownCandidates(evt) {
+    if (!evt) return [];
+    if (ACT1_TOWN_HINTS[evt.id]) return ACT1_TOWN_HINTS[evt.id];
+    var cid = evt.city_id;
+    if (!cid) return [];
+    return CITY_ALIASES[cid] ? CITY_ALIASES[cid] : [cid];
+  }
+
+  function eventMatchesTown(evt, townId) {
+    if (!evt || !townId) return false;
+    var cands = getEventTownCandidates(evt);
+    return cands.indexOf(townId) >= 0;
+  }
+
+  function hasGeneralAliveInGame(gameState, id) {
+    if (!gameState) return false;
+    var pool = (gameState.party || []).concat(gameState.reserves || []);
+    for (var i = 0; i < pool.length; i++) {
+      var g = pool[i];
+      if (g && g.id === id && (typeof g.soldiers !== 'number' || g.soldiers > 0)) return true;
+    }
+    return false;
+  }
+
   function getEventsList(actData) {
     var src = actData || TSG.ACT1_EVENTS;
     return (src && Array.isArray(src.events)) ? src.events : [];
@@ -82,12 +131,97 @@
       return null;
     },
 
+    getAllActs: function () {
+      var out = [];
+      if (TSG.ACT1_EVENTS) out.push({ id: 'ACT_1', data: TSG.ACT1_EVENTS });
+      if (TSG.ACT2_EVENTS) out.push({ id: 'ACT_2', data: TSG.ACT2_EVENTS });
+      if (TSG.ACT3_EVENTS) out.push({ id: 'ACT_3', data: TSG.ACT3_EVENTS });
+      if (TSG.ACT4_EVENTS) out.push({ id: 'ACT_4', data: TSG.ACT4_EVENTS });
+      return out;
+    },
+
     getActiveActId: function (storyState) {
       var ss = ensureStoryState(storyState);
       if (ss.hasFlag('act3_cleared') && TSG.ACT4_EVENTS) return 'ACT_4';
       if (ss.hasFlag('act2_cleared') && TSG.ACT3_EVENTS) return 'ACT_3';
       if (ss.hasFlag('act1_cleared') && TSG.ACT2_EVENTS) return 'ACT_2';
       return 'ACT_1';
+    },
+
+    getActiveActData: function (storyState) {
+      return this.getActData(this.getActiveActId(storyState));
+    },
+
+    getEventTownCandidates: getEventTownCandidates,
+
+    syncFromGameState: function (gameState) {
+      var ss = ensureStoryState(gameState && gameState.storyState);
+      if (gameState) {
+        if (typeof gameState.reputation === 'number' && (!ss.if_metrics || !ss.if_metrics.renown)) {
+          ss.if_metrics.renown = gameState.reputation;
+        }
+        if (typeof gameState.hubris === 'number') {
+          ss.if_metrics.hubris = gameState.hubris;
+        }
+        if (hasGeneralAliveInGame(gameState, 'jiangwei') && !ss.hasFlag('dead_jiang_wei')) {
+          ss.setFlag('jiang_wei_alive', true);
+        }
+        if (hasGeneralAliveInGame(gameState, 'liaohua')) ss.setFlag('liao_hua_alive', true);
+        if (hasGeneralAliveInGame(gameState, 'zhangyi')) ss.setFlag('zhang_yi_alive', true);
+        gameState.storyState = ss.toPlain();
+      }
+      return ss;
+    },
+
+    findLiveEventForContext: function (gameState, context) {
+      var ctx = context || {};
+      var ss = this.syncFromGameState(gameState);
+      var trigger = ctx.trigger || 'manual';
+      var townId = ctx.townId || null;
+      var activeActId = this.getActiveActId(ss);
+      var activeActData = this.getActData(activeActId);
+
+      if (activeActData) {
+        var eligible = this.getNextEligibleEvents(ss, activeActData);
+        if (townId && (trigger === 'enterTown' || trigger === 'afterSiege')) {
+          for (var i = 0; i < eligible.length; i++) {
+            if (eventMatchesTown(eligible[i], townId)) {
+              return { actId: activeActId, actData: activeActData, event: eligible[i] };
+            }
+          }
+          if (trigger === 'afterSiege' && eligible.length > 0 && (eligible[0].stage === 'Settlement' || eligible[0].stage === 'EpitaphCard')) {
+            return { actId: activeActId, actData: activeActData, event: eligible[0] };
+          }
+          return null;
+        }
+        if ((trigger === 'manual' || trigger === 'chapterAdvance') && eligible.length > 0) {
+          return { actId: activeActId, actData: activeActData, event: eligible[0] };
+        }
+      }
+
+      if (trigger === 'manual') {
+        var all = this.getAllActs();
+        for (var a = 0; a < all.length; a++) {
+          var list = this.getNextEligibleEvents(ss, all[a].data);
+          if (list.length > 0) {
+            return { actId: all[a].id, actData: all[a].data, event: list[0] };
+          }
+        }
+      }
+      return null;
+    },
+
+    executeLiveEvent: function (gameState, eventId, actData) {
+      var ss = this.syncFromGameState(gameState);
+      var targetAct = actData || this.getActiveActData(ss);
+      var res = this.triggerEvent(eventId, ss, targetAct);
+      if (res.ok && gameState) {
+        gameState.storyState = ss.toPlain();
+        if (TSG.Save && typeof TSG.Save.save === 'function') {
+          TSG.Save.save('auto', gameState);
+        }
+      }
+      return res;
     },
 
     // Task 005 · 克复长安 IF 线 3 条硬判据（确定性评估）
@@ -176,7 +310,9 @@
         var evt = list[i];
         if (!evt) continue;
         var sets = Array.isArray(evt.sets_flags) ? evt.sets_flags : [];
-        var alreadyDone = sets.length > 0 && sets.every(function (f) { return ss.hasFlag(f); });
+        var alreadyCompleted = (typeof ss.isEventCompleted === 'function' && ss.isEventCompleted(evt.id)) ||
+          (Array.isArray(ss.completedEvents) && ss.completedEvents.indexOf(evt.id) >= 0);
+        var alreadyDone = alreadyCompleted || (sets.length > 0 && sets.every(function (f) { return ss.hasFlag(f); }));
         if (!alreadyDone && meetsRequires(evt, ss)) {
           eligible.push(evt);
         }
@@ -197,6 +333,12 @@
       var sets = Array.isArray(evt.sets_flags) ? evt.sets_flags : [];
       for (var i = 0; i < sets.length; i++) {
         ss.setFlag(sets[i], true);
+      }
+      if (typeof ss.markEventCompleted === 'function') {
+        ss.markEventCompleted(evt.id);
+      } else {
+        if (!Array.isArray(ss.completedEvents)) ss.completedEvents = [];
+        if (ss.completedEvents.indexOf(evt.id) < 0) ss.completedEvents.push(evt.id);
       }
 
       var ifGateResult = null;

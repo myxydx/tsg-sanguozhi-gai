@@ -2144,21 +2144,25 @@
       var sc = scale || 2;
       var effPose = pose || (frame === 2 || frame === 'lunge' || frame === 'attack' ? 'attack' : 'idle');
       var wType = unit && (unit.weaponType || (TSG.getUnitWeaponType ? TSG.getUnitWeaponType(unit) : null));
-      var unitKey = (unit && unit.id && TSG.Assets && typeof TSG.Assets.resolveAssetId === 'function')
-        ? TSG.Assets.resolveAssetId(unit.id)
-        : (unit && unit.id);
-      var custom = unitKey && !flash
-        ? (TSG.Assets.get('battle', unitKey) || TSG.Assets.get('battle', unitKey + '_2f'))
+      var rawUnitId = unit && (unit.id || unit.baseId || unit.tplId);
+      var unitKey = (rawUnitId && TSG.Assets && typeof TSG.Assets.resolveAssetId === 'function')
+        ? TSG.Assets.resolveAssetId(rawUnitId)
+        : rawUnitId;
+      var custom = unitKey && TSG.Assets && typeof TSG.Assets.get === 'function'
+        ? (TSG.Assets.get('battle', unitKey + '_2f') || TSG.Assets.get('battle', unitKey))
         : null;
       if (custom && ctx.drawImage) {
         var sz = Math.round(24 * sc);
-        var isTwoFrame = custom.naturalWidth >= custom.naturalHeight * 1.8 && custom.naturalHeight > 0;
+        var cw = custom.naturalWidth || custom.width || sz;
+        var ch = custom.naturalHeight || custom.height || sz;
+        var isTwoFrame = cw >= ch * 1.8 && ch > 0;
         var srcX = 0;
-        var srcW = custom.naturalWidth || sz;
-        var srcH = custom.naturalHeight || sz;
+        var srcW = cw;
+        var srcH = ch;
+        var isAtk = false;
         if (isTwoFrame) {
-          srcW = Math.floor(custom.naturalWidth / 2);
-          var isAtk = (effPose === 'attack' || frame === 2 || frame === 'lunge' || frame === 'attack');
+          srcW = Math.floor(cw / 2);
+          isAtk = (effPose === 'attack' || frame === 2 || frame === 'lunge' || frame === 'attack');
           srcX = isAtk ? srcW : 0;
         }
         ctx.save();
@@ -2173,7 +2177,14 @@
           else ctx.drawImage(custom, Math.round(dx), Math.round(dy), sz, sz);
         }
         ctx.restore();
+        if (TSG.Assets && TSG.Assets._drawStats) {
+          TSG.Assets._drawStats.battle2fDraws++;
+          TSG.Assets._drawStats.lastBattle2fId = unitKey + ':' + (isAtk ? 'attack' : 'idle');
+        }
         return;
+      }
+      if (TSG.Assets && TSG.Assets._drawStats) {
+        TSG.Assets._drawStats.battleFallbacks++;
       }
       var bespoke = unit && unit.id && BESPOKE_BATTLE[unit.id];
       if (bespoke) {
@@ -2212,9 +2223,15 @@
 
     drawPortrait: function (ctx, unit, dx, dy, scale, opts) {
       var sc = scale || 1;
+      var resolved = (TSG.Assets && typeof TSG.Assets.resolveSpeaker === 'function')
+        ? TSG.Assets.resolveSpeaker(unit)
+        : null;
       var isStr = (typeof unit === 'string');
-      var unitObj = isStr ? { id: unit } : (unit || {});
-      var id = unitObj.id || '';
+      var unitObj = resolved || (isStr ? { id: unit } : (unit || {}));
+      var id = unitObj.id || (isStr ? unit : '');
+      if (id && TSG.Assets && typeof TSG.Assets.resolveAssetId === 'function') {
+        id = TSG.Assets.resolveAssetId(id);
+      }
       var o = opts || {};
       var sz = Math.round(24 * sc);
 
