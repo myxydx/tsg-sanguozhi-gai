@@ -1,0 +1,46 @@
+{
+  "task_id": "009_full_script_and_inbattle_dialogue",
+  "status": "pass",
+  "commit_or_patch_id": "bd274bf",
+  "changed_files": [
+    "CURRENT_STATE.md",
+    "data/story/act1_events.json",
+    "data/story/act2_events.json",
+    "data/story/act3_events.json",
+    "data/story/act4_events.json",
+    "docs/CHANGELOG.md",
+    "docs/CURRENT_STATE.md",
+    "docs/SYNC_HUB/inbox/009_full_script_and_inbattle_dialogue.md",
+    "docs/gdocs_manifest.json",
+    "src/config.js",
+    "src/data/act1_events.js",
+    "src/data/act2_events.js",
+    "src/data/act3_events.js",
+    "src/data/act4_events.js",
+    "src/engine/battle.js",
+    "src/engine/gamepad.js",
+    "src/engine/save.js",
+    "src/engine/story_flow.js",
+    "src/scenes/main.js",
+    "src/scenes/town.js",
+    "src/scenes/town_walk.js",
+    "src/scenes/world.js",
+    "tests/reports/balance_latest.csv",
+    "tests/verify_001_p0_mobile_and_five_passes.js",
+    "tests/verify_008_steam_prep.js",
+    "tests/verify_009_full_script_and_inbattle_dialogue.js"
+  ],
+  "checks": {
+    "on_battle_open_hook_wired": "pass (7 hulao beats, render-before-box, locked input, confirm/click/gamepad A ok)",
+    "act1_to_act4_expanded_beats": "pass (30 events, 264 beats, 11 on_battle_open confrontations)",
+    "portraits_in_battle_dialogue_hd": "pass (7 HD draws, 0 fallbacks)",
+    "safe_area_390x844_no_overlap": "pass (264 beats x 3 viewports)",
+    "zero_balance_regression": "pass (54 rows, normal 100%, xuzhou epic 36.67% PASS, 0 timeout, 0 skip; workspace WIP skill-tree/traits produced 4 epic TOO_EASY alerts noted for review)",
+    "pushed_to_origin_master": "pass (bd274bf650b80aab9d8ed646c785292d091532c1)"
+  },
+  "deferred_items": [
+    "6 Lyria BGM MP3s (assets/audio/bgm_*.mp3; Web Audio 13-track synth active)",
+    "5 remaining P1 portrait JPGs (menghuo, tianyu, lukang, wudang, qiangdi; 19/24 zero-404 manifest)"
+  ],
+  "open_blockers": []
+}
