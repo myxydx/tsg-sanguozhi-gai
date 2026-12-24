@@ -71,7 +71,7 @@
     if (typeof window !== 'undefined' && window.TSG_ASSET_VERSION) {
       return String(window.TSG_ASSET_VERSION);
     }
-    return '1.0.7';
+    return '1.0.8';
   }
 
   // 仅在 http:/https: 协议下附加缓存穿透版本号，file:// 与无 protocol 无头环境严格跳过
@@ -464,6 +464,11 @@
 
       var iw = img.naturalWidth;
       var ih = img.naturalHeight;
+      // 新版原生像素风立绘 (<=256px) 直接保留锐利原图，避免二次模糊降采样
+      if (iw > 0 && ih > 0 && iw <= 256 && ih <= 256) {
+        this.pixelCache[normId] = img;
+        return img;
+      }
       var side = Math.min(iw, ih);
       var sx = (iw - side) * 0.5;
       var sy = Math.min((ih - side) * 0.16, ih - side);
