@@ -1,0 +1,42 @@
+{
+  "task_id": "007_live_loop_portraits_sprites_and_steam_prep",
+  "status": "pass",
+  "commit_or_patch_id": "c1355ea",
+  "changed_files": [
+    "CURRENT_STATE.md",
+    "docs/CHANGELOG.md",
+    "docs/CURRENT_STATE.md",
+    "docs/SYNC_HUB/inbox/007_live_loop_portraits_sprites_and_steam_prep.md",
+    "docs/gdocs_manifest.json",
+    "index.html",
+    "src/config.js",
+    "src/engine/assets.js",
+    "src/engine/audio.js",
+    "src/engine/gamepad.js",
+    "src/engine/renderer.js",
+    "src/engine/save.js",
+    "src/engine/sprites.js",
+    "src/engine/storage_adapter.js",
+    "src/engine/story_flow.js",
+    "src/engine/story_state.js",
+    "src/scenes/chronicle_ui.js",
+    "src/scenes/main.js",
+    "src/scenes/town.js",
+    "src/scenes/world.js",
+    "tests/reports/balance_latest.csv",
+    "tests/verify_007_live_loop_and_steam_base.js"
+  ],
+  "checks": {
+    "dialogue_hd_portrait_active": "pass (36 HD draws, 0 fallbacks, onloadRedraws=13, 64x64)",
+    "battle_2f_sprite_drawimage_active": "pass (24 *_2f drawImage calls, 0 fallbacks, flash-safe)",
+    "storyflow_live_loop_wired": "pass (28 live events ACT_1..ACT_4 + IF/meta_complete + save/restore)",
+    "xuzhou_epic_balance_fixed": "pass (win=40.00%, turns=9.03, status=PASS, 0 timeout, 0 skip)",
+    "storage_adapter_and_gamepad_ready": "pass (9 StorageAdapter ops, 0 leaked localStorage, Gamepad edge-trigger ok, v1.0.7)",
+    "pushed_to_origin_master": "pass (c1355eafb2f4ad38e6d615bb3ee90e77d52874bb)"
+  },
+  "deferred_items": [
+    "6 Lyria BGM MP3s (assets/audio/bgm_*.mp3; Web Audio 13-track synth active)",
+    "5 remaining P1 portrait JPGs (menghuo, tianyu, lukang, wudang, qiangdi; 19/24 zero-404 manifest)"
+  ],
+  "open_blockers": []
+}
