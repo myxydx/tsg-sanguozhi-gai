@@ -668,6 +668,38 @@
     },
   ];
 
+  // Phase 4 / P4-1 · 声明式品牌与发行更名配置（严禁改动下列冻结存档 Key 以保障旧档 100% 兼容）
+  // 商业化发行前可通过 window.TSG_BRAND_OVERRIDE = TSG.BRAND.steamCandidate 一键切换原创标题
+  var brandOverride = (typeof window !== 'undefined' && window.TSG_BRAND_OVERRIDE && typeof window.TSG_BRAND_OVERRIDE === 'object')
+    ? window.TSG_BRAND_OVERRIDE
+    : null;
+  TSG.BRAND = {
+    title: (brandOverride && brandOverride.title) || '吞食天地：三国志改',
+    titleDisplay: (brandOverride && brandOverride.titleDisplay) || '吞 食 天 地',
+    subtitle: (brandOverride && brandOverride.subtitle) || '暗影龙玺 · 蜀汉逆天改命（184～280）',
+    tagline: (brandOverride && brandOverride.tagline) || '桃园新手村起步 × 420×300 宏大九州 × 十章魔改剧情 × 招降名将',
+    badge: (brandOverride && brandOverride.badge) || 'FC RETRO',
+    scrollTitle: (brandOverride && brandOverride.scrollTitle) || '季汉本纪',
+    steamCandidate: {
+      title: '季汉本纪：九州逆命',
+      titleDisplay: '季 汉 本 纪',
+      titleEn: 'Chronicles of Shu-Han: Mandate Rewritten',
+      subtitle: '暗影龙玺 · 蜀汉逆天改命（184～280）',
+      tagline: '桃园起步 × 宏大九州 × 十章史传抉择 × 四幕群像本纪',
+      badge: 'RETRO RPG',
+      scrollTitle: '季汉本纪',
+    },
+    storageKeys: {
+      savePrefix: 'tsg_fc_save_',
+      saveSlots: ['tsg_fc_save_auto', 'tsg_fc_save_1', 'tsg_fc_save_2', 'tsg_fc_save_3'],
+      settingsKey: 'tsg_fc_settings_v1',
+      clearedKey: 'tsg_fc_cleared_v1',
+      audioPrefsKey: 'tsg_audio_prefs',
+      exportAppId: 'tsg_fc',
+      frozenForCompatibility: true,
+    },
+  };
+
   TSG.checkAchievements = function (state) {
     if (!state) return [];
     state.stats = state.stats || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0 };
@@ -678,6 +710,9 @@
       if (!state.unlockedAchievements[a.id] && a.check(state)) {
         state.unlockedAchievements[a.id] = true;
         newly.push(a);
+        if (TSG.SteamBridge && typeof TSG.SteamBridge.unlockAchievement === 'function') {
+          TSG.SteamBridge.unlockAchievement(a.id);
+        }
         if (a.bonus && a.bonus.hpPct && state.party) {
           state.party.forEach(function (g) {
             if (TSG.recalcGeneral) TSG.recalcGeneral(g, state);

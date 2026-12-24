@@ -1259,6 +1259,9 @@
       if (this.state && this.state.difficulty && TSG.SETTINGS) {
         TSG.SETTINGS.difficulty = this.state.difficulty;
       }
+      if (this.state && this.state.unlockedAchievements && TSG.SteamBridge && typeof TSG.SteamBridge.syncAll === 'function') {
+        TSG.SteamBridge.syncAll(this.state.unlockedAchievements);
+      }
       this.transitionTo(function () {
         self.scene = 'world';
         TSG.WorldScene.enter(self.state);

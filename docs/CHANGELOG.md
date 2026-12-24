@@ -30,6 +30,31 @@
 
 ---
 
+## [v1.0.7-task008] - 2026-12-24
+
+> 执行 `SYNC_HUB TASK: 008_steam_compliance_and_packaging_prep`（Google Doc `1nyWsgZ_o9yZeKkt3YwjyB7QuJprTSGksCkz7v_qhIsc`）。
+
+### 新增与完善 (Added & Changed)
+- **P4-1 原创更名与 Steam AI 内容披露清单**（`docs/STEAM_COMPLIANCE.md`、`src/config.js`）：
+  - 全仓审计用户可见界面（`index.html`、`src/scenes/main.js`）、非用户可见注释与文档中的第三方商标/IP 联想字样；
+  - 新增声明式品牌配置 `TSG.BRAND`（支持 `window.TSG_BRAND_OVERRIDE` 切换原创候选名《季汉本纪：九州逆命》），并明确冻结 6 组既有存档 Key 与导出标识（`tsg_fc_save_*`、`tsg_fc_settings_v1`、`tsg_fc_cleared_v1`、`tsg_audio_prefs`、`app: 'tsg_fc'`）；
+  - 完成 Steamworks **Pre-Generated vs Live-Generated AI** 披露核对表与中英文商店页披露草稿（区分 19 张立绘 + 7 张背景 + 5 张暂缓 P1 立绘、AI 辅助起草经史料校订文本 + Web Audio 程序化 13 曲/6 首暂缓 Lyria BGM、以及纯代码驱动引擎 + 核心 6 将 `*_2f.png` 精灵表）。
+- **P4-2 成就桥接层 `TSG.SteamBridge`**（`src/engine/steam_bridge.js`、`src/config.js`、`src/scenes/main.js`、`index.html`）：
+  - 将全部 20 项 `TSG.ACHIEVEMENTS` 1:1 映射至 `ACH_01`–`ACH_20`，提供 `unlockAchievement(id)`、`syncAll(unlockedIds)`、`isAvailable()`、`setRuntime()` 与错误隔离；
+  - 无 Steamworks 运行时时静默空操作并保留本地成就追踪；已挂载至 `TSG.checkAchievements()` 新解锁触发与 `TSG.Game.loadState()` 读档补同步。
+- **Steam Deck / 手柄全场景导航闭环**（`src/engine/gamepad.js`、`src/scenes/chronicle_ui.js`）：
+  - 扩展 `TSG.Gamepad` 覆盖大地图/城池/地宫探索、城池子菜单（含 `LB/RB` 栏位切换）、战斗指令网格（`A/B/X/Y/LB/RB`）与 `[H]` 史官竹简/四幕史传页签（无条件 `LB/RB` 切页签、传入正 `dt` 时方向键长按连发，无手柄零开销静默空操作）；
+  - `TSG.ChronicleUI` `［史传］` 页签新增 `storyCursor` 焦点高亮与 `tabPrev/tabNext` 键盘/手柄支持（可纯手柄触发幕间事件与挽歌卡重阅）。
+- **桌面封装与 Steam Cloud 接入指引**（`docs/STEAM_PACKAGING_GUIDE.md`）：
+  - 提供外部目录 Electron `package.json` / `main.js` / `preload.js` 最小模板、3 步 `TSG.StorageAdapter` 切换 Steam Cloud (`steam_cloud_adapter.js`) 示例，以及 7 BG + 19 立绘 + 6 `*_2f.png` 离线打包清单；
+  - 主仓库继续保持零依赖（无 `package.json` / `node_modules`、`window.TSG_ASSET_VERSION = '1.0.7'` 未变）；6 首 Lyria BGM 与余下 5 张 P1 立绘维持暂缓。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否
+- 旧存档兼容策略：6 组存储 Key 与 JSON 导出标识完全冻结不变，100% 向后兼容；`file://` 离线运行零 Regression。
+
+---
+
 ## [v1.0.6-task007] - 2026-12-24
 
 > 执行 `SYNC_HUB TASK: 007_live_loop_portraits_sprites_and_steam_prep`（Google Doc `1J7YgRg8TksKRXgSOrGR3NuCAU_Ibxb9ZIdI64J_6Ar8`）。
