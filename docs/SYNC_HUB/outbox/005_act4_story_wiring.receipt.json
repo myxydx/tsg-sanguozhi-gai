@@ -1,0 +1,37 @@
+{
+  "task_id": "005_act4_story_wiring",
+  "status": "pass",
+  "commit_or_patch_id": "70f9594",
+  "changed_files": [
+    "data/story/acts.json",
+    "data/story/act4_events.json",
+    "src/data/act1_events.js",
+    "src/data/act4_events.js",
+    "src/engine/story_flow.js",
+    "src/data/maps.js",
+    "index.html",
+    "docs/gdocs_manifest.json",
+    "docs/SYNC_HUB/inbox/005_act4_story_wiring.md",
+    "tests/verify_002_story_art_city_visuals.js",
+    "tests/verify_003_act2_story_wiring.js",
+    "tests/verify_004_act3_story_wiring.js",
+    "tests/verify_005_act4_story_wiring.js",
+    "docs/CHANGELOG.md",
+    "docs/CURRENT_STATE.md",
+    "CURRENT_STATE.md"
+  ],
+  "checks": {
+    "act4_story_wired": "pass (acts.json ACT_1..4 all ready, ACT_4 event_count=8; act4_events.json mirrored in src/data/act4_events.js; 8 events A4_E01..A4_E06B gated behind act3_cleared; 5 ACT_4 epitaph cards validated with 0 errors and 0 pendingPatches)",
+    "if_gate_deterministic": "pass (evaluateAct4IfGate enforces IF_C1_COURT court_stability>=70 && huang_hao_influence<=30, IF_C2_LOGISTICS supply_reserve_ratio>=0.35 && civilians_saved==true, IF_C3_VETERANS jiang_wei_alive_check && (liao_hua_alive || zhang_yi_alive); exact boundary pass & all 6 failure sub-cases locked)",
+    "dual_ending_routing": "pass (historical route runs A4_E01->A4_E02->A4_E03->A4_E04->A4_E05A->A4_E06A; IF route runs A4_E01->A4_E02->A4_E03->A4_E04->A4_E05B; forbids_flags keeps endings mutually exclusive; A4_E06B meta_complete unlocks only after both end_hist_done and end_if_done)",
+    "act4_city_biomes_mapped": "pass (xiangping/dangu->north_plains, tazhong/jianmen/yinping/mianzhu->shu_mountain, xiling->jing_river)",
+    "save_restore_mid_act4": "pass (stopped after A4_E03 with IF metrics & flags set, round-tripped via TSG.Save.normalize & TSG.StoryState.deserialize, resumed A4_E04->A4_E05B; all 5 ACT_4 epitaphs render cleanly in safe areas 390x844/375x667/960x640; Task 001-004 & P0-P4 regressions PASS; sim_balance COORD CHECK PASS)"
+  },
+  "balance_notes": {
+    "ch2_xuzhou_epic_basic": "30-run baseline win=76.67% (TOO_EASY). Recommendation only (no combat numbers modified): consider +8% to +12% HP/DEF or +1 Lv on xuzhou epic garrison to keep epic win rate around 45-60% without affecting 0-timeout / 0-BOSS_PHASE_SKIP baseline."
+  },
+  "open_blockers": [
+    "6 Lyria BGM MP3 tracks (assets/audio/bgm_*.mp3) remain deferred by user; Web Audio 13-track synth active",
+    "5 remaining P1 portrait JPGs (menghuo, tianyu, lukang, wudang, qiangdi) remain deferred by user; 19/24 JPGs active with zero-404 manifest"
+  ]
+}
