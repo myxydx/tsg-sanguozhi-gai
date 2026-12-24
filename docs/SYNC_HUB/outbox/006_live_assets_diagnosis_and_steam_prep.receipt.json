@@ -1,0 +1,52 @@
+{
+  "task_id": "006_live_assets_diagnosis_and_steam_prep",
+  "status": "pass",
+  "commit_or_patch_id": "65b3705",
+  "changed_files": [
+    "src/engine/assets.js",
+    "src/engine/char_art_loader.js",
+    "src/engine/sprites.js",
+    "src/scenes/dungeon.js",
+    "src/scenes/main.js",
+    "index.html",
+    "docs/gdocs_manifest.json",
+    "docs/SYNC_HUB/inbox/006_live_assets_diagnosis_and_steam_prep.md",
+    "tests/verify_006_live_assets_and_steam_prep.js",
+    "docs/CHANGELOG.md",
+    "docs/CURRENT_STATE.md",
+    "CURRENT_STATE.md"
+  ],
+  "root_causes_found_and_fixed": [
+    "Live GitHub Pages (https://myxydx.github.io/tsg-sanguozhi-gai/) already returned HTTP 200 for tested bg/portrait/*_2f.png paths with max-age=600, so repeat visitors could run stale JS predating df76f05; added Cache-Control meta + HTTP-only ?v=1.0.5 via TSG.Assets.withVersion() (file:// skipped).",
+    "Canonical snake_case IDs (liu_bei..zhuge_liang) did not resolve to legacy asset keys (liubei..zhugeliang) in TSG.Assets or TSG.Sprites.drawBattle(); added ID_ALIASES and resolveAssetId().",
+    "TSG.Assets.preloadAll() previously queued 7 BGs and alphabetically-sorted portraits before core-6 assets and never preloaded MANIFEST.battle (*_2f.png), while CharArtLoader kept a separate spriteImages cache causing first-frame fallback/duplicate downloads; unified optionalCache and prioritized core-6 *_2f.png (~3.4KB) + core-6 portraits right after batch 0 (title_main.jpg).",
+    "src/scenes/dungeon.js bypassed TSG.Assets.resolveSpeaker(), hiding portraits for TSG.ROSTER_EXT speakers inside dungeon dialogs; aligned dungeon.js with world.js and town_walk.js."
+  ],
+  "checks": {
+    "subpath_http_200_core6": "pass (32/32 HTTP 200 under /tsg-sanguozhi-gai/: 7 bg JPG + 19 portrait JPG + 6 battle *_2f.png with ?v=1.0.5 and valid MIME types; zero leading '/')",
+    "draw_battle_key_match": "pass (canonical liu_bei..zhuge_liang and legacy liubei..zhugeliang both resolve *_2f.png in TSG.Sprites.drawBattle and TSG.CharArtLoader.drawMiniSprite, slicing sx=0 idle / sx=48 attack)",
+    "draw_portrait_key_match": "pass (canonical and legacy keys both return true in hasHDPortrait/drawHDPortrait and source='perler_jpg' in drawDialoguePortrait; dungeon.js wired to resolveSpeaker)",
+    "zero_silent_fallback_core6": "pass (shared optionalCache yields 0 duplicate liubei_2f.png requests; getPortraitAudit().battle2f=6/6 with fallbackIds=[]; getLiveAssetSummary='v1.0.5 | BG 7/7 | PT 19/24 (miss:5) | B2F 6/6 | rev:32'; Task 001-005 & P0-P4 regressions PASS; sim_balance COORD CHECK PASS)",
+    "phase4_steam_checklist_ready": "pass (read-only audit complete; 0 Electron/NW.js deps and no package.json added)"
+  },
+  "balance_notes": {
+    "ch2_xuzhou_epic_basic": "30-run baseline win=76.67% (TOO_EASY). Recommendation only (no combat math modified): consider +8% to +12% HP/DEF or +1 Lv on xuzhou epic garrison to target 45-60% without affecting 0-timeout / 0-BOSS_PHASE_SKIP baseline."
+  },
+  "phase4_steam_checklist": {
+    "P4_1_packaging_and_compliance": [
+      "Confirm original IP-safe title/branding rename before Steam store listing (avoid Capcom/Destiny of an Emperor naming).",
+      "Prepare truthful AI-generated content disclosure covering portrait JPGs, background JPGs, and any future Lyria BGM MP3s.",
+      "Wrap static root (index.html, style.css, src/, assets/, data/) in Electron or NW.js only when Phase 4 begins (no package.json added yet); disable remote fetch and preserve offline boot."
+    ],
+    "P4_2_cloud_achievements_gamepad": [
+      "Extract thin StorageAdapter (getItem/setItem/removeItem) replacing direct localStorage calls currently isolated to src/engine/save.js (10 refs) and src/engine/audio.js (6 refs) so Steam Cloud / file-backed saves swap cleanly.",
+      "Map existing 20 unlockedAchievements entries in TSG.Game.state.stats/config.js to Steamworks achievement API IDs via a no-op stub in web builds.",
+      "Add polling Gamepad API bridge (0 refs currently in codebase) mapping D-pad/left-stick + A/B/Start/Select/LB/RB to existing keyboard/Touch actions for Steam Deck compatibility."
+    ]
+  },
+  "open_blockers": [
+    "6 Lyria BGM MP3 tracks (assets/audio/bgm_*.mp3) remain deferred by user; Web Audio 13-track synth active",
+    "5 remaining P1 portrait JPGs (menghuo, tianyu, lukang, wudang, qiangdi) remain deferred by user; 19/24 JPGs active with zero-404 manifest",
+    "Live visual inspection on GitHub Pages still shows 2x exports of BESPOKE_BATTLE pixels for core-6 *_2f.png (by design for pixel continuity); confirm post-deploy ?debug=assets reports 'v1.0.5 | BG 7/7 | PT 19/24 | B2F 6/6'"
+  ]
+}
