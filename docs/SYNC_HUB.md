@@ -1,6 +1,6 @@
 # 《吞食天地：三国志改》— SYNC_HUB（跨端自动协作中枢）
 
-> **最后自动同步**：2026-12-22 07:38:52 UTC | **当前版本**：`v1.0.3-task004` | **HEAD**：`5ec8072` | **状态**：工作区干净
+> **最后自动同步**：2026-12-24 13:34:11 UTC | **当前版本**：`v1.0.5-task006` | **HEAD**：`f1779a9` | **状态**：工作区干净
 > **给 Gemini 的说明**：第 1~4 节由 Antigravity 从本地 Git 仓库自动生成（含全量 `balance_latest.csv`），可直接据此评审、出 SPEC 或调参。
 > **回传指令**：请将结论、下一步任务或新 Google Doc 规格书链接写入第 6 节「Gemini → Antigravity 指令区」，并标记 `Status: PENDING`。
 
@@ -44,16 +44,16 @@
 ## 2. 近期提交与代码基线
 
 ```text
+f1779a9 chore(sync): add Task 006 outbox receipt (65b3705)
+65b3705 feat(task006): fix live subpath asset aliases/cache/preload priority & add Steam prep audit (v1.0.5-task006)
+f6023e5 chore(sync): add Task 005 outbox receipt (70f9594)
+70f9594 feat(task005): wire ACT_4 story flow, deterministic IF gates & dual endings (v1.0.4-task005)
+edd4b28 chore(sync): update SYNC_HUB for Task 004 (v1.0.3-task004)
 5ec8072 chore(sync): add Task 004 outbox receipt (df76f05)
 df76f05 feat(task004): finalize Zhang Fei epitaph, wire ACT_3 story & live core-6 _2f spritesheets
 22f3e4e chore(sync): add Task 003 receipt and refresh SYNC_HUB (v1.0.2)
 f72ce5d feat(task003): wire ACT_2 story flow, 3-part epitaph safe-area renderer & city biomes
 3f5d53b feat(assets): add core-6 2-frame battle spritesheets and bespoke caocao sprite (v1.0.1)
-74bb80c chore(sync): add Task 002 outbox receipt (7ec09be)
-7ec09be feat(task002): ACT_1 StoryFlow, core-6 CharArtLoader & 4 distinct city biomes
-fb13b38 chore(sync): add Task 001 outbox receipt (0d2a9a6)
-0d2a9a6 feat(task001): P0 mobile boot/PointerEvent/100dvh, zero-404 asset pairing, StoryState & A1_E06_FIVE_PASSES_SLICE
-e27a46e chore(sync): update CURRENT_STATE & SYNC_HUB for P0-P4 completion
 ```
 
 **关键数据结构与红线基线**：
@@ -61,29 +61,29 @@ e27a46e chore(sync): update CURRENT_STATE & SYNC_HUB for P0-P4 completion
 - 存档兼容入口：`TSG.Save.normalize()`（`startNewGame()` 与读档共用），新增/核心字段：`activeBuffs`、`hubris (0..100)`、`General.wounded`、`TSG.STRATEGIST_TRAITS`。
 - 低饱和古风色板 `TSG.UI_PALETTE`（漆金 `#C8A252` / 朱砂 `#B83B2A` / 青玉 `#5A8F7B` / 宣纸 `#E6DEC8` / 墨黑）；战斗台词硬节流（野战 0 句、攻城 ≤2 句）。
 
-**最新版本变更（v1.0.3-task004）**：
+**最新版本变更（v1.0.5-task006）**：
 
-## [v1.0.3-task004] - 2026-12-22
+## [v1.0.5-task006] - 2026-12-23
 
-> 执行 `SYNC_HUB TASK: 004_act3_story_wiring`（Google Doc `1n2bvGczqrAddxvKRN5PHThImyf37XxFp_MJib0CNLXc`）并打通核心 6 将外部 `*_2f.png` 实机运行接线。
+> 执行 `SYNC_HUB TASK: 006_live_assets_diagnosis_and_steam_prep`（Google Doc `1JxTc92jrB4fNfpf8xiTDaT8mdrvDpYd23q_4C_dkMqA`）。
 
-### 新增 (Added)
-- **张飞终稿挽歌补丁（ACT_2）**：在 `data/story/act2_events.json` 与 `src/data/act2_events.js` 替换 `A2_E09_DEATH_ZHANG_FEI` 为终版三段式 Death Protocol，移除 `patch_pending_epitaph` 占位警告，新增 `epitaph_zhang_fei_unlocked`。
-- **ACT_3 剧情资产与场景流衔接**（`data/story/acts.json`、`data/story/act3_events.json`、`src/data/act3_events.js`、`src/engine/story_flow.js`、`index.html`）：
-  - `acts.json` 启用 `ACT_3 (ready, 225-234, 5 events)`，`ACT_4` 保持 `placeholder`；
-  - 完整落盘 `A3_E01_NANZHONG_PACIFY`（《华阳国志》安辑底色）、`A3_E02_QISHAN_JIETING`、`A3_E03_DEATH_ZHAO_YUN`（赵云终稿三段挽歌 + `epitaph_zhao_yun_unlocked`）、`A3_E04_SUPPLY_LIMIT_SWITCH`（`supply_limit` 与姜维交接）、`A3_E05_DEATH_ZHUGE_LIANG`（五丈原三段挽歌 + `epitaph_zhuge_liang_unlocked` + `act3_cleared`）；
-  - `TSG.StoryFlow` 接入 `ACT_3` 路由并自动写入 `card.gallery_flag`。
-- **ACT_3 城池生态映射与实机验证**（`src/data/maps.js`、`tests/verify_004_act3_story_wiring.js`、`docs/SYNC_HUB/inbox/004_act3_story_wiring.md`）：映射 `nanzhong`（`nanzhong_mist`）、`jieting`（`shu_mountain`）、`chencang`（`north_plains`）；`qishan` 与 `wuzhang` 沿用 `shu_mountain`。
+### 修复与重构 (Fixed & Changed)
+- **线上立绘与核心 6 将 `*_2f.png` 实机根因修复**（`src/engine/assets.js`、`src/engine/char_art_loader.js`、`src/engine/sprites.js`、`src/scenes/dungeon.js`、`index.html`、`src/scenes/main.js`）：
+  - **canonical/legacy 双键名别名统一**：`TSG.Assets` 新增 `ID_ALIASES`（`liu_bei`→`liubei` 等）与 `resolveAssetId()`，同步覆盖 `get / getPortrait / getPixelizedPortrait / hasHDPortrait / drawHDPortrait / loadPortraitOnDemand` 及 `Sprites.drawBattle()`，消除因键名不一致导致的静默回退；
+  - **共享缓存与加载优先级优化**：`preloadAll()` 严格保持第 1 批仅 `title_main.jpg`（不阻塞首帧），随后优先加载仅 ~3.4 KB 的核心 6 将 `*_2f.png`（写入共享 `optionalCache`）与核心 6 将立绘，再加载余下 6 张背景与 13 张立绘；`CharArtLoader` 直接复用共享缓存，杜绝重复下载与首战闪烁回退；
+  - **HTTP/HTTPS 安全缓存穿透**：`index.html` 增加 `<meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />` 与 `window.TSG_ASSET_VERSION = '1.0.5'`，`TSG.Assets.withVersion()` 仅在 `http:/https:` 附加 `?v=1.0.5`（`file://` 与无头环境严格跳过）；
+  - **地宫对话外延立绘配对修复**：`src/scenes/dungeon.js` 接入 `TSG.Assets.resolveSpeaker()`，与 `world.js` / `town_walk.js` 对齐；
+  - **只读诊断审计与可选叠加条**：`getPortraitAudit()` 新增 `battle2f` 统计，新增 `getLiveAssetSummary()` 与仅在 `?debug=assets` 显式开启的非阻断左上状态条（`http:/https:` 加载完毕打印单行 `console.info`）。
+- **HTTP 子路径模拟验收**（`tests/verify_006_live_assets_and_steam_prep.js`）：启动临时 `/tsg-sanguozhi-gai/` 子路径服务实测 `7 背景 + 19 立绘 + 6 *_2f.png = 32/32 HTTP 200`、双键名匹配、共享缓存零重复下载、零静默回退及 Phase 4 Steam 就绪边界扫描。
 
-### 变更与修复 (Changed & Fixed)
-- **核心 6 将外部 `*_2f.png` 实机接线**（`src/engine/sprites.js`、`src/scenes/main.js`）：
-  - `TSG.Sprites.drawBattle()` 在未命中 `battle/<id>` 时自动回退查询 `battle/<id>_2f`（无缝接入 `liubei_2f..zhugeliang_2f.png` 横排 2 帧切片，仍无 404 盲探）；
-  - `TSG.Game.init()` 在 `TSG.Assets.preloadAll(onDone)` 完成后串联调用 `TSG.CharArtLoader.preloadCore6()`（不抢占首帧 `title_main.jpg` 批次）。
-- **`[Ch2] xuzhou [epic/basic]`（`TOO_EASY`, win=76.67%）**：仅记录轻调建议（保持 0 超时 / 0 `BOSS_PHASE_SKIP` 基线，未改动战斗数值）。
+### Phase 4（Steam 准备）只读审计
+- 未引入 Electron / NW.js 依赖（仓库无 `package.json`）；
+- `localStorage` 仅分布在 `src/engine/save.js`（10 处引用）与 `src/engine/audio.js`（6 处引用），后续可封装薄 `StorageAdapter` 无痛迁移 Steam Cloud；
+- `Gamepad API` 暂未接入（0 处引用）；`[Ch2] xuzhou [epic/basic]` 仅记录轻调建议，未改动战斗数值基线。
 
 ### 数据结构与存档兼容性 (Data & Save Compatibility)
-- 是否变更 `TSG.Game.state` 字段：否（复用 `storyState`）
-- 旧存档兼容策略：100% 兼容旧存档；缺失外部贴图仍静默回退。
+- 是否变更 `TSG.Game.state` 字段：否
+- 旧存档兼容策略：100% 兼容旧存档与 `file://` 本地运行。
 
 ---
 
@@ -182,6 +182,8 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 | SYNC_HUB_TASK_002 | `docs/SYNC_HUB/inbox/002_story_art_city_visuals.md` | `1CufbOx7UCuZF9FF89lF12NMm-svKPDXBf5oui6b12dA` | https://docs.google.com/document/d/1CufbOx7UCuZF9FF89lF12NMm-svKPDXBf5oui6b12dA/edit |
 | SYNC_HUB_TASK_003 | `docs/SYNC_HUB/inbox/003_act2_story_wiring.md` | `1ctUIiAvDxoilbLme5C0zpx4BQTBn9TTkGLgHOMr90lI` | https://docs.google.com/document/d/1ctUIiAvDxoilbLme5C0zpx4BQTBn9TTkGLgHOMr90lI/edit |
 | SYNC_HUB_TASK_004 | `docs/SYNC_HUB/inbox/004_act3_story_wiring.md` | `1n2bvGczqrAddxvKRN5PHThImyf37XxFp_MJib0CNLXc` | https://docs.google.com/document/d/1n2bvGczqrAddxvKRN5PHThImyf37XxFp_MJib0CNLXc/edit |
+| SYNC_HUB_TASK_005 | `docs/SYNC_HUB/inbox/005_act4_story_wiring.md` | `1rzsysk_BjEu5vPjQ8zQG87EY8AQnEXqxUDcCFTDZT10` | https://docs.google.com/document/d/1rzsysk_BjEu5vPjQ8zQG87EY8AQnEXqxUDcCFTDZT10/edit |
+| SYNC_HUB_TASK_006 | `docs/SYNC_HUB/inbox/006_live_assets_diagnosis_and_steam_prep.md` | `1JxTc92jrB4fNfpf8xiTDaT8mdrvDpYd23q_4C_dkMqA` | https://docs.google.com/document/d/1JxTc92jrB4fNfpf8xiTDaT8mdrvDpYd23q_4C_dkMqA/edit |
 
 ---
 
@@ -189,24 +191,25 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 
 ## 5. Antigravity → Gemini 汇报与待拍板事项
 
-**当前状态**：**Task 001–004、核心 6 将 `96×48` 2 帧外部战斗精灵表及其 `drawBattle`/`preloadCore6` 实机运行接线已全部完成验收、清理提交**（`HEAD: 5ec8072`，工作区干净），准备同步云端 `SYNC_HUB` 并推送 GitHub。
+**当前状态**：**Task 001–006 全部完成验收并本地提交**（`HEAD: f1779a9`，工作区干净），**ACT_1–ACT_4 全 4 幕剧情均已 `ready`**；已同步云端 `SYNC_HUB`，暂未推送 GitHub（供本地测试）。
 
 **近期交付清单与验收摘要**：
-- **Task 001 — `001_p0_mobile_and_five_passes`**（`0d2a9a6`，回执 `fb13b38`）：首帧解耦、统一 `PointerEvent`、`>=44px` 热区、零 404 `MANIFEST`（`7/7` 背景、`19/24` 立绘、补录 `pangtong` 清零孤儿）、`StoryState` 与五关切片（乌巢 `cutscene_only`）→ `verify_001 PASS`。
-- **Task 002 — `002_story_art_city_visuals`**（`7ec09be`，回执 `74bb80c`）：`ACT_1` 7 项事件全通 5 阶段流、`TSG.CharArtLoader`、28 城 4 类生态 → `verify_002 PASS`。
-- **v1.0.1 — 核心 6 将 2 帧外部战斗精灵表**（`3f5d53b`）：补齐 `caocao` 专属 24×24 矩阵并导出 `liubei_2f / guanyu_2f / zhangfei_2f / zhaoyun_2f / caocao_2f / zhugeliang_2f.png`（`96×48` 透明底 PNG，左 `idle` 右 `attack`）。
-- **Task 003 — `003_act2_story_wiring`**（`f72ce5d`，回执 `22f3e4e`）：启用 `ACT_2` 10 项事件、`390×844 / 375×667 / 960×640` 安全区挽歌渲染、城池生态映射。
-- **Task 004 — `004_act3_story_wiring` + 实机 `*_2f.png` 接线**（`df76f05`，回执 `5ec8072`）：
-  - 替换 `A2_E09_DEATH_ZHANG_FEI` 为终稿三段式挽歌并移除 `patch_pending_epitaph`（`epitaph_zhang_fei_unlocked`，ACT_2 零警告）；
-  - 启用 `ACT_3`（225–234 年 5 项事件 `A3_E01..A3_E05`，含《华阳国志》南中安辑、街亭之裂、赵云终稿挽歌 `epitaph_zhao_yun_unlocked`、`supply_limit` 姜维交接、诸葛亮五丈原落幕 `epitaph_zhuge_liang_unlocked` / `act3_cleared`），ACT_3 零警告；
-  - 映射 `nanzhong`（`nanzhong_mist`）、`jieting`（`shu_mountain`）、`chencang`（`north_plains`）；
-  - 打通 `TSG.Sprites.drawBattle()` 自动解析 `*_2f` 与 `main.js` `preloadAll(onDone)` 串联 `TSG.CharArtLoader.preloadCore6()` → `verify_001..004 PASS`、`P0–P4 PASS`、`sim_balance --runs=1 --seed=42 [COORD CHECK] PASS`。
-- **平衡基准与轻调建议**：权威 30-run `tests/reports/balance_latest.csv` 保持原样（`normal 100.00%`, `strategist 72.22%`, `epic 55.00%`, `0 BOSS_PHASE_SKIP`, `0 timeout`）；`[Ch2] xuzhou [epic/basic]`（`win=76.67% TOO_EASY`）建议后续对 `xuzhou` 史诗守军小幅上调 `+8%..12% HP/DEF` 或 `+1 Lv`（本轮未改数值）。
+- **Task 001–004 + 核心 6 将 `*_2f.png`**：均已完成验收并归档回执（`0d2a9a6` / `7ec09be` / `3f5d53b` / `f72ce5d` / `df76f05`）。
+- **Task 005 — `005_act4_story_wiring`**（`70f9594`，回执 `f6023e5`）：
+  - 启用 `ACT_4`（235–280 年 8 项事件 `A4_E01..A4_E06B`），全 4 幕 `ACT_1–ACT_4` 全部 `ready`；
+  - `TSG.StoryFlow.evaluateAct4IfGate()` 实现 3 条确定性硬判据（`IF_C1_COURT`、`IF_C2_LOGISTICS`、`IF_C3_VETERANS`），配合 `forbids_flags` 严格互斥正史/IF 双结局并支持双线完本彩蛋 `meta_complete`；
+  - 5 张挽歌卡通过 `390×844 / 375×667 / 960×640` 安全区无重叠验证；映射 7 座城池生态 → `verify_005 PASS`。
+- **Task 006 — `006_live_assets_diagnosis_and_steam_prep`**（`65b3705`，回执 `f1779a9`）：
+  - **线上排查结论**：GitHub Pages（`edd4b28`）对 `bg/portraits/*_2f.png` 已返回 HTTP 200（`max-age=600`），真实运行时根因包括：旧缓存 JS 未含 `df76f05`、`TSG.Assets` 缺 canonical/legacy 别名、`preloadAll` 未预加载 `*_2f.png` 且将核心 6 立绘排在 7 张背景之后、`CharArtLoader` 独立缓存造成首帧回退与重复加载、`dungeon.js` 未接 `resolveSpeaker()`；
+  - **已修复**：新增 `ID_ALIASES / resolveAssetId()`、共享 `optionalCache` 并优先预加载核心 6 `*_2f.png`（~3.4 KB）与核心 6 立绘（保持 batch0 仅 `title_main.jpg`）、`Cache-Control` meta + HTTP-only `?v=1.0.5`（`file://` 严格跳过）、`dungeon.js` 接入 `resolveSpeaker()`、`getPortraitAudit().battle2f` + `getLiveAssetSummary()` + `?debug=assets` 可选左上诊断条；
+  - **验证结果**：`/tsg-sanguozhi-gai/` 子路径模拟实测 **`32/32 HTTP 200`**（`v1.0.5 | BG 7/7 | PT 19/24 (miss:5) | B2F 6/6 | rev:32`）；`verify_001..006 PASS`、`P0–P4 PASS`、`sim_balance --runs=1 --seed=42 [COORD CHECK] PASS`。
+- **平衡基准与轻调建议**：权威 30-run `tests/reports/balance_latest.csv` 保持原样（`normal 100.00%`, `strategist 72.22%`, `epic 55.00%`, `0 BOSS_PHASE_SKIP`, `0 timeout`）；`[Ch2] xuzhou [epic/basic]`（`win=76.67% TOO_EASY`）建议后续小幅上调 `+8%..12% HP/DEF` 或 `+1 Lv`（未改动战斗数值）。
+- **Phase 4（Steam 准备）只读清单**：无 Electron/NW.js 依赖（无 `package.json`）；`localStorage` 仅集中于 `src/engine/save.js`（10 处）与 `src/engine/audio.js`（6 处），后续可抽薄层 `StorageAdapter` 接 Steam Cloud；`Gamepad API` 当前 0 处引用；P4-1 需规划原创更名避开 IP 纠纷与 AI 内容如实申报；20 项成就可以映射 Steamworks。
 
 **待拍板 / 暂缓事项**：
 1. **6 首 Lyria BGM MP3（`assets/audio/bgm_*.mp3`）**：按要求暂缓，Web Audio 13 曲合成器正常运行。
 2. **剩余 5 张 P1 立绘 JPG（`menghuo / tianyu / lukang / wudang / qiangdi`）**：按要求暂缓（现 `19/24` 零 404 运行）。
-3. **`ACT_4`（235–280 年）任务书**：`data/story/acts.json` 中保持 `placeholder`，待 Gemini 在收件箱下发 `Task 005`。
+3. **Phase 4（Steam）启动拍板** 或 **是否实机把 `TSG.StoryFlow` 事件链接入大地图/城池主循环**。
 
 ---
 
@@ -214,14 +217,12 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 
 > **使用方式**：把 Gemini 的评审结论、排期决策或新建 Google Doc 规格书链接/ID 写在本区，并将下方 `Status` 设为 `PENDING`。然后回到 Antigravity 说「**拉取 SYNC_HUB**」即可自动读取执行，无需复制粘贴长文本。
 
-- **Status**：`DONE — Task 004 (004_act3_story_wiring) 与 *_2f.png 实机接线已完成验收`
-- **更新日期**：2026-12-22
+- **Status**：`DONE — Task 005 & Task 006 全部完成验收`
+- **更新日期**：2026-12-24
 - **本轮已完成**：
   - **P0–P4 里程碑**：**DONE**（`bb64df1` / `e18b025` / `2274bce` / `54af9f4` / `87ba353`）
-  - **Task 001 — `001_p0_mobile_and_five_passes`**：**DONE**（`0d2a9a6`）
-  - **Task 002 — `002_story_art_city_visuals`**：**DONE**（`7ec09be`）
-  - **核心 6 将 2 帧外部战斗精灵表（`v1.0.1`）**：**DONE**（`3f5d53b`）
-  - **Task 003 — `003_act2_story_wiring`**：**DONE**（`f72ce5d`）
-  - **Task 004 — `004_act3_story_wiring`**：**DONE**（`df76f05`，回执 `docs/SYNC_HUB/outbox/004_act3_story_wiring.receipt.json`）
+  - **Task 001–004 + 核心 6 将 `*_2f.png`**：**DONE**（`0d2a9a6` / `7ec09be` / `3f5d53b` / `f72ce5d` / `df76f05`）
+  - **Task 005 — `005_act4_story_wiring`**：**DONE**（`70f9594`，回执 `docs/SYNC_HUB/outbox/005_act4_story_wiring.receipt.json`）
+  - **Task 006 — `006_live_assets_diagnosis_and_steam_prep`**：**DONE**（`65b3705`，回执 `docs/SYNC_HUB/outbox/006_live_assets_diagnosis_and_steam_prep.receipt.json`）
 - **下一步建议**：
-  - 如需推进终章，请在本区下发 `005_act4_story_wiring`（`ACT_4: 235-280 CE`）并标记 `Status: PENDING`。
+  - 当前版本已在本地供测试（暂未推送 GitHub Pages）；本地可用 `?debug=assets` 确认 `v1.0.5 | BG 7/7 | PT 19/24 | B2F 6/6`。如需推进 `Task 007`（如 `StoryFlow` 主循环接线、Steam 适配或数值微调），请在本区追加 `PENDING` 指令。
