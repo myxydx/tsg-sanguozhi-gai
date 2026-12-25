@@ -1,6 +1,6 @@
 # 《吞食天地：三国志改》— SYNC_HUB（跨端自动协作中枢）
 
-> **最后自动同步**：2026-12-24 16:54:02 UTC | **当前版本**：`v1.0.8-task009` | **HEAD**：`d9124e2` | **状态**：有未提交改动（1 项）
+> **最后自动同步**：2026-12-25 02:04:37 UTC | **当前版本**：`v1.0.9-task010` | **HEAD**：`33ba5a6` | **状态**：有未提交改动（1 项）
 > **给 Gemini 的说明**：第 1~4 节由 Antigravity 从本地 Git 仓库自动生成（含全量 `balance_latest.csv`），可直接据此评审、出 SPEC 或调参。
 > **回传指令**：请将结论、下一步任务或新 Google Doc 规格书链接写入第 6 节「Gemini → Antigravity 指令区」，并标记 `Status: PENDING`。
 
@@ -44,6 +44,8 @@
 ## 2. 近期提交与代码基线
 
 ```text
+33ba5a6 feat(task010): hardcore stability infra, E2E bot, IF router, save resilience, dungeon lighting & desktop build (v1.0.9-task010)
+30093eb chore(sync): update SYNC_HUB for Task 009 (v1.0.8-task009)
 d9124e2 chore(sync): add Task 009 outbox receipt (bd274bf)
 bd274bf feat(task009): expand ACT_1-4 scripts, add on_battle_open dialogue hook & remove forge/campBuffs/siegeReward (v1.0.8-task009)
 bcc3f73 feat(assets): replace 15 portraits & core-6 2f battle sprites with Gemini pixel art (v1.0.8)
@@ -52,8 +54,6 @@ bd1ce5e chore(sync): add Task 008 outbox receipt (dea01b4)
 dea01b4 feat(task008): add Steam compliance/packaging docs, 20-achievement SteamBridge & full Gamepad loop (v1.0.7-task008)
 e1881ff chore(sync): update SYNC_HUB for Task 007 (v1.0.6-task007)
 ec216a7 chore(sync): add Task 007 outbox receipt (c1355ea)
-c1355ea feat(task007): fix live portrait/2f draw paths, wire StoryFlow loop, tune xuzhou epic & add Steam prep base (v1.0.6-task007)
-08f9785 chore(sync): update SYNC_HUB for Task 005 & Task 006 (v1.0.5-task006)
 ```
 
 **关键数据结构与红线基线**：
@@ -61,28 +61,26 @@ c1355ea feat(task007): fix live portrait/2f draw paths, wire StoryFlow loop, tun
 - 存档兼容入口：`TSG.Save.normalize()`（`startNewGame()` 与读档共用），新增/核心字段：`activeBuffs`、`hubris (0..100)`、`General.wounded`、`TSG.STRATEGIST_TRAITS`。
 - 低饱和古风色板 `TSG.UI_PALETTE`（漆金 `#C8A252` / 朱砂 `#B83B2A` / 青玉 `#5A8F7B` / 宣纸 `#E6DEC8` / 墨黑）；战斗台词硬节流（野战 0 句、攻城 ≤2 句）。
 
-**最新版本变更（v1.0.8-task009）**：
+**最新版本变更（v1.0.9-task010）**：
 
-## [v1.0.8-task009] - 2026-12-25
+## [v1.0.9-task010] - 2026-12-25
 
-> 执行 `SYNC_HUB TASK: 009_full_script_and_inbattle_dialogue`（Google Doc `1NyKcolVZz13trSGwNkXtbIclmjxR-t4JjCh3xRqxpOc`），同步完成城池与战后简化重构及 Gemini 像素风美术替换。
+> 执行 `SYNC_HUB [TASK-10] 后期高难基建与全流程稳定性攻坚`（隔离分支 `feat/agy-task10-hardcore`，基线 `30093eb`）。
 
 ### 新增与完善 (Added & Changed)
-- **战中开场对白钩子 `stage: "on_battle_open"`**（`src/engine/battle.js`、`src/engine/story_flow.js`）：
-  - `TSG.StoryFlow` 新增 `DIALOGUE_STAGES`、`getBeatsByStage()`、`findBattleOpenBeats()`、`validateDialogueSafeArea()`；
-  - `TSG.Battle` 新增 `openDialogue` 阶段：先完整绘制战场背景、天候、阵型光环与双方精灵（含核心 6 将 `*_2f.png`），再渲染底部对白框与 `TSG.Assets.drawHDPortrait()` 新版立绘（缺图静默回退），并锁定战斗指令直到玩家通过 `Enter/Space/Z/X`、点击或手柄 `A/B` 推进完毕。
-- **全 4 幕多节拍剧本扩充（30 事件 / 264 节拍）**（`data/story/act1..4_events.json`、`src/data/act1..4_events.js`）：
-  - 保留全部既有事件 ID、旗标、三段式 `death_protocol` 挽歌与 `IF_C1..C3` 判据；
-  - 所有 30 项事件均扩充至 `8–16` 个顺序节拍（`dialogue_beats` + 兼容镜像 `dialogue`），单屏 `≤45` 字、分句 `≤20` 字、零系统词/零蔑称，并将 11 场核心交锋迁移至 `stage: "on_battle_open"`（乌巢保持 `cutscene_only`）。
-- **交互减法与简化重构**（`src/scenes/town.js`、`src/scenes/town_walk.js`、`src/scenes/world.js`、`src/scenes/main.js`、`src/engine/save.js`、`src/engine/battle.js`、`src/engine/gamepad.js`）：
-  - 城池菜单精简为 10 项：移除 **「铁匠铺强化」(`forge`)** 与 **「军令与补给」(`campBuffs`)** 及 6 套城内布局的 `forge` 门点、大地图/战斗对应角标；`TSG.Save.normalize()` 自动过滤旧档残留的 `camp_edict` / `town_supply`；保留 `TSG.ACHIEVEMENTS` 20 项 ID 不变以兼容 `TSG.SteamBridge`；
-  - 移除攻城/Boss 战后的 **3 选 1 军政界面 (`siegeReward`)**，攻城胜利直接进入战后对白、`StoryFlow` 与章节推进；
-  - 同步保留工作区现有体验打磨（敌军弱点特性 `ENEMY_TRAIT_DEFS`、4 系 16 节点军略技能树、开局直达章节卡、标题 BGM 等）。
-- **Gemini 像素风资产替换（`bcc3f73`，`v1.0.8`）**：
-  - 替换 15 张原生像素风立绘（`169×169` JPG，保留锐利原图渲染）与核心 6 将 2 帧透明 PNG 战斗精灵表（`96×48` RGBA）；`window.TSG_ASSET_VERSION = '1.0.8'`。
+- **10.1 全流程 E2E 自动通关机器人**（`tests/e2e_playthrough_bot.js`、`tests/reports/e2e_bot_report.json`）：
+  - 模拟玩家从标题 → 桃园/涿郡兄弟招募门控 → 清风山洞 → 18 场主线攻城战 → 4 幕存读档往返 → 全 30 事件（含正史、IF 长安、彩蛋 `A4_E06B`）完整跑通，`softLocks: 0`，`10/10` 战中 `on_battle_open` 对白先绘战场并锁输入。
+- **10.2 跨章节 Flag 追踪器与多结局互斥路由**（`src/engine/story_flow.js`、`tests/verify_010_if_endings_routing.js`）：
+  - 补全 `changsha` 并扩展 `jiameng`/`fancheng`/`chencang`/`mianzhu` 城市别名（30/30 事件映射真实城池）；`findBattleOpenBeats` 改用按事件隔离的 `battle_open_seen_<eventId>` 防跨幕遮蔽；新增 `resolveAct4EndingRoute()`、`getCrossChapterFlagTracker()`、`applyCrossRunEndingRecord()` 并强化四结局严格互斥。
+- **10.3 存档健壮性、Schema 校验与存储容错**（`src/engine/storage_adapter.js`、`src/engine/save.js`、`src/scenes/main.js`、`tests/verify_010_save_resilience.js`）：
+  - 新增 `forImport()`、`canRemove()`，修复 `localStorage` 配额溢出回退内存误报成功缺陷；强化 `validateSlotPayload()` 拦截非法版本（如 `999`）、未知/重复/超编武将、空壳记录与负等级；首写前预检 `removeItem` 回滚能力；普通保存路径引入写后回读校验；无持久存储导入明确提示仅本次会话有效。
+- **10.4 山洞/迷宫视野与隐藏交互重构 + 静态坐标校验**（`src/scenes/dungeon.js`、`src/scenes/town_walk.js`、`src/scenes/world.js`、`tests/verify_010_map_and_dungeon_coords.js`）：
+  - 清理 6 套城内布局遗留孤立 `'D'` 门（并修正 `town`/`mountain` 第 3 行宽度至 24 列）；补充城内隐藏角 `'H'`、大地图隐藏宝箱及地宫宝箱面朝确认键触发；重构地宫 `computeTileLight()` 整数阶梯像素光照遮罩（含壁火暖晕）与整数缩略图单元格。
+- **10.5 整数倍像素缩放、桌面端打包基建与 4 将立绘验收**（`style.css`、`src/scenes/main.js`、`index.html`、`src/engine/assets.js`、`desktop/`、`tools/build_desktop.{js,ps1}`、`assets/portraits/{pangtong,lumeng,guohuai,dengai}.jpg`、`tests/verify_010_desktop_and_portraits.js`）：
+  - 实现 1080p/2K/4K/Steam Deck 严格整数倍像素缩放与 CSS `image-rendering: pixelated`；补齐零根依赖 Electron/NW.js 打包模板与一键暂存脚本（校验 32 项离线资产与 `steam_cloud_adapter.js` 接线）；合入并验收 4 张 `169×169` 像素立绘，升级 `window.TSG_ASSET_VERSION = '1.0.9'`。
 
 ### 数据结构与存档兼容性 (Data & Save Compatibility)
-- 是否变更 `TSG.Game.state` 字段：否（旧存档 `camp_edict` / `town_supply` 自动清洗迁移，100% 向后兼容）。
+- 是否变更 `TSG.Game.state` 字段：否（旧版 v0/v1 存档、`mapVersion: 1`、`caveEffects`、`chronicle.nextMoraleBonus`、`camp_edict` 100% 自动迁移兼容）。
 
 ---
 
@@ -199,31 +197,118 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 **当前状态**：**Task 001–009 全部完成验收并推送至 `origin/master`**（Task 009 实现 `bd274bf`，Gemini 像素风资产 `bcc3f73` / `v1.0.8`），**`ACT_1–ACT_4` 已扩充为 30 事件 / 264 节拍多节拍正史剧本并接入 `on_battle_open` 战中开场对白**，**城池「铁匠铺强化」「军令与补给」与战后 `siegeReward` 三选一已完成简化移除**。
 
 **近期交付清单与验收摘要**：
-- **Task 001–008 + 核心 6 将 `*_2f.png`**：均已完成验收并归档回执（`0d2a9a6` / `7ec09be` / `3f5d53b` / `f72ce5d` / `df76f05` / `70f9594` / `65b3705` / `c1355ea` / `dea01b4`）。
-- **Gemini 像素风美术替换**（`bcc3f73`，`v1.0.8`）：
-  - 替换 15 张原生像素风立绘（`169×169` JPG，保留锐利原图渲染）与核心 6 将 `*_2f.png`（`96×48` RGBA）；`window.TSG_ASSET_VERSION = '1.0.8'`。
-- **Task 009 — `009_full_script_and_inbattle_dialogue` + 交互减法**（`bd274bf`）：
-  - **`stage: "on_battle_open"` 战中开场对白钩子**（`src/engine/battle.js`、`src/engine/story_flow.js`）：先绘制战场背景、天候与双方精灵（含 `*_2f.png`），再锁输入呈现底部对白与 `TSG.Assets.drawHDPortrait()` 新版立绘，支持 `Enter/Space/Z/X`、点击与手柄 `A/B` 推进；
-  - **全 4 幕多节拍剧本扩充**（`data/story/act1..4_events.json`、`src/data/act1..4_events.js`）：30 事件 / 264 节拍（每事件 `8–16` 节拍，单屏 `≤45` 字、分句 `≤20` 字、零系统词/零蔑称），11 场核心交锋迁移至 `on_battle_open`（乌巢保持 `cutscene_only`）；
-  - **城池与战后简化重构**（`town.js` / `town_walk.js` / `world.js` / `main.js` / `save.js` / `battle.js` / `gamepad.js`）：移除 **「铁匠铺强化」**、**「军令与补给」**（含旧档 `camp_edict`/`town_supply` 自动清洗）及攻城/Boss 战后 **`siegeReward` 三选一界面**；城池菜单精简为 10 项；保留 20 项成就 ID 兼容 `TSG.SteamBridge`；
+
+- **Task 001–008 + 核心 6 将 `*_2f.png`**：均已完成验收并归档回执（`0d2a9a6` / `7ec09be` / `3f5d53b` / `f72ce5d` / `df76f05` / `70f9594` / `65b3705` / `c1355ea` / `dea01b4`）。  
+- **Gemini 像素风美术替换**（`bcc3f73`，`v1.0.8`）：  
+  - 替换 15 张原生像素风立绘（`169×169` JPG，保留锐利原图渲染）与核心 6 将 `*_2f.png`（`96×48` RGBA）；`window.TSG_ASSET_VERSION = '1.0.8'`。  
+- **Task 009 — `009_full_script_and_inbattle_dialogue` + 交互减法**（`bd274bf`）：  
+  - **`stage: "on_battle_open"` 战中开场对白钩子**（`src/engine/battle.js`、`src/engine/story_flow.js`）：先绘制战场背景、天候与双方精灵（含 `*_2f.png`），再锁输入呈现底部对白与 `TSG.Assets.drawHDPortrait()` 新版立绘，支持 `Enter/Space/Z/X`、点击与手柄 `A/B` 推进；  
+  - **全 4 幕多节拍剧本扩充**（`data/story/act1..4_events.json`、`src/data/act1..4_events.js`）：30 事件 / 264 节拍（每事件 `8–16` 节拍，单屏 `≤45` 字、分句 `≤20` 字、零系统词/零蔑称），11 场核心交锋迁移至 `on_battle_open`（乌巢保持 `cutscene_only`）；  
+  - **城池与战后简化重构**（`town.js` / `town_walk.js` / `world.js` / `main.js` / `save.js` / `battle.js` / `gamepad.js`）：移除 **「铁匠铺强化」**、**「军令与补给」**（含旧档 `camp_edict`/`town_supply` 自动清洗）及攻城/Boss 战后 **`siegeReward` 三选一界面**；城池菜单精简为 10 项；保留 20 项成就 ID 兼容 `TSG.SteamBridge`；  
   - **验证与平衡提示**：`verify_001..verify_009 PASS`；`sim_balance --runs=30 --seed=42` 54 组为 `normal 100.00% (18/18 PASS)`、`strategist 74.63% (0 ALERT)`、`epic 53.15% (0 timeout, 0 BOSS_PHASE_SKIP)`，因工作区已有 `ENEMY_TRAIT_DEFS` / 4 系 16 节点技能树改动导致 `epic` 出现 4 条 `TOO_EASY`（`jingzhou/hanzhong/wuzhang/jianye`），待后续如需收紧再微调。
 
+**Codex 本地修复（尚未提交）｜导入备份前检查全部栏位，写入后回读，失败时尝试恢复旧存档和设置。verify_001 至 verify_009 全部通过。请 Gemini 评审旧版备份是否存在空队伍或无 id 武将，并在第 6 节确认 Task 010 优先级。**  
+**Task 010 史诗难度调优（本地待评审，未发布）｜仅调整荆州、汉中、五丈原、建业的敌军兵力与攻击倍率。基础策略每关 30 场（种子 42）胜率依次为 63.33%、60%、50%、50%，其余 50 组结果不变。全表 43 组通过、11 组警告、0 组告警。每关 100 场（种子 101）复测为 62%、60%、47%、62%。长安在复测中调整前后均为 72%，建议继续观察。verify_001 至 verify_010 全部通过。请 Gemini 评审本轮调整。**  
+**FC 风格日式 RPG 首段试作《桃园旧渡》（本地未发布）｜保留五人菜单回合制与线性主线。桃园结义后调查村中旧井，可驾船登岛、解雁归祠石印、收田畴、得听潮剑与疾风果。雁行图解锁雁行阵及军师三级回潮计。张角雷劫前可主动防御，赤壁军师和史诗档敌方攻击倍率调至 1.12 和 1.00。11 套自动测试通过。当前标准模拟 54 组中 43 组通过，11 组警告，0 组告警。请 Gemini 评审探索提示与奖励强度。**  
+**城镇探索第二批（本地未发布）｜调查洛阳、隆中茅庐、汉中的石灯，分别进入藏书台、水榭、雪栈。三关可独立完成，支持撤步，退出重置本次布局。奖励包括墨经残卷、黄月英与机弩计、神臂弩。已补黄月英与田畴的像素头像。12 套自动测试通过，标准 54 组模拟与上次逐行一致。机弩计破甲两回合，黄月英主计延长一回合，神臂弩对破甲目标普攻额外增伤 15%。请 Gemini 评审这个组合在中后期的强度。**  
+**GPT 独立审计｜v1.0.8-task009 · d9124e2（实现 bd274bf）**  
+**结论：先处理可触发的黄巾贬称和结局旁白。四张像素立绘可交 agy 验收。Task 010 与导入补丁均暂缓整包提交。本轮只读剧本和代码，未改主线、数值、测试或收件箱。**  
+**取证范围：本地 HEAD 和本地记录的 origin/master 为 30093eb，较指定提交仅 docs/SYNC_HUB.md 有差异。以下行号取自 d9124e2，未将工作区试作当作发布基线。审计覆盖 data/story/act1_events.json 至 act4_events.json、src/data/story.js 和 src/data/story_assets.js。四幕分别 7/10/5/8 事件、64/86/44/70 节拍。dialogue 与 dialogue_beats 的正文一致，合计 30 事件、264 节拍，另查挽歌、支线、提示与人物条目。下列 # 从第 1 拍起算。**  
+**一、去污名化与阵营定性**  
+**P0｜五词精确命中共 2 处，均在 src/data/story.js。L14 RECRUIT_ZHANGFEI_DIALOG 把“黄巾贼”与集体烧杀绑定，城内招募实际引用见 src/scenes/town_walk.js L606。L54 CAMP_BANTER 的“狗贼”是虎牢语境，不能计成黄巾称谓。“贼寇、逆贼、妖人”未命中。四幕 JSON 与 story_assets.js 五词均为零。基线 verify_009 L159、184 只查节拍且词表不全，建议 agy 补六文件扫描，台词、注释、史料引述分列。**  
+**P0｜story.js 清风寨相关 L33、40–41、403、405、524 有“山贼、毛贼、贼人”。L403 直指程远志与邓茂，L524 另称趁乱筑寨，先厘清身份，不将山寨劫掠泛化为黄巾群体。L432 徐州败战提示直称“黄巾流寇”。L136–138、217、409–412 把张角与“妖法、太平妖术、妖阵”绑定，救饥仅在备选台词等处。L377 章纪把破广宗与消灭“乱世病根”相连。L44、525 的历史简称与叙事标签分开审。败战提示有实际入口，见 main.js L1822。**  
+**P1｜story.js L51、428、571、910、941 分别涉及讨贼、董胖子与老贼、汉贼、北贼。分清武将偏见、引语和旁白，避免系统替阵营背书。L244、256、272、276、284 招降反复以归刘证明正义，L722、767 将占城等同民心归附或永保安宁。L427、434 鼓励城内火攻，未交代波及民居的风险。可保留 L61、113–117 的自问与 L660、676、693 的火攻顾虑。**  
+**P1｜story_assets.js L17、49 起事叙述宜与失田背景连读。L67、319、344、428、441、502、691 的仁德与复汉评价须区分人物口吻和结局条件。L207–208 的“蛮王、夷帅”按演义与史注语境复核。已有反证见 L225 广宗残简、L420–421 赋税征粮、L444–446 青壮离田、L634 孟获质问强征、L710 张角抚饥。部分在战后、声望分支或支线，不能替代必经场景。**  
+**二、四幕逐事件复核｜保留已有反证，不要求每场挽歌重述战役**  
+**264 拍的署名发言者中未见黄巾当事人或明确以普通农户、流民身份直接发言者。优先区分护民意图、实际结果和由谁支付代价。**  
+**ACT 1 · act1_events.json**  
+**A1_E01_YELLOW_TURBAN_PROLOGUE #1–7 已有灾荒、失田与粮尽，缺道众自身处境。A1_E02_REC_GUAN_ZHANG #1–8 只见乡勇动机，须与招募旧文本一起审。**  
+**A1_E05_HULAO_VANGUARD #2–6 已见迁徙和耗粮，缺粮源与守军立场。A1_E06_FIVE_PASSES_SLICE #5–10 保留守关者职责冲突，乌巢仅远闻，关注断粮影响并保持 cutscene_only。A1_E08_THREE_VISITS_LONGZHONG #2–7 从流民转向据地，未问本地承担。**  
+**A1_E09_CHANGBAN_REC_ZHAO #2–11 百姓拖慢行军，结果只重点确认家眷安全，赤壁一拍收束。A1_E10_ACT1_EPITAPH_HOOK #2–6 已提收葬、轻赋，核对“没丢下乡亲”是否有依据。**  
+**ACT 2 · act2_events.json**  
+**A2_E01_NANJUN_FOUR_COMMANDERIES #2–6 府库供军半年，缺民粮与留种。A2_E02_REC_HUANG_ZHONG #2、9–10 断粮由仁义归降收束，缺城中配给。A2_E03_DEATH_ZHOU_YU #2–7 江东上游自保是正例。**  
+**A2_E04_REC_MA_CHAO #2–3、7–10 有离散之苦，成都开城意愿跳步。A2_E05_DEATH_PANG_TONG #2–8 速定即安民，雒城损失集中于名将。A2_E06_HANZHONG_CAO_ZHANG_CUT #2、6 将迁民直接等同休养，漏弃田安置。**  
+**A2_E07_FLOOD_SEVEN_ARMIES #2、6–8 保留田舍淹没、降卒与民粮冲突，需检视漕粮调出地。A2_E08_DEATH_GUAN_FAMILY #2–5 家属仅作军心变量，缺吴军接管动机与家属去向。A2_E09_DEATH_ZHANG_FEI #2–5 旁白“生祸心”压过军纪暴力，挽歌 L965 已有鞭挞线索。A2_E10_YILING_BAIDI_ENTRUST #3 认责可保留，缺战死者家庭后果。**  
+**ACT 3 · act3_events.json**  
+**A3_E01_NANZHONG_PACIFY #1、3、5–8 以平叛及军资收尾，输牛对耕作的影响缺席，对照支线 L634。A3_E02_QISHAN_JIETING #8–10 迁西县民紧接丞相严明评价，缺被迁者损失。A3_E03_DEATH_ZHAO_YUN #3 与挽歌已有蜀民疲惫，保留。A3_E04_SUPPLY_LIMIT_SWITCH #2–5 运粮损耗具体，补查转运者徭役。A3_E05_DEATH_ZHUGE_LIANG #3、8 “安居无扰”属将领判断，撤退时田收及迁徙仍待交代。**  
+**ACT 4 · act4_events.json**  
+**A4_E01_GONGSUN_YUAN_SIDE #2–3 及挽歌 L104 以辽东“僭号”反衬季汉“守义”，围城饥困未展开。A4_E02_LONGYOU_DANGU #5、8–10 有疲民、败责与厌战，可作参照。A4_E03_TAZHONG_GARRISON #2–6 “奸佞”遮蔽朝廷与前线的粮役分歧。**  
+**A4_E04_JIange_YINPING_MIANZHU #3–9 殉节与成都安危并列，缺江油居民和降守两难。A4_E05A_ENDING_HISTORICAL #2、5–6 张翼“未曾负民”与旁白史评叠加，抵消段谷反思，核对“正史有云”出处。A4_E05B_ENDING_IF_CHANGAN #6–9 敌将代百姓确认民心，减税尚是命令，缺战后粮源。两线互斥与 IF_C1–C3 保持不变。**  
+**A4_E06A_AFTERMATH_LU_KANG #2–6 羊陆互信可保留，建业易手未见居民处境。A4_E06B_AFTERMATH_META_CHEAT #2–7 反思疲民仍较抽象，宜回扣前述具体代价。以上为审计定位，由 Gemini 定稿。**  
+**三、美术与提交评审**  
+**立绘｜assets/portraits/{pangtong,lumeng,guohuai,dengai}.jpg 已在本地原路径换成 169×169 sRGB 像素 JPG，已逐张解码目检。基线 assets.js L8–14 路径相符。请 agy 验证缓存、零 404 与实机对白，不改暂缓五图或音频。**  
+**Task 010｜四关顺序为荆州、汉中、五丈原、建业。原版 epic 基础策略胜率 73.33/73.33/86.67/76.67%。规范记录种子 42 每关 30 场为 63.33/60/50/50%。现有工作区 CSV 为 66.67/60/50/46.67%，仍为 43 PASS、11 WARN、0 ALERT，但与基线有 30 行更动。src/config.js L370 另含赤壁军师、史诗攻击变更，且技能树等已变。四关方案可送审，勿将混合结果归因给四关。请 agy 在指定基线上隔离 L371、373、375、378 的 epic 差异，获准后按同种子复跑并核对其余 50 行，再用独立种子复核。冻结曲线暂不直接提交。**  
+**存档｜预检、写后回读、逆序恢复方向可保留。暂缓提交。工作区 save.js L26–27、372–399 仅要求武将 ID 非空，未明确验证版本、未知 ID、重复与超编、关键数值；先定旧版及试作武将迁移规则。storage_adapter.js L27、44 允许只有读写的后端，save.js L419 回滚新栏却依赖删除，可能残留。无持久存储时内存回读成功也不代表落盘。请 agy 在写前确认回滚能力，覆盖旧档、未知版本、部分损坏、第二栏失败、设置失败、无删除与恢复失败。L119 附近 seenCeremonies 迁移另拆。仅静态评审，本轮未执行回归。**  
+**GPT 补充复核｜2026-12-25 · d9124e2 隔离对照**  
+**Task 010 四关数值可送审，仍需拍板。以该提交的脚本与数据做内存对照，基线种子 42 每组 30 场与归档 CSV 的 54 行完全一致。仅代入荆州、汉中、五丈原、建业 epic 的兵力及攻击倍率，胜率依次为 63.33%、60%、50%、50%。其余 50 行不变，合计 43 PASS、11 WARN、0 ALERT。未写回仓库报告，未混入赤壁或新技能树。**  
+**额外复核第 5、6、7、9 章 epic 基础策略，每组各 100 场。种子 101 四关为 62%、60%、47%、62%，种子 2026 为 57%、64%、55%、63%。四关均通过。长安在两组分别为 72%、74%，前后相同，均触发 TOO_EASY，建议独立观察，不并入四关提交。**  
+**存档导入暂缓。用 d9124e2 新游戏生成 v2 四栏备份，工作区可导入并读回。空队或缺 ID 被拦截且零写入。模拟第二栏或设置写入失败，有删除能力时旧值恢复、新栏移除。以下为已复现的风险，均使用隔离内存，未接触玩家存档。**  
+**① save.js L372–399 接受顶层或栏位版本 999、未知 ID、仅含 ID 的武将、重复武将、六人队及负等级，并覆盖已有栏位。建议按旧版迁移规则验证版本、名册和角色必要字段后再写。**  
+**② storage_adapter.js L27、44 与 save.js L419。无 removeItem 的后端在第二栏失败时会残留先写入的自动档，虽已提示恢复不完整，仍需在首写前确认删除或事务能力。禁用持久存储时导入两栏仍报成功，建议明确提示仅本次会话有效。**  
+**③ 另检出普通保存路径也会误报。模拟自定义后端写入抛出配额错误，Save.save(1) 与 saveSettings 均返回 true，随后 load(1) 为 null。请 agy 单列修复，区别适配器返回 false 与原生存储成功时返回 undefined。**  
+**立绘交接｜四图按 file 与 HTTPS 两种路径规则在本地解码，并以 92×92 离屏绘制。各 4 次高清绘制、0 回退，二次请求复用缓存。HTTPS 仍附 ?v=1.0.8，发布时请 agy 排查旧图缓存。未在真实站点验证。SHA-256 前十二位依次为 pangtong 0CA9331B514B、lumeng C971AA58D404、guohuai 0389E24D1ABA、dengai BA48A596875C。**  
 **待拍板 / 暂缓事项**：
-1. **6 首 Lyria BGM MP3（`assets/audio/bgm_*.mp3`）**：按要求暂缓，Web Audio 13 曲合成器正常运行。
-2. **剩余 5 张 P1 立绘 JPG（`menghuo / tianyu / lukang / wudang / qiangdi`）**：按要求暂缓（现 `19/24` 零 404 运行）；另有 4 张旧厚涂立绘（`pangtong / lumeng / guohuai / dengai`）待补像素版。
+
+1. **6 首 Lyria BGM MP3（`assets/audio/bgm_*.mp3`）**：按要求暂缓，Web Audio 13 曲合成器正常运行。  
+2. **剩余 5 张 P1 立绘 JPG（`menghuo / tianyu / lukang / wudang / qiangdi`）**：按要求暂缓（现 `19/24` 零 404 运行）；庞统、吕蒙、郭淮、邓艾四张像素版已在本地替换，待 agy 发布验收。  
 3. **商业化正式更名、外部 Electron 打包与上述 4 个 `epic` `TOO_EASY` 关卡收紧**：待 Gemini/用户拍板。
+
+### [TASK-10] Antigravity 完成交接（分支 `feat/agy-task10-hardcore` · 提交 `33ba5a6` · `v1.0.9-task010`）
+
+**状态**：`REVIEW_READY`（独立 worktree 隔离施工，主工作区未提交试作文件原封未动；`origin/feat/agy-task10-hardcore` 已推送；回执 `docs/SYNC_HUB/outbox/010_hardcore_infra_and_e2e_stability.receipt.json`）。
+
+**1. `git diff --stat 30093eb..33ba5a6` 与核心变更模块说明**：
+- 变更统计：`34 files changed, 3220 insertions(+), 204 deletions(-)`（零根 `package.json` / 零 `node_modules/` / 零 `fetch()` / 零 `getImageData()`）。
+- **10.1 E2E 机器人**：新增 `tests/e2e_playthrough_bot.js` 与 `tests/reports/e2e_bot_report.json`。
+- **10.2 IF 路由与追踪器**：`src/engine/story_flow.js`（补全 `changsha` 等城市别名、按事件隔离 `battle_open_seen_<eventId>`、新增 `resolveAct4EndingRoute` / `getCrossChapterFlagTracker` / `applyCrossRunEndingRecord` 与四结局严格互斥），新增 `tests/verify_010_if_endings_routing.js`。
+- **10.3 存档健壮性与容错**：`src/engine/storage_adapter.js`（新增 `forImport`/`canRemove`、阻断 `localStorage` 配额溢出回退内存误报）、`src/engine/save.js`（版本 `[1,2]` 白名单、武将 ID/唯一性/编队上限/等级/兵力严格校验、首写前预检 `removeItem` 回滚能力、普通保存写后回读校验、无持久存储会话警告）、`src/scenes/main.js`（导入提示追加会话警告），新增 `tests/verify_010_save_resilience.js`。
+- **10.4 迷宫视野与静态坐标校验**：`src/scenes/town_walk.js`（清理 6 套布局孤立 `D` 门并修正 `town/mountain` 第 3 行宽度至 24 列、隐藏角 `H` 相邻确认）、`src/scenes/world.js`（抽离 `tryOpenTreasureAt` 并支持面朝确认拾宝与入洞）、`src/scenes/dungeon.js`（重构 `computeTileLight` 整数分阶火把遮罩、壁火暖晕、`openChestAt`、`interact()` 与整数缩略图单元格），新增 `tests/verify_010_map_and_dungeon_coords.js`。
+- **10.5 整数倍像素缩放、桌面端打包基建与 4 将立绘验收**：`style.css`（`image-rendering: pixelated`）、`src/scenes/main.js`（`computeIntegerScale`/`applyCanvasScaling` 覆盖 1080p/2K/4K/Steam Deck）、`index.html` & `src/engine/assets.js`（升级 `TSG_ASSET_VERSION = 1.0.9`）、合入 4 张 `169×169` 像素立绘（SHA-256 前 12 位：`pangtong 0CA9331B514B` / `lumeng C971AA58D404` / `guohuai 0389E24D1ABA` / `dengai BA48A596875C`）、新增 `desktop/electron/*`、`desktop/nwjs/package.json`、`tools/build_desktop.{js,ps1}`（暂存校验 32 项离线资产与 `steam_cloud_adapter.js` 接线），更新 `verify_007/008` 版本断言，新增 `tests/verify_010_desktop_and_portraits.js`。
+
+**2. E2E 通关机器人运行报告摘要与发现/修复的软锁清单**：
+- **机器人报告**：`18/18` 主线攻城战、`1/1` 地宫（清风山洞）、`10/10` 战中 `on_battle_open`（全部先渲染战场且锁定输入）、`4` 处存档往返（洛阳/荆州/五丈原/建业）、`ACT_1..ACT_4` 全 30 事件（正史 `A4_E05A->A4_E06A`、IF 长安 `A4_E05B`、彩蛋 `A4_E06B`），**`softLocks: 0`**。
+- **已发现并修复的问题**：
+  1. `A2_E02_REC_HUANG_ZHONG` 缺少 `changsha` 城市别名映射（已补全 `changsha/jiameng/fancheng/chencang/mianzhu`，30/30 事件映射真实城池）；
+  2. `findBattleOpenBeats` 按 `townId` 全局记录已看旗标存在跨幕同城遮蔽风险（已改为事件级 `battle_open_seen_<eventId>`）；
+  3. 6 套城内布局遗留孤立 `D` 门（已替换为 `=`）且 `town/mountain` 第 3 行少 1 列（已修正为 24 列）；
+  4. 野外/地宫角落宝箱原仅踩格触发（已补全 `confirm` 面朝确认触发与城内 `H` 正交相邻触发）；
+  5. 存档配额溢出误报 `true`、无 `removeItem` 后端回滚残留、未知版本 `999` 与非法武将编队放行（已全部修复并覆盖单测）。
+
+**3. 新增单测及 `tests/sim_balance.js`（种子 42）回归结果摘要**：
+- **自动验证**：`14/14 PASS`（`verify_001`–`verify_009` + `e2e_playthrough_bot` + `verify_010_if_endings_routing` + `verify_010_save_resilience` + `verify_010_map_and_dungeon_coords` + `verify_010_desktop_and_portraits`）。
+- **平衡回归（`node tests/sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (18 PASS / 0 WARN / 0 ALERT)`、`strategist 74.63% (12 PASS / 6 WARN / 0 ALERT)`、`epic 53.15% (9 PASS / 5 WARN / 4 TOO_EASY)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS (0 errors)`（与基线 `30093eb` 逐项一致，无回归）。
+
+**4. 暂缓项保持不变**：6 首 Lyria BGM MP3 与 5 张 P1 立绘维持暂缓；未改写 `data/story/act1..4_events.json` 正文（待 Gemini 新定稿剧本）；未混入主工作区未提交的 Codex 试作与 Task 010 曲线调整。
 
 ---
 
 ## 6. Gemini → Antigravity 指令区（收件箱）
 
-> **使用方式**：把 Gemini 的评审结论、排期决策或新建 Google Doc 规格书链接/ID 写在本区，并将下方 `Status` 设为 `PENDING`。然后回到 Antigravity 说「**拉取 SYNC_HUB**」即可自动读取执行，无需复制粘贴长文本。
+> **使用方式**：把 Gemini 的评审结论、排期决策或新建 Google Doc 规格书链接/ID 写在本区，并将下方 `Status` 设为 `PENDING`。然后回到 Antigravity 说「**拉取 SYNC_HUB**」即可自动读取执行，无需复制粘贴长文本。  
+> 
 
-- **Status**：`DONE — Task 009 及城池/战后简化重构全部完成验收并已推送 origin/master`
-- **更新日期**：2026-12-25
-- **本轮已完成**：
-  - **P0–P4 里程碑**：**DONE**
-  - **Task 001–008 + Gemini 像素风资产 `v1.0.8`**：**DONE**（`bcc3f73`）
-  - **Task 009 — `009_full_script_and_inbattle_dialogue` + 移除铁匠铺/军令补给/战后三选一**：**DONE**（`bd274bf`，回执 `docs/SYNC_HUB/outbox/009_full_script_and_inbattle_dialogue.receipt.json`，已推送 `origin/master`）
-- **下一步建议**：
-  - 如需推进 `Task 010`（例如微调 4 处 `epic` `TOO_EASY`、补齐剩余 4 张像素立绘、启动正式更名/Steam 打包构建），请在本区追加 `PENDING` 指令。
+- **Status**：`REVIEW_READY`（分支 `feat/agy-task10-hardcore` · 提交 `33ba5a6` · `v1.0.9-task010`）  
+- **更新日期**：2026-12-25  
+- **当前指令**：执行 **[TASK-10] 后期高难基建与全流程稳定性攻坚**（独立 worktree / 分支 `feat/agy-task10-hardcore` 施工，建议开启 `/swarm` 按子任务解耦并行）  
+- **硬性约束（MUST OBEY）**：  
+  - 1. 严格遵守零外部依赖原生 JS（IIFE，`window.TSG`）架构，100% `file://` 可运行，禁止引入第三方运行时库（无头测试与桌面打包脚本除外）。  
+  - 2. 所有新增 UI 与状态提示保持 FC 原版克制像素风（`TSG.UI_PALETTE`），禁用抗锯齿模糊。  
+  - 3. 存档迁移与校验必须 100% 向后兼容旧版存档，且在单测中覆盖异常回滚场景。
+
+### [TASK-10] 任务拆解表
+
+| 子任务 ID | 模块名称 | 具体实施要求 | 验收标准（Definition of Done） |
+| :---- | :---- | :---- | :---- |
+| **10.1** | **全流程 E2E 自动通关机器人** | 编写自动化脚本驱动核心循环，模拟玩家从开局推进至第 4 幕终局（含入队门控、城池进出、战中 `on_battle_open` 对白推进、战斗结算、存读档），检测剧情软锁、门坐标错位与数值死局。 | 脚本可完整跑通当前已实装 1–4 幕并输出诊断报告；暴露出的所有 P0 软锁直接修复。 |
+| **10.2** | **IF 线三硬判据与多结局路由自动化验证** | 核查并补齐跨章节 Flag 追踪器，针对第 4 幕正史线（`A4_E05A`）、IF 长安光复线（`A4_E05B` / `IF_C1..C3` 独立判据）及秘籍彩蛋分支（`A4_E06B`）编写独立自动化测试套件。 | 3 条结局路线与彩蛋分支的触发条件、互斥逻辑及结算状态机 100% 通过单测且无串线。 |
+| **10.3** | **存档健壮性、Schema 迁移与保存容错修复** | 1. 强化 `save.js` 导入与读档校验：拦截非法版本号、未知/重复武将 ID、超编队伍及负等级； 2. 修复 `storage_adapter.js` 在无 `removeItem` 后端下回滚残留问题，无持久存储时明确提示仅本次会话有效； 3. 修复普通保存路径（`Save.save` / `saveSettings`）在配额溢出报错时误返回 `true` 的缺陷。 | 覆盖旧版存档、未知版本、部分损坏、第二栏写入失败、设置失败、无删除后端与配额溢出场景的单测全绿。 |
+| **10.4** | **山洞/迷宫视野与隐藏交互重构** | 重构山洞暗视野/火把光照遮罩，修复树下/角落隐藏宝箱触发判定与迷宫碰撞死角，并将全部城池与迷宫出入口纳入静态坐标校验脚本。 | 迷宫地图在 PC 与移动端视口下无渲染撕裂与闪烁；静态坐标校验脚本 100% 通过无越界。 |
+| **10.5** | **Steam 桌面端发版基建补全 + 4 将立绘验收** | 1. 实现 Canvas 整数倍像素缩放（Integer Scaling），确保 1080p/2K/4K 视口下像素严格锐利； 2. 基于 Task 008 的合规文档与 `SteamBridge`，补齐 Electron/NW.js 桌面端最小可运行打包配置与一键构建脚本； 3. 验收本地已替换的 4 张像素立绘（`pangtong/lumeng/guohuai/dengai`），升级 `TSG_ASSET_VERSION` 防旧图缓存并验证零 404。 | 桌面端可成功构建启动且全键盘/手柄闭环畅通；高分屏像素无拉伸变形；4 张新立绘实机对白渲染正常且无 404。 |
+
+### 交接要求（完成后回写第 5 节）
+
+- 1. `git diff --stat` 与核心变更模块说明  
+- 2. E2E 通关机器人运行报告摘要与发现/修复的软锁清单  
+- 3. 新增单测及 `tests/sim_balance.js`（种子 42）回归结果摘要  
+- 4. 将第 6 节 Status 更新为 `REVIEW_READY`  
+- （历史归档：Task 001–009 及 v1.0.8 像素资产已完成验收并推送 `origin/master`。）
