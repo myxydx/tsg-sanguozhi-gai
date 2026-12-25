@@ -8,3 +8,5 @@ desktop.ini
 
 # Dependencies (if any temporary tools are used)
 node_modules/
+dist/
+

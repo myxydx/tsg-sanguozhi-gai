@@ -52,7 +52,7 @@ function createSandbox(opts) {
   const sandbox = {
     window: null,
     TSG: {},
-    TSG_ASSET_VERSION: '1.0.8',
+    TSG_ASSET_VERSION: '1.0.9',
     location: { protocol: opts.protocol || 'file:', search: '' },
     localStorage: {
       getItem: (k) => (lsMap.has(k) ? lsMap.get(k) : null),
@@ -439,7 +439,7 @@ function main() {
   assert.strictEqual(fs.existsSync(path.join(ROOT, 'package.json')), false, 'No package.json allowed in main repo');
   assert.strictEqual(fs.existsSync(path.join(ROOT, 'node_modules')), false, 'No node_modules allowed in main repo');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes("window.TSG_ASSET_VERSION = '1.0.8'"), 'Keep TSG_ASSET_VERSION = 1.0.8 intact');
+  assert.ok(html.includes("window.TSG_ASSET_VERSION = '1.0.9'"), 'Keep TSG_ASSET_VERSION = 1.0.9 intact');
   assert.ok(html.includes('src/engine/steam_bridge.js'), 'index.html must load src/engine/steam_bridge.js');
   assert.ok(html.includes('src/engine/gamepad.js'), 'index.html must load src/engine/gamepad.js');
 
@@ -461,7 +461,7 @@ function main() {
     steam_bridge_20_achievements: 'pass (20/20 ACH_01..ACH_20, noop/steam/error isolated, checkAchievements+loadState wired)',
     gamepad_full_loop_wired: 'pass (world/town/town_menu/battle/chronicle/story, LB/RB tab switch, dt repeat)',
     packaging_guide_ready: 'pass (Electron template, 3-step StorageAdapter swap, 7BG+19PT+6B2F checklist)',
-    zero_dep_file_proto_intact: 'pass (no package.json, no node_modules, v1.0.8, 0 fetch/getImageData)',
+    zero_dep_file_proto_intact: 'pass (no package.json, no node_modules, v1.0.9, 0 fetch/getImageData)',
   }));
 }
 

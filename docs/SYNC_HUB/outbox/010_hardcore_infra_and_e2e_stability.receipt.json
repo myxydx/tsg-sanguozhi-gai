@@ -1,0 +1,89 @@
+{
+  "task_id": "010_hardcore_infra_and_e2e_stability",
+  "title": "[TASK-10] 后期高难基建与全流程稳定性攻坚",
+  "branch": "feat/agy-task10-hardcore",
+  "base_commit": "30093eb",
+  "version": "v1.0.9-task010",
+  "asset_version": "1.0.9",
+  "completed_at": "2026-12-25",
+  "subtasks": {
+    "10.1_e2e_playthrough_bot": {
+      "status": "PASS",
+      "script": "tests/e2e_playthrough_bot.js",
+      "report": "tests/reports/e2e_bot_report.json",
+      "sieges_cleared": 18,
+      "open_dialogue_checks": { "count": 10, "allRenderedFirst": true, "allLockedInput": true },
+      "save_roundtrips": 4,
+      "story_flow_all_routes": { "historicalDone": true, "ifChanganDone": true, "metaComplete": true },
+      "soft_locks_found": 0
+    },
+    "10.2_if_endings_routing": {
+      "status": "PASS",
+      "script": "tests/verify_010_if_endings_routing.js",
+      "modules": ["src/engine/story_flow.js"],
+      "fixes": [
+        "Added missing changsha alias and expanded jiameng/fancheng/chencang/mianzhu aliases (30/30 events map to real TSG.TOWNS)",
+        "Changed findBattleOpenBeats seenFlagKey to event-scoped battle_open_seen_<eventId> preventing cross-act shadowing",
+        "Enforced strict mutual exclusion on A4_E05A / A4_E05B / A4_E06A / A4_E06B",
+        "Added resolveAct4EndingRoute(), getCrossChapterFlagTracker(), and applyCrossRunEndingRecord()"
+      ]
+    },
+    "10.3_save_resilience": {
+      "status": "PASS",
+      "script": "tests/verify_010_save_resilience.js",
+      "modules": ["src/engine/storage_adapter.js", "src/engine/save.js", "src/scenes/main.js"],
+      "fixes": [
+        "Added StorageAdapter.forImport() and canRemove(); eliminated memoryStore fallthrough on localStorage QuotaExceededError",
+        "Added strict Save.validateSlotPayload() checking version [1,2], known/unique general IDs, party cap (1..5), level (>0), soldiers (>=0)",
+        "Added pre-write removeItem rollback capability check before creating new slots",
+        "Added read-back verification in Save.save(), saveSettings(), markCleared() eliminating false-positive true returns",
+        "Added session-only persistence warning in importAllJSON result and main.js toast"
+      ]
+    },
+    "10.4_dungeon_lighting_and_coords": {
+      "status": "PASS",
+      "script": "tests/verify_010_map_and_dungeon_coords.js",
+      "modules": ["src/scenes/dungeon.js", "src/scenes/town_walk.js", "src/scenes/world.js"],
+      "fixes": [
+        "Removed all 6 orphan 'D' door tiles from town_walk.js layouts (and fixed town/mountain row 3 width to 24 chars)",
+        "Added orthogonal adjacent hidden-corner 'H' trigger tolerance in TownWalkScene.interact()",
+        "Extracted WorldScene.tryOpenTreasureAt() and wired facing confirm trigger for hidden treasures & dungeons",
+        "Refactored DungeonScene with deterministic stepped pixel lighting (computeTileLight + wall torch warm glow), openChestAt(), interact(), and integer-snapped minimap cells"
+      ]
+    },
+    "10.5_desktop_scaling_and_portraits": {
+      "status": "PASS",
+      "script": "tests/verify_010_desktop_and_portraits.js",
+      "modules": ["style.css", "src/scenes/main.js", "index.html", "src/engine/assets.js", "desktop/", "tools/build_desktop.js", "tools/build_desktop.ps1"],
+      "new_portraits_sha256_prefix12": {
+        "pangtong": "0CA9331B514B",
+        "lumeng": "C971AA58D404",
+        "guohuai": "0389E24D1ABA",
+        "dengai": "BA48A596875C"
+      },
+      "notes": [
+        "Canvas integer scaling (1080p/2K/4K/Steam Deck) + fit fallback (mobile) + CSS image-rendering: pixelated",
+        "Electron & NW.js packaging configs under desktop/ with zero-dep staging script tools/build_desktop.{js,ps1} (32 offline assets validated)",
+        "Repository root remains 100% zero-dep (no package.json, no node_modules, 0 fetch/getImageData)"
+      ]
+    }
+  },
+  "verification": {
+    "suites_passed": "14/14",
+    "sim_balance_seed42": {
+      "runs_per_case": 30,
+      "total_battles": 1620,
+      "normal": "100.00% (18 PASS / 0 WARN / 0 ALERT)",
+      "strategist": "74.63% (12 PASS / 6 WARN / 0 ALERT)",
+      "epic": "53.15% (9 PASS / 5 WARN / 4 TOO_EASY)",
+      "timeouts": 0,
+      "boss_phase_skip": 0,
+      "coord_check": "PASS (0 errors)"
+    },
+    "zero_dep_hygiene": {
+      "root_package_json": false,
+      "root_node_modules": false,
+      "forbidden_src_hits": 0
+    }
+  }
+}

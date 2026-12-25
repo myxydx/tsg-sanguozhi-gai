@@ -259,6 +259,62 @@
       return true;
     },
 
+    tryOpenTreasureAt: function (tx, ty) {
+      var tr = TSG.getTreasureAt ? TSG.getTreasureAt(tx, ty) : null;
+      if (!tr) return false;
+      this.state.openedTreasures = this.state.openedTreasures || {};
+      if (this.state.openedTreasures[tr.id]) return false;
+      this.state.openedTreasures[tr.id] = true;
+      this.state.stats = this.state.stats || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0 };
+      this.state.stats.treasuresFound = (this.state.stats.treasuresFound || 0) + 1;
+      var msgs = [];
+      var rewardTxt = [];
+      if (tr.gold) {
+        this.state.gold += tr.gold;
+        rewardTxt.push('黄金 ' + tr.gold);
+      }
+      if (tr.itemId && TSG.ITEMS[tr.itemId]) {
+        var it = TSG.ITEMS[tr.itemId];
+        if (it.type === 'consumable') {
+          this.state.items[tr.itemId] = (this.state.items[tr.itemId] || 0) + 1;
+          rewardTxt.push('「' + it.name + '」');
+        } else if (TSG.isEquipItem && TSG.isEquipItem(it)) {
+          var slot = it.type;
+          // 若队内有空槽位则直接装备，否则存入军械库
+          var emptyG = this.state.party.find(function (g) {
+            TSG.syncLegacyEquipFields(g);
+            return !g.equip[slot];
+          });
+          if (emptyG) {
+            emptyG.equip[slot] = tr.itemId;
+            emptyG.equipPlus[slot] = 0;
+            TSG.syncLegacyEquipFields(emptyG);
+            TSG.recalcGeneral(emptyG, this.state);
+            rewardTxt.push((it.hidden ? '秘宝「' : '「') + it.name + '」（已由 ' + emptyG.name + ' 穿戴）');
+          } else {
+            this.state.gearBag = this.state.gearBag || [];
+            this.state.gearBag.push({ id: tr.itemId, plus: 0 });
+            rewardTxt.push((it.hidden ? '秘宝「' : '「') + it.name + '」（已存入军械库）');
+          }
+        }
+      }
+      TSG.Audio.playSFX('treasure');
+      msgs.push({
+        speaker: tr.hidden ? '发现秘宝' : '开启宝箱',
+        text: '发现了【' + tr.name + '】！获得：' + rewardTxt.join('、') + '！',
+      });
+      var newAch = TSG.checkAchievements ? TSG.checkAchievements(this.state) : [];
+      if (newAch.length > 0) {
+        TSG.Audio.playSFX('achievement');
+        msgs.push({
+          speaker: '战功成就',
+          text: '成就解锁「' + newAch.map(function (a) { return a.name + '(' + a.rewardText + ')'; }).join('、') + '」！',
+        });
+      }
+      this.playDialog(msgs);
+      return true;
+    },
+
     finishStep: function () {
       this.state.playerX = this.toX;
       this.state.playerY = this.toY;
@@ -273,61 +329,7 @@
       if (this.state.taxStepsLeft > 0) this.state.taxStepsLeft--;
 
       // 判定野外宝箱与隐藏神兵
-      var tr = TSG.getTreasureAt ? TSG.getTreasureAt(nx, ny) : null;
-      if (tr) {
-        this.state.openedTreasures = this.state.openedTreasures || {};
-        if (!this.state.openedTreasures[tr.id]) {
-          this.state.openedTreasures[tr.id] = true;
-          this.state.stats = this.state.stats || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0 };
-          this.state.stats.treasuresFound = (this.state.stats.treasuresFound || 0) + 1;
-          var msgs = [];
-          var rewardTxt = [];
-          if (tr.gold) {
-            this.state.gold += tr.gold;
-            rewardTxt.push('黄金 ' + tr.gold);
-          }
-          if (tr.itemId && TSG.ITEMS[tr.itemId]) {
-            var it = TSG.ITEMS[tr.itemId];
-            if (it.type === 'consumable') {
-              this.state.items[tr.itemId] = (this.state.items[tr.itemId] || 0) + 1;
-              rewardTxt.push('「' + it.name + '」');
-            } else if (TSG.isEquipItem && TSG.isEquipItem(it)) {
-              var slot = it.type;
-              // 若队内有空槽位则直接装备，否则存入军械库
-              var emptyG = this.state.party.find(function (g) {
-                TSG.syncLegacyEquipFields(g);
-                return !g.equip[slot];
-              });
-              if (emptyG) {
-                emptyG.equip[slot] = tr.itemId;
-                emptyG.equipPlus[slot] = 0;
-                TSG.syncLegacyEquipFields(emptyG);
-                TSG.recalcGeneral(emptyG, this.state);
-                rewardTxt.push((it.hidden ? '秘宝「' : '「') + it.name + '」（已由 ' + emptyG.name + ' 穿戴）');
-              } else {
-                this.state.gearBag = this.state.gearBag || [];
-                this.state.gearBag.push({ id: tr.itemId, plus: 0 });
-                rewardTxt.push((it.hidden ? '秘宝「' : '「') + it.name + '」（已存入军械库）');
-              }
-            }
-          }
-          TSG.Audio.playSFX('treasure');
-          msgs.push({
-            speaker: tr.hidden ? '发现秘宝' : '开启宝箱',
-            text: '发现了【' + tr.name + '】！获得：' + rewardTxt.join('、') + '！',
-          });
-          var newAch = TSG.checkAchievements ? TSG.checkAchievements(this.state) : [];
-          if (newAch.length > 0) {
-            TSG.Audio.playSFX('achievement');
-            msgs.push({
-              speaker: '战功成就',
-              text: '成就解锁「' + newAch.map(function (a) { return a.name + '(' + a.rewardText + ')'; }).join('、') + '」！',
-            });
-          }
-          this.playDialog(msgs);
-          return;
-        }
-      }
+      if (this.tryOpenTreasureAt(nx, ny)) return;
 
       // 判定地下迷宫入口
       var dg = (ch === 'D' && TSG.getDungeonAtWorld) ? TSG.getDungeonAtWorld(nx, ny) : null;
@@ -581,10 +583,23 @@
           this.menuIdx = 0;
           TSG.Audio.playSFX('confirm');
         } else if (action === 'confirm') {
-          var t = TSG.getTownAt(this.state.playerX, this.state.playerY);
+          var px = this.state.playerX;
+          var py = this.state.playerY;
+          var fdx = this.dir === 'left' ? -1 : (this.dir === 'right' ? 1 : 0);
+          var fdy = this.dir === 'up' ? -1 : (this.dir === 'down' ? 1 : 0);
+          if (this.tryOpenTreasureAt(px, py) || this.tryOpenTreasureAt(px + fdx, py + fdy)) {
+            return;
+          }
+          var t = TSG.getTownAt(px, py);
           if (t) {
             var owner = this.state.townOwners[t.id] || t.defaultOwner;
             if (owner === this.state.factionId) TSG.Game.enterTown(t);
+            return;
+          }
+          var dgAt = (TSG.getTile(px, py) === 'D' && TSG.getDungeonAtWorld) ? TSG.getDungeonAtWorld(px, py) : null;
+          if (dgAt) {
+            if (TSG.Audio) TSG.Audio.playSFX('enterTown');
+            TSG.Game.enterDungeon(dgAt);
           }
         }
         return;

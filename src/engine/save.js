@@ -2,6 +2,7 @@
   window.TSG = window.TSG || {};
 
   var PREFIX = 'tsg_fc_save_';
+  var SUPPORTED_VERSIONS = [1, 2];
 
   function getStorage() {
     if (TSG.StorageAdapter && typeof TSG.StorageAdapter.getItem === 'function') {
@@ -11,10 +12,128 @@
     return null;
   }
 
+  function isPlainObject(v) {
+    return !!v && typeof v === 'object' && !Array.isArray(v);
+  }
+
+  function isSupportedVersion(v) {
+    // 兼容早期未写 version 字段的旧版存档 (v0)
+    if (v === undefined || v === null) return true;
+    if (typeof v !== 'number' || !isFinite(v) || Math.floor(v) !== v) return false;
+    return SUPPORTED_VERSIONS.indexOf(v) >= 0;
+  }
+
+  function isKnownGeneralId(id) {
+    if (!id || typeof id !== 'string') return false;
+    var hasCatalog = !!(TSG.GENERALS && Object.keys(TSG.GENERALS).length > 0);
+    if (!hasCatalog) return true;
+    if (TSG.GENERALS && Object.prototype.hasOwnProperty.call(TSG.GENERALS, id)) return true;
+    if (TSG.ROSTER_EXT && Object.prototype.hasOwnProperty.call(TSG.ROSTER_EXT, id)) return true;
+    if (TSG.BRANCH_GUEST_TEMPLATES && Object.prototype.hasOwnProperty.call(TSG.BRANCH_GUEST_TEMPLATES, id)) return true;
+    return false;
+  }
+
+  function cleanSettings(s) {
+    return {
+      bgmVol: typeof s.bgmVol === 'number' && isFinite(s.bgmVol) ? Math.max(0, Math.min(1, s.bgmVol)) : 0.7,
+      sfxVol: typeof s.sfxVol === 'number' && isFinite(s.sfxVol) ? Math.max(0, Math.min(1, s.sfxVol)) : 0.8,
+      sfxMuted: !!s.sfxMuted,
+      audioMode: s.audioMode === 'synth' ? 'synth' : 'hd',
+      battleSpeed: s.battleSpeed === 2 ? 2 : 1,
+      difficulty: (s.difficulty && TSG.DIFFICULTIES && TSG.DIFFICULTIES[s.difficulty]) ? s.difficulty : 'normal',
+      commandMode: s.commandMode === 'squad' ? 'squad' : 'manual',
+    };
+  }
+
+  function validateUnitRecord(unit, seenIds, maxLv) {
+    if (!isPlainObject(unit)) return '武将记录不是有效对象';
+    if (typeof unit.id !== 'string' || !unit.id.trim()) return '存在缺失或空 id 的武将';
+    var id = unit.id.trim();
+    if (id !== unit.id) return '武将 id 包含非法空白字符';
+    if (!isKnownGeneralId(id)) return '未知武将 id: ' + id;
+    if (seenIds[id]) return '存在重复武将 id: ' + id;
+    seenIds[id] = true;
+
+    if (typeof unit.lv !== 'number' || !isFinite(unit.lv) || unit.lv < 1 || unit.lv > maxLv) {
+      return '武将 ' + id + ' 等级非法: ' + unit.lv;
+    }
+    var hasSoldiers = (typeof unit.soldiers === 'number' && isFinite(unit.soldiers));
+    var hasMaxSoldiers = (typeof unit.maxSoldiers === 'number' && isFinite(unit.maxSoldiers));
+    if (!hasSoldiers && !hasMaxSoldiers) {
+      return '武将 ' + id + ' 缺少兵力字段';
+    }
+    if (hasSoldiers && unit.soldiers < 0) return '武将 ' + id + ' 兵力为负';
+    if (hasMaxSoldiers && unit.maxSoldiers <= 0) return '武将 ' + id + ' 最大兵力非法';
+    return null;
+  }
+
   TSG.Save = {
+    SUPPORTED_VERSIONS: SUPPORTED_VERSIONS.slice(),
+    MAX_VERSION: 2,
+
     getKey: function (slot) {
       if (slot === 'auto') return PREFIX + 'auto';
       return PREFIX + (slot || 1);
+    },
+
+    isSupportedVersion: isSupportedVersion,
+
+    getPersistenceInfo: function () {
+      var st = getStorage();
+      var hasAdapter = !!(TSG.StorageAdapter && st === TSG.StorageAdapter);
+      var backend = hasAdapter && TSG.StorageAdapter.getBackendName
+        ? TSG.StorageAdapter.getBackendName()
+        : (st ? 'localStorage' : 'none');
+      var persistent = hasAdapter && TSG.StorageAdapter.isPersistent
+        ? !!TSG.StorageAdapter.isPersistent()
+        : (!!st && backend !== 'memory');
+      var canRemove = hasAdapter && TSG.StorageAdapter.canRemove
+        ? !!TSG.StorageAdapter.canRemove()
+        : !!(st && typeof st.removeItem === 'function');
+      return {
+        persistent: persistent,
+        backend: backend,
+        canRemove: canRemove,
+        warning: persistent ? null : '当前无持久存储，存档仅在本次会话有效',
+      };
+    },
+
+    validateSlotPayload: function (payload) {
+      if (!isPlainObject(payload)) return { ok: false, error: '栏位结构无效' };
+      if (!isSupportedVersion(payload.version)) {
+        return { ok: false, error: '不支持的存档版本: ' + String(payload.version) };
+      }
+      var d = payload.data;
+      if (!isPlainObject(d)) return { ok: false, error: '存档 data 字段无效' };
+      var maxParty = (TSG.CONFIG && TSG.CONFIG.MAX_PARTY) || 5;
+      var maxLv = ((TSG.CONFIG && TSG.CONFIG.MAX_LEVEL) || 50) * 2;
+      if (!Array.isArray(d.party) || d.party.length === 0) {
+        return { ok: false, error: '队伍为空' };
+      }
+      if (d.party.length > maxParty) {
+        return { ok: false, error: '队伍超编 (' + d.party.length + '/' + maxParty + ')' };
+      }
+      if (d.reserves != null && !Array.isArray(d.reserves)) {
+        return { ok: false, error: '替补名单格式无效' };
+      }
+      var seenIds = {};
+      for (var i = 0; i < d.party.length; i++) {
+        var pe = validateUnitRecord(d.party[i], seenIds, maxLv);
+        if (pe) return { ok: false, error: pe };
+      }
+      if (Array.isArray(d.reserves)) {
+        for (var j = 0; j < d.reserves.length; j++) {
+          var re = validateUnitRecord(d.reserves[j], seenIds, maxLv);
+          if (re) return { ok: false, error: re };
+        }
+      }
+      try {
+        var clone = JSON.parse(JSON.stringify(d));
+        if (!this.normalize(clone)) return { ok: false, error: '存档归一化失败' };
+      } catch (e) {
+        return { ok: false, error: '存档迁移异常' };
+      }
+      return { ok: true };
     },
 
     normalize: function (d) {
@@ -224,13 +343,17 @@
     save: function (slot, state) {
       try {
         var st = getStorage();
-        if (!st || !st.setItem) return false;
+        if (!st || typeof st.setItem !== 'function') return false;
+        var key = this.getKey(slot);
         var payload = {
           version: 2,
           savedAt: new Date().toLocaleString('zh-CN'),
           data: JSON.parse(JSON.stringify(state)),
         };
-        st.setItem(this.getKey(slot), JSON.stringify(payload));
+        var serialized = JSON.stringify(payload);
+        var res = st.setItem(key, serialized);
+        if (res === false) return false;
+        if (typeof st.getItem === 'function' && st.getItem(key) !== serialized) return false;
         return true;
       } catch (e) {
         return false;
@@ -240,11 +363,13 @@
     load: function (slot) {
       try {
         var st = getStorage();
-        if (!st || !st.getItem) return null;
+        if (!st || typeof st.getItem !== 'function') return null;
         var raw = st.getItem(this.getKey(slot));
         if (!raw) return null;
         var parsed = JSON.parse(raw);
-        var norm = parsed && parsed.data ? this.normalize(parsed.data) : null;
+        var check = this.validateSlotPayload(parsed);
+        if (!check.ok) return null;
+        var norm = this.normalize(parsed.data);
         if (norm && TSG.Branch && TSG.Branch.recoverIfCorrupted) {
           TSG.Branch.recoverIfCorrupted(norm);
         }
@@ -287,9 +412,9 @@
     remove: function (slot) {
       try {
         var st = getStorage();
-        if (!st || !st.removeItem) return false;
-        st.removeItem(this.getKey(slot));
-        return true;
+        if (!st || typeof st.removeItem !== 'function') return false;
+        var res = st.removeItem(this.getKey(slot));
+        return res !== false;
       } catch (e) {
         return false;
       }
@@ -298,17 +423,12 @@
     saveSettings: function (s) {
       try {
         var st = getStorage();
-        if (!st || !st.setItem) return false;
-        var clean = {
-          bgmVol: typeof s.bgmVol === 'number' ? Math.max(0, Math.min(1, s.bgmVol)) : 0.7,
-          sfxVol: typeof s.sfxVol === 'number' ? Math.max(0, Math.min(1, s.sfxVol)) : 0.8,
-          sfxMuted: !!s.sfxMuted,
-          audioMode: s.audioMode === 'synth' ? 'synth' : 'hd',
-          battleSpeed: s.battleSpeed === 2 ? 2 : 1,
-          difficulty: (s.difficulty && TSG.DIFFICULTIES && TSG.DIFFICULTIES[s.difficulty]) ? s.difficulty : 'normal',
-          commandMode: s.commandMode === 'squad' ? 'squad' : 'manual',
-        };
-        st.setItem('tsg_fc_settings_v1', JSON.stringify(clean));
+        if (!st || typeof st.setItem !== 'function' || !isPlainObject(s)) return false;
+        var key = 'tsg_fc_settings_v1';
+        var serialized = JSON.stringify(cleanSettings(s));
+        var res = st.setItem(key, serialized);
+        if (res === false) return false;
+        if (typeof st.getItem === 'function' && st.getItem(key) !== serialized) return false;
         return true;
       } catch (e) {
         return false;
@@ -318,20 +438,12 @@
     loadSettings: function () {
       try {
         var st = getStorage();
-        if (!st || !st.getItem) return null;
+        if (!st || typeof st.getItem !== 'function') return null;
         var raw = st.getItem('tsg_fc_settings_v1');
         if (!raw) return null;
         var s = JSON.parse(raw);
-        if (!s || typeof s !== 'object') return null;
-        return {
-          bgmVol: typeof s.bgmVol === 'number' ? Math.max(0, Math.min(1, s.bgmVol)) : 0.7,
-          sfxVol: typeof s.sfxVol === 'number' ? Math.max(0, Math.min(1, s.sfxVol)) : 0.8,
-          sfxMuted: !!s.sfxMuted,
-          audioMode: s.audioMode === 'synth' ? 'synth' : 'hd',
-          battleSpeed: s.battleSpeed === 2 ? 2 : 1,
-          difficulty: (s.difficulty && TSG.DIFFICULTIES && TSG.DIFFICULTIES[s.difficulty]) ? s.difficulty : 'normal',
-          commandMode: s.commandMode === 'squad' ? 'squad' : 'manual',
-        };
+        if (!isPlainObject(s)) return null;
+        return cleanSettings(s);
       } catch (e) {
         return null;
       }
@@ -360,42 +472,117 @@
     },
 
     importAllJSON: function (rawStr) {
+      var obj;
       try {
-        var obj = JSON.parse(rawStr);
-        if (!obj || typeof obj !== 'object' || obj.app !== 'tsg_fc' || !obj.saves || typeof obj.saves !== 'object') {
-          return { ok: false, error: '存档文件格式无效' };
-        }
-        var allowed = ['auto', '1', '2', '3'];
-        var count = 0;
-        var self = this;
-        var st = getStorage();
-        if (!st || !st.setItem) return { ok: false, error: '存储不可用' };
-        allowed.forEach(function (k) {
-          var payload = obj.saves[k];
-          if (payload && typeof payload === 'object' && payload.data && typeof payload.data === 'object') {
-            var slotKey = k === 'auto' ? 'auto' : parseInt(k, 10);
-            st.setItem(self.getKey(slotKey), JSON.stringify(payload));
-            count++;
-          }
-        });
-        if (obj.settings && typeof obj.settings === 'object') {
-          this.saveSettings(obj.settings);
-          if (TSG.SETTINGS) {
-            var loaded = this.loadSettings();
-            if (loaded) Object.assign(TSG.SETTINGS, loaded);
-          }
-        }
-        return { ok: true, count: count };
+        obj = JSON.parse(rawStr);
       } catch (e) {
-        return { ok: false, error: 'JSON 解析失败：' + (e && e.message ? e.message : '未知错误') };
+        return { ok: false, error: 'JSON 解析失败' };
       }
+      if (!isPlainObject(obj) || obj.app !== 'tsg_fc' || !isSupportedVersion(obj.version) ||
+          !isPlainObject(obj.saves) || (obj.settings != null && !isPlainObject(obj.settings))) {
+        return { ok: false, error: '存档文件格式或版本无效' };
+      }
+
+      // 全部栏位预检通过后才允许写入；迁移仅在深拷贝副本上试跑，不修改备份原文
+      var changes = [];
+      var slots = ['auto', '1', '2', '3'];
+      for (var i = 0; i < slots.length; i++) {
+        var slot = slots[i];
+        if (!Object.prototype.hasOwnProperty.call(obj.saves, slot)) continue;
+        var payload = obj.saves[slot];
+        var check = this.validateSlotPayload(payload);
+        if (!check.ok) {
+          return { ok: false, error: '栏位 ' + slot + ' 数据无效（' + check.error + '），未覆盖存档' };
+        }
+        var slotKey = slot === 'auto' ? 'auto' : parseInt(slot, 10);
+        changes.push({ key: this.getKey(slotKey), value: JSON.stringify(payload) });
+      }
+      var count = changes.length;
+      if (!count) return { ok: false, error: '备份中没有可导入的存档' };
+      var settings = obj.settings ? cleanSettings(obj.settings) : null;
+      if (settings) changes.push({ key: 'tsg_fc_settings_v1', value: JSON.stringify(settings) });
+
+      var pInfo = this.getPersistenceInfo();
+      var st = getStorage();
+      if (!st || typeof st.setItem !== 'function' || typeof st.getItem !== 'function') {
+        return { ok: false, error: '存储不可用' };
+      }
+      if (typeof st.forImport === 'function') st = st.forImport();
+      if (!st || typeof st.setItem !== 'function' || typeof st.getItem !== 'function') {
+        return { ok: false, error: '存储不可用' };
+      }
+
+      for (var bi = 0; bi < changes.length; bi++) {
+        try {
+          var bv = st.getItem(changes[bi].key);
+          changes[bi].before = (bv === undefined ? null : bv);
+        } catch (readErr) {
+          return { ok: false, error: '读取现有存档失败，已取消导入' };
+        }
+      }
+
+      // 若需要新建栏位但后端不支持 removeItem，在首写前立即拦截，杜绝半截写入残留
+      var createsNewKey = changes.some(function (entry) { return entry.before == null; });
+      var backendCanRemove = (TSG.StorageAdapter && st === TSG.StorageAdapter && typeof TSG.StorageAdapter.canRemove === 'function')
+        ? TSG.StorageAdapter.canRemove()
+        : (typeof st.removeItem === 'function');
+      if (createsNewKey && !backendCanRemove) {
+        return { ok: false, error: '当前存储后端不支持删除回滚，为防写入残留已取消导入' };
+      }
+
+      var written = 0;
+      try {
+        while (written < changes.length) {
+          var entry = changes[written++];
+          var wr = st.setItem(entry.key, entry.value);
+          if (wr === false || st.getItem(entry.key) !== entry.value) {
+            throw new Error('write failed');
+          }
+        }
+      } catch (e) {
+        var restored = true;
+        while (written > 0) {
+          var prev = changes[--written];
+          try {
+            var cur = st.getItem(prev.key);
+            if ((cur === undefined ? null : cur) === prev.before) continue;
+            if (prev.before == null) {
+              if (typeof st.removeItem !== 'function') { restored = false; continue; }
+              var rm = st.removeItem(prev.key);
+              if (rm === false) restored = false;
+            } else {
+              var rr = st.setItem(prev.key, prev.before);
+              if (rr === false) restored = false;
+            }
+            var after = st.getItem(prev.key);
+            if ((after === undefined ? null : after) !== prev.before) restored = false;
+          } catch (restoreError) {
+            restored = false;
+          }
+        }
+        return {
+          ok: false,
+          restored: restored,
+          error: restored ? '存储失败，原存档未改变' : '恢复不完整，请检查各栏位和设置',
+        };
+      }
+
+      if (settings && TSG.SETTINGS) Object.assign(TSG.SETTINGS, settings);
+      return {
+        ok: true,
+        count: count,
+        persistent: pInfo.persistent,
+        warning: pInfo.persistent ? null : '当前无持久存储，导入结果仅在本次会话有效',
+      };
     },
 
     markCleared: function () {
       try {
         var st = getStorage();
-        if (!st || !st.setItem) return false;
-        st.setItem('tsg_fc_cleared_v1', '1');
+        if (!st || typeof st.setItem !== 'function') return false;
+        var res = st.setItem('tsg_fc_cleared_v1', '1');
+        if (res === false) return false;
+        if (typeof st.getItem === 'function' && st.getItem('tsg_fc_cleared_v1') !== '1') return false;
         return true;
       } catch (e) {
         return false;

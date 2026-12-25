@@ -1,0 +1,14 @@
+{
+  "name": "chronicles-of-shuhan-nwjs",
+  "version": "1.0.9",
+  "main": "app/index.html",
+  "window": {
+    "title": "Chronicles of Shu-Han",
+    "width": 1280,
+    "height": 800,
+    "min_width": 960,
+    "min_height": 640,
+    "resizable": true
+  },
+  "chromium-args": "--disable-gpu-vsync"
+}

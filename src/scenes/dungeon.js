@@ -6,9 +6,13 @@
   var T = TSG.CONFIG.TILE;
 
   TSG.DungeonScene = {
+    TORCH_RADIUS: 3.75,
+    WALL_TORCH_RADIUS: 2.4,
     state: null,
     dungeon: null,
     runMap: null,
+    _wallTorches: null,
+    _wallTorchKey: '',
     usedNodes: {},
     openedRunChests: {},
     perkChoices: [],
@@ -442,12 +446,122 @@
       return true;
     },
 
+    getWallTorches: function () {
+      var m = this.runMap || (this.dungeon && this.dungeon.map) || [];
+      var fk = this.getFloorFogKey();
+      if (this._wallTorches && this._wallTorchKey === fk) return this._wallTorches;
+      var list = [];
+      for (var y = 0; y < m.length; y++) {
+        var row = m[y];
+        for (var x = 0; x < row.length; x++) {
+          if (row[x] === 'F') list.push({ x: x, y: y });
+        }
+      }
+      this._wallTorches = list;
+      this._wallTorchKey = fk;
+      return list;
+    },
+
+    // Task 10.4 · 确定性分阶像素火把光照（杜绝移动闪烁与亚像素缝隙）
+    computeTileLight: function (x, y, playerX, playerY, wallTorches) {
+      var dPlayer = Math.hypot(x - playerX, y - playerY);
+      var effDist = dPlayer;
+      var warmGlow = dPlayer <= 2.4 ? 1 : 0;
+      if (Array.isArray(wallTorches) && wallTorches.length > 0) {
+        var maxR = this.WALL_TORCH_RADIUS || 2.4;
+        for (var i = 0; i < wallTorches.length; i++) {
+          var wt = wallTorches[i];
+          // 仅在玩家附近或已探索壁火周围提供局部暖光
+          if (Math.hypot(wt.x - playerX, wt.y - playerY) > 6.5) continue;
+          var dw = Math.hypot(x - wt.x, y - wt.y);
+          if (dw <= maxR) {
+            var mapped = dw * ((this.TORCH_RADIUS || 3.75) / maxR);
+            if (mapped < effDist) effDist = mapped;
+            if (dw <= 1.5) warmGlow = 1;
+          }
+        }
+      }
+      if (effDist <= 1.8) return { level: 4, darknessAlpha: 0, isLit: true, warmGlow: warmGlow };
+      if (effDist <= 2.7) return { level: 3, darknessAlpha: 0.14, isLit: true, warmGlow: warmGlow };
+      if (effDist <= 3.5) return { level: 2, darknessAlpha: 0.34, isLit: true, warmGlow: 0 };
+      if (effDist <= (this.TORCH_RADIUS || 3.75) + 0.45) return { level: 1, darknessAlpha: 0.54, isLit: true, warmGlow: 0 };
+      return { level: 0, darknessAlpha: 0.70, isLit: false, warmGlow: 0 };
+    },
+
+    openChestAt: function (tx, ty) {
+      var ch = this.getTile(tx, ty);
+      if (ch !== 'T') return false;
+      var key = tx + ',' + ty;
+      var chest = this.dungeon && this.dungeon.chests && this.dungeon.chests[key];
+      if (!chest) return false;
+      this.state.openedDungeonChests = this.state.openedDungeonChests || {};
+      if (!this.state.openedDungeonChests[chest.id]) {
+        this.state.openedDungeonChests[chest.id] = true;
+        this.openedRunChests[key] = true;
+        this.state.stats = this.state.stats || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0, maxForge: 0 };
+        this.state.stats.treasuresFound = (this.state.stats.treasuresFound || 0) + 1;
+        var got = [];
+        if (chest.gold) { this.state.gold += chest.gold; got.push('黄金 ' + chest.gold); }
+        if (chest.itemId && TSG.ITEMS[chest.itemId]) {
+          this.state.gearBag = this.state.gearBag || [];
+          this.state.gearBag.push({ id: chest.itemId, plus: 0 });
+          got.push('「' + TSG.ITEMS[chest.itemId].name + '」（已存入军械库）');
+        }
+        if (TSG.Audio) TSG.Audio.playSFX('treasure');
+        if (TSG.checkAchievements) TSG.checkAchievements(this.state);
+        this.playDialog([{ speaker: '开启宝箱', text: '发现【' + chest.name + '】！获得：' + got.join('、') + '！' }]);
+        return true;
+      } else if ((this.isRepeatRun || this.floor > 1) && !this.openedRunChests[key]) {
+        this.openedRunChests[key] = true;
+        var rGold = 120 + (this.dungeon.recLv || 2) * 20 + (this.floor - 1) * 70;
+        this.state.gold += rGold;
+        var rItem = Math.random() < 0.5 ? 'chixindan' : 'zhifudan';
+        this.state.items[rItem] = (this.state.items[rItem] || 0) + 1;
+        if (TSG.Audio) TSG.Audio.playSFX('treasure');
+        this.playDialog([{ speaker: '补给箱', text: '第 ' + this.floor + ' 层发现补给！获得黄金 ' + rGold + ' 与「' + TSG.ITEMS[rItem].name + '」×1！' }]);
+        return true;
+      }
+      return false;
+    },
+
+    interact: function () {
+      if (this.mode !== 'explore') return false;
+      var dx = this.dir === 'left' ? -1 : (this.dir === 'right' ? 1 : 0);
+      var dy = this.dir === 'up' ? -1 : (this.dir === 'down' ? 1 : 0);
+      var targets = [[this.px, this.py], [this.px + dx, this.py + dy]];
+      for (var i = 0; i < targets.length; i++) {
+        var tx = targets[i][0], ty = targets[i][1];
+        var ch = this.getTile(tx, ty);
+        var key = tx + ',' + ty;
+        if (ch === 'T' && this.openChestAt(tx, ty)) return true;
+        if (ch === 'S' && !this.switchOn) {
+          this.switchOn = true;
+          if (TSG.Audio) TSG.Audio.playSFX('forge');
+          this.playDialog([{ speaker: '机关', text: '咔嚓——！远处的铁闸门缓缓升起了！现在可以前往祭坛深处。' }]);
+          return true;
+        }
+        if (ch === 'R' && !this.usedNodes[key]) { this.openPerkStele(key); return true; }
+        if (ch === 'M' && !this.usedNodes[key]) { this.triggerMystery(key); return true; }
+        if (ch === 'L' && !this.switchOn) {
+          this.playDialog([{ speaker: '提示', text: '铁闸门紧紧锁着！先找到迷宫里的石板机关 [S] 才能开启。' }]);
+          return true;
+        }
+        if (ch === 'E' && i === 0) {
+          this.clearRunState();
+          if (TSG.Audio) TSG.Audio.playSFX('enterTown');
+          TSG.Game.exitDungeon();
+          return true;
+        }
+      }
+      return false;
+    },
+
     finishStep: function () {
       this.px = this.toX; this.py = this.toY;
       this.fromX = this.px; this.fromY = this.py;
       this.moving = false;
       this.stepsSinceBattle++;
-      this.revealTorchAround(this.px, this.py, 3.5);
+      this.revealTorchAround(this.px, this.py, this.TORCH_RADIUS || 3.75);
       var ch = this.getTile(this.px, this.py);
       var key = this.px + ',' + this.py;
 
@@ -480,37 +594,8 @@
       }
 
       // 宝箱（首通给核心装备；重探给补给金丹）
-      if (ch === 'T') {
-        var chest = this.dungeon.chests && this.dungeon.chests[key];
-        if (chest) {
-          this.state.openedDungeonChests = this.state.openedDungeonChests || {};
-          if (!this.state.openedDungeonChests[chest.id]) {
-            this.state.openedDungeonChests[chest.id] = true;
-            this.openedRunChests[key] = true;
-            this.state.stats = this.state.stats || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0, maxForge: 0 };
-            this.state.stats.treasuresFound = (this.state.stats.treasuresFound || 0) + 1;
-            var got = [];
-            if (chest.gold) { this.state.gold += chest.gold; got.push('黄金 ' + chest.gold); }
-            if (chest.itemId && TSG.ITEMS[chest.itemId]) {
-              this.state.gearBag = this.state.gearBag || [];
-              this.state.gearBag.push({ id: chest.itemId, plus: 0 });
-              got.push('「' + TSG.ITEMS[chest.itemId].name + '」（已存入军械库）');
-            }
-            if (TSG.Audio) TSG.Audio.playSFX('treasure');
-            TSG.checkAchievements(this.state);
-            this.playDialog([{ speaker: '开启宝箱', text: '发现【' + chest.name + '】！获得：' + got.join('、') + '！' }]);
-            return;
-          } else if ((this.isRepeatRun || this.floor > 1) && !this.openedRunChests[key]) {
-            this.openedRunChests[key] = true;
-            var rGold = 120 + (this.dungeon.recLv || 2) * 20 + (this.floor - 1) * 70;
-            this.state.gold += rGold;
-            var rItem = Math.random() < 0.5 ? 'chixindan' : 'zhifudan';
-            this.state.items[rItem] = (this.state.items[rItem] || 0) + 1;
-            if (TSG.Audio) TSG.Audio.playSFX('treasure');
-            this.playDialog([{ speaker: '补给箱', text: '第 ' + this.floor + ' 层发现补给！获得黄金 ' + rGold + ' 与「' + TSG.ITEMS[rItem].name + '」×1！' }]);
-            return;
-          }
-        }
+      if (ch === 'T' && this.openChestAt(this.px, this.py)) {
+        return;
       }
 
       // 祭坛精英 Boss（首通削弱主城+军略点；可深入 2~3 层递增挑战）
@@ -679,7 +764,9 @@
         }
         return;
       }
-      if (action === 'cancel') {
+      if (action === 'confirm') {
+        this.interact();
+      } else if (action === 'cancel') {
         this.clearRunState();
         TSG.Game.exitDungeon();
       }
@@ -707,16 +794,21 @@
       var t = this.moving ? Math.min(1, this.moveProgress) : 0;
       var curPx = this.moving ? (this.fromX + (this.toX - this.fromX) * t) : this.px;
       var curPy = this.moving ? (this.fromY + (this.toY - this.fromY) * t) : this.py;
-      var torchRadius = 3.5;
+      // 整数格点驱动光照遮罩，避免移动中边缘格子明暗闪烁
+      var wallTorches = this.getWallTorches();
+      var lightPx = this.px;
+      var lightPy = this.py;
+      var torchFlick = Math.floor(time / 240) % 2;
 
       for (var y = startRow; y <= endRow; y++) {
         for (var x = startCol; x <= endCol; x++) {
           var ch = map[y][x];
           if (ch === ' ') continue;
-          var sx = offX + x * T, sy = offY + y * T;
+          var sx = Math.round(offX + x * T), sy = Math.round(offY + y * T);
           var key = x + ',' + y;
-          var dist = Math.hypot(x - curPx, y - curPy);
-          var isLit = dist <= torchRadius;
+          var dist = Math.hypot(x - lightPx, y - lightPy);
+          var light = this.computeTileLight(x, y, lightPx, lightPy, wallTorches);
+          var isLit = light.isLit;
           var isMem = !isLit && this.isDungeonTileExplored(x, y);
 
           // 三态视野 1：未探索区域 -> 纯墨黑迷雾
@@ -747,10 +839,9 @@
             } else if (isLit && ch === 'M' && !this.usedNodes[key]) {
               ren.drawText(ctx, '奇', sx + 16, sy + 9, '#fff', 12, 'center', true);
             } else if (isLit && ch === 'F') {
-              var flickB = Math.floor(time / 160) % 2;
               ctx.fillStyle = '#5e3c1e';
               ctx.fillRect(sx + 13, sy + 16, 6, 12);
-              ctx.fillStyle = flickB ? '#C8A252' : '#E6C270';
+              ctx.fillStyle = torchFlick ? '#C8A252' : '#E6C270';
               ctx.fillRect(sx + 11, sy + 7, 10, 10);
               ctx.fillStyle = '#E6DEC8';
               ctx.fillRect(sx + 14, sy + 9, 4, 6);
@@ -808,10 +899,9 @@
                 for (var bx = 4; bx < T; bx += 8) ctx.fillRect(sx + bx, sy, 3, T);
               }
             } else if (isLit && ch === 'F') {
-              var flick = Math.floor(time / 160) % 2;
               ctx.fillStyle = '#5e3c1e';
               ctx.fillRect(sx + 13, sy + 16, 6, 12);
-              ctx.fillStyle = flick ? '#C8A252' : '#E6C270';
+              ctx.fillStyle = torchFlick ? '#C8A252' : '#E6C270';
               ctx.fillRect(sx + 11, sy + 7, 10, 10);
               ctx.fillStyle = '#E6DEC8';
               ctx.fillRect(sx + 14, sy + 9, 4, 6);
@@ -828,12 +918,13 @@
             }
           }
 
-          // 三态视野 2 & 3：暗影记忆区压暗 65%（隐藏动态实体）；火把外圈微弱墨影过渡
-          if (isMem) {
-            ctx.fillStyle = 'rgba(10, 9, 12, 0.65)';
+          // 三态分阶像素光照遮罩：壁火暖晕 + 整数阶梯暗度（PC / 移动端零闪烁零撕裂）
+          if (light.warmGlow && isLit) {
+            ctx.fillStyle = torchFlick ? 'rgba(200, 162, 82, 0.06)' : 'rgba(200, 162, 82, 0.04)';
             ctx.fillRect(sx, sy, T, T);
-          } else if (dist > 2.75) {
-            ctx.fillStyle = 'rgba(10, 9, 12, 0.24)';
+          }
+          if (light.darknessAlpha > 0) {
+            ctx.fillStyle = 'rgba(10, 9, 12, ' + light.darknessAlpha + ')';
             ctx.fillRect(sx, sy, T, T);
           }
         }
@@ -872,16 +963,16 @@
         ctx.strokeStyle = 'rgba(200, 162, 82, 0.65)';
         ctx.lineWidth = 1;
         ctx.strokeRect(mmX + 0.5, mmY + 0.5, mmW - 1, mmH - 1);
-        var cellS = Math.min((mmW - 10) / cols, (mmH - 10) / rows);
-        var mOffX = mmX + (mmW - cols * cellS) / 2;
-        var mOffY = mmY + (mmH - rows * cellS) / 2;
+        var cellPx = Math.max(2, Math.floor(Math.min((mmW - 10) / cols, (mmH - 10) / rows)));
+        var mOffX = Math.floor(mmX + (mmW - cols * cellPx) / 2);
+        var mOffY = Math.floor(mmY + (mmH - rows * cellPx) / 2);
         for (var my = 0; my < rows; my++) {
           for (var mx = 0; mx < cols; mx++) {
             var mch = map[my][mx];
             if (mch === ' ') continue;
             if (!this.isDungeonTileExplored(mx, my)) continue;
-            var rx = mOffX + mx * cellS;
-            var ry = mOffY + my * cellS;
+            var rx = mOffX + mx * cellPx;
+            var ry = mOffY + my * cellPx;
             if (mch === '#') ctx.fillStyle = '#3a3542';
             else if (mch === 'E') ctx.fillStyle = '#5A8F7B';
             else if (mch === 'S') ctx.fillStyle = this.switchOn ? '#7dffab' : '#ffd85a';
@@ -889,13 +980,13 @@
             else if (mch === 'B' && !this.bossDefeatedThisRun) ctx.fillStyle = '#ef4444';
             else if (mch === 'T') ctx.fillStyle = '#C8A252';
             else ctx.fillStyle = '#6f6775';
-            ctx.fillRect(Math.floor(rx), Math.floor(ry), Math.max(1, Math.ceil(cellS)), Math.max(1, Math.ceil(cellS)));
+            ctx.fillRect(rx, ry, cellPx, cellPx);
           }
         }
-        var pmmX = mOffX + this.px * cellS;
-        var pmmY = mOffY + this.py * cellS;
+        var pmmX = mOffX + this.px * cellPx;
+        var pmmY = mOffY + this.py * cellPx;
         ctx.fillStyle = (Math.floor(time / 240) % 2 === 0) ? '#62ff96' : '#ffe866';
-        ctx.fillRect(Math.floor(pmmX) - 1, Math.floor(pmmY) - 1, 3, 3);
+        ctx.fillRect(pmmX - 1, pmmY - 1, cellPx + 2, cellPx + 2);
       }
 
       // 底部已携带肉鸽词条栏（祝福与诅咒均带出山洞）

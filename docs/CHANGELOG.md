@@ -30,6 +30,27 @@
 
 ---
 
+## [v1.0.9-task010] - 2026-12-25
+
+> 执行 `SYNC_HUB [TASK-10] 后期高难基建与全流程稳定性攻坚`（隔离分支 `feat/agy-task10-hardcore`，基线 `30093eb`）。
+
+### 新增与完善 (Added & Changed)
+- **10.1 全流程 E2E 自动通关机器人**（`tests/e2e_playthrough_bot.js`、`tests/reports/e2e_bot_report.json`）：
+  - 模拟玩家从标题 → 桃园/涿郡兄弟招募门控 → 清风山洞 → 18 场主线攻城战 → 4 幕存读档往返 → 全 30 事件（含正史、IF 长安、彩蛋 `A4_E06B`）完整跑通，`softLocks: 0`，`10/10` 战中 `on_battle_open` 对白先绘战场并锁输入。
+- **10.2 跨章节 Flag 追踪器与多结局互斥路由**（`src/engine/story_flow.js`、`tests/verify_010_if_endings_routing.js`）：
+  - 补全 `changsha` 并扩展 `jiameng`/`fancheng`/`chencang`/`mianzhu` 城市别名（30/30 事件映射真实城池）；`findBattleOpenBeats` 改用按事件隔离的 `battle_open_seen_<eventId>` 防跨幕遮蔽；新增 `resolveAct4EndingRoute()`、`getCrossChapterFlagTracker()`、`applyCrossRunEndingRecord()` 并强化四结局严格互斥。
+- **10.3 存档健壮性、Schema 校验与存储容错**（`src/engine/storage_adapter.js`、`src/engine/save.js`、`src/scenes/main.js`、`tests/verify_010_save_resilience.js`）：
+  - 新增 `forImport()`、`canRemove()`，修复 `localStorage` 配额溢出回退内存误报成功缺陷；强化 `validateSlotPayload()` 拦截非法版本（如 `999`）、未知/重复/超编武将、空壳记录与负等级；首写前预检 `removeItem` 回滚能力；普通保存路径引入写后回读校验；无持久存储导入明确提示仅本次会话有效。
+- **10.4 山洞/迷宫视野与隐藏交互重构 + 静态坐标校验**（`src/scenes/dungeon.js`、`src/scenes/town_walk.js`、`src/scenes/world.js`、`tests/verify_010_map_and_dungeon_coords.js`）：
+  - 清理 6 套城内布局遗留孤立 `'D'` 门（并修正 `town`/`mountain` 第 3 行宽度至 24 列）；补充城内隐藏角 `'H'`、大地图隐藏宝箱及地宫宝箱面朝确认键触发；重构地宫 `computeTileLight()` 整数阶梯像素光照遮罩（含壁火暖晕）与整数缩略图单元格。
+- **10.5 整数倍像素缩放、桌面端打包基建与 4 将立绘验收**（`style.css`、`src/scenes/main.js`、`index.html`、`src/engine/assets.js`、`desktop/`、`tools/build_desktop.{js,ps1}`、`assets/portraits/{pangtong,lumeng,guohuai,dengai}.jpg`、`tests/verify_010_desktop_and_portraits.js`）：
+  - 实现 1080p/2K/4K/Steam Deck 严格整数倍像素缩放与 CSS `image-rendering: pixelated`；补齐零根依赖 Electron/NW.js 打包模板与一键暂存脚本（校验 32 项离线资产与 `steam_cloud_adapter.js` 接线）；合入并验收 4 张 `169×169` 像素立绘，升级 `window.TSG_ASSET_VERSION = '1.0.9'`。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否（旧版 v0/v1 存档、`mapVersion: 1`、`caveEffects`、`chronicle.nextMoraleBonus`、`camp_edict` 100% 自动迁移兼容）。
+
+---
+
 ## [v1.0.8-task009] - 2026-12-25
 
 > 执行 `SYNC_HUB TASK: 009_full_script_and_inbattle_dialogue`（Google Doc `1NyKcolVZz13trSGwNkXtbIclmjxR-t4JjCh3xRqxpOc`），同步完成城池与战后简化重构及 Gemini 像素风美术替换。

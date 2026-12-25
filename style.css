@@ -23,7 +23,8 @@ body {
 }
 
 .cabinet {
-  width: min(1120px, 96vw);
+  width: fit-content;
+  min-width: min(980px, 96vw);
   max-width: 98vw;
   background: #171926;
   border: 3px solid #4d5575;
@@ -163,13 +164,14 @@ body {
 
 #gameCanvas {
   display: block;
-  width: 100%;
-  max-width: 1080px;
+  width: auto;
+  max-width: 100%;
   max-height: calc(100vh - 110px);
   height: auto;
   aspect-ratio: 3 / 2;
   object-fit: contain;
-  image-rendering: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
   outline: none;
   background: #000;
   touch-action: none;
@@ -241,7 +243,8 @@ kbd {
   max-height: 100vh;
   aspect-ratio: 3 / 2;
   object-fit: contain;
-  image-rendering: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 #gameCanvas:fullscreen,
@@ -251,7 +254,8 @@ kbd {
   max-width: none;
   max-height: none;
   object-fit: contain;
-  image-rendering: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 @media (pointer: coarse), (max-width: 960px) {

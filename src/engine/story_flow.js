@@ -23,15 +23,16 @@
   var CITY_ALIASES = {
     baidi: ['baidi', 'baidi_v'],
     jiangling: ['jiangling', 'jingzhou'],
-    fancheng: ['fancheng', 'xinye'],
-    jiameng: ['jiameng', 'hanzhong'],
+    changsha: ['changsha', 'jingzhou', 'jiangxia'],
+    fancheng: ['fancheng', 'xinye', 'jingzhou'],
+    jiameng: ['jiameng', 'hanzhong', 'chengdu'],
     nanzhong: ['nanzhong', 'chengdu'],
     jieting: ['jieting', 'qishan'],
-    chencang: ['chencang', 'changan'],
+    chencang: ['chencang', 'changan', 'qishan', 'wuzhang'],
     xiangping: ['xiangping', 'changan', 'xuchang', 'chengdu'],
     dangu: ['dangu', 'changan', 'xuchang', 'chengdu'],
     tazhong: ['tazhong', 'changan', 'xuchang', 'chengdu'],
-    mianzhu: ['mianzhu', 'chengdu', 'xuchang'],
+    mianzhu: ['mianzhu', 'chengdu', 'xuchang', 'changan'],
     xiling: ['xiling', 'jianye', 'jiangxia'],
   };
 
@@ -117,6 +118,11 @@
     for (var j = 0; j < forbids.length; j++) {
       if (ss.hasFlag(forbids[j])) return false;
     }
+    // 终局分支严格互斥保护（避免跨线串线）
+    if (evt.id === 'A4_E05A_ENDING_HISTORICAL' && ss.hasFlag('if_route_unlocked')) return false;
+    if (evt.id === 'A4_E05B_ENDING_IF_CHANGAN' && !ss.hasFlag('if_route_unlocked')) return false;
+    if (evt.id === 'A4_E06A_AFTERMATH_LU_KANG' && !ss.hasFlag('aftermath_a_unlocked')) return false;
+    if (evt.id === 'A4_E06B_AFTERMATH_META_CHEAT' && !(ss.hasFlag('end_hist_done') && ss.hasFlag('end_if_done'))) return false;
     return true;
   }
 
@@ -150,8 +156,8 @@
       var ordered = allActs.slice().sort(function (a, b) {
         return (a.id === activeActId ? 0 : 1) - (b.id === activeActId ? 0 : 1);
       });
-      var seenFlagKey = 'battle_open_seen_' + townId;
-      if (ss.hasFlag(seenFlagKey)) return null;
+      var legacySeenKey = 'battle_open_seen_' + townId;
+      var fallbackHit = null;
 
       for (var ai = 0; ai < ordered.length; ai++) {
         var act = ordered[ai];
@@ -161,18 +167,30 @@
           if (!evt) continue;
           if (!eventMatchesTown(evt, townId)) continue;
           var openBeats = this.getBeatsByStage(evt, 'on_battle_open');
-          if (openBeats.length > 0) {
+          if (openBeats.length === 0) continue;
+          var evtSeenKey = 'battle_open_seen_' + evt.id;
+          if (ss.hasFlag(evtSeenKey)) continue;
+          if (act.id === activeActId && meetsRequires(evt, ss)) {
             return {
               actId: act.id,
               eventId: evt.id,
               title: evt.title || evt.id,
               beats: openBeats,
-              seenFlagKey: seenFlagKey,
+              seenFlagKey: evtSeenKey,
+            };
+          }
+          if (!fallbackHit && !ss.hasFlag(legacySeenKey)) {
+            fallbackHit = {
+              actId: act.id,
+              eventId: evt.id,
+              title: evt.title || evt.id,
+              beats: openBeats,
+              seenFlagKey: evtSeenKey,
             };
           }
         }
       }
-      return null;
+      return fallbackHit;
     },
 
     validateDialogueSafeArea: function (beats, viewports) {
@@ -358,6 +376,156 @@
           zhang_yi_alive: zhangYiAlive,
         },
       };
+    },
+
+    // Task 10.2 · 第 4 幕多结局与彩蛋分支确定性路由（严格互斥）
+    resolveAct4EndingRoute: function (storyState, input) {
+      var ss = ensureStoryState(storyState);
+      var ifGate = this.evaluateAct4IfGate(ss, input);
+      var allEndings = [
+        'A4_E05A_ENDING_HISTORICAL',
+        'A4_E05B_ENDING_IF_CHANGAN',
+        'A4_E06A_AFTERMATH_LU_KANG',
+        'A4_E06B_AFTERMATH_META_CHEAT',
+      ];
+      if (!ss.hasFlag('if_gate_check')) {
+        return {
+          route: 'pending',
+          nextEventId: null,
+          eligibleEndingIds: [],
+          blockedEndingIds: allEndings.slice(),
+          ifGate: ifGate,
+          metaCheatReady: false,
+        };
+      }
+      var hasHist = ss.hasFlag('end_hist_done');
+      var hasIf = ss.hasFlag('end_if_done');
+      var hasAfterA = ss.hasFlag('aftermath_a_unlocked');
+      var hasLuKang = ss.hasFlag('dead_lu_kang');
+      var hasMeta = ss.hasFlag('meta_complete');
+      var ifUnlocked = ss.hasFlag('if_route_unlocked');
+
+      if (hasHist && hasIf) {
+        return {
+          route: 'dual_meta',
+          nextEventId: hasMeta ? null : 'A4_E06B_AFTERMATH_META_CHEAT',
+          eligibleEndingIds: hasMeta ? [] : ['A4_E06B_AFTERMATH_META_CHEAT'],
+          blockedEndingIds: ['A4_E05A_ENDING_HISTORICAL', 'A4_E05B_ENDING_IF_CHANGAN'],
+          ifGate: ifGate,
+          metaCheatReady: true,
+        };
+      }
+      if (ifUnlocked) {
+        return {
+          route: 'if_changan',
+          nextEventId: hasIf ? null : 'A4_E05B_ENDING_IF_CHANGAN',
+          eligibleEndingIds: hasIf ? [] : ['A4_E05B_ENDING_IF_CHANGAN'],
+          blockedEndingIds: [
+            'A4_E05A_ENDING_HISTORICAL',
+            'A4_E06A_AFTERMATH_LU_KANG',
+            'A4_E06B_AFTERMATH_META_CHEAT',
+          ],
+          ifGate: ifGate,
+          metaCheatReady: false,
+        };
+      }
+      var histNext = !hasHist
+        ? 'A4_E05A_ENDING_HISTORICAL'
+        : ((hasAfterA && !hasLuKang) ? 'A4_E06A_AFTERMATH_LU_KANG' : null);
+      return {
+        route: 'historical',
+        nextEventId: histNext,
+        eligibleEndingIds: histNext ? [histNext] : [],
+        blockedEndingIds: [
+          'A4_E05B_ENDING_IF_CHANGAN',
+          'A4_E06B_AFTERMATH_META_CHEAT',
+        ],
+        ifGate: ifGate,
+        metaCheatReady: false,
+      };
+    },
+
+    // Task 10.2 · 跨章节 Flag 追踪器（检视 ACT_1..ACT_4 完成度、缺失前置与状态完整性）
+    getCrossChapterFlagTracker: function (storyState) {
+      var ss = ensureStoryState(storyState);
+      var clearedMap = {
+        ACT_1: 'act1_cleared',
+        ACT_2: 'act2_cleared',
+        ACT_3: 'act3_cleared',
+        ACT_4: null,
+      };
+      var acts = {};
+      var all = this.getAllActs();
+      for (var i = 0; i < all.length; i++) {
+        var entry = all[i];
+        var events = getEventsList(entry.data);
+        var completedCount = 0;
+        var missingFlags = [];
+        var seenMiss = {};
+        for (var j = 0; j < events.length; j++) {
+          var ev = events[j];
+          var isDone = (typeof ss.isEventCompleted === 'function' && ss.isEventCompleted(ev.id)) ||
+            (Array.isArray(ss.completedEvents) && ss.completedEvents.indexOf(ev.id) >= 0);
+          if (isDone) completedCount++;
+          var reqs = Array.isArray(ev.requires_flags) ? ev.requires_flags : [];
+          for (var r = 0; r < reqs.length; r++) {
+            if (!ss.hasFlag(reqs[r]) && !seenMiss[reqs[r]]) {
+              seenMiss[reqs[r]] = true;
+              missingFlags.push(reqs[r]);
+            }
+          }
+        }
+        var cFlag = clearedMap[entry.id] || null;
+        var nextEligible = this.getNextEligibleEvents(ss, entry.data).map(function (e) { return e.id; });
+        acts[entry.id] = {
+          completedCount: completedCount,
+          totalCount: events.length,
+          clearedFlag: cFlag,
+          cleared: cFlag ? ss.hasFlag(cFlag) : (ss.hasFlag('end_hist_done') || ss.hasFlag('end_if_done')),
+          nextEligibleIds: nextEligible,
+          missingFlags: missingFlags,
+        };
+      }
+      var routeState = this.resolveAct4EndingRoute(ss);
+      var integrityErrors = [];
+      if (ss.hasFlag('aftermath_a_unlocked') && !ss.hasFlag('end_hist_done')) {
+        integrityErrors.push('aftermath_a_unlocked set without end_hist_done');
+      }
+      if (ss.hasFlag('act4_if_cleared') && !ss.hasFlag('end_if_done')) {
+        integrityErrors.push('act4_if_cleared set without end_if_done');
+      }
+      if (ss.hasFlag('meta_complete') && !(ss.hasFlag('end_hist_done') && ss.hasFlag('end_if_done'))) {
+        integrityErrors.push('meta_complete set without both end_hist_done and end_if_done');
+      }
+      if (ss.hasFlag('if_gate_check') && ss.hasFlag('if_route_unlocked') && ss.hasFlag('end_hist_done') && !ss.hasFlag('end_if_done')) {
+        integrityErrors.push('historical ending reached while if_route_unlocked is true');
+      }
+      return {
+        activeActId: this.getActiveActId(ss),
+        acts: acts,
+        ifGate: routeState.ifGate,
+        endings: {
+          historicalDone: ss.hasFlag('end_hist_done'),
+          ifChanganDone: ss.hasFlag('end_if_done'),
+          aftermathADone: ss.hasFlag('aftermath_a_unlocked'),
+          aftermathBDone: ss.hasFlag('aftermath_b_unlocked'),
+          metaComplete: ss.hasFlag('meta_complete'),
+        },
+        routeState: routeState,
+        integrityErrors: integrityErrors,
+      };
+    },
+
+    // Task 10.2 · 合并过往周目结局旗标以安全解锁 A4_E06B 彩蛋，不触碰 tsg_fc_cleared_v1
+    applyCrossRunEndingRecord: function (storyState, completedRunFlags) {
+      var ss = ensureStoryState(storyState);
+      var src = (completedRunFlags && typeof completedRunFlags === 'object') ? completedRunFlags : {};
+      var allowed = ['end_hist_done', 'end_if_done', 'aftermath_a_unlocked', 'aftermath_b_unlocked', 'act4_if_cleared'];
+      for (var i = 0; i < allowed.length; i++) {
+        var k = allowed[i];
+        if (src[k]) ss.setFlag(k, true);
+      }
+      return ss;
     },
 
     validateAct: function (actData, extraDeclaredFlags) {

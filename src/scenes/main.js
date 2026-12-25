@@ -89,6 +89,80 @@
       }
     },
 
+    // Task 10.5 · 整数倍像素缩放计算（1080p/2K/4K 严格像素锐利，窄屏/移动端等比自适应）
+    computeIntegerScale: function (availW, availH, dpr, logicalW, logicalH) {
+      var lw = logicalW || TSG.CONFIG.WIDTH || 960;
+      var lh = logicalH || TSG.CONFIG.HEIGHT || 640;
+      var ratio = (typeof dpr === 'number' && isFinite(dpr) && dpr > 0) ? dpr : 1;
+      var aw = Math.max(1, Number(availW) || lw);
+      var ah = Math.max(1, Number(availH) || lh);
+      var physW = Math.floor(aw * ratio);
+      var physH = Math.floor(ah * ratio);
+      var rawPhysScale = Math.min(physW / lw, physH / lh);
+      if (rawPhysScale >= 1) {
+        var intScale = Math.floor(rawPhysScale);
+        var physDrawW = lw * intScale;
+        var physDrawH = lh * intScale;
+        return {
+          mode: 'integer',
+          integerScale: intScale,
+          dpr: ratio,
+          cssW: Math.round((physDrawW / ratio) * 100) / 100,
+          cssH: Math.round((physDrawH / ratio) * 100) / 100,
+          physDrawW: physDrawW,
+          physDrawH: physDrawH,
+          aspectRatio: lw / lh,
+        };
+      }
+      var fitScale = Math.min(aw / lw, ah / lh);
+      var fitCssW = Math.max(1, Math.floor(lw * fitScale));
+      var fitCssH = Math.max(1, Math.floor(lh * fitScale));
+      return {
+        mode: 'fit',
+        integerScale: 0,
+        dpr: ratio,
+        cssW: fitCssW,
+        cssH: fitCssH,
+        physDrawW: Math.round(fitCssW * ratio),
+        physDrawH: Math.round(fitCssH * ratio),
+        aspectRatio: lw / lh,
+      };
+    },
+
+    applyCanvasScaling: function () {
+      if (!this.canvas) return null;
+      var isFull = !!(typeof document !== 'undefined' && (document.fullscreenElement || document.webkitFullscreenElement));
+      var vw = (typeof window !== 'undefined' && window.innerWidth) ? window.innerWidth : TSG.CONFIG.WIDTH;
+      var vh = (typeof window !== 'undefined' && window.innerHeight) ? window.innerHeight : TSG.CONFIG.HEIGHT;
+      var availW = isFull ? vw : Math.max(320, vw - 44);
+      var availH = isFull ? vh : Math.max(214, vh - 124);
+      var rawDpr = (typeof window !== 'undefined' && typeof window.devicePixelRatio === 'number' && window.devicePixelRatio > 0)
+        ? window.devicePixelRatio
+        : 1;
+      var info = this.computeIntegerScale(availW, availH, rawDpr, TSG.CONFIG.WIDTH, TSG.CONFIG.HEIGHT);
+      this._scaleInfo = info;
+      if (this.canvas.style) {
+        this.canvas.style.width = info.cssW + 'px';
+        this.canvas.style.height = info.cssH + 'px';
+        this.canvas.style.imageRendering = 'pixelated';
+      }
+      var backingScale = info.mode === 'integer'
+        ? Math.max(1, Math.min(3, Math.floor(rawDpr >= 2 ? 2 : 1)))
+        : Math.max(1, Math.min(2, rawDpr));
+      this.dpr = backingScale;
+      var targetW = TSG.CONFIG.WIDTH * backingScale;
+      var targetH = TSG.CONFIG.HEIGHT * backingScale;
+      if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
+        this.canvas.width = targetW;
+        this.canvas.height = targetH;
+      }
+      if (this.ctx) {
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        this.ctx.imageSmoothingEnabled = false;
+      }
+      return info;
+    },
+
     init: function () {
       this._bootStartMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
       this._installGlobalErrorGuards();
@@ -102,6 +176,7 @@
         this.canvas.height = TSG.CONFIG.HEIGHT * this.dpr;
       }
       this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
+      this.applyCanvasScaling();
       if (this.ctx) {
         this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
         this.ctx.imageSmoothingEnabled = false;
@@ -476,7 +551,9 @@
             if (res && res.ok) {
               self.applyLoadedSettings();
               self.syncTopBarButtons();
-              self.toast('成功导入 ' + res.count + ' 个存档栏位！');
+              var msg = '成功导入 ' + res.count + ' 个存档栏位！';
+              if (res.warning) msg += '（' + res.warning + '）';
+              self.toast(msg);
             } else {
               self.toast('导入失败：' + ((res && res.error) || '格式无效'));
             }
@@ -484,8 +561,11 @@
           reader.readAsText(file, 'utf-8');
         });
       }
-      document.addEventListener('fullscreenchange', function () { self.syncTopBarButtons(); });
-      document.addEventListener('webkitfullscreenchange', function () { self.syncTopBarButtons(); });
+      document.addEventListener('fullscreenchange', function () { self.applyCanvasScaling(); self.syncTopBarButtons(); });
+      document.addEventListener('webkitfullscreenchange', function () { self.applyCanvasScaling(); self.syncTopBarButtons(); });
+      if (typeof window !== 'undefined' && window.addEventListener) {
+        window.addEventListener('resize', function () { self.applyCanvasScaling(); });
+      }
     },
 
     mapKeyAction: function (code) {

@@ -23,6 +23,22 @@
   }
 
   TSG.StorageAdapter = {
+    // 导入事务期间固定当前后端，确保读写异常与配额错误直达回滚逻辑
+    forImport: function () {
+      return customBackend || resolveDefaultLocalStorage() || this;
+    },
+
+    canRemove: function () {
+      if (customBackend) {
+        return typeof customBackend.removeItem === 'function';
+      }
+      var ls = resolveDefaultLocalStorage();
+      if (ls) {
+        return typeof ls.removeItem === 'function';
+      }
+      return true;
+    },
+
     getBackendName: function () {
       if (customBackend) return customBackendName || 'custom';
       return resolveDefaultLocalStorage() ? 'localStorage' : 'memory';
@@ -64,7 +80,9 @@
       if (ls) {
         try {
           return ls.getItem(k);
-        } catch (e) {}
+        } catch (e) {
+          return null;
+        }
       }
       return Object.prototype.hasOwnProperty.call(memoryStore, k) ? memoryStore[k] : null;
     },
@@ -74,8 +92,8 @@
       var v = String(value);
       if (customBackend) {
         try {
-          customBackend.setItem(k, v);
-          return true;
+          var res = customBackend.setItem(k, v);
+          return res !== false;
         } catch (e) {
           return false;
         }
@@ -85,7 +103,10 @@
         try {
           ls.setItem(k, v);
           return true;
-        } catch (e) {}
+        } catch (e) {
+          // 严禁在 localStorage 配额溢出/报错时回退到 memoryStore 假装写入成功
+          return false;
+        }
       }
       memoryStore[k] = v;
       return true;
@@ -94,19 +115,23 @@
     removeItem: function (key) {
       var k = String(key);
       if (customBackend) {
+        if (typeof customBackend.removeItem !== 'function') return false;
         try {
-          if (typeof customBackend.removeItem === 'function') customBackend.removeItem(k);
-          return true;
+          var res = customBackend.removeItem(k);
+          return res !== false;
         } catch (e) {
           return false;
         }
       }
       var ls = resolveDefaultLocalStorage();
       if (ls) {
+        if (typeof ls.removeItem !== 'function') return false;
         try {
           ls.removeItem(k);
           return true;
-        } catch (e) {}
+        } catch (e) {
+          return false;
+        }
       }
       if (Object.prototype.hasOwnProperty.call(memoryStore, k)) {
         delete memoryStore[k];

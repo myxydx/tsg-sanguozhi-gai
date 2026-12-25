@@ -71,7 +71,7 @@
     if (typeof window !== 'undefined' && window.TSG_ASSET_VERSION) {
       return String(window.TSG_ASSET_VERSION);
     }
-    return '1.0.8';
+    return '1.0.9';
   }
 
   // 仅在 http:/https: 协议下附加缓存穿透版本号，file:// 与无 protocol 无头环境严格跳过
