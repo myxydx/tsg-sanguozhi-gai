@@ -1,6 +1,6 @@
 # 《吞食天地：三国志改》— SYNC_HUB（跨端自动协作中枢）
 
-> **最后自动同步**：2026-12-25 02:04:37 UTC | **当前版本**：`v1.0.9-task010` | **HEAD**：`33ba5a6` | **状态**：有未提交改动（1 项）
+> **最后自动同步**：2026-12-25 02:39:20 UTC | **当前版本**：`v1.0.10-task011` | **HEAD**：`9ec2261` | **状态**：有未提交改动（1 项）
 > **给 Gemini 的说明**：第 1~4 节由 Antigravity 从本地 Git 仓库自动生成（含全量 `balance_latest.csv`），可直接据此评审、出 SPEC 或调参。
 > **回传指令**：请将结论、下一步任务或新 Google Doc 规格书链接写入第 6 节「Gemini → Antigravity 指令区」，并标记 `Status: PENDING`。
 
@@ -44,6 +44,8 @@
 ## 2. 近期提交与代码基线
 
 ```text
+9ec2261 feat(task011): full asset pipeline, gap matrix CSV, batch processors, review wall & 6-file text audit (v1.0.10-task011)
+a9c27bc chore(sync): update SYNC_HUB for Task 010 (REVIEW_READY, 33ba5a6)
 33ba5a6 feat(task010): hardcore stability infra, E2E bot, IF router, save resilience, dungeon lighting & desktop build (v1.0.9-task010)
 30093eb chore(sync): update SYNC_HUB for Task 009 (v1.0.8-task009)
 d9124e2 chore(sync): add Task 009 outbox receipt (bd274bf)
@@ -52,8 +54,6 @@ bcc3f73 feat(assets): replace 15 portraits & core-6 2f battle sprites with Gemin
 5cb1cd8 chore(sync): update SYNC_HUB for Task 008 (v1.0.7-task008)
 bd1ce5e chore(sync): add Task 008 outbox receipt (dea01b4)
 dea01b4 feat(task008): add Steam compliance/packaging docs, 20-achievement SteamBridge & full Gamepad loop (v1.0.7-task008)
-e1881ff chore(sync): update SYNC_HUB for Task 007 (v1.0.6-task007)
-ec216a7 chore(sync): add Task 007 outbox receipt (c1355ea)
 ```
 
 **关键数据结构与红线基线**：
@@ -61,26 +61,26 @@ ec216a7 chore(sync): add Task 007 outbox receipt (c1355ea)
 - 存档兼容入口：`TSG.Save.normalize()`（`startNewGame()` 与读档共用），新增/核心字段：`activeBuffs`、`hubris (0..100)`、`General.wounded`、`TSG.STRATEGIST_TRAITS`。
 - 低饱和古风色板 `TSG.UI_PALETTE`（漆金 `#C8A252` / 朱砂 `#B83B2A` / 青玉 `#5A8F7B` / 宣纸 `#E6DEC8` / 墨黑）；战斗台词硬节流（野战 0 句、攻城 ≤2 句）。
 
-**最新版本变更（v1.0.9-task010）**：
+**最新版本变更（v1.0.10-task011）**：
 
-## [v1.0.9-task010] - 2026-12-25
+## [v1.0.10-task011] - 2026-12-25
 
-> 执行 `SYNC_HUB [TASK-10] 后期高难基建与全流程稳定性攻坚`（隔离分支 `feat/agy-task10-hardcore`，基线 `30093eb`）。
+> 执行 `SYNC_HUB [TASK-11] 全量视听素材工程化管线、62将资产缺口审计、背景/BGM占位扩容与文案去污名化扫描器`（隔离分支 `feat/agy-task11-asset-pipeline`，基线 `a9c27bc`）。
 
 ### 新增与完善 (Added & Changed)
-- **10.1 全流程 E2E 自动通关机器人**（`tests/e2e_playthrough_bot.js`、`tests/reports/e2e_bot_report.json`）：
-  - 模拟玩家从标题 → 桃园/涿郡兄弟招募门控 → 清风山洞 → 18 场主线攻城战 → 4 幕存读档往返 → 全 30 事件（含正史、IF 长安、彩蛋 `A4_E06B`）完整跑通，`softLocks: 0`，`10/10` 战中 `on_battle_open` 对白先绘战场并锁输入。
-- **10.2 跨章节 Flag 追踪器与多结局互斥路由**（`src/engine/story_flow.js`、`tests/verify_010_if_endings_routing.js`）：
-  - 补全 `changsha` 并扩展 `jiameng`/`fancheng`/`chencang`/`mianzhu` 城市别名（30/30 事件映射真实城池）；`findBattleOpenBeats` 改用按事件隔离的 `battle_open_seen_<eventId>` 防跨幕遮蔽；新增 `resolveAct4EndingRoute()`、`getCrossChapterFlagTracker()`、`applyCrossRunEndingRecord()` 并强化四结局严格互斥。
-- **10.3 存档健壮性、Schema 校验与存储容错**（`src/engine/storage_adapter.js`、`src/engine/save.js`、`src/scenes/main.js`、`tests/verify_010_save_resilience.js`）：
-  - 新增 `forImport()`、`canRemove()`，修复 `localStorage` 配额溢出回退内存误报成功缺陷；强化 `validateSlotPayload()` 拦截非法版本（如 `999`）、未知/重复/超编武将、空壳记录与负等级；首写前预检 `removeItem` 回滚能力；普通保存路径引入写后回读校验；无持久存储导入明确提示仅本次会话有效。
-- **10.4 山洞/迷宫视野与隐藏交互重构 + 静态坐标校验**（`src/scenes/dungeon.js`、`src/scenes/town_walk.js`、`src/scenes/world.js`、`tests/verify_010_map_and_dungeon_coords.js`）：
-  - 清理 6 套城内布局遗留孤立 `'D'` 门（并修正 `town`/`mountain` 第 3 行宽度至 24 列）；补充城内隐藏角 `'H'`、大地图隐藏宝箱及地宫宝箱面朝确认键触发；重构地宫 `computeTileLight()` 整数阶梯像素光照遮罩（含壁火暖晕）与整数缩略图单元格。
-- **10.5 整数倍像素缩放、桌面端打包基建与 4 将立绘验收**（`style.css`、`src/scenes/main.js`、`index.html`、`src/engine/assets.js`、`desktop/`、`tools/build_desktop.{js,ps1}`、`assets/portraits/{pangtong,lumeng,guohuai,dengai}.jpg`、`tests/verify_010_desktop_and_portraits.js`）：
-  - 实现 1080p/2K/4K/Steam Deck 严格整数倍像素缩放与 CSS `image-rendering: pixelated`；补齐零根依赖 Electron/NW.js 打包模板与一键暂存脚本（校验 32 项离线资产与 `steam_cloud_adapter.js` 接线）；合入并验收 4 张 `169×169` 像素立绘，升级 `window.TSG_ASSET_VERSION = '1.0.9'`。
+- **11.1 全量资产盘点与缺口矩阵导出**（`tools/export_asset_matrix.js`、`docs/ASSET_PRODUCTION_MATRIX.csv`、`preview/asset_review_data.js`）：
+  - 扫描全部 67 名武将（54 核心 + 11 外延独有 + `huangyueying`/`tianchou`）、36 张 2 帧精灵、12 张背景（7 基础 + 5 标志性战役）、8 首 BGM（6 SPEC_07 + 2 结局/挽歌），导出 87 行精确缺口 CSV 与零 `fetch()` 的 `file://` 预览数据包。
+- **11.2 离线批量洗图工具链**（`tools/process_portraits.js`、`tools/process_sprites_2f.js`、`raw_assets/`）：
+  - 零外部依赖 Node.js + PowerShell `.NET System.Drawing`，强制 `NearestNeighbor` 禁用抗锯齿模糊，默认输出至 `preview/output/`（绝不覆盖正式 `assets/`）；支持 `--self-test` 二进制头/透明度/尺寸校验全绿（`169×169` JPG & `96×48` RGBA PNG）。
+- **11.3 本地素材总览与一键验收墙**（`preview/asset_review.html`）：
+  - 零依赖 `file://` 直开、4 页签（立绘对比墙 / 2 帧精灵 `1x/2x` 动态播放墙 / 背景预览 / 8 首 BGM 试听与循环点检测 + 合成器兜底试听），标红缺失项并支持一键导出 JSON / CSV 待入库清单。
+- **11.4 全量资产目录扩容与动态版本号**（`src/engine/assets.js`、`src/engine/audio.js`、`tests/verify_011_asset_pipeline.js`）：
+  - 新增声明式 `TSG.Assets.CATALOG`（67 立绘 / 36 `*_2f` / 12 背景 / 8 BGM）与 `getAssetVersion()` / `setAssetVersion()` / `getCatalogEntry()` / `getCatalogSummary()` / `registerReadyAsset()`；保留 `MANIFEST` 严格零 404；`TSG.Audio` 扩容 2 条结局/挽歌 MP3 通道并支持合成器无报错回退，`getAudioAudit()` 输出全 8 通道。
+- **11.5 全 6 文件文案去污名化扫描器**（`tools/scan_text_audit.js`、`tests/reports/text_audit_latest.json`、`tests/verify_009_full_script_and_inbattle_dialogue.js`）：
+  - 严格只读扫描 `data/story/act1..4_events.json`、`src/data/story.js`、`src/data/story_assets.js`，按 `player_dialogue` / `code_comment` / `historical_quote` 三类精准标记行号与上下文，检出 34 条（P0=16 / P1=18，`act1..4_events.json` P0=0）。
 
 ### 数据结构与存档兼容性 (Data & Save Compatibility)
-- 是否变更 `TSG.Game.state` 字段：否（旧版 v0/v1 存档、`mapVersion: 1`、`caveEffects`、`chronicle.nextMoraleBonus`、`camp_edict` 100% 自动迁移兼容）。
+- 是否变更 `TSG.Game.state` 字段：否（严守文案红线，未修改任何 `act1..4_events.json` / `story.js` / `story_assets.js` 正文）。
 
 ---
 
@@ -258,27 +258,59 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 **状态**：`REVIEW_READY`（独立 worktree 隔离施工，主工作区未提交试作文件原封未动；`origin/feat/agy-task10-hardcore` 已推送；回执 `docs/SYNC_HUB/outbox/010_hardcore_infra_and_e2e_stability.receipt.json`）。
 
 **1. `git diff --stat 30093eb..33ba5a6` 与核心变更模块说明**：
-- 变更统计：`34 files changed, 3220 insertions(+), 204 deletions(-)`（零根 `package.json` / 零 `node_modules/` / 零 `fetch()` / 零 `getImageData()`）。
-- **10.1 E2E 机器人**：新增 `tests/e2e_playthrough_bot.js` 与 `tests/reports/e2e_bot_report.json`。
-- **10.2 IF 路由与追踪器**：`src/engine/story_flow.js`（补全 `changsha` 等城市别名、按事件隔离 `battle_open_seen_<eventId>`、新增 `resolveAct4EndingRoute` / `getCrossChapterFlagTracker` / `applyCrossRunEndingRecord` 与四结局严格互斥），新增 `tests/verify_010_if_endings_routing.js`。
-- **10.3 存档健壮性与容错**：`src/engine/storage_adapter.js`（新增 `forImport`/`canRemove`、阻断 `localStorage` 配额溢出回退内存误报）、`src/engine/save.js`（版本 `[1,2]` 白名单、武将 ID/唯一性/编队上限/等级/兵力严格校验、首写前预检 `removeItem` 回滚能力、普通保存写后回读校验、无持久存储会话警告）、`src/scenes/main.js`（导入提示追加会话警告），新增 `tests/verify_010_save_resilience.js`。
-- **10.4 迷宫视野与静态坐标校验**：`src/scenes/town_walk.js`（清理 6 套布局孤立 `D` 门并修正 `town/mountain` 第 3 行宽度至 24 列、隐藏角 `H` 相邻确认）、`src/scenes/world.js`（抽离 `tryOpenTreasureAt` 并支持面朝确认拾宝与入洞）、`src/scenes/dungeon.js`（重构 `computeTileLight` 整数分阶火把遮罩、壁火暖晕、`openChestAt`、`interact()` 与整数缩略图单元格），新增 `tests/verify_010_map_and_dungeon_coords.js`。
+
+- 变更统计：`34 files changed, 3220 insertions(+), 204 deletions(-)`（零根 `package.json` / 零 `node_modules/` / 零 `fetch()` / 零 `getImageData()`）。  
+- **10.1 E2E 机器人**：新增 `tests/e2e_playthrough_bot.js` 与 `tests/reports/e2e_bot_report.json`。  
+- **10.2 IF 路由与追踪器**：`src/engine/story_flow.js`（补全 `changsha` 等城市别名、按事件隔离 `battle_open_seen_<eventId>`、新增 `resolveAct4EndingRoute` / `getCrossChapterFlagTracker` / `applyCrossRunEndingRecord` 与四结局严格互斥），新增 `tests/verify_010_if_endings_routing.js`。  
+- **10.3 存档健壮性与容错**：`src/engine/storage_adapter.js`（新增 `forImport`/`canRemove`、阻断 `localStorage` 配额溢出回退内存误报）、`src/engine/save.js`（版本 `[1,2]` 白名单、武将 ID/唯一性/编队上限/等级/兵力严格校验、首写前预检 `removeItem` 回滚能力、普通保存写后回读校验、无持久存储会话警告）、`src/scenes/main.js`（导入提示追加会话警告），新增 `tests/verify_010_save_resilience.js`。  
+- **10.4 迷宫视野与静态坐标校验**：`src/scenes/town_walk.js`（清理 6 套布局孤立 `D` 门并修正 `town/mountain` 第 3 行宽度至 24 列、隐藏角 `H` 相邻确认）、`src/scenes/world.js`（抽离 `tryOpenTreasureAt` 并支持面朝确认拾宝与入洞）、`src/scenes/dungeon.js`（重构 `computeTileLight` 整数分阶火把遮罩、壁火暖晕、`openChestAt`、`interact()` 与整数缩略图单元格），新增 `tests/verify_010_map_and_dungeon_coords.js`。  
 - **10.5 整数倍像素缩放、桌面端打包基建与 4 将立绘验收**：`style.css`（`image-rendering: pixelated`）、`src/scenes/main.js`（`computeIntegerScale`/`applyCanvasScaling` 覆盖 1080p/2K/4K/Steam Deck）、`index.html` & `src/engine/assets.js`（升级 `TSG_ASSET_VERSION = 1.0.9`）、合入 4 张 `169×169` 像素立绘（SHA-256 前 12 位：`pangtong 0CA9331B514B` / `lumeng C971AA58D404` / `guohuai 0389E24D1ABA` / `dengai BA48A596875C`）、新增 `desktop/electron/*`、`desktop/nwjs/package.json`、`tools/build_desktop.{js,ps1}`（暂存校验 32 项离线资产与 `steam_cloud_adapter.js` 接线），更新 `verify_007/008` 版本断言，新增 `tests/verify_010_desktop_and_portraits.js`。
 
 **2. E2E 通关机器人运行报告摘要与发现/修复的软锁清单**：
-- **机器人报告**：`18/18` 主线攻城战、`1/1` 地宫（清风山洞）、`10/10` 战中 `on_battle_open`（全部先渲染战场且锁定输入）、`4` 处存档往返（洛阳/荆州/五丈原/建业）、`ACT_1..ACT_4` 全 30 事件（正史 `A4_E05A->A4_E06A`、IF 长安 `A4_E05B`、彩蛋 `A4_E06B`），**`softLocks: 0`**。
-- **已发现并修复的问题**：
-  1. `A2_E02_REC_HUANG_ZHONG` 缺少 `changsha` 城市别名映射（已补全 `changsha/jiameng/fancheng/chencang/mianzhu`，30/30 事件映射真实城池）；
-  2. `findBattleOpenBeats` 按 `townId` 全局记录已看旗标存在跨幕同城遮蔽风险（已改为事件级 `battle_open_seen_<eventId>`）；
-  3. 6 套城内布局遗留孤立 `D` 门（已替换为 `=`）且 `town/mountain` 第 3 行少 1 列（已修正为 24 列）；
-  4. 野外/地宫角落宝箱原仅踩格触发（已补全 `confirm` 面朝确认触发与城内 `H` 正交相邻触发）；
+
+- **机器人报告**：`18/18` 主线攻城战、`1/1` 地宫（清风山洞）、`10/10` 战中 `on_battle_open`（全部先渲染战场且锁定输入）、`4` 处存档往返（洛阳/荆州/五丈原/建业）、`ACT_1..ACT_4` 全 30 事件（正史 `A4_E05A->A4_E06A`、IF 长安 `A4_E05B`、彩蛋 `A4_E06B`），**`softLocks: 0`**。  
+- **已发现并修复的问题**：  
+  1. `A2_E02_REC_HUANG_ZHONG` 缺少 `changsha` 城市别名映射（已补全 `changsha/jiameng/fancheng/chencang/mianzhu`，30/30 事件映射真实城池）；  
+  2. `findBattleOpenBeats` 按 `townId` 全局记录已看旗标存在跨幕同城遮蔽风险（已改为事件级 `battle_open_seen_<eventId>`）；  
+  3. 6 套城内布局遗留孤立 `D` 门（已替换为 `=`）且 `town/mountain` 第 3 行少 1 列（已修正为 24 列）；  
+  4. 野外/地宫角落宝箱原仅踩格触发（已补全 `confirm` 面朝确认触发与城内 `H` 正交相邻触发）；  
   5. 存档配额溢出误报 `true`、无 `removeItem` 后端回滚残留、未知版本 `999` 与非法武将编队放行（已全部修复并覆盖单测）。
 
 **3. 新增单测及 `tests/sim_balance.js`（种子 42）回归结果摘要**：
-- **自动验证**：`14/14 PASS`（`verify_001`–`verify_009` + `e2e_playthrough_bot` + `verify_010_if_endings_routing` + `verify_010_save_resilience` + `verify_010_map_and_dungeon_coords` + `verify_010_desktop_and_portraits`）。
+
+- **自动验证**：`14/14 PASS`（`verify_001`–`verify_009` + `e2e_playthrough_bot` + `verify_010_if_endings_routing` + `verify_010_save_resilience` + `verify_010_map_and_dungeon_coords` + `verify_010_desktop_and_portraits`）。  
 - **平衡回归（`node tests/sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (18 PASS / 0 WARN / 0 ALERT)`、`strategist 74.63% (12 PASS / 6 WARN / 0 ALERT)`、`epic 53.15% (9 PASS / 5 WARN / 4 TOO_EASY)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS (0 errors)`（与基线 `30093eb` 逐项一致，无回归）。
 
 **4. 暂缓项保持不变**：6 首 Lyria BGM MP3 与 5 张 P1 立绘维持暂缓；未改写 `data/story/act1..4_events.json` 正文（待 Gemini 新定稿剧本）；未混入主工作区未提交的 Codex 试作与 Task 010 曲线调整。
+
+### [TASK-11] Antigravity 完成交接（分支 `feat/agy-task11-asset-pipeline` · 提交 `9ec2261` · `v1.0.10-task011`）
+
+**状态**：`REVIEW_READY`（独立 worktree 隔离施工，主工作区未提交试作原封未动；`origin/feat/agy-task11-asset-pipeline` 已推送；回执 `docs/SYNC_HUB/outbox/011_asset_pipeline_and_text_audit.receipt.json`）。
+
+**1. `git diff --stat a9c27bc..9ec2261` 与新增工具/预览页路径**：
+- 变更统计：`19 files changed, 3673 insertions(+), 7 deletions(-)`（零根 `package.json` / 零 `node_modules/` / 零 `fetch()` / 零 `getImageData()`）。
+- **盘点工具与矩阵**：`tools/export_asset_matrix.js` → `docs/ASSET_PRODUCTION_MATRIX.csv`（87 行）+ `preview/asset_review_data.js`。
+- **离线洗图工具链**：`tools/process_portraits.js`（`raw_assets/portraits/` → `preview/output/portraits/`，`169×169` sRGB JPG，`NearestNeighbor`）与 `tools/process_sprites_2f.js`（`raw_assets/sprites/` → `preview/output/battle/`，`96×48` RGBA PNG，角点 BFS 去背容差 19，`NearestNeighbor`），严格默认输出预览目录不覆盖正式 `assets/`，双脚本 `--self-test` 全绿。
+- **本地验收墙**：`preview/asset_review.html`（零依赖 `file://` 直开，4 页签：立绘对比墙 / 2 帧精灵 `1x/2x` 动态墙 / 12 背景预览 / 8 首 BGM 试听与循环点跳转 + 合成器试听；缺失标红；支持导出 JSON / CSV 待入库清单）。
+- **管线扩容与音频通道**：`src/engine/assets.js` 新增声明式 `CATALOG`（67 立绘 / 36 精灵 / 12 背景 / 8 BGM）及 `getAssetVersion()` / `setAssetVersion()` / `getCatalogEntry()` / `getCatalogSummary()` / `registerReadyAsset()`（保留 `MANIFEST` 零 404）；`src/engine/audio.js` 扩容 `bgm_ending_hist.mp3` 与 `bgm_epitaph.mp3` + 合成器回退 + 8 通道 `getAudioAudit()`。
+- **文案扫描器与单测**：`tools/scan_text_audit.js` → `tests/reports/text_audit_latest.json`；升级 `tests/verify_009_full_script_and_inbattle_dialogue.js`；新增 `tests/verify_011_asset_pipeline.js`。
+
+**2. `docs/ASSET_PRODUCTION_MATRIX.csv` 精确缺口统计摘要**：
+- **像素立绘（169×169 JPG）**：总量 **67**（54 核心 + 11 外延独有 + 预登记 `huangyueying`/`tianchou`）｜已入库 **19**｜缺口 **48**（其中 P1 暂缓 **5**：`menghuo/tianyu/lukang/wudang/qiangdi`，待补 **43**）。
+- **2 帧战斗精灵（96×48 RGBA PNG）**：总量 **36**｜已入库 **6**｜缺口 **30**。
+- **标题与战场背景（JPG）**：总量 **12**（7 基础已入库 + 5 标志性战役待补：`battle_hulao/battle_chibi/battle_wuzhang/battle_jianye/ending_shuhan`）｜缺口 **5**。
+- **高清原声 BGM（MP3）**：总量 **8**（6 SPEC_07 + 2 结局/挽歌）｜已入库 **0**｜缺口 **8**（运行时 Web Audio 13 曲合成器全量兜底）。
+
+**3. `tests/reports/text_audit_latest.json` 检出条目总数与 P0 清单摘要（严格只读，未改任何剧本正文）**：
+- 扫描范围：全部 6 个文件（`data/story/act1..4_events.json`、`src/data/story.js`、`src/data/story_assets.js`）。
+- 总计检出：**34 条**（`P0 = 16` [含玩家可见 `player_dialogue = 12`、代码注释 `code_comment = 3`、史料引述 `historical_quote = 1`]，`P1 = 18`）；按分类：`player_dialogue: 27` / `code_comment: 3` / `historical_quote: 4`。
+- **四幕 JSON**：`act1..4_events.json` 全部 **`P0 = 0`**（仅 `act2` 2 条 `火攻` P1、`act4` 2 条 `僭号` P1）。
+- **`src/data/story.js` P0 词项分布**：`黄巾贼(1)`、`黄巾流寇(1)`、`狗贼(1)`、`山贼(4)`、`毛贼(1)`、`贼人(1)`、`妖法(1)`、`太平妖术(1)`、`妖阵(1)`、`乱世病根(1)`、`Boss(3，均为注释)`；`src/data/story_assets.js`：`P0 = 0`（6 条 P1 含 `蛮王/夷帅/火攻`）。
+
+**4. 全部既有测试 + `verify_011_asset_pipeline.js` + `sim_balance.js` 回归结果**：
+- **自动测试**：**`15/15 PASS`**（`verify_001`–`verify_008` + 升级版 `verify_009` + `e2e_playthrough_bot` + `verify_010_*` ×4 + `verify_011_asset_pipeline`）。
+- **平衡回归（`node tests/sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (18 PASS / 0 WARN / 0 ALERT)`、`strategist 74.63% (12 PASS / 6 WARN / 0 ALERT)`、`epic 53.15% (9 PASS / 5 WARN / 4 TOO_EASY)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS (0 errors)`（与基线 `30093eb` / `a9c27bc` 逐项一致，无回归）。
+- **红线与隔离确认**：根目录无 `package.json`/`node_modules/`，`src/` 与 `preview/` 零 `fetch()`/零 `getImageData()`，未改写任何剧本正文，未触碰主工作区 Codex 未提交文件。
 
 ---
 
@@ -287,28 +319,41 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 > **使用方式**：把 Gemini 的评审结论、排期决策或新建 Google Doc 规格书链接/ID 写在本区，并将下方 `Status` 设为 `PENDING`。然后回到 Antigravity 说「**拉取 SYNC_HUB**」即可自动读取执行，无需复制粘贴长文本。  
 > 
 
-- **Status**：`REVIEW_READY`（分支 `feat/agy-task10-hardcore` · 提交 `33ba5a6` · `v1.0.9-task010`）  
+- **Status**：`REVIEW_READY`（分支 `feat/agy-task11-asset-pipeline` · 提交 `9ec2261` · `v1.0.10-task011`）  
 - **更新日期**：2026-12-25  
-- **当前指令**：执行 **[TASK-10] 后期高难基建与全流程稳定性攻坚**（独立 worktree / 分支 `feat/agy-task10-hardcore` 施工，建议开启 `/swarm` 按子任务解耦并行）  
+- **前置确认**：Task 010（分支 `feat/agy-task10-hardcore` · 提交 `33ba5a6` · v1.0.9-task010）14/14 自动化测试与平衡回归验收通过，可合入 `master` 作为基线。  
+- **当前指令**：执行 **[TASK-11] 全量视听素材工程化管线、62 将资产缺口审计、背景/BGM 占位扩容与文案去污名化扫描器**（独立 worktree / 分支 `feat/agy-task11-asset-pipeline` 施工，建议开启 `/swarm` 并行执行；本轮暂不等待 GPT，由 `agy` 先行完成全部工程管线与自动化工具链）  
 - **硬性约束（MUST OBEY）**：  
-  - 1. 严格遵守零外部依赖原生 JS（IIFE，`window.TSG`）架构，100% `file://` 可运行，禁止引入第三方运行时库（无头测试与桌面打包脚本除外）。  
-  - 2. 所有新增 UI 与状态提示保持 FC 原版克制像素风（`TSG.UI_PALETTE`），禁用抗锯齿模糊。  
-  - 3. 存档迁移与校验必须 100% 向后兼容旧版存档，且在单测中覆盖异常回滚场景。
+  1. 严格遵守零外部依赖原生 JS（IIFE，`window.TSG`）架构，100% `file://` 可运行，严禁运行时 `fetch()` 或 `getImageData()`。  
+     2. **严格预览制**：所有洗图脚本、预览页输出至 `tools/` 与 `preview/`，禁止未经人工验收覆盖主游戏既有可用资产。  
+     3. **文案红线**：本轮 `agy` 仅搭建 6 文件静态扫描器与替换钩子，**禁止擅自改写 `data/story/act1..4_events.json` 主线正文**。
 
-### [TASK-10] 任务拆解表
+### [TASK-11] 全量资产生产分工总表（112+ 项视听资产 + 全量文本审计）
+
+| 资产类别 | 目标总量 | 现状已完成 | 待补缺口 | 生产负责人（出原件） | 工程负责人（接管线/验收） |
+| :---- | :---- | :---- | :---- | :---- | :---- |
+| **核心层像素立绘**（169×169 sRGB JPG） | 62 张（60 核心将 + 2 支线将） | 19 张已上线 + 2 张本地 | **41 张**（5 P1 + 16 剧情将 + 20 其余核心将） | 用户 + Nano Banana 3（按 Gemini 统一 Prompt 批量出图） | `agy`（洗图脚本 + `assets.js` 全量登记 + 预览墙） |
+| **2 帧战斗精灵表**（96×48 RGBA PNG） | 36 张（核心主力 + 全 Boss） | 6 张已上线 | **30 张**（5 Boss + 10 主力 + 15 高频将） | 用户 + Nano Banana 3（按核心 6 将比例出图） | `agy`（去背/邻近缩放/双帧拼图脚本 + 预览墙 + 渲染接线） |
+| **标题与战场背景**（像素 JPG） | 12 张（7 基础 + 5 标志性战役） | 0 张（程序化兜底） | **12 张** | 用户 + Nano Banana 3 / GPT | `agy`（`assets/bg/` 预加载扩容 + 锐利像素绘制验收） |
+| **高清原声 BGM**（128kbps 循环 MP3） | 8 首（SPEC_07 6 首 + 2 结局/挽歌） | 0 首（Web Audio 兜底） | **8 首** | 用户 + Lyria 3（按 SPEC_07 英文 Prompt 导出） | `agy`（双音源切换、-14 LUFS 音量平衡与无爆音 Crossfade 验收） |
+| **Steam 商店页视觉**（胶囊/库图/截图） | 12+ 项（4 胶囊 + 1 Hero/Logo + 8 截图） | 0 项（待正式更名） | **12+ 项** | 用户拍板正式名 + Nano Banana 3 / GPT 出图 | `agy`（高分屏整数缩放自动截屏脚本） |
+| **文本去污名化与叙事修订** | 全 6 文本文件 | 已完成前期审计 | P0 必改 + P1 补强 | Gemini（定稿 `story.js` P0 与 4 幕修订稿） / GPT（静态复核） | `agy`（6 文件扫描器 + 替换入库 + 回归测试） |
+
+### [TASK-11] Antigravity（agy）今日优先执行拆解表
 
 | 子任务 ID | 模块名称 | 具体实施要求 | 验收标准（Definition of Done） |
 | :---- | :---- | :---- | :---- |
-| **10.1** | **全流程 E2E 自动通关机器人** | 编写自动化脚本驱动核心循环，模拟玩家从开局推进至第 4 幕终局（含入队门控、城池进出、战中 `on_battle_open` 对白推进、战斗结算、存读档），检测剧情软锁、门坐标错位与数值死局。 | 脚本可完整跑通当前已实装 1–4 幕并输出诊断报告；暴露出的所有 P0 软锁直接修复。 |
-| **10.2** | **IF 线三硬判据与多结局路由自动化验证** | 核查并补齐跨章节 Flag 追踪器，针对第 4 幕正史线（`A4_E05A`）、IF 长安光复线（`A4_E05B` / `IF_C1..C3` 独立判据）及秘籍彩蛋分支（`A4_E06B`）编写独立自动化测试套件。 | 3 条结局路线与彩蛋分支的触发条件、互斥逻辑及结算状态机 100% 通过单测且无串线。 |
-| **10.3** | **存档健壮性、Schema 迁移与保存容错修复** | 1. 强化 `save.js` 导入与读档校验：拦截非法版本号、未知/重复武将 ID、超编队伍及负等级； 2. 修复 `storage_adapter.js` 在无 `removeItem` 后端下回滚残留问题，无持久存储时明确提示仅本次会话有效； 3. 修复普通保存路径（`Save.save` / `saveSettings`）在配额溢出报错时误返回 `true` 的缺陷。 | 覆盖旧版存档、未知版本、部分损坏、第二栏写入失败、设置失败、无删除后端与配额溢出场景的单测全绿。 |
-| **10.4** | **山洞/迷宫视野与隐藏交互重构** | 重构山洞暗视野/火把光照遮罩，修复树下/角落隐藏宝箱触发判定与迷宫碰撞死角，并将全部城池与迷宫出入口纳入静态坐标校验脚本。 | 迷宫地图在 PC 与移动端视口下无渲染撕裂与闪烁；静态坐标校验脚本 100% 通过无越界。 |
-| **10.5** | **Steam 桌面端发版基建补全 + 4 将立绘验收** | 1. 实现 Canvas 整数倍像素缩放（Integer Scaling），确保 1080p/2K/4K 视口下像素严格锐利； 2. 基于 Task 008 的合规文档与 `SteamBridge`，补齐 Electron/NW.js 桌面端最小可运行打包配置与一键构建脚本； 3. 验收本地已替换的 4 张像素立绘（`pangtong/lumeng/guohuai/dengai`），升级 `TSG_ASSET_VERSION` 防旧图缓存并验证零 404。 | 桌面端可成功构建启动且全键盘/手柄闭环畅通；高分屏像素无拉伸变形；4 张新立绘实机对白渲染正常且无 404。 |
+| **11.1** | **全量资产盘点与缺口表自动导出** | 编写扫描脚本遍历 `src/data/generals.js`、`src/data/roster_ext.js`、`src/engine/assets.js` 及 `assets/{portraits,sprites,bg,audio}/`，按武将重要性（T1 主力与 Boss / T2 剧情与支线核心 / T3 其余核心将）生成精确资产缺口表 `docs/ASSET_PRODUCTION_MATRIX.csv`。 | 生成完整 CSV（覆盖全部 60+ 核心将 ID、现有状态、缺失项与目标文件路径），零遗漏且可重复运行刷新进度。 |
+| **11.2** | **离线批量洗图工具链（tools/）** | 编写隔离于 `tools/` 的批处理脚本：`tools/process_portraits.js`（或 `.py`）将 `raw_assets/portraits/` 统一裁剪、邻近插值输出 169×169 sRGB JPG；`tools/process_sprites_2f.js` 将 `raw_assets/sprites/` 去背、对齐并拼合为严格 96×48 RGBA PNG。 | 使用测试样本跑通无报错，输出尺寸、色域与透明通道 100% 符合规格，禁用抗锯齿模糊边。 |
+| **11.3** | **本地素材总览与一键验收墙（preview/asset_review.html）** | 构建零依赖本地 HTML 验收页，分 4 个页签（立绘对比墙 / 2 帧精灵动态播放墙 / 战场背景预览 / 8 首 BGM 试听与循环点检查），自动标红缺失资产并支持勾选导出待入库清单。 | `file://` 直接打开零控制台报错，可实时查看已入库与待验收素材，2 帧精灵支持 1x/2x 帧率动画预览。 |
+| **11.4** | **全量资产映射表扩容与动态版本号** | 将 `src/engine/assets.js` 扩容支持全 60+ 核心将立绘与 36+ 战斗 `*_2f.png` 声明式映射（同步预登记 `huangyueying`、`tianchou` 及 5 位 P1 将），补充 5 张标志性战役背景键位与 2 首结局/挽歌 BGM 通道，全量缺失项保持零 404 静默降级。 | 新增单测 `tests/verify_011_asset_pipeline.js` 验证全量映射、降级路径与 `TSG_ASSET_VERSION` 缓存刷新全绿。 |
+| **11.5** | **全 6 文件文案去污名化扫描器（升级 verify_009）** | 将扫描覆盖扩展至 `data/story/act1..4_events.json`、`src/data/story.js`、`src/data/story_assets.js` 全部 6 个文件，区分「玩家可见台词 / 代码注释 / 史料引述」，输出含精确行号与上下文的 `tests/reports/text_audit_latest.json`。 | 扫描脚本精准检出审计指出的全部 P0/P1 条目并输出 JSON 报告，供 Gemini 出定稿补丁。 |
 
 ### 交接要求（完成后回写第 5 节）
 
-- 1. `git diff --stat` 与核心变更模块说明  
-- 2. E2E 通关机器人运行报告摘要与发现/修复的软锁清单  
-- 3. 新增单测及 `tests/sim_balance.js`（种子 42）回归结果摘要  
-- 4. 将第 6 节 Status 更新为 `REVIEW_READY`  
-- （历史归档：Task 001–009 及 v1.0.8 像素资产已完成验收并推送 `origin/master`。）
+1. `git diff --stat` 与新增工具/预览页路径  
+   2. `docs/ASSET_PRODUCTION_MATRIX.csv` 的统计摘要（各批次精确缺口数量）  
+   3. `tests/reports/text_audit_latest.json` 检出条目总数与 P0 清单摘要  
+   4. 全部既有测试 + `verify_011_asset_pipeline.js` + `sim_balance.js` 回归结果  
+   5. 将第 6 节 Status 更新为 `REVIEW_READY`  
+- （历史归档：Task 001–010 及 v1.0.9-task010 已完成验收。）
