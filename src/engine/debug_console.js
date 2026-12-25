@@ -151,7 +151,7 @@
       if (cmd === 'help' || cmd === '?') {
         res = {
           ok: true,
-          msg: '指令: kill/killall/秒杀 | lv <N> | goto <townId> | jump <chIdx|+1> | heal | gold <N> | recruit <id> | flag <k> [true/false]',
+          msg: '指令: kill/killall/秒杀 | lv <N> | goto <townId> | jump <chIdx|+1> | heal | gold <N> | recruit <id> | flag <k> [true/false] | cutscene <EV_01..EV_12>',
         };
       } else if (cmd === 'kill' || cmd === 'killall' || cmd === '秒杀') {
         var B = TSG.Battle;
@@ -254,6 +254,14 @@
             if (TSG.Roster && TSG.Roster.markStatus) TSG.Roster.markStatus(st, arg1, 'recruited');
             res = { ok: true, msg: '已招募 ' + ng.name + ' (Lv.' + rLv + ')' };
           }
+        }
+      } else if (cmd === 'cutscene') {
+        if (!st || !arg1 || !TSG.CutscenePlayer) res = { ok: false, msg: '用法: cutscene <EV_01..EV_12>' };
+        else {
+          var okCs = TSG.CutscenePlayer.playScene(arg1.toUpperCase(), st, { force: true });
+          res = okCs
+            ? { ok: true, msg: '已强制播放演出 ' + arg1.toUpperCase() }
+            : { ok: false, msg: '未找到演出场景：' + arg1 };
         }
       } else if (cmd === 'flag') {
         if (!st || !arg1) res = { ok: false, msg: '用法: flag <key> [true|false]' };

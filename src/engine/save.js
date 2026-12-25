@@ -210,7 +210,9 @@
       d.gearBag = d.gearBag || [];
       if (typeof d.openingPlayed !== 'boolean') d.openingPlayed = true;
       // 刘备单人开局与桃园结义招募状态归一化（旧档若已有张飞/关羽自动标为已结识）
-      d.recruitedBrothers = (d.recruitedBrothers && typeof d.recruitedBrothers === 'object')
+      var hadExplicitRb = !!(d.recruitedBrothers && typeof d.recruitedBrothers === 'object');
+      var explicitOathFalse = hadExplicitRb && d.recruitedBrothers.oathDone === false;
+      d.recruitedBrothers = hadExplicitRb
         ? {
             zhangfei: !!d.recruitedBrothers.zhangfei,
             guanyu: !!d.recruitedBrothers.guanyu,
@@ -224,7 +226,7 @@
         if (bu.id === 'zhangfei') d.recruitedBrothers.zhangfei = true;
         if (bu.id === 'guanyu') d.recruitedBrothers.guanyu = true;
       }
-      if (d.recruitedBrothers.zhangfei && d.recruitedBrothers.guanyu) {
+      if (d.recruitedBrothers.zhangfei && d.recruitedBrothers.guanyu && !explicitOathFalse) {
         d.recruitedBrothers.oathDone = true;
       }
       function migrateGen(g) {

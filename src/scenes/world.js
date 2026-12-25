@@ -513,15 +513,23 @@
             });
             this.mode = 'explore';
             var preBeats = (pt.preDialog && pt.preDialog.length) ? pt.preDialog.slice() : null;
-            TSG.Game.startBattle(enemies, {
-              isSiege: true,
-              townId: pt.id,
-              bgType: (pt.id === 'chibi' || pt.id === 'jiangxia') ? 'water' : 'siege',
-              sceneSource: 'siege',
-              preDialogBeats: preBeats,
-              playPrelude: true,
-              introText: '攻打「' + pt.name + '」决战开始！（推荐 Lv.' + (pt.recLv || 1) + '）',
-            });
+            var launchSiege = function (handoffOpts) {
+              var merged = Object.assign({
+                isSiege: true,
+                townId: pt.id,
+                bgType: (pt.id === 'chibi' || pt.id === 'jiangxia') ? 'water' : 'siege',
+                sceneSource: 'siege',
+                preDialogBeats: preBeats,
+                playPrelude: true,
+                introText: '攻打「' + pt.name + '」决战开始！（推荐 Lv.' + (pt.recLv || 1) + '）',
+              }, handoffOpts || {});
+              TSG.Game.startBattle(enemies, merged);
+            };
+            if (TSG.CutscenePlayer && typeof TSG.CutscenePlayer.tryPlayBeforeSiege === 'function') {
+              TSG.CutscenePlayer.tryPlayBeforeSiege(pt, this.state, launchSiege);
+            } else {
+              launchSiege({});
+            }
           } else {
             this.state.playerX = this.prevX;
             this.state.playerY = this.prevY;

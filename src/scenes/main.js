@@ -1007,6 +1007,11 @@
         return;
       }
 
+      if (TSG.CutscenePlayer && TSG.CutscenePlayer.isActive && TSG.CutscenePlayer.isActive()) {
+        TSG.CutscenePlayer.handleClick();
+        return;
+      }
+
       if (this.banterQueue && this.banterQueue.length > 0) {
         this.advanceBanterOverlay();
         return;
@@ -1128,6 +1133,11 @@
         if (action === 'confirm' || action === 'cancel' || action) {
           this.dismissStoryEpitaph();
         }
+        return;
+      }
+
+      if (TSG.CutscenePlayer && TSG.CutscenePlayer.isActive && TSG.CutscenePlayer.isActive()) {
+        TSG.CutscenePlayer.handleKey(action);
         return;
       }
 
@@ -1715,6 +1725,15 @@
       var hasZF = !!rb.zhangfei || pool.some(function (u) { return u && u.id === 'zhangfei'; });
       var hasGY = !!rb.guanyu || pool.some(function (u) { return u && u.id === 'guanyu'; });
       if (!hasZF || !hasGY) return false;
+      // 1226-full · 优先通过 CutscenePlayer 严格门控播放 EV_02 桃园结义
+      if (TSG.CutscenePlayer && typeof TSG.CutscenePlayer.canTriggerScene === 'function' &&
+          TSG.CutscenePlayer.canTriggerScene('EV_02', this.state).ok) {
+        return TSG.CutscenePlayer.playScene('EV_02', this.state, {
+          onComplete: function () {
+            if (afterFn) afterFn();
+          },
+        });
+      }
       var oathLines = null;
       if (TSG.StoryFlow && typeof TSG.StoryFlow.findLiveEventForContext === 'function') {
         var hit = TSG.StoryFlow.findLiveEventForContext(this.state, { forceEventId: 'A1_E02_REC_GUAN_ZHANG' });
@@ -2192,12 +2211,19 @@
       this.scene = 'world';
       TSG.WorldScene.enter(this.state);
       var runBanterThenAfter = function () {
-        self.checkAndPlayBondBanter(function () {
-          self.checkAndTriggerStoryFlow({ trigger: 'afterSiege', townId: town.id, chapterIdx: self.state.chapterIdx }, function () {
-            self.syncWorldBGM();
-            afterPost();
+        var runAfterCutscene = function () {
+          self.checkAndPlayBondBanter(function () {
+            self.checkAndTriggerStoryFlow({ trigger: 'afterSiege', townId: town.id, chapterIdx: self.state.chapterIdx }, function () {
+              self.syncWorldBGM();
+              afterPost();
+            });
           });
-        });
+        };
+        if (TSG.CutscenePlayer && typeof TSG.CutscenePlayer.tryPlayAfterSiege === 'function') {
+          TSG.CutscenePlayer.tryPlayAfterSiege(town.id, self.state, runAfterCutscene);
+          return;
+        }
+        runAfterCutscene();
       };
       if (town.postDialog && town.postDialog.length > 0) {
         if (TSG.Audio) TSG.Audio.playBGM('council');
@@ -2224,6 +2250,10 @@
       if (TSG.Gamepad && TSG.Gamepad.poll) TSG.Gamepad.poll(dt);
       if (this.settingsOpen) return;
       if (this.storyEpitaphQueue && this.storyEpitaphQueue.length > 0) return;
+      if (TSG.CutscenePlayer && TSG.CutscenePlayer.isActive && TSG.CutscenePlayer.isActive()) {
+        TSG.CutscenePlayer.update(dt);
+        return;
+      }
       if (this.banterQueue && this.banterQueue.length > 0) return;
       var moveKeys = {
         up: !!this.heldKeys.up,
@@ -2543,6 +2573,10 @@
         this.renderModernEgg(ctx, W, H, ren);
       }
 
+      if (TSG.CutscenePlayer && TSG.CutscenePlayer.isActive && TSG.CutscenePlayer.isActive()) {
+        TSG.CutscenePlayer.render(ctx, W, H, ren);
+      }
+
       if (this.banterQueue && this.banterQueue.length > 0) {
         this.renderBanterOverlay(ctx, W, H, ren);
       }
@@ -2588,7 +2622,11 @@
       if (TSG.StoryFlow && typeof TSG.StoryFlow.resolveAct4EndingRoute === 'function' && st.storyState) {
         try { route = TSG.StoryFlow.resolveAct4EndingRoute(st.storyState); } catch (e) { route = null; }
       }
+      var ssEnd = (st.storyState && st.storyState.flags) ? st.storyState.flags : {};
       var isIf = !!(route && (route.route === 'if_changan' || route.activeEnding === 'A4_E05B_ENDING_IF_CHANGAN'));
+      if (!isIf && !(route && route.route === 'historical') && (ssEnd.ev_12_done || ssEnd.if_score_met)) {
+        isIf = true;
+      }
       var title = isIf ? '归田安澜 · 季汉长明' : '山河复安 · 故人长念';
       var subtitle = isIf ? '关中归复 · 刀兵入库 · 百姓安居' : '百年战火终息 · 旧部归田安居';
       var pool = (st.party || []).filter(Boolean);
