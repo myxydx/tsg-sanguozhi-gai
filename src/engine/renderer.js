@@ -4056,5 +4056,71 @@
       ctx.globalAlpha = 1;
       ctx.restore();
     },
+
+    // 1226-Debug Item 33 · 哀兵/骄兵连胜连败循环图
+    drawHubrisCycleDiagram: function (ctx, x, y, w, h, state) {
+      var hv = (TSG.Hubris && TSG.Hubris.getValue) ? TSG.Hubris.getValue(state) : 0;
+      var tier = (TSG.Hubris && TSG.Hubris.getTier) ? TSG.Hubris.getTier(hv) : { id: 'safe', label: '沉稳', color: '#5A8F7B' };
+      var hasAibing = !!(TSG.Buffs && TSG.Buffs.has && TSG.Buffs.has(state, 'aibing_bisheng'));
+      var activeNode = hasAibing ? 'aibing' : tier.id;
+
+      this.drawBox(ctx, x, y, w, h, '#C8A252');
+      this.drawText(ctx, '哀兵 / 骄兵 循环图', x + w / 2, y + 18, '#C8A252', 19, 'center', true);
+      this.drawText(ctx, '当前状态：' + (hasAibing ? '哀兵必胜' : tier.label) + '（骄心刻度 ' + hv + '/100）', x + w / 2, y + 46, hasAibing ? '#7dffab' : tier.color, 14, 'center', true);
+
+      var nw = Math.min(220, Math.floor((w - 110) / 2));
+      var nh = 112;
+      var lx = x + 36;
+      var rx = x + w - 36 - nw;
+      var ty = y + 88;
+      var by = y + h - 86 - nh;
+
+      var drawNode = function (ren, id, nx, ny, title, cond, effect, col) {
+        var isOn = (activeNode === id);
+        ctx.save();
+        ctx.fillStyle = isOn ? 'rgba(200, 162, 82, 0.20)' : '#141210';
+        ctx.fillRect(nx, ny, nw, nh);
+        ctx.strokeStyle = isOn ? '#ffd85a' : col;
+        ctx.lineWidth = isOn ? 2.5 : 1.5;
+        ctx.strokeRect(nx + 0.5, ny + 0.5, nw - 1, nh - 1);
+        ren.drawText(ctx, (isOn ? '◆ ' : '') + title, nx + nw / 2, ny + 14, isOn ? '#ffd85a' : col, 15, 'center', true);
+        ren.drawText(ctx, cond, nx + nw / 2, ny + 44, '#E6DEC8', 11, 'center', false);
+        ren.drawWrappedText(ctx, effect, nx + 14, ny + 66, nw - 28, 17, '#A89F8D', 11, false);
+        ctx.restore();
+      };
+
+      drawNode(this, 'safe', lx, ty, '沉稳 (0–59)', '常规初始 / 哀兵胜战消散', '无负面减益；每胜一场骄心 +6（高血攻城 +12）', '#5A8F7B');
+      drawNode(this, 'careless', rx, ty, '轻敌 (60–89)', '连胜积骄心达 60', '开战士气 -5；胜战继续推高骄心', '#C8A252');
+      drawNode(this, 'arrogant', rx, by, '骄兵 (90–100)', '连胜积骄心达 90', '开战士气 -10；敌方会心率 +5%', '#B83B2A');
+      drawNode(this, 'aibing', lx, by, '哀兵必胜', '攻城/Boss 战败后触发', '骄心清零；开战士气 +15、全军攻防 +8%、策伤 -8%（持续1战）', '#7dffab');
+
+      var drawArrow = function (ren, x1, y1, x2, y2, lbl, lxOff, lyOff, col) {
+        ctx.save();
+        ctx.strokeStyle = col || '#C8A252';
+        ctx.fillStyle = col || '#C8A252';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        var ang = Math.atan2(y2 - y1, x2 - x1);
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - 9 * Math.cos(ang - 0.45), y2 - 9 * Math.sin(ang - 0.45));
+        ctx.lineTo(x2 - 9 * Math.cos(ang + 0.45), y2 - 9 * Math.sin(ang + 0.45));
+        ctx.closePath();
+        ctx.fill();
+        if (lbl) ren.drawText(ctx, lbl, (x1 + x2) / 2 + (lxOff || 0), (y1 + y2) / 2 + (lyOff || 0), '#E6DEC8', 11, 'center', true);
+        ctx.restore();
+      };
+
+      drawArrow(this, lx + nw + 8, ty + nh / 2, rx - 8, ty + nh / 2, '连胜 +6/+12', 0, -18, '#C8A252');
+      drawArrow(this, rx + nw / 2, ty + nh + 6, rx + nw / 2, by - 6, '骄心 ≥ 90', 38, -6, '#B83B2A');
+      drawArrow(this, rx - 8, by + nh / 2, lx + nw + 8, by + nh / 2, '攻城战败 · 清零骄心', 0, -18, '#7dffab');
+      drawArrow(this, lx + nw / 2, by - 6, lx + nw / 2, ty + nh + 6, '雪耻获胜后回稳', -44, -6, '#5A8F7B');
+
+      this.drawText(ctx, '提示：骄心仅在胜利时积累；若战败触发【哀兵必胜】，下场决战重振旗鼓后回归【沉稳】。', x + w / 2, y + h - 54, '#A89F8D', 12, 'center', false);
+      this.drawText(ctx, '按 X / Esc / 点击返回', x + w / 2, y + h - 28, '#C8A252', 12, 'center', true);
+    },
   };
 })();

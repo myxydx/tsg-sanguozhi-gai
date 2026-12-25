@@ -500,6 +500,8 @@
         gameState.townVisitCounts = (gameState.townVisitCounts && typeof gameState.townVisitCounts === 'object' && !Array.isArray(gameState.townVisitCounts))
           ? gameState.townVisitCounts : {};
         gameState.townVisitCounts[town.id] = (gameState.townVisitCounts[town.id] || 0) + 1;
+        var ownTW = (gameState.townOwners && gameState.townOwners[town.id]) || town.defaultOwner;
+        if (ownTW === gameState.factionId) gameState.lastTownId = town.id;
       }
       var self = this;
       this.npcs = this.layout.npcs.map(function (n) {
@@ -730,7 +732,7 @@
         this.playDialog(dLines, function () {
           var st = selfRec.state;
           st.recruitedBrothers = st.recruitedBrothers || { zhangfei: false, guanyu: false, oathDone: false };
-          var lv = (st.party && st.party[0] && st.party[0].lv) ? Math.max(1, st.party[0].lv) : 1;
+          var lv = TSG.getTeamLevel ? TSG.getTeamLevel(st) : ((st.party && st.party[0] && st.party[0].lv) ? Math.max(1, st.party[0].lv) : 1);
           var already = (st.party || []).concat(st.reserves || []).some(function (u) { return u && u.id === gidRec; });
           if (!already && TSG.createGeneral) {
             var newGen = TSG.createGeneral(gidRec, lv);

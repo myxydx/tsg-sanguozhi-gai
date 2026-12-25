@@ -368,45 +368,28 @@ function main() {
   assert.strictEqual(env.TSG.ChronicleUI.tab, 'chronicle');
 
   env.__setPads([makePad([])]); gp.poll(0.016);
-  env.__setPads([makePad([4])]); gp.poll(0.016); // LB -> tabPrev wraps to 'achievements' (5th tab in 1226-Debug)
+  env.__setPads([makePad([4])]); gp.poll(0.016); // LB -> tabPrev wraps to 'achievements' (4-tab ChronicleUI in v1.0.20)
   assert.strictEqual(env.TSG.ChronicleUI.tab, 'achievements');
   env.__setPads([makePad([])]); gp.poll(0.016);
-  env.__setPads([makePad([4])]); gp.poll(0.016); // LB -> 'story'
-  assert.strictEqual(env.TSG.ChronicleUI.tab, 'story');
+  env.__setPads([makePad([4])]); gp.poll(0.016); // LB -> 'roster'
+  assert.strictEqual(env.TSG.ChronicleUI.tab, 'roster');
 
   env.__setPads([makePad([])]); gp.poll(0.016);
-  env.__setPads([makePad([13])]); gp.poll(0.016); // down -> storyCursor = 1 (first epitaph card)
-  assert.strictEqual(env.TSG.ChronicleUI.storyCursor, 1);
-
-  env.__setPads([makePad([])]); gp.poll(0.016);
-  env.__setPads([makePad([0])]); gp.poll(0.016); // A confirm -> open epitaph review card
-  assert.strictEqual(env.TSG.Game.chronicleOpen, false);
-  assert.strictEqual(env.TSG.Game.storyEpitaphQueue.length, 1);
-
-  env.__setPads([makePad([])]); gp.poll(0.016);
-  env.__setPads([makePad([0])]); gp.poll(0.016); // A -> dismiss epitaph card
-  assert.strictEqual(env.TSG.Game.storyEpitaphQueue.length, 0);
-
-  // Re-open chronicle, RB -> chronicle, B -> close
-  env.__setPads([makePad([])]); gp.poll(0.016);
-  env.__setPads([makePad([8])]); gp.poll(0.016);
-  assert.strictEqual(env.TSG.Game.chronicleOpen, true);
-  env.__setPads([makePad([])]); gp.poll(0.016);
-  env.__setPads([makePad([5])]); gp.poll(0.016); // RB -> tabNext from 'story' to 'achievements'
+  env.__setPads([makePad([5])]); gp.poll(0.016); // RB -> 'achievements'
   assert.strictEqual(env.TSG.ChronicleUI.tab, 'achievements');
   env.__setPads([makePad([])]); gp.poll(0.016);
-  env.__setPads([makePad([5])]); gp.poll(0.016); // RB -> tabNext wraps back to 'chronicle'
+  env.__setPads([makePad([5])]); gp.poll(0.016); // RB -> wraps back to 'chronicle'
   assert.strictEqual(env.TSG.ChronicleUI.tab, 'chronicle');
   env.__setPads([makePad([])]); gp.poll(0.016);
   env.__setPads([makePad([1])]); gp.poll(0.016); // B -> close chronicle
   assert.strictEqual(env.TSG.Game.chronicleOpen, false);
 
-  // Test ChronicleUI story tab render highlights cursor cleanly
+  // Story tab removed (Item 20): setting 'story' normalizes back to 'chronicle'
   const rCtx = makeNoopCtx();
   env.TSG.ChronicleUI.tab = 'story';
-  env.TSG.ChronicleUI.storyCursor = 0;
   env.TSG.ChronicleUI.render(rCtx, 960, 640, env.TSG.Renderer, env.TSG.Game.state);
-  assert.ok(rCtx._texts.some((t) => t.includes('LB/RB')));
+  assert.strictEqual(env.TSG.ChronicleUI.tab, 'chronicle');
+  assert.ok(rCtx._texts.some((t) => t.includes('［本纪］实录')));
 
   // ═══════════════════════════════════════════════════════════════
   // CHECK 4: packaging_guide_ready

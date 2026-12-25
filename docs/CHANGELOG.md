@@ -30,6 +30,37 @@
 
 ---
 
+## [v1.0.20] - 2026-12-26
+
+> 执行 `1226-Debug 续补`（全部 14 项：编号 20–33），直接落地于 `master` 主分支。
+
+### 新增与变更 (Added & Changed)
+- **20. 史册精简**（`src/scenes/chronicle_ui.js`、`src/scenes/town.js`）：移除史册 `［史传］` 页签（精简为 4 页签：`chronicle`、`dispatches`、`roster`、`achievements`，旧 `'story'` 自动归一化至 `'chronicle'`）及城池内政中的 `storyFlow` 入口。
+- **21. 剧情线重构与防串场**（`src/engine/story_flow.js`）：新增 `EVENT_GATE_RULES` 与 `validateEventTrigger()`，拦截 `played_event_<id>` 复用并强校验章节区间/禁入城池/前置占城条件；移除 `afterSiege` 盲兜底，根治击破广宗张角后误触发 `A1_E06_FIVE_PASSES_SLICE`（千里走单骑）。
+- **22. 讨董阵营纠偏**（`src/data/maps.js`）：汜水关 `sishui.garrison` 移除混编黄巾兵，改为西凉系部队（`huaxiong + 3× xiliang`）。
+- **23. 阵型渐进解锁与首章降压**（`src/data/skills.js`、`src/config.js`、`src/data/generals.js`、`src/engine/battle.js`）：阵型按队伍等级分批开放（`san Lv1` / `heyi Lv4` / `yulin Lv8` / `fengshi Lv12` / `bagua Lv18`）；下调邓茂、程远志、张宝、张梁早期属性并校准 `SIEGE_BALANCE_OVERRIDES`。
+- **24. 策略系削弱**（`src/data/skills.js`、`src/engine/battle.js`）：下调火/水/落石威力与赤心/万复恢复上限，收紧计策倍率 `(0.65 + intel/125)`、`yixin` 混乱率/回合数（攻城 1 回合）及 `shieldTurns` 物理防御加成（`1.45×`）。
+- **25. 正史克制清洗与八卦专属**（`src/config.js`、`src/data/maps.js`、`src/data/story.js`、`src/data/skills.js`、`src/engine/buffs.js`、`src/engine/battle.js`）：清洗「暗影龙玺/龙玺魔军/黄天雷劫/七星续命灯/暗坛/星坛/妖术/炼化/黑气」等奇幻措辞（全量扫描 0 残留）；`thunderDue()` 保留防雷减伤机制并改名为「黄巾火矢齐射」；敌方原 `bagua` 替换为等数值 `yanzheng`（严整阵），「八卦阵」严格限定诸葛亮任军师专属。
+- **26. 战前对话内嵌**（`src/scenes/world.js`、`src/engine/battle.js`）：敌城撞入跳过大地图 `preDialog` 直接弹出 `siegeConfirm`（保留清风寨单骑提醒），并将 `preDialogBeats` 传入战斗开场 `openDialogue` 播放。
+- **27. 队伍调序与军师系统**（`src/scenes/world.js`、`src/scenes/town.js`、`src/engine/battle.js`）：大地图 `status` 支持交互式调序（`↑↓` 选人、`Enter` 换位、`1号位=大将`）、指定军师（`←→` / 按钮）、快捷换阵（`Q` / 按钮）；城池编成所标注 `[1·大将]`、新增 `[Q] 切换阵型` 按钮并展示军师特质与已解锁军师技；战斗顶栏展示 `师:名(特质)`。
+- **28. 战败回城锚点**（`src/scenes/main.js`、`src/scenes/town_walk.js`、`src/engine/save.js`）：持久化 `lastTownId`（仅己方城池更新），战败回城返回最近访问的己方城池而非固定回桃园村。
+- **29. 队伍经验制**（`src/data/generals.js`、`src/engine/save.js`、`src/engine/battle.js`、`src/scenes/world.js`、`src/scenes/town.js`、`src/scenes/town_walk.js`）：新增 `getTeamLevel`、`calcUnitMaxSoldiers`、`syncPartyToTeamLevel`、`grantTeamExp`；出阵与后备共享队伍等级（零换人重练惩罚），并兼容旧存档 `party[0].exp`；个人兵力上限由个人属性 × 队伍等级联动计算。
+- **30. 去除出戏提示**（`src/scenes/main.js`、`src/engine/battle.js`）：隐藏剧情过场 `banterTitle`、战斗 `openDialogueMeta.title` 及 `【剧情事件·xxx】` / `【白马剧情杀】` 角标前缀。
+- **31. 剧情前序动画**（`src/data/story.js`、`src/engine/battle.js`、`src/scenes/world.js`）：新增声明式 `TSG.BATTLE_PRELUDES` 与战斗 `prelude` 阶段（汜水关华雄连斩俞涉/潘凤后关羽请战、虎牢关、官渡），直接于战场背景上演出后切入战斗。
+- **32. 调试控制台**（`src/engine/debug_console.js`、`index.html`、`src/scenes/main.js`）：新增零依赖 DOM 控制台（`` ` `` / `F9` 开关，打开时拦截画布输入），提供快捷按钮与指令 `kill/killall/秒杀`、`lv <N>`、`goto <townId>`、`jump <ch|+1>`、`heal`、`gold <N>`、`recruit <id>`、`flag <k> [bool]`、`help`。
+- **33. 哀兵/骄兵循环图**（`src/engine/renderer.js`、`src/scenes/world.js`、`src/scenes/chronicle_ui.js`、`src/scenes/main.js`）：新增 `TSG.Renderer.drawHubrisCycleDiagram()`，可视化展示 `沉稳 (0–59)` → `轻敌 (60–89)` → `骄兵 (90–100)` → `哀兵必胜` 四节点、触发条件与精确 Buff/Debuff；可从大地图队伍面板（`[C]`/按钮）、右下角状态徽章与史册 `［本纪］` 打开。
+
+### 验证与回归 (Verified)
+- **全量测试**：**`24/24 PASS, 0 FAIL`**（新增 `tests/verify_021_1226_debug_part3.js` 14/14；同步更新 `verify_007` / `verify_008` / `verify_017` / `verify_019` 对 Item 20 & 25 的预期断言）。
+- **平衡模拟（`sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (PASS=18 WARN=0 ALERT=0)`、`strategist 65.37% (PASS=15 WARN=3 ALERT=0)`、`epic 40.74% (PASS=9 WARN=9 ALERT=0)`、`[COORD CHECK] PASS (0 errors)`。
+- **过场 / 文本 / 红线**：`audit_cutscenes.js` **`30 事件 / 604 拍，broken=0 / misaligned=0`**；`scan_text_audit.js` **`15 文件，P0=0 / P1=6`**；奇幻词扫描 **`0`**；`FORBIDDEN_API: 0`；无 `package.json`/`node_modules/`。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：是（新增 `lastTownId`、`teamLv`、`teamExp`、`teamNextExp`）。
+- 旧存档兼容策略：`TSG.Save.normalize()` 自动归一化 `lastTownId`（校验属主否则回退 `taoyuan`）与队伍等级/经验并调用 `TSG.syncPartyToTeamLevel()`；`grantTeamExp()` 兼容读取旧 `party[0].exp`。
+
+---
+
 ## [v1.0.19] - 2026-12-26
 
 > 执行 `1226-Debug 续补`（全部 7 项：编号 13、14、15、16、17、18、19），直接落地于 `master` 主分支。

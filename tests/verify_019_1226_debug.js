@@ -164,7 +164,7 @@ function main() {
   assert.ok(ctx._texts.some((t) => t.text.includes('［战功］')), 'ChronicleUI must include achievements tab');
   assert.ok(ctx._texts.some((t) => t.text.includes('战功成就录')), 'ChronicleUI achievements tab must render list');
   TSG.ChronicleUI.handleKey('tabPrev', state);
-  assert.strictEqual(TSG.ChronicleUI.tab, 'story');
+  assert.strictEqual(TSG.ChronicleUI.tab, 'roster');
 
   // ── Item 3: 驿站锁定与按章节 flag 解锁 ──
   assert.strictEqual(TSG.isFastTravelUnlocked(state), false, 'Fast travel must be locked by default');

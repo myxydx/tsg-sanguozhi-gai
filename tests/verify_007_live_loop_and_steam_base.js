@@ -278,10 +278,11 @@ function main() {
   // Check town.js affairs & chronicle_ui.js story tab
   env.TSG.TownScene.enter(env.TSG.Save.normalize({ chapterIdx: 0, gold: 500, party: state.party, townOwners: state.townOwners }), env.TSG.TOWNS.taoyuan, false);
   const afItems = env.TSG.TownScene.getAffairsItems();
-  assert.ok(afItems.some((it) => it.kind === 'storyFlow'), 'TownScene affairs menu must include [史传] storyFlow entry');
+  assert.ok(!afItems.some((it) => it.kind === 'storyFlow'), 'TownScene affairs menu must NOT include [史传] storyFlow entry (removed in v1.0.20 Item 20)');
   env.TSG.ChronicleUI.tab = 'story';
   env.TSG.ChronicleUI.render(drawCtx, 960, 640, env.TSG.Renderer, state);
-  assert.ok(drawCtx._texts.some((t) => t.includes('［史传］')), 'ChronicleUI must render [史传] tab');
+  assert.strictEqual(env.TSG.ChronicleUI.tab, 'chronicle', 'ChronicleUI story tab must normalize to chronicle (removed in v1.0.20 Item 20)');
+  assert.ok(!drawCtx._texts.some((t) => t.includes('［史传］')), 'ChronicleUI must NOT render [史传] tab');
 
   // ═══════════════════════════════════════════════════════════════
   // CHECK 4: xuzhou_epic_balance_fixed

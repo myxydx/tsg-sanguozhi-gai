@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T16:58:13.198Z",
+  "generatedAt": "2026-12-25T17:19:47.185Z",
   "readOnly": true,
   "filesScanned": [
     "data/story/act1_events.json",
@@ -19,12 +19,12 @@
     "src/scenes/workshop.js"
   ],
   "summary": {
-    "totalFindings": 5,
+    "totalFindings": 6,
     "p0Count": 0,
     "p0DialogueCount": 0,
-    "p1Count": 5,
+    "p1Count": 6,
     "byCategory": {
-      "player_dialogue": 5,
+      "player_dialogue": 6,
       "code_comment": 0,
       "historical_quote": 0
     },
@@ -110,10 +110,10 @@
         "historical_quote": 0
       },
       "src/config.js": {
-        "total": 0,
+        "total": 1,
         "p0": 0,
-        "p1": 0,
-        "player_dialogue": 0,
+        "p1": 1,
+        "player_dialogue": 1,
         "code_comment": 0,
         "historical_quote": 0
       },
@@ -181,6 +181,15 @@
       "snippet": "recruitable: true, recruitRate: 42, weapon: 'heyushan', armor: 'suozijia', bio: '美周郎，赤壁火攻名帅',"
     },
     {
+      "file": "src/config.js",
+      "line": 631,
+      "severity": "P1",
+      "group": "civilian_cost_check",
+      "category": "player_dialogue",
+      "term": "火攻",
+      "snippet": "intro: '夺江夏水营、战赤壁巨舰。借东南风势与火攻水战，破曹军铁索连环！',"
+    },
+    {
       "file": "src/data/maps.js",
       "line": 246,
       "severity": "P1",
@@ -196,7 +205,7 @@
       "group": "faction_bias",
       "category": "player_dialogue",
       "term": "老贼",
-      "snippet": "{ speaker: '张飞', text: '俺呸！看这老贼连祖宗牌位都烧光了，今日不锤扁这肥胖魔头，俺老张愧对涿郡乡亲！' },"
+      "snippet": "{ speaker: '张飞', text: '俺呸！看这老贼连祖宗牌位都烧光了，今日不锤扁这肥胖暴徒，俺老张愧对涿郡乡亲！' },"
     }
   ]
 }

@@ -62,6 +62,10 @@
     openDialogueIdx: 0,
     openDialogueMeta: null,
     _battleSceneRenderedBeforeOpenDialogue: false,
+    preludeQueue: [],
+    preludeIdx: 0,
+    preludeTimer: 0,
+    preludeMeta: null,
 
     // 1226-Debug Item 4 · 干脆利落的 1x 默认战斗节奏（声明式集中管理，保留按键/点击快进与 2x 倍速）
     PACING: {
@@ -97,6 +101,118 @@
     getActiveLevelUpSummary: function () {
       if (this.phase !== 'message' || !this.msgQueue || !this.msgQueue[0]) return null;
       return this.msgQueue[0].levelUpSummary || null;
+    },
+
+    startPrelude: function (beats, meta) {
+      if (!Array.isArray(beats) || beats.length === 0) return false;
+      this.preludeQueue = beats.slice();
+      this.preludeIdx = 0;
+      this.preludeTimer = 0;
+      this.preludeMeta = meta || {};
+      var first = this.preludeQueue[0];
+      if (first && first.shake) this.triggerShake(first.shake, 0.25);
+      if (first && first.action === 'slash' && TSG.Audio) TSG.Audio.playSFX('hit_blade');
+      this.phase = 'prelude';
+      return true;
+    },
+
+    advancePrelude: function () {
+      if (this.phase !== 'prelude') return false;
+      this.preludeIdx++;
+      this.preludeTimer = 0;
+      if (this.preludeIdx >= this.preludeQueue.length) {
+        var meta = this.preludeMeta;
+        this.preludeQueue = [];
+        this.preludeIdx = 0;
+        this.preludeMeta = null;
+        if (meta && Array.isArray(meta.afterOpenDialogue) && meta.afterOpenDialogue.length > 0) {
+          this.startOpenDialogue(meta.afterOpenDialogue, meta.afterOpenMeta || null);
+        } else {
+          this.phase = this.msgQueue.length > 0 ? 'message' : 'command';
+        }
+        return false;
+      }
+      var cur = this.preludeQueue[this.preludeIdx];
+      if (cur && cur.shake) this.triggerShake(cur.shake, 0.26);
+      if (cur && cur.action === 'slash' && TSG.Audio) TSG.Audio.playSFX('hit_blade');
+      return true;
+    },
+
+    renderPrelude: function (ctx) {
+      var W = TSG.CONFIG.WIDTH;
+      var H = TSG.CONFIG.HEIGHT;
+      var ren = R();
+      var boxY = H - 156;
+      var boxH = 144;
+      var cur = this.preludeQueue[this.preludeIdx] || {};
+      var dur = cur.duration || 1.5;
+      var p = Math.max(0, Math.min(1, this.preludeTimer / dur));
+      var allyX = 270;
+      var allyY = 290;
+      var enemyX = W - 270;
+      var enemyY = 290;
+      if (cur.action === 'slash') {
+        var clash = p < 0.45 ? (p / 0.45) : 1;
+        allyX = 250 + clash * 110;
+        enemyX = (W - 250) - clash * 160;
+      } else if (cur.action === 'advance') {
+        allyX = 210 + p * 140;
+        enemyX = W - 270;
+      }
+      var actorObj = (TSG.GENERALS && TSG.GENERALS[cur.actor]) || { id: cur.actor || 'jingbing', name: cur.actorName || '先锋', color: '#45b868', troopType: 'inf' };
+      var enemyObj = (TSG.GENERALS && TSG.GENERALS[cur.enemy]) || this.enemies[0] || { id: 'huaxiong', name: '敌将', color: '#b83b2a', troopType: 'cav' };
+      var hitFlash = cur.action === 'slash' && p > 0.42 && p < 0.65;
+      var actorFall = cur.action === 'slash' && p >= 0.55;
+      if (ren.drawBattleUnit) {
+        ctx.save();
+        if (actorFall) ctx.globalAlpha = Math.max(0.28, 1 - (p - 0.55) * 1.4);
+        ren.drawBattleUnit(ctx, Math.round(allyX), allyY + (actorFall ? Math.round((p - 0.55) * 26) : 0), actorObj, 'ally', {
+          isCommander: cur.action === 'advance',
+          flash: hitFlash,
+          hitFlash: hitFlash,
+          hurt: actorFall,
+          advancing: cur.action === 'advance' || (cur.action === 'slash' && p < 0.45),
+        });
+        ctx.restore();
+        ren.drawBattleUnit(ctx, Math.round(enemyX), enemyY, enemyObj, 'enemy', {
+          isCommander: true,
+          attacking: cur.action === 'slash' && p >= 0.35 && p <= 0.65,
+        });
+      }
+      if (cur.action === 'slash' && p >= 0.42 && p <= 0.72 && ren.drawSpellFX) {
+        ren.drawSpellFX(ctx, { type: 'slash', x: Math.round(allyX + 18), y: allyY - 6, progress: (p - 0.42) / 0.30 });
+      }
+      if (cur.floatText && ((cur.action === 'slash' && p >= 0.45) || (cur.action === 'advance' && p >= 0.2))) {
+        ren.drawText(ctx, cur.floatText, Math.round(allyX), allyY - 58, cur.floatColor || '#C8A252', 18, 'center', true);
+      }
+      ren.drawBox(ctx, 12, boxY, W - 24, boxH, C.gold);
+      var spGen = (TSG.Assets && TSG.Assets.resolveSpeaker) ? TSG.Assets.resolveSpeaker(cur.speaker || '') : null;
+      var hasPt = false;
+      if (spGen && TSG.Assets && TSG.Assets.drawHDPortrait) {
+        hasPt = TSG.Assets.drawHDPortrait(ctx, spGen.id, 28, boxY + 24, 96, 96, { radius: 4 });
+      }
+      if (!hasPt && spGen && ren.drawPortrait) {
+        ren.drawPortrait(ctx, 28, boxY + 24, 96, spGen);
+        hasPt = true;
+      }
+      var tx = hasPt ? 142 : 34;
+      if (cur.speaker && cur.speaker !== '旁白') {
+        ren.drawText(ctx, '【' + cur.speaker + '】', tx, boxY + 18, C.gold, 15, 'left', true);
+      }
+      if (ren.drawWrappedText) {
+        ren.drawWrappedText(ctx, cur.text || '', tx, boxY + (cur.speaker && cur.speaker !== '旁白' ? 50 : 38), W - tx - 42, 26, C.text, 17, false);
+      } else {
+        ren.drawText(ctx, cur.text || '', tx, boxY + 54, C.text, 17, 'left', false);
+      }
+      ren.drawText(ctx, (this.preludeIdx + 1) + ' / ' + this.preludeQueue.length, W - 34, boxY + 20, C.dim, 12, 'right', false);
+      if (Math.floor(Date.now() / 320) % 2 === 0) {
+        ren.drawText(ctx, '▼', W - 40, boxY + 108, C.gold, 15, 'center', true);
+      }
+      this.uiRects.push({ kind: 'prelude', x: 0, y: 0, w: W, h: H });
+      if (TSG.UIHitbox && TSG.UIHitbox.register) {
+        var selfPr = this;
+        TSG.UIHitbox.register('battle_prelude', 0, 0, W, H, function () { selfPr.advancePrelude(); });
+      }
     },
 
     startOpenDialogue: function (beats, meta) {
@@ -279,7 +395,7 @@
         yulin:    { name: '鱼鳞阵',   atk: 1.08, def: 0.96, mRes: 0 },
         heyi:     { name: '鹤翼阵',   atk: 1.04, def: 1.04, mRes: 0 },
         fangyuan: { name: '方圆阵',   atk: 0.94, def: 1.12, mRes: 0.05 },
-        bagua:    { name: '八卦阵',   atk: 1.04, def: 1.05, mRes: 0.14 },
+        yanzheng: { name: '严整阵',   atk: 1.04, def: 1.05, mRes: 0.14 },
         fengshi:  { name: '锋矢突击', atk: 1.12, def: 0.90, mRes: 0 },
       };
       this.enemyFormation = 'balanced';
@@ -288,7 +404,7 @@
         if (this.townId === 'qingfeng') this.enemyFormation = 'balanced';
         else if (this.townId === 'hulao' || this.townId === 'sishui' || this.townId === 'guandu') this.enemyFormation = 'yulin';
         else if (this.townId === 'chengdu' || this.townId === 'hanzhong' || this.townId === 'xuchang') this.enemyFormation = 'fangyuan';
-        else if (this.townId === 'chibi' || this.townId === 'wuzhang' || this.townId === 'jianye') this.enemyFormation = 'bagua';
+        else if (this.townId === 'chibi' || this.townId === 'wuzhang' || this.townId === 'jianye') this.enemyFormation = 'yanzheng';
         else this.enemyFormation = 'heyi';
       }
 
@@ -480,8 +596,15 @@
       this.openDialogueIdx = 0;
       this.openDialogueMeta = null;
       this._battleSceneRenderedBeforeOpenDialogue = false;
+      this.preludeQueue = [];
+      this.preludeIdx = 0;
+      this.preludeTimer = 0;
+      this.preludeMeta = null;
+      var pendingOpenBeats = null;
+      var pendingOpenMeta = null;
       if (Array.isArray(opts.openDialogue) && opts.openDialogue.length > 0) {
-        this.startOpenDialogue(opts.openDialogue, opts.openDialogueMeta || { source: 'opts' });
+        pendingOpenBeats = opts.openDialogue;
+        pendingOpenMeta = opts.openDialogueMeta || { source: 'opts' };
       } else if (this.isSiege && this.townId && TSG.StoryFlow && typeof TSG.StoryFlow.findBattleOpenBeats === 'function') {
         var openHit = TSG.StoryFlow.findBattleOpenBeats(this.state, {
           townId: this.townId,
@@ -489,24 +612,42 @@
           enemies: this.enemies,
         });
         if (openHit && Array.isArray(openHit.beats) && openHit.beats.length > 0) {
-          this.startOpenDialogue(openHit.beats, {
+          pendingOpenBeats = openHit.beats;
+          pendingOpenMeta = {
             actId: openHit.actId,
             eventId: openHit.eventId,
             title: openHit.title,
             seenFlagKey: openHit.seenFlagKey,
-          });
+          };
         }
       }
+      if (!pendingOpenBeats && Array.isArray(opts.preDialogBeats) && opts.preDialogBeats.length > 0) {
+        pendingOpenBeats = opts.preDialogBeats;
+        pendingOpenMeta = { source: 'town_preDialog' };
+      }
       // Task 16.3 · 阵前旧识 / 宿敌羁绊对白（仅在主线 on_battle_open 为空时触发，最多 2 句，每存档一次）
-      if (this.openDialogueQueue.length === 0 && !opts.skipRivalDialogue && typeof TSG.findBattleRivalDialogue === 'function') {
+      if (!pendingOpenBeats && !opts.skipRivalDialogue && typeof TSG.findBattleRivalDialogue === 'function') {
         var rivalHit = TSG.findBattleRivalDialogue(this.state && this.state.party, this.enemies, this.state);
         if (rivalHit && Array.isArray(rivalHit.beats) && rivalHit.beats.length > 0) {
-          this.startOpenDialogue(rivalHit.beats, {
+          pendingOpenBeats = rivalHit.beats;
+          pendingOpenMeta = {
             source: 'rival_dialogue',
             rivalId: rivalHit.id,
             title: rivalHit.title,
-          });
+          };
         }
+      }
+      // 1226-Debug Item 31 · 关键战役前序过场（sishui 默认播放；hulao/guandu 仅在 opts.playPrelude === true 时播放，兼容 verify_009）
+      var preludeBeats = (this.isSiege && this.townId && TSG.BATTLE_PRELUDES && TSG.BATTLE_PRELUDES[this.townId]) || null;
+      var shouldPlayPrelude = !!(preludeBeats && !opts.skipPrelude && (this.townId === 'sishui' || opts.playPrelude === true));
+      if (shouldPlayPrelude) {
+        this.startPrelude(preludeBeats, {
+          townId: this.townId,
+          afterOpenDialogue: pendingOpenBeats,
+          afterOpenMeta: pendingOpenMeta,
+        });
+      } else if (pendingOpenBeats) {
+        this.startOpenDialogue(pendingOpenBeats, pendingOpenMeta);
       }
     },
 
@@ -863,13 +1004,13 @@
           this.recordDamage(hx, dmg);
           this.triggerShake(7, 0.24);
           this.showCutIn('guanyu', '关羽', '温酒斩华雄', null, 'shu', '#5A8F7B', { allowQuote: true });
-          this.pushMsg('【剧情事件·温酒斩华雄】关羽策马而出震慑华雄，敌将先折损 ' + dmg + ' 兵力！', 'command');
+          this.pushMsg('关羽策马而出震慑华雄，敌将先折损 ' + dmg + ' 兵力！', 'command');
         }
       } else if (this.townId === 'hulao' && this.turnNum === 1 && has('liubei') && has('guanyu') && has('zhangfei') && mark('hulao_3')) {
         this.aliveAllies().forEach(function (al) { al.soldiers = Math.min(al.maxSoldiers, al.soldiers + 180); });
         this.shieldTurns = Math.max(this.shieldTurns, 1);
         this.showCutIn('liubei', '刘备', '三英战吕布', null, 'shu', '#5A8F7B', { allowQuote: true });
-        this.pushMsg('【剧情事件·三英战吕布】刘关张同气连枝，全军士气高涨恢复 180 兵力并获护盾！', 'command');
+        this.pushMsg('刘关张同气连枝，全军士气高涨恢复 180 兵力并获护盾！', 'command');
       } else if (this.townId === 'guandu' && this.turnNum === 1 && has('guanyu') && mark('guandu_yanliang')) {
         // P3-1 · 官渡颜良关键剧情杀（严格遵守整场 ≤2 句台词）
         var yl = this.enemies.find(function (e) { return e.id === 'yanliang' && e.soldiers > 0; });
@@ -883,7 +1024,7 @@
             ? TSG.BATTLE_DUEL_LINES.guandu.scriptedKill.line
             : '关羽：「吾观颜良，如插标卖首耳！」';
           this.showCutIn('guanyu', '关羽', '白马斩颜良', null, 'shu', '#5A8F7B', { allowQuote: true });
-          this.pushMsg('【白马剧情杀】' + gyLine, 'command');
+          this.pushMsg(gyLine, 'command');
         }
       } else if (this.townId === 'chibi' && this.turnNum === 2 && has('zhugeliang') && mark('chibi_fire')) {
         var sum = 0;
@@ -899,13 +1040,13 @@
         this.triggerShake(9, 0.32);
         if (TSG.Audio) TSG.Audio.playSFX('fire');
         this.showCutIn('zhugeliang', '诸葛亮', '借东风火烧连船', null, 'shu', '#E6DEC8', { allowQuote: true });
-        this.pushMsg('【剧情事件·借东风火烧连船】诸葛亮祭起东南狂风，敌舰连营共损兵 ' + sum + '！', 'command');
+        this.pushMsg('诸葛亮乘东南大风火攻连营，敌舰共损兵 ' + sum + '！', 'command');
       } else if (this.townId === 'wuzhang' && this.turnNum === 2 && has('zhugeliang') && mark('wuzhang_lamp')) {
         var msp = TSG.getMaxSP(this.getStrategist(), this.state);
         this.state.sp = Math.min(msp, this.state.sp + 20);
         this.shieldTurns = Math.max(this.shieldTurns, 2);
-        this.showCutIn('zhugeliang', '诸葛亮', '七星续命灯', null, 'shu', '#E6DEC8', { allowQuote: true });
-        this.pushMsg('【剧情事件·七星续命灯】七星灯大放光明！策略点 +20，获 2 回合免击护盾！', 'command');
+        this.showCutIn('zhugeliang', '诸葛亮', '固垒待机', null, 'shu', '#E6DEC8', { allowQuote: true });
+        this.pushMsg('诸葛亮稳守营垒、重整军纪！策略点 +20，获 2 回合免击护盾！', 'command');
       } else if (this.townId === 'hanzhong' && this.turnNum === 1 && (has('huangzhong') || has('zhaoyun') || has('liubei')) && mark('hanzhong_dingjun')) {
         if (has('huangzhong')) {
           var hzTgt = this.enemies.find(function (e) { return (e.id === 'zhanghe' || e.id === 'guohuai') && e.soldiers > 0; }) || this.aliveEnemies()[0];
@@ -917,7 +1058,7 @@
             this.spawnFloat(hzp.x, hzp.y - 26, '奇袭 -' + hzd, '#ffd85a');
             this.triggerShake(7, 0.24);
             this.showCutIn('huangzhong', '黄忠', '定军山奇袭', null, 'shu', '#5A8F7B', { allowQuote: true });
-            this.pushMsg('【剧情事件·定军山奇袭】黄忠百步穿杨率先发难，重创 ' + hzTgt.name + ' ' + hzd + ' 兵力！', 'command');
+            this.pushMsg('黄忠百步穿杨率先发难，重创 ' + hzTgt.name + ' ' + hzd + ' 兵力！', 'command');
           }
         } else {
           var fEn = this.aliveEnemies()[0];
@@ -929,7 +1070,7 @@
             this.spawnFloat(fep.x, fep.y - 26, '奇袭 -' + fd2, '#ffd85a');
             this.triggerShake(6, 0.22);
             this.showCutIn(has('zhaoyun') ? 'zhaoyun' : 'liubei', has('zhaoyun') ? '赵云' : '刘备', '定军山奇袭', null, 'shu', '#5A8F7B', { allowQuote: true });
-            this.pushMsg('【剧情事件·定军山奇袭】我军奇兵突袭敌阵，' + fEn.name + ' 先折损 ' + fd2 + ' 兵力！', 'command');
+            this.pushMsg('我军奇兵突袭敌阵，' + fEn.name + ' 先折损 ' + fd2 + ' 兵力！', 'command');
           }
         }
       } else if (this.townId === 'qishan' && this.turnNum === 2 && has('zhugeliang') && mark('qishan_jiangwei')) {
@@ -944,7 +1085,7 @@
         var msp2 = TSG.getMaxSP(this.getStrategist(), this.state);
         this.state.sp = Math.min(msp2, this.state.sp + 12);
         this.showCutIn('zhugeliang', '诸葛亮', '天水智收姜维', null, 'shu', '#E6DEC8', { allowQuote: true });
-        this.pushMsg('【剧情事件·天水智收姜维】诸葛亮识破魏军伏兵！姜维军心摇动，我军策略点 +12！', 'command');
+        this.pushMsg('诸葛亮识破魏军伏兵！姜维军心摇动，我军策略点 +12！', 'command');
       } else if (this.townId === 'changan' && this.turnNum === 2 && (has('jiangwei') || has('zhugeliang')) && mark('changan_spark')) {
         this.aliveAllies().forEach(function (al) {
           var h = Math.floor(al.maxSoldiers * 0.14);
@@ -954,7 +1095,7 @@
         });
         this.shieldTurns = Math.max(this.shieldTurns, 1);
         this.showCutIn(has('jiangwei') ? 'jiangwei' : 'zhugeliang', has('jiangwei') ? '姜维' : '诸葛亮', '西京星火', null, 'shu', '#5A8F7B', { allowQuote: true });
-        this.pushMsg('【剧情事件·西京星火】成功反制邓艾奇袭！全军恢复 14% 兵力并获 1 回合护盾！', 'command');
+        this.pushMsg('成功反制邓艾奇袭！全军恢复 14% 兵力并获 1 回合护盾！', 'command');
       } else if (this.townId === 'jianye' && this.turnNum === 3 && has('liubei') && mark('jianye_resonance')) {
         var rSum = 0;
         this.aliveEnemies().forEach(function (en) {
@@ -963,7 +1104,7 @@
           self.recordDamage(en, rd);
           rSum += rd;
           var ep = self.getEnemyPos(self.enemies.indexOf(en));
-          self.spawnFloat(ep.x, ep.y - 26, '共鸣 -' + rd, '#ffd85a');
+          self.spawnFloat(ep.x, ep.y - 26, '齐攻 -' + rd, '#ffd85a');
         });
         this.aliveAllies().forEach(function (al) {
           var rh = Math.floor(al.maxSoldiers * 0.15);
@@ -974,8 +1115,8 @@
         var msp3 = TSG.getMaxSP(this.getStrategist(), this.state);
         this.state.sp = Math.min(msp3, this.state.sp + 15);
         this.triggerShake(8, 0.30);
-        this.showCutIn('liubei', '刘备', '终局三玺共鸣', null, 'shu', '#5A8F7B', { allowQuote: true });
-        this.pushMsg('【剧情事件·终局三玺共鸣】已净化的圣印压制司马炎！敌军共损 ' + rSum + '，我军恢复 15% 且策略点 +15！', 'command');
+        this.showCutIn('liubei', '刘备', '大义压境', null, 'shu', '#5A8F7B', { allowQuote: true });
+        this.pushMsg('三军合围建业，士气振奋！敌军共损 ' + rSum + '，我军恢复 15% 且策略点 +15！', 'command');
       }
     },
 
@@ -1161,12 +1302,13 @@
 
     getAvailableFormations: function () {
       var st = this.getStrategist();
-      var lv = st ? st.lv : 1;
+      var lv = TSG.getTeamLevel ? TSG.getTeamLevel(this.state) : (st ? st.lv : 1);
       var intel = st ? TSG.getGeneralInt(st) : 0;
       var lakeBook = !!(this.state.reedLake && this.state.reedLake.book);
       return TSG.FORMATION_ORDER.map(function (id) { return TSG.FORMATIONS[id]; }).filter(function (f) {
         if (!f) return false;
         if (f.lakeBook && !lakeBook) return false;
+        if (f.requireStrategist && (!st || st.id !== f.requireStrategist)) return false;
         return f.unlockLv <= lv && f.minInt <= intel;
       });
     },
@@ -1239,7 +1381,7 @@
     checkBossTurnEffects: function (guarded) {
       if (!this.isSiege) return;
       var self = this;
-      // 张角：黄天雷劫（每 3 回合释放全军雷击并震屏）
+      // 张角：黄巾火矢齐射（每 3 回合释放全军火矢并震屏）
       var zj = this.enemies.find(function (e) { return e.id === 'zhangjiao' && e.soldiers > 0; });
       if (zj && this.turnNum > 0 && this.turnNum % 3 === 0) {
         var zKey = 'zj_thunder_' + this.turnNum;
@@ -1261,24 +1403,24 @@
             var aResZ = self.applyAllyDamage(al, d, { noIntercept: false });
             total += aResZ.dmg;
             var ap = self.getAllyPos(self.state.party.indexOf(aResZ.unit));
-            if (!aResZ.decoyTriggered) self.spawnFloat(ap.x, ap.y - 26, '雷劫 -' + aResZ.dmg, '#ffe066');
+            if (!aResZ.decoyTriggered) self.spawnFloat(ap.x, ap.y - 26, '火矢 -' + aResZ.dmg, '#ff9c5a');
           });
-          this.fx = { type: 'dark', x: 240, y: 260, progress: 0 };
+          this.fx = { type: 'fire', x: 240, y: 260, progress: 0 };
           this.triggerShake(10, 0.34);
           if (TSG.Audio) TSG.Audio.playSFX('rockCast');
           var zNext = this.aliveAllies().length === 0 ? 'turnStep' : 'command';
-          this.pushMsg('【黄天雷劫】天雷劈落，我军共损兵 ' + total + '！', zNext);
+          this.pushMsg('【黄巾火矢齐射】火箭如雨落下，我军共损兵 ' + total + '！', zNext);
           return;
         }
       }
-      // 司马炎：三玺护体·刚/柔（偶数回合刚玺物伤-20%，奇数回合柔玺策伤-25%）
+      // 司马炎：军纪轮转·守/御（偶数回合固守物伤-20%，奇数回合严防策伤-25%）
       var smy = this.enemies.find(function (e) { return e.id === 'simayan' && e.soldiers > 0; });
       if (smy && this.turnNum >= 2) {
         var sKey = 'smy_seal_' + this.turnNum;
         if (!this.triggeredEvents[sKey]) {
           this.triggeredEvents[sKey] = true;
           var isGang = this.turnNum % 2 === 0;
-          this.pushMsg('【三玺护体】切换为【' + (isGang ? '刚玺·减物伤' : '柔玺·减策伤') + '】！', 'command');
+          this.pushMsg('【敌军号令】切换为【' + (isGang ? '固阵·减物伤' : '严防·减策伤') + '】！', 'command');
         }
       }
     },
@@ -1411,7 +1553,7 @@
       }
       var atkMod = side === 'ally' ? (form.slotAtk[attackerSlot] || 1) : 1;
       var defMod = side === 'enemy' ? (form.slotDef[defenderSlot] || 1) : 1;
-      if (side === 'enemy' && this.shieldTurns > 0) defMod *= 1.9;
+      if (side === 'enemy' && this.shieldTurns > 0) defMod *= 1.45;
 
       var sf = this.getSoldierStrengthFactor(attacker);
       var raw = (atkBase * atkMod * 2.5 - defBase * defMod * 1.15) * sf.factor;
@@ -1935,7 +2077,7 @@
           var intel = st ? TSG.getGeneralInt(st) : 60;
           var mDefScale = self.enemyDefMult && self.enemyDefMult > 1 ? (1 / self.enemyDefMult) : 1;
           var bModsMag = (TSG.Buffs && TSG.Buffs.getModifiers) ? TSG.Buffs.getModifiers(self.state) : { magicMult: 1 };
-          var mult = (0.8 + intel / 95) * (1 + (tree.magicPct || 0) + (ach.magicPct || 0)) * (bModsMag.magicMult || 1) * mDefScale;
+          var mult = (0.65 + intel / 125) * (1 + (tree.magicPct || 0) + (ach.magicPct || 0)) * (bModsMag.magicMult || 1) * mDefScale;
           var trn = self.terrain || { fireMod: 1, waterMod: 1, rockMod: 1, confuseBonus: 0 };
           var wObj = self.getWeatherObj();
           var efM = (self.enemyFormations && self.enemyFormations[self.enemyFormation]) || { mRes: 0 };
@@ -2230,10 +2372,10 @@
           } else if (skill.type === 'confuse') {
             var ce = self.enemies[targetIdx] || self.aliveEnemies()[0];
             var cep = self.getEnemyPos(self.enemies.indexOf(ce));
-            var chance = 0.45 + (intel - ce.int) * 0.008 + (tree.confuseBonus || 0) + ((self.terrain && self.terrain.confuseBonus) || 0) + (wObj.confuseBonus || 0);
+            var chance = 0.35 + (intel - ce.int) * 0.006 + (tree.confuseBonus || 0) + ((self.terrain && self.terrain.confuseBonus) || 0) + (wObj.confuseBonus || 0);
             self.fx = { type: 'mind', x: cep.x, y: cep.y, progress: 0 };
-            if (Math.random() < Math.max(0.2, Math.min(0.9, chance))) {
-              ce.confused = 2;
+            if (Math.random() < Math.max(0.18, Math.min(0.68, chance))) {
+              ce.confused = self.isSiege ? 1 : 2;
               self.spawnFloat(cep.x, cep.y - 28, '混乱!', '#ffd85a');
               return '「疑心计」奏效！' + ce.name + ' 陷入混乱！';
             } else {
@@ -2293,7 +2435,7 @@
       var efMRes = (this.enemyFormations && this.enemyFormations[this.enemyFormation] && this.enemyFormations[this.enemyFormation].mRes) || 0;
       var mDefScale = this.enemyDefMult && this.enemyDefMult > 1 ? (1 / this.enemyDefMult) : 1;
       var bModsMag = (TSG.Buffs && TSG.Buffs.getModifiers) ? TSG.Buffs.getModifiers(this.state) : { magicMult: 1 };
-      var mult = (0.8 + intel / 95) * (1 + (tree.magicPct || 0) + (ach.magicPct || 0)) * (bModsMag.magicMult || 1) * mDefScale;
+      var mult = (0.65 + intel / 125) * (1 + (tree.magicPct || 0) + (ach.magicPct || 0)) * (bModsMag.magicMult || 1) * mDefScale;
       var trn = this.terrain || { fireMod: 1, waterMod: 1, rockMod: 1, confuseBonus: 0 };
       var wObj = this.getWeatherObj();
       var efM = (this.enemyFormations && this.enemyFormations[this.enemyFormation]) || { mRes: 0 };
@@ -2351,8 +2493,8 @@
         }
       } else if (skill.type === 'confuse') {
         var enC = this.aliveEnemies()[0];
-        var cRate = enC ? (0.45 + (intel - enC.int) * 0.008 + (tree.confuseBonus || 0) + (trn.confuseBonus || 0) + (wObj.confuseBonus || 0)) : 0.45;
-        return '预估命中: ~' + Math.round(Math.max(0.2, Math.min(0.9, cRate)) * 100) + '%';
+        var cRate = enC ? (0.35 + (intel - enC.int) * 0.006 + (tree.confuseBonus || 0) + (trn.confuseBonus || 0) + (wObj.confuseBonus || 0)) : 0.35;
+        return '预估命中: ~' + Math.round(Math.max(0.18, Math.min(0.68, cRate)) * 100) + '%';
       } else if (skill.type === 'assassinate') {
         var enA = this.aliveEnemies()[0];
         if (enA) {
@@ -2652,17 +2794,17 @@
           this.pushMsg('【敌军变阵】' + boss.name + ' 改列「锋矢突击」！增攻、减防！' + teleExtra, 'turnStep');
           return;
         } else if (tact[boss.id]) {
-          var wasBagua = (this.enemyFormation === 'bagua');
-          this.enemyFormation = 'bagua';
+          var wasYanzheng = (this.enemyFormation === 'yanzheng');
+          this.enemyFormation = 'yanzheng';
           var rec = Math.floor(boss.maxSoldiers * 0.08);
           boss.soldiers = Math.min(boss.maxSoldiers, boss.soldiers + rec);
           var bp = this.getEnemyPos(0);
           this.spawnFloat(bp.x, bp.y - 28, '+' + rec, '#5A8F7B');
-          this.showCutIn(boss.id, boss.name, '八卦阵·重整', null, boss.faction, boss.color, { allowQuote: true });
-          if (wasBagua) {
-            this.pushMsg('【敌军重整】' + boss.name + ' 稳固「八卦阵」并重整兵力 +' + rec + '！', 'turnStep');
+          this.showCutIn(boss.id, boss.name, '严整阵·重整', null, boss.faction, boss.color, { allowQuote: true });
+          if (wasYanzheng) {
+            this.pushMsg('【敌军重整】' + boss.name + ' 稳固「严整阵」并重整兵力 +' + rec + '！', 'turnStep');
           } else {
-            this.pushMsg('【敌军变阵】' + boss.name + ' 改列「八卦阵」！防御提升并重整兵力 +' + rec + '！', 'turnStep');
+            this.pushMsg('【敌军变阵】' + boss.name + ' 改列「严整阵」！防御提升并重整兵力 +' + rec + '！', 'turnStep');
           }
           return;
         } else {
@@ -2944,93 +3086,77 @@
       var leveled = [];
       var leveledEntries = [];
       var levelUpSummaryEntries = [];
-      var prevLeadLv = this.state.party[0] ? this.state.party[0].lv : 1;
+      var prevLeadLv = TSG.getTeamLevel ? TSG.getTeamLevel(this.state) : (this.state.party[0] ? this.state.party[0].lv : 1);
       var oldMaxSpLv = TSG.getMaxSP ? TSG.getMaxSP(this.getStrategist(), this.state) : 0;
-      this.state.party.forEach(function (g, idx) {
-        if (g.soldiers > 0) {
-          g.exp += expGain;
-          var oldLv = g.lv;
-          var oldMax = g.maxSoldiers;
-          var oldStr = g.str || 0;
-          var oldInt = g.int || 0;
-          var oldSpd = g.spd || 0;
-          var didLv = false;
-          while (g.lv < TSG.CONFIG.MAX_LEVEL && g.exp >= g.nextExp) {
-            g.exp -= g.nextExp;
-            g.lv++;
-            TSG.recalcGeneral(g, self.state);
-            didLv = true;
-          }
-          if (didLv) {
-            g.soldiers = g.maxSoldiers;
-            g.wounded = false;
-            var hpGain = Math.max(0, g.maxSoldiers - oldMax);
-            var strGain = Math.max(0, (g.str || 0) - oldStr);
-            var intGain = Math.max(0, (g.int || 0) - oldInt);
-            var spdGain = Math.max(0, (g.spd || 0) - oldSpd);
+      if (typeof TSG.grantTeamExp === 'function') {
+        var oldPartyStats = this.state.party.map(function (g) {
+          return { max: g.maxSoldiers, str: g.str || 0, int: g.int || 0, spd: g.spd || 0 };
+        });
+        var tRes = TSG.grantTeamExp(this.state, expGain);
+        if (tRes && tRes.leveled) {
+          this.state.party.forEach(function (g, idx) {
+            var o = oldPartyStats[idx] || { max: 0, str: 0, int: 0, spd: 0 };
+            var hpGain = Math.max(0, g.maxSoldiers - o.max);
+            var strGain = Math.max(0, (g.str || 0) - o.str);
+            var intGain = Math.max(0, (g.int || 0) - o.int);
+            var spdGain = Math.max(0, (g.spd || 0) - o.spd);
             leveled.push(g.name + '(Lv' + g.lv + ')');
             leveledEntries.push({ unit: g, slot: idx, lv: g.lv, hpGain: hpGain });
             levelUpSummaryEntries.push({
-              id: g.id,
-              name: g.name,
-              isReserve: false,
-              oldLv: oldLv,
-              newLv: g.lv,
-              oldMax: oldMax,
-              newMax: g.maxSoldiers,
-              hpGain: hpGain,
-              strGain: strGain,
-              intGain: intGain,
-              spdGain: spdGain,
-              line: g.name + ' 升至 Lv.' + g.lv + '｜兵力上限 +' + hpGain + '、武力 +' + strGain + '、智力 +' + intGain,
+              id: g.id, name: g.name, isReserve: false,
+              oldLv: tRes.oldLv, newLv: tRes.newLv,
+              oldMax: o.max, newMax: g.maxSoldiers,
+              hpGain: hpGain, strGain: strGain, intGain: intGain, spdGain: spdGain,
+              line: g.name + ' 随全军升至 Lv.' + g.lv + '｜兵力上限 +' + hpGain + '、武力 +' + strGain + '、智力 +' + intGain,
             });
-          }
-        } else {
-          // P2-5 · 战败倒地将领标记「负伤」，鼓励轮换替补或住宿屋休整
-          g.wounded = true;
-        }
-      });
-      // P2-5 · 后备武将共享 60% 经验，且休战 1 场自动痊愈负伤
-      var reserveExp = Math.floor(expGain * 0.60);
-      (this.state.reserves || []).forEach(function (r) {
-        if (!r) return;
-        r.wounded = false;
-        r.exp = (r.exp || 0) + reserveExp;
-        var rOldLv = r.lv;
-        var rOldMax = r.maxSoldiers;
-        var rOldStr = r.str || 0;
-        var rOldInt = r.int || 0;
-        var rOldSpd = r.spd || 0;
-        var didRLv = false;
-        while (r.lv < TSG.CONFIG.MAX_LEVEL && r.exp >= r.nextExp) {
-          r.exp -= r.nextExp;
-          r.lv++;
-          TSG.recalcGeneral(r, self.state);
-          didRLv = true;
-        }
-        if (didRLv) {
-          r.soldiers = r.maxSoldiers;
-          var rHpGain = Math.max(0, r.maxSoldiers - rOldMax);
-          var rStrGain = Math.max(0, (r.str || 0) - rOldStr);
-          var rIntGain = Math.max(0, (r.int || 0) - rOldInt);
-          var rSpdGain = Math.max(0, (r.spd || 0) - rOldSpd);
-          leveled.push(r.name + '(备Lv' + r.lv + ')');
-          levelUpSummaryEntries.push({
-            id: r.id,
-            name: r.name,
-            isReserve: true,
-            oldLv: rOldLv,
-            newLv: r.lv,
-            oldMax: rOldMax,
-            newMax: r.maxSoldiers,
-            hpGain: rHpGain,
-            strGain: rStrGain,
-            intGain: rIntGain,
-            spdGain: rSpdGain,
-            line: r.name + '[备] 升至 Lv.' + r.lv + '｜兵力上限 +' + rHpGain + '、武力 +' + rStrGain + '、智力 +' + rIntGain,
           });
         }
-      });
+        (this.state.reserves || []).forEach(function (r) { if (r) r.wounded = false; });
+      } else {
+        this.state.party.forEach(function (g, idx) {
+          if (g.soldiers > 0) {
+            g.exp += expGain;
+            var oldLv = g.lv;
+            var oldMax = g.maxSoldiers;
+            var oldStr = g.str || 0;
+            var oldInt = g.int || 0;
+            var oldSpd = g.spd || 0;
+            var didLv = false;
+            while (g.lv < TSG.CONFIG.MAX_LEVEL && g.exp >= g.nextExp) {
+              g.exp -= g.nextExp;
+              g.lv++;
+              TSG.recalcGeneral(g, self.state);
+              didLv = true;
+            }
+            if (didLv) {
+              g.soldiers = g.maxSoldiers;
+              g.wounded = false;
+              var hpGain = Math.max(0, g.maxSoldiers - oldMax);
+              var strGain = Math.max(0, (g.str || 0) - oldStr);
+              var intGain = Math.max(0, (g.int || 0) - oldInt);
+              var spdGain = Math.max(0, (g.spd || 0) - oldSpd);
+              leveled.push(g.name + '(Lv' + g.lv + ')');
+              leveledEntries.push({ unit: g, slot: idx, lv: g.lv, hpGain: hpGain });
+              levelUpSummaryEntries.push({
+                id: g.id,
+                name: g.name,
+                isReserve: false,
+                oldLv: oldLv,
+                newLv: g.lv,
+                oldMax: oldMax,
+                newMax: g.maxSoldiers,
+                hpGain: hpGain,
+                strGain: strGain,
+                intGain: intGain,
+                spdGain: spdGain,
+                line: g.name + ' 升至 Lv.' + g.lv + '｜兵力上限 +' + hpGain + '、武力 +' + strGain + '、智力 +' + intGain,
+              });
+            }
+          } else {
+            g.wounded = true;
+          }
+        });
+      }
       var spGainMsg = '';
       var spPts = 0;
       if (this.state.party[0] && this.state.party[0].lv > prevLeadLv) {
@@ -3169,7 +3295,7 @@
       var next = this.pendingRecruits.length > 0 ? 'recruit' : 'finishWin';
       var rLine = TSG.RECRUIT_LINES && TSG.RECRUIT_LINES[en.id];
       if (Math.random() * 100 < chance) {
-        var recruitLv = Math.max(1, Math.min(en.lv, this.state.party[0].lv + 1));
+        var recruitLv = TSG.getTeamLevel ? TSG.getTeamLevel(this.state) : Math.max(1, Math.min(en.lv, this.state.party[0].lv + 1));
         var newG = TSG.createGeneral(en.id, recruitLv);
         var acceptMsg = (rLine && rLine.accept) ? (en.name + '：「' + rLine.accept + '」') : '';
         if (this.state.party.length < TSG.CONFIG.MAX_PARTY) {
@@ -3298,6 +3424,17 @@
 
     update: function (dt) {
       if (!this.active) return;
+      if (this.phase === 'prelude') {
+        if (this.shakeTimer > 0) {
+          this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+          if (this.shakeTimer <= 0) this.shakeMag = 0;
+        }
+        var curPr = this.preludeQueue[this.preludeIdx];
+        var prDur = (curPr && curPr.duration) || 1.5;
+        this.preludeTimer += dt;
+        if (this.preludeTimer >= prDur) this.advancePrelude();
+        return;
+      }
       if (this.phase === 'openDialogue') {
         if (this.cutin) {
           this.cutin.timer += dt;
@@ -3397,6 +3534,14 @@
 
     handleKey: function (action) {
       if (!this.active) return;
+
+      // 1226-Debug Item 31 · 战前前序过场动画
+      if (this.phase === 'prelude') {
+        if (action === 'confirm' || action === 'cancel') {
+          this.advancePrelude();
+        }
+        return;
+      }
 
       // Task 009 · 战中开场对白期间锁定全部战斗指令，仅确认/取消可推进对白
       if (this.phase === 'openDialogue') {
@@ -3745,6 +3890,10 @@
 
     handleClick: function (x, y) {
       if (!this.active || !this.uiRects) return false;
+      if (this.phase === 'prelude') {
+        this.advancePrelude();
+        return true;
+      }
       if (this.phase === 'openDialogue') {
         this.advanceOpenDialogue();
         return true;
@@ -3840,12 +3989,13 @@
       // 顶部状态栏（Task 13.3/13.7 · 简洁 FC 单层黑底栏）
       ren.drawBox(ctx, 12, 8, W - 24, 42);
       var st = this.getStrategist();
+      var stTraitTop = (st && TSG.getStrategistTrait) ? TSG.getStrategistTrait(st) : null;
       var maxSp = TSG.getMaxSP(st, this.state);
       var form = this.getEffectiveFormation();
       var wObj = this.getWeatherObj();
       ren.drawText(ctx, '阵:' + form.name, 24, 21, C.gold, 13, 'left', true);
-      ren.drawText(ctx, '师:' + (st ? st.name : '无'), 128, 21, '#E6DEC8', 13);
-      ren.drawText(ctx, 'SP:' + this.state.sp + '/' + maxSp, 226, 21, '#E6DEC8', 13);
+      ren.drawText(ctx, '师:' + (st ? (st.name + (stTraitTop ? '(' + stTraitTop.name + ')' : '')) : '无'), 120, 21, '#E6DEC8', 12);
+      ren.drawText(ctx, 'SP:' + this.state.sp + '/' + maxSp, 232, 21, '#E6DEC8', 13);
       var wTag = this.getWeatherShort() + (this.enemyBlindTurns > 0 ? ('·盲' + this.enemyBlindTurns) : '');
       ren.drawText(ctx, '[' + wTag + ']', 320, 21, '#C8A252', 12, 'left', true);
 
@@ -3915,8 +4065,14 @@
           ctx.strokeStyle = C.gold;
           ctx.lineWidth = 1;
           ctx.strokeRect(W / 2 - 149.5, 54.5, 299, 21);
-          ren.drawText(ctx, '⚡ 雷云将聚！本回合防御可减雷伤', W / 2, 58, '#ffd85a', 12, 'center', true);
+          ren.drawText(ctx, '火矢将至！本回合防御可减伤', W / 2, 58, '#ffd85a', 12, 'center', true);
         }
+      }
+
+      if (this.phase === 'prelude') {
+        this.renderPrelude(ctx);
+        ctx.restore();
+        return;
       }
 
       var allyCaveState = null;
@@ -4132,9 +4288,6 @@
         var obTextX = obHasPortrait ? 142 : 34;
         var obTextW = W - obTextX - 42;
         var obTitle = '【' + (ob.speaker || '旁白') + '】';
-        if (this.openDialogueMeta && this.openDialogueMeta.title) {
-          obTitle += '  ·  ' + this.openDialogueMeta.title;
-        }
         ren.drawText(ctx, obTitle, obTextX, boxY + 18, C.gold, 15, 'left', true);
         ren.drawText(ctx, (this.openDialogueIdx + 1) + ' / ' + this.openDialogueQueue.length, W - 34, boxY + 20, C.dim, 12, 'right', false);
         if (ren.drawWrappedText) {

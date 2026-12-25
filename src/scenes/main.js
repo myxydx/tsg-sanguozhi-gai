@@ -736,13 +736,23 @@
       if (K.CHRONICLE && K.CHRONICLE.indexOf(code) >= 0) return 'chronicle';
       if (K.REPEAT && K.REPEAT.indexOf(code) >= 0) return 'repeat';
       if (K.QUICK_FORM && K.QUICK_FORM.indexOf(code) >= 0) return 'quickForm';
+      if (code === 'KeyC') return 'cycleHubris';
       if (K.FAST_TRAVEL && K.FAST_TRAVEL.indexOf(code) >= 0) return 'fastTravel';
       return null;
     },
 
     bindInputs: function () {
       var self = this;
+      // 1226-Debug Item 32 · 调试控制台开关（` 或 F9）；打开时拦截画布输入避免误触
       window.addEventListener('keydown', function (e) {
+        if ((e.code === 'Backquote' || e.code === 'F9') && TSG.DebugConsole && typeof TSG.DebugConsole.toggle === 'function') {
+          e.preventDefault();
+          TSG.DebugConsole.toggle();
+          return;
+        }
+        if (TSG.DebugConsole && TSG.DebugConsole.isOpen && TSG.DebugConsole.isOpen()) {
+          return;
+        }
         var action = self.mapKeyAction(e.code);
         if (!action) return;
         e.preventDefault();
@@ -1837,7 +1847,34 @@
       }
     },
 
+    // 1226-Debug Item 28 · 战败回城锚点（优先返回最近访问的友方城池，其次最近友方城，最后桃园村）
+    getRespawnTown: function (state) {
+      var st = state || this.state;
+      var startId = (TSG.PROTAGONIST && TSG.PROTAGONIST.startTown) || 'taoyuan';
+      if (!st || !TSG.TOWNS) return TSG.TOWNS ? TSG.TOWNS[startId] : null;
+      var fac = st.factionId || 'shu';
+      var owners = st.townOwners || {};
+      if (st.lastTownId && TSG.TOWNS[st.lastTownId] && (owners[st.lastTownId] === fac || (!owners[st.lastTownId] && TSG.TOWNS[st.lastTownId].defaultOwner === fac))) {
+        return TSG.TOWNS[st.lastTownId];
+      }
+      var px = typeof st.playerX === 'number' ? st.playerX : 0;
+      var py = typeof st.playerY === 'number' ? st.playerY : 0;
+      var best = null, bestD = 999999;
+      Object.keys(TSG.TOWNS).forEach(function (tid) {
+        if (owners[tid] !== fac) return;
+        var tw = TSG.TOWNS[tid];
+        var d = Math.abs(tw.x - px) + Math.abs(tw.y - py);
+        if (d < bestD) { bestD = d; best = tw; }
+      });
+      return best || TSG.TOWNS[startId];
+    },
+
     enterTown: function (town) {
+      if (this.state && town && town.id) {
+        var fac = this.state.factionId || 'shu';
+        var own = (this.state.townOwners && this.state.townOwners[town.id]) || town.defaultOwner;
+        if (own === fac) this.state.lastTownId = town.id;
+      }
       if (this.state && TSG.Save) TSG.Save.save('auto', this.state);
       var self = this;
       this.transitionTo(function () {
@@ -2023,6 +2060,7 @@
         }
         if (result.isSiege && result.townId) {
           this.state.townOwners[result.townId] = 'shu';
+          this.state.lastTownId = result.townId;
           var town = TSG.TOWNS[result.townId];
           var bonus = town.bonusGold || 350;
           this.state.gold += bonus;
@@ -2097,10 +2135,8 @@
         if (TSG.Buffs && TSG.Buffs.clearTransientOnDefeat) {
           TSG.Buffs.clearTransientOnDefeat(this.state);
         }
-        var alliedId = Object.keys(TSG.TOWNS).find(function (tid) {
-          return TSG.Game.state.townOwners[tid] === 'shu';
-        }) || TSG.PROTAGONIST.startTown;
-        var home = TSG.TOWNS[alliedId];
+        var home = this.getRespawnTown(this.state);
+        this.state.lastTownId = home.id;
         this.state.playerX = home.x;
         this.state.playerY = home.y + 1;
         this.state.gold = Math.floor(this.state.gold * 0.75);
@@ -2906,9 +2942,7 @@
         textX = 156;
         maxW = W - 216;
       }
-      if (this.banterTitle) {
-        ren.drawText(ctx, this.banterTitle, W - 42, H - 144, '#8ce8ff', 12, 'right', true);
-      }
+      // 1226-Debug Item 30 · 隐藏出戏的「剧情事件/ACT_x」右上角标，直接进入对话
       ren.drawText(ctx, '【' + line.speaker + '】', textX, H - 142, C.gold, 16, 'left', true);
       ren.drawWrappedText(ctx, line.text, textX, H - 106, maxW, 25, C.text, 16, false);
       if (Math.floor(Date.now() / 320) % 2 === 0) {

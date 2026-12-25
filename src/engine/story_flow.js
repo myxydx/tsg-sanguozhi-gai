@@ -10,6 +10,56 @@
   var STAGES = ['Cutscene', 'PreBattleDialogue', 'BattleSlice', 'Settlement', 'EpitaphCard'];
   var DIALOGUE_STAGES = ['pre_battle_map', 'on_battle_open', 'on_boss_phase', 'post_battle'];
 
+  // 1226-Debug Item 21 · 严格章节/城池/前置/互斥校验表（彻底杜绝击破张角误触发千里走单骑与过场复用）
+  var EVENT_GATE_RULES = {
+    A1_E01_YELLOW_TURBAN_PROLOGUE: {
+      minChapter: 0, maxChapter: 0,
+      towns: ['taoyuan', 'zhuojun'],
+      allowOnChapterAdvance: true,
+    },
+    A1_E02_REC_GUAN_ZHANG: {
+      minChapter: 0, maxChapter: 1,
+      towns: ['taoyuan', 'zhuojun', 'qingfeng'],
+      requireBrothersOath: true,
+    },
+    A1_E05_HULAO_VANGUARD: {
+      minChapter: 1, maxChapter: 2,
+      towns: ['sishui', 'hulao'],
+      requiresTownOwned: ['guangzong'],
+      forbidTowns: ['taoyuan', 'zhuojun', 'qingfeng', 'guangzong'],
+    },
+    A1_E06_FIVE_PASSES_SLICE: {
+      minChapter: 2, maxChapter: 3,
+      towns: ['luoyang', 'xuzhou'],
+      requiresTownOwned: ['hulao'],
+      forbidTowns: ['taoyuan', 'zhuojun', 'qingfeng', 'guangzong', 'sishui'],
+    },
+    A1_E08_THREE_VISITS_LONGZHONG: {
+      minChapter: 3, maxChapter: 4,
+      towns: ['longzhong_v', 'xinye'],
+      forbidTowns: ['taoyuan', 'zhuojun', 'qingfeng', 'guangzong', 'sishui', 'hulao'],
+    },
+    A1_E09_CHANGBAN_REC_ZHAO: {
+      minChapter: 4, maxChapter: 5,
+      towns: ['jiangxia', 'chibi'],
+      forbidTowns: ['taoyuan', 'zhuojun', 'qingfeng', 'guangzong', 'sishui', 'hulao', 'luoyang', 'xuzhou'],
+    },
+    A1_E10_ACT1_EPITAPH_HOOK: {
+      minChapter: 4, maxChapter: 5,
+      towns: ['chibi', 'jingzhou'],
+      forbidTowns: ['taoyuan', 'zhuojun', 'qingfeng', 'guangzong', 'sishui', 'hulao'],
+    },
+  };
+
+  function getEventGateRule(evtId) {
+    return (evtId && EVENT_GATE_RULES[evtId]) || null;
+  }
+
+  function hasTownOwned(gameState, townId) {
+    if (!gameState || !townId || !gameState.townOwners) return false;
+    return gameState.townOwners[townId] === (gameState.factionId || 'shu');
+  }
+
   var ACT1_TOWN_HINTS = {
     A1_E01_YELLOW_TURBAN_PROLOGUE: ['taoyuan', 'zhuojun'],
     A1_E02_REC_GUAN_ZHANG: ['taoyuan', 'zhuojun', 'qingfeng'],
@@ -181,6 +231,8 @@
           var evt = list[ei];
           if (!evt) continue;
           if (!eventMatchesTown(evt, townId)) continue;
+          var gRule = getEventGateRule(evt.id);
+          if (gRule && gRule.forbidTowns && gRule.forbidTowns.indexOf(townId) >= 0) continue;
           var openBeats = this.getBeatsByStage(evt, 'on_battle_open');
           if (openBeats.length === 0) continue;
           var evtSeenKey = 'battle_open_seen_' + evt.id;
@@ -297,6 +349,55 @@
       return ss;
     },
 
+    validateEventTrigger: function (evt, gameState, context) {
+      if (!evt || !evt.id) return { ok: false, reason: 'invalid_event' };
+      var ctx = context || {};
+      var ss = ensureStoryState(gameState && gameState.storyState);
+      var trigger = ctx.trigger || 'manual';
+      var townId = ctx.townId || null;
+      var chIdx = (gameState && typeof gameState.chapterIdx === 'number') ? gameState.chapterIdx : 0;
+
+      // 防过场复用：同一事件已播放或已完成则绝不重复触发
+      if (ss.hasFlag('played_event_' + evt.id)) return { ok: false, reason: 'already_played' };
+      if (Array.isArray(ss.completedEvents) && ss.completedEvents.indexOf(evt.id) >= 0) {
+        return { ok: false, reason: 'already_completed' };
+      }
+      if (!meetsRequires(evt, ss)) return { ok: false, reason: 'requires_flags_unmet' };
+
+      var rule = getEventGateRule(evt.id);
+      if (rule) {
+        if (rule.requireBrothersOath && !meetsBrotherOathPrereq(gameState)) {
+          return { ok: false, reason: 'brothers_oath_unmet' };
+        }
+        if (trigger !== 'manual') {
+          if (typeof rule.minChapter === 'number' && chIdx < rule.minChapter) {
+            return { ok: false, reason: 'chapter_too_early' };
+          }
+          if (typeof rule.maxChapter === 'number' && chIdx > rule.maxChapter) {
+            return { ok: false, reason: 'chapter_too_late' };
+          }
+          if (townId && rule.forbidTowns && rule.forbidTowns.indexOf(townId) >= 0) {
+            return { ok: false, reason: 'forbidden_town' };
+          }
+          if (rule.requiresTownOwned && rule.requiresTownOwned.length > 0) {
+            for (var rti = 0; rti < rule.requiresTownOwned.length; rti++) {
+              if (!hasTownOwned(gameState, rule.requiresTownOwned[rti])) {
+                return { ok: false, reason: 'required_town_not_owned:' + rule.requiresTownOwned[rti] };
+              }
+            }
+          }
+          if (trigger === 'chapterAdvance' && !rule.allowOnChapterAdvance) {
+            return { ok: false, reason: 'not_chapter_advance_event' };
+          }
+        } else if (townId && rule.forbidTowns && rule.forbidTowns.indexOf(townId) >= 0) {
+          return { ok: false, reason: 'forbidden_town' };
+        }
+      } else if (trigger === 'chapterAdvance') {
+        return { ok: false, reason: 'not_chapter_advance_event' };
+      }
+      return { ok: true, reason: '' };
+    },
+
     findLiveEventForContext: function (gameState, context) {
       var ctx = context || {};
       var ss = this.syncFromGameState(gameState);
@@ -305,6 +406,7 @@
       var forceEventId = ctx.forceEventId || null;
       var activeActId = this.getActiveActId(ss);
       var activeActData = this.getActData(activeActId);
+      var self = this;
 
       // 1226-Debug Item 5 · 强制校验桃园结义前置招募条件，支持在第二位兄弟入队时精准触发
       if (forceEventId === 'A1_E02_REC_GUAN_ZHANG') {
@@ -313,6 +415,7 @@
         var a1List = getEventsList(a1Data);
         for (var fi = 0; fi < a1List.length; fi++) {
           if (a1List[fi] && a1List[fi].id === 'A1_E02_REC_GUAN_ZHANG') {
+            if (ss.hasFlag('played_event_A1_E02_REC_GUAN_ZHANG')) return null;
             return { actId: 'ACT_1', actData: a1Data, event: a1List[fi] };
           }
         }
@@ -321,10 +424,7 @@
 
       if (activeActData) {
         var eligible = this.getNextEligibleEvents(ss, activeActData).filter(function (ev) {
-          if (ev && ev.id === 'A1_E02_REC_GUAN_ZHANG' && !meetsBrotherOathPrereq(gameState)) {
-            return false;
-          }
-          return true;
+          return self.validateEventTrigger(ev, gameState, ctx).ok;
         });
         if (townId && (trigger === 'enterTown' || trigger === 'afterSiege')) {
           for (var i = 0; i < eligible.length; i++) {
@@ -332,12 +432,13 @@
               return { actId: activeActId, actData: activeActData, event: eligible[i] };
             }
           }
-          if (trigger === 'afterSiege' && eligible.length > 0 && (eligible[0].stage === 'Settlement' || eligible[0].stage === 'EpitaphCard')) {
-            return { actId: activeActId, actData: activeActData, event: eligible[0] };
-          }
+          // 1226-Debug Item 21 · 严格禁止无视 townId 的 afterSiege 盲兜底（修复击破张角误触发千里走单骑）
           return null;
         }
-        if ((trigger === 'manual' || trigger === 'chapterAdvance') && eligible.length > 0) {
+        if (trigger === 'chapterAdvance' && eligible.length > 0) {
+          return { actId: activeActId, actData: activeActData, event: eligible[0] };
+        }
+        if (trigger === 'manual' && eligible.length > 0) {
           return { actId: activeActId, actData: activeActData, event: eligible[0] };
         }
       }
@@ -346,10 +447,7 @@
         var all = this.getAllActs();
         for (var a = 0; a < all.length; a++) {
           var list = this.getNextEligibleEvents(ss, all[a].data).filter(function (ev) {
-            if (ev && ev.id === 'A1_E02_REC_GUAN_ZHANG' && !meetsBrotherOathPrereq(gameState)) {
-              return false;
-            }
-            return true;
+            return self.validateEventTrigger(ev, gameState, ctx).ok;
           });
           if (list.length > 0) {
             return { actId: all[a].id, actData: all[a].data, event: list[0] };
@@ -364,6 +462,7 @@
       var targetAct = actData || this.getActiveActData(ss);
       var res = this.triggerEvent(eventId, ss, targetAct);
       if (res.ok && gameState) {
+        ss.setFlag('played_event_' + eventId, true);
         gameState.storyState = ss.toPlain();
         if (TSG.Save && typeof TSG.Save.save === 'function') {
           TSG.Save.save('auto', gameState);

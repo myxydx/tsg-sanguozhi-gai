@@ -175,43 +175,37 @@
       this.state.stats.killsSoldiers = (this.state.stats.killsSoldiers || 0) + killsSoldiers;
       this.state.stats.killsGenerals = (this.state.stats.killsGenerals || 0) + (info.foes ? info.foes.length : 0);
 
-      var prevLeadLv = this.state.party[0] ? this.state.party[0].lv : 1;
+      var prevLeadLv = TSG.getTeamLevel ? TSG.getTeamLevel(this.state) : (this.state.party[0] ? this.state.party[0].lv : 1);
       var leveled = [];
-      (this.state.party || []).forEach(function (g) {
-        if (!g || g.soldiers <= 0) return;
-        g.exp = (g.exp || 0) + expGain;
-        var didLv = false;
-        while (g.lv < TSG.CONFIG.MAX_LEVEL && g.exp >= g.nextExp) {
-          g.exp -= g.nextExp;
-          g.lv++;
-          TSG.recalcGeneral(g, self.state);
-          didLv = true;
+      if (typeof TSG.grantTeamExp === 'function') {
+        var tResC = TSG.grantTeamExp(this.state, expGain);
+        if (tResC && tResC.leveled) {
+          (this.state.party || []).forEach(function (g) {
+            if (g) leveled.push(g.name + 'Lv' + g.lv);
+          });
         }
-        if (didLv) {
-          g.soldiers = g.maxSoldiers;
-          g.wounded = false;
-          leveled.push(g.name + 'Lv' + g.lv);
-        }
-      });
-      var reserveExp = Math.floor(expGain * 0.60);
-      (this.state.reserves || []).forEach(function (r) {
-        if (!r) return;
-        r.wounded = false;
-        r.exp = (r.exp || 0) + reserveExp;
-        var didRLv = false;
-        while (r.lv < TSG.CONFIG.MAX_LEVEL && r.exp >= r.nextExp) {
-          r.exp -= r.nextExp;
-          r.lv++;
-          TSG.recalcGeneral(r, self.state);
-          didRLv = true;
-        }
-        if (didRLv) {
-          r.soldiers = r.maxSoldiers;
-          leveled.push(r.name + '备Lv' + r.lv);
-        }
-      });
-      if (this.state.party[0] && this.state.party[0].lv > prevLeadLv) {
-        this.state.skillPoints = (this.state.skillPoints || 0) + (this.state.party[0].lv - prevLeadLv);
+        (this.state.reserves || []).forEach(function (r) { if (r) r.wounded = false; });
+      } else {
+        (this.state.party || []).forEach(function (g) {
+          if (!g || g.soldiers <= 0) return;
+          g.exp = (g.exp || 0) + expGain;
+          var didLv = false;
+          while (g.lv < TSG.CONFIG.MAX_LEVEL && g.exp >= g.nextExp) {
+            g.exp -= g.nextExp;
+            g.lv++;
+            TSG.recalcGeneral(g, self.state);
+            didLv = true;
+          }
+          if (didLv) {
+            g.soldiers = g.maxSoldiers;
+            g.wounded = false;
+            leveled.push(g.name + 'Lv' + g.lv);
+          }
+        });
+      }
+      var curTeamLvC = TSG.getTeamLevel ? TSG.getTeamLevel(this.state) : (this.state.party[0] ? this.state.party[0].lv : 1);
+      if (curTeamLvC > prevLeadLv) {
+        this.state.skillPoints = (this.state.skillPoints || 0) + (curTeamLvC - prevLeadLv);
       }
       if (TSG.checkAchievements) TSG.checkAchievements(this.state);
       if (TSG.Audio) TSG.Audio.playSFX('confirm');
@@ -364,18 +358,17 @@
           TSG.Audio.playSFX('confirm');
           this.pendingTown = town;
           this.confirmIdx = 0;
-          var lines = (town.preDialog && town.preDialog.length)
-            ? town.preDialog.slice()
-            : [{ speaker: town.name, text: town.desc }];
-          // 若尚未结识关羽、张飞且单人闯关清风寨，给出贴心提示
+          // 1226-Debug Item 26 · 战前对话内嵌进战斗开场（仅保留清风寨单骑警告）
           var rb = this.state.recruitedBrothers || {};
           if (town.id === 'qingfeng' && (this.state.party || []).length < 3 && !rb.oathDone) {
-            lines.unshift({ speaker: '刘备', text: '（单骑难破山寨……不妨先去桃园村结识张飞、涿郡寻访关羽，结义后再战也不迟！）' });
+            this.playDialog([{ speaker: '刘备', text: '（单骑难破山寨……不妨先去桃园村结识张飞、涿郡寻访关羽，结义后再战也不迟！）' }], function () {
+              self.mode = 'siegeConfirm';
+              self.confirmIdx = 0;
+            });
+          } else {
+            this.mode = 'siegeConfirm';
+            this.confirmIdx = 0;
           }
-          this.playDialog(lines, function () {
-            self.mode = 'siegeConfirm';
-            self.confirmIdx = 0;
-          });
         }
         return;
       }
@@ -481,9 +474,10 @@
             var f = TSG.FORMATIONS && TSG.FORMATIONS[fid];
             if (!f) return false;
             if (f.lakeBook && !(TSG.WorldScene.state.reedLake && TSG.WorldScene.state.reedLake.book)) return false;
-            var lead = TSG.WorldScene.state.party[0];
             var st = TSG.WorldScene.getStrategist();
-            return (!f.unlockLv || (lead && lead.lv >= f.unlockLv)) && (!f.minInt || (st && TSG.getGeneralInt(st) >= f.minInt));
+            if (f.requireStrategist && (!st || st.id !== f.requireStrategist)) return false;
+            var tLv = TSG.getTeamLevel ? TSG.getTeamLevel(TSG.WorldScene.state) : ((TSG.WorldScene.state.party[0] && TSG.WorldScene.state.party[0].lv) || 1);
+            return (!f.unlockLv || tLv >= f.unlockLv) && (!f.minInt || (st && TSG.getGeneralInt(st) >= f.minInt));
           });
           if (avForms.length > 0) {
             var curFi = avForms.indexOf(this.state.formation);
@@ -518,11 +512,14 @@
               return TSG.createGeneral(entry.id, entry.lv);
             });
             this.mode = 'explore';
+            var preBeats = (pt.preDialog && pt.preDialog.length) ? pt.preDialog.slice() : null;
             TSG.Game.startBattle(enemies, {
               isSiege: true,
               townId: pt.id,
               bgType: (pt.id === 'chibi' || pt.id === 'jiangxia') ? 'water' : 'siege',
               sceneSource: 'siege',
+              preDialogBeats: preBeats,
+              playPrelude: true,
               introText: '攻打「' + pt.name + '」决战开始！（推荐 Lv.' + (pt.recLv || 1) + '）',
             });
           } else {
@@ -621,7 +618,85 @@
         return;
       }
 
-      if (this.mode === 'status' || this.mode === 'achievements' || this.mode === 'map' || this.mode === 'skillTree') {
+      if (this.mode === 'hubrisCycle') {
+        if (action === 'cancel' || action === 'confirm') {
+          this.mode = this.hubrisReturnMode || 'status';
+          if (TSG.Audio) TSG.Audio.playSFX('cancel');
+        }
+        return;
+      }
+
+      if (this.mode === 'status') {
+        var partySt = this.state.party || [];
+        if (typeof this.statusIdx !== 'number' || this.statusIdx >= partySt.length) this.statusIdx = 0;
+        if (action === 'up') {
+          if (partySt.length > 0) this.statusIdx = (this.statusIdx - 1 + partySt.length) % partySt.length;
+          TSG.Audio.playSFX('cursor');
+        } else if (action === 'down') {
+          if (partySt.length > 0) this.statusIdx = (this.statusIdx + 1) % partySt.length;
+          TSG.Audio.playSFX('cursor');
+        } else if (action === 'confirm') {
+          if (this.statusSwapIdx === undefined || this.statusSwapIdx === null) {
+            this.statusSwapIdx = this.statusIdx;
+            TSG.Audio.playSFX('cursor');
+          } else if (this.statusSwapIdx === this.statusIdx) {
+            this.statusSwapIdx = null;
+            TSG.Audio.playSFX('cancel');
+          } else if (partySt[this.statusSwapIdx] && partySt[this.statusIdx]) {
+            var tmpG = partySt[this.statusSwapIdx];
+            partySt[this.statusSwapIdx] = partySt[this.statusIdx];
+            partySt[this.statusIdx] = tmpG;
+            this.statusSwapIdx = null;
+            TSG.Audio.playSFX('confirm');
+            if (TSG.Game && TSG.Game.toast) TSG.Game.toast('已调整出阵位序！1号位默认为大将。');
+          }
+        } else if (action === 'right' || action === 'left') {
+          var pickSt = partySt[this.statusIdx];
+          if (pickSt) {
+            this.state.strategistId = pickSt.id;
+            var maxSpSt = TSG.getMaxSP ? TSG.getMaxSP(pickSt, this.state) : 0;
+            this.state.sp = Math.min(this.state.sp, maxSpSt);
+            TSG.Audio.playSFX('confirm');
+            if (TSG.Game && TSG.Game.toast) TSG.Game.toast('已任命 ' + pickSt.name + ' 为军师！（SP上限:' + maxSpSt + '）');
+          }
+        } else if (action === 'quickForm') {
+          var fGateS = TSG.canUseFormation ? TSG.canUseFormation(this.state, 'heyi') : { ok: true };
+          if (!fGateS.ok) {
+            this.state.formation = 'san';
+            if (TSG.Audio) TSG.Audio.playSFX('cancel');
+            if (TSG.Game && TSG.Game.toast) TSG.Game.toast(fGateS.reason);
+          } else {
+            var fmList = (TSG.FORMATION_ORDER || ['san']).map(function (id) { return TSG.FORMATIONS[id]; });
+            var curI = fmList.findIndex(function (f) { return f && f.id === TSG.WorldScene.state.formation; });
+            var stCur = this.getStrategist();
+            var tLvSt = TSG.getTeamLevel ? TSG.getTeamLevel(this.state) : 1;
+            var nxtFm = fmList[0];
+            for (var fi = 1; fi <= fmList.length; fi++) {
+              var cd = fmList[(curI + fi) % fmList.length];
+              if (!cd) continue;
+              if (cd.lakeBook && !(this.state.reedLake && this.state.reedLake.book)) continue;
+              if (cd.requireStrategist && (!stCur || stCur.id !== cd.requireStrategist)) continue;
+              if ((cd.unlockLv || 1) <= tLvSt && (cd.minInt || 0) <= (stCur ? TSG.getGeneralInt(stCur) : 0)) {
+                nxtFm = cd; break;
+              }
+            }
+            this.state.formation = nxtFm.id;
+            TSG.Audio.playSFX('confirm');
+            if (TSG.Game && TSG.Game.toast) TSG.Game.toast('切换阵型为「' + nxtFm.name + '」');
+          }
+        } else if (action === 'cycleHubris') {
+          this.hubrisReturnMode = 'status';
+          this.mode = 'hubrisCycle';
+          TSG.Audio.playSFX('confirm');
+        } else if (action === 'cancel') {
+          this.statusSwapIdx = null;
+          this.mode = 'menu';
+          TSG.Audio.playSFX('cancel');
+        }
+        return;
+      }
+
+      if (this.mode === 'achievements' || this.mode === 'map' || this.mode === 'skillTree') {
         if (action === 'cancel' || action === 'confirm') {
           this.mode = 'menu';
           TSG.Audio.playSFX('cancel');
@@ -741,12 +816,14 @@
             var forms = TSG.FORMATION_ORDER.map(function (id) { return TSG.FORMATIONS[id]; });
             var curIdx = forms.findIndex(function (f) { return f.id === TSG.WorldScene.state.formation; });
             var st = this.getStrategist();
+            var tLvM = TSG.getTeamLevel ? TSG.getTeamLevel(this.state) : (st ? st.lv : 1);
             var nextForm = forms[0];
             for (var i = 1; i <= forms.length; i++) {
               var cand = forms[(curIdx + i) % forms.length];
               if (!cand) continue;
               if (cand.lakeBook && !(this.state.reedLake && this.state.reedLake.book)) continue;
-              if (cand.unlockLv <= (st ? st.lv : 1) && cand.minInt <= (st ? st.int : 0)) {
+              if (cand.requireStrategist && (!st || st.id !== cand.requireStrategist)) continue;
+              if ((cand.unlockLv || 1) <= tLvM && (cand.minInt || 0) <= (st ? TSG.getGeneralInt(st) : 0)) {
                 nextForm = cand;
                 break;
               }
@@ -1028,7 +1105,16 @@
           brTexts.push('哀兵必胜');
         }
         if (brTexts.length > 0) {
-          ren.drawText(ctx, brTexts.join(' · '), W - 14, H - 24, '#E6DEC8', 12, 'right', true);
+          var brStr = brTexts.join(' · ') + ' [循环]';
+          ren.drawText(ctx, brStr, W - 14, H - 24, '#E6DEC8', 12, 'right', true);
+          if (TSG.UIHitbox && TSG.UIHitbox.register) {
+            var selfHb = this;
+            TSG.UIHitbox.register('world_hubris_badge', W - 210, H - 34, 200, 26, function () {
+              selfHb.hubrisReturnMode = 'explore';
+              selfHb.mode = 'hubrisCycle';
+              if (TSG.Audio) TSG.Audio.playSFX('confirm');
+            });
+          }
         }
       }
 
@@ -1042,36 +1128,82 @@
         ren.drawMenu(ctx, 20, 62, 236, 268, wMenuItems, this.menuIdx, { lineH: 34, size: 15 });
       } else if (this.mode === 'equip') {
         ren.drawEquipScreen(ctx, 44, 52, W - 88, H - 104, this.state, this.equipUI);
+      } else if (this.mode === 'hubrisCycle' && ren.drawHubrisCycleDiagram) {
+        var selfHc = this;
+        ren.drawHubrisCycleDiagram(ctx, 88, 76, W - 176, H - 152, this.state);
+        if (TSG.UIHitbox && TSG.UIHitbox.register) {
+          TSG.UIHitbox.register('world_hubris_close', 0, 0, W, H, function () {
+            selfHc.mode = selfHc.hubrisReturnMode || 'status';
+            if (TSG.Audio) TSG.Audio.playSFX('cancel');
+          });
+        }
       } else if (this.mode === 'status') {
+        var selfSt = this;
+        if (typeof this.statusIdx !== 'number' || this.statusIdx >= this.state.party.length) this.statusIdx = 0;
         ren.drawBox(ctx, 56, 52, W - 112, H - 104);
         var effFmSt = TSG.getEffectiveFormation ? TSG.getEffectiveFormation(this.state) : (TSG.FORMATIONS[this.state.formation] || TSG.FORMATIONS.san);
         var fmNeed5St = (this.state.party && this.state.party.length < (TSG.FORMATION_MIN_PARTY || 5)) ? '（需集齐5人成阵）' : '';
-        ren.drawText(ctx, '出阵武将一览（阵型：' + effFmSt.name + fmNeed5St + '   后备名将：' + (this.state.reserves ? this.state.reserves.length : 0) + '人）', W / 2, 70, C.gold, 18, 'center', true);
+        var tLvShow = TSG.getTeamLevel ? TSG.getTeamLevel(this.state) : (this.state.party[0] ? this.state.party[0].lv : 1);
+        ren.drawText(ctx, '队伍整备 · 队Lv.' + tLvShow + ' · 阵型：' + effFmSt.name + fmNeed5St + ' · 后备' + (this.state.reserves ? this.state.reserves.length : 0) + '人', W / 2, 70, C.gold, 17, 'center', true);
         var wSyns = TSG.getActiveSynergies ? TSG.getActiveSynergies(this.state.party) : [];
         var wSynLine = wSyns.length > 0
           ? ('激活羁绊：' + wSyns.map(function (s) { return '「' + s.name + '」' + s.desc; }).join('  ·  '))
-          : '激活羁绊：暂无（可回城在编成所调整出阵阵容）';
+          : '激活羁绊：暂无（↑↓选人，Enter交换位序，←→任命军师，[Q]换阵）';
         ren.drawText(ctx, wSynLine.length > 68 ? (wSynLine.slice(0, 68) + '…') : wSynLine, W / 2, 96, wSyns.length > 0 ? '#fbbf24' : '#9aa4c8', 12, 'center', wSyns.length > 0);
         this.state.party.forEach(function (g, i) {
           TSG.syncLegacyEquipFields(g);
-          var y = 122 + i * 80;
+          var y = 122 + i * 76;
+          var isSel = (selfSt.statusIdx === i);
+          var isSwap = (selfSt.statusSwapIdx === i);
+          if (isSel || isSwap) {
+            ctx.fillStyle = isSwap ? 'rgba(200, 162, 82, 0.24)' : 'rgba(255, 255, 255, 0.08)';
+            ctx.fillRect(72, y - 4, W - 144, 70);
+            ctx.strokeStyle = isSwap ? '#ffd85a' : '#8c6d32';
+            ctx.lineWidth = isSwap ? 2 : 1;
+            ctx.strokeRect(72.5, y - 3.5, W - 145, 69);
+          }
           var eqSummary = TSG.EQUIP_SLOTS.map(function (sl) {
             var id = g.equip[sl];
             return id && TSG.ITEMS[id] ? (TSG.ITEMS[id].name + (g.equipPlus[sl] ? '+' + g.equipPlus[sl] : '')) : '-';
           }).join(' / ');
+          var slotTag = i === 0 ? '[1·大将] ' : ('[' + (i + 1) + '位] ');
           var rkTag = (g.rank && TSG.getRankMeta) ? (' [' + TSG.getRankMeta(g).name + ']') : '';
           var roleMeta = TSG.getGeneralRole ? TSG.getGeneralRole(g) : null;
           var passMeta = TSG.getGeneralPassive ? TSG.getGeneralPassive(g.id) : null;
+          var stTraitSt = (g.id === TSG.WorldScene.state.strategistId && TSG.getStrategistTrait) ? TSG.getStrategistTrait(g) : null;
           var tm = g.temper || { blade: 0, guard: 0, swift: 0, mind: 0 };
           var tmTxt = '磨炼:刃+' + tm.blade + '/骨+' + tm.guard + '/步+' + tm.swift + '/谋+' + tm.mind;
           if (ren.drawPortrait) ren.drawPortrait(ctx, 84, y, 60, g);
-          ren.drawText(ctx, g.name + rkTag + (g.id === TSG.WorldScene.state.strategistId ? ' [军师]' : '') + (roleMeta ? ('  ' + roleMeta.name) : '') + '  Lv.' + g.lv, 156, y, C.gold, 14, 'left', true);
+          ren.drawText(ctx, (isSwap ? '★' : '') + slotTag + g.name + rkTag + (g.id === TSG.WorldScene.state.strategistId ? ' [军师]' : '') + (roleMeta ? ('  ' + roleMeta.name) : '') + '  Lv.' + g.lv, 156, y, isSel ? '#ffd85a' : C.gold, 14, 'left', true);
           ren.drawText(ctx, '兵 ' + g.soldiers + '/' + g.maxSoldiers + '  攻' + TSG.getGeneralAtk(g) + ' 防' + TSG.getGeneralDef(g) + ' 智' + TSG.getGeneralInt(g) + ' 速' + TSG.getGeneralSpd(g), 156, y + 21, '#E6DEC8', 12);
-          ren.drawText(ctx, (passMeta ? ('被动【' + passMeta.name + '】' + passMeta.desc) : (roleMeta ? roleMeta.desc : '')), 156, y + 39, '#5A8F7B', 11);
-          ren.drawText(ctx, tmTxt + '  |  ' + eqSummary, 156, y + 56, '#A89F8D', 10);
+          var descSt = stTraitSt ? ('军师特质【' + stTraitSt.name + '】' + stTraitSt.desc) : (passMeta ? ('被动【' + passMeta.name + '】' + passMeta.desc) : (roleMeta ? roleMeta.desc : ''));
+          ren.drawText(ctx, descSt, 156, y + 39, '#5A8F7B', 11);
+          ren.drawText(ctx, tmTxt + '  |  ' + eqSummary, 156, y + 55, '#A89F8D', 10);
           ren.drawBar(ctx, 628, y + 4, 240, 9, g.soldiers / g.maxSoldiers, C.hpGreen);
+          if (TSG.UIHitbox && TSG.UIHitbox.register) {
+            TSG.UIHitbox.register('st_row_' + i, 72, y - 4, W - 144, 70, function () {
+              selfSt.statusIdx = i;
+              selfSt.handleKey('confirm');
+            }, function () { selfSt.statusIdx = i; });
+          }
         });
-        ren.drawText(ctx, '按 X / Enter 返回', W / 2, H - 74, C.dim, 14, 'center');
+        // 底部快捷按钮：任命军师 / 切换阵型 / 哀兵骄兵循环图
+        var bY = H - 84;
+        var btns = [
+          { id: 'st_strat', x: 84, w: 140, lbl: '→ 任命军师', fn: function () { selfSt.handleKey('right'); } },
+          { id: 'st_form', x: 240, w: 140, lbl: '[Q] 切换阵型', fn: function () { selfSt.handleKey('quickForm'); } },
+          { id: 'st_hubris', x: 396, w: 180, lbl: '哀兵/骄兵循环图', fn: function () { selfSt.handleKey('cycleHubris'); } },
+        ];
+        btns.forEach(function (bt) {
+          ctx.fillStyle = '#181511';
+          ctx.fillRect(bt.x, bY, bt.w, 26);
+          ctx.strokeStyle = C.gold;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(bt.x + 0.5, bY + 0.5, bt.w - 1, 25);
+          ren.drawText(ctx, bt.lbl, bt.x + bt.w / 2, bY + 6, C.gold, 12, 'center', true);
+          if (TSG.UIHitbox && TSG.UIHitbox.register) TSG.UIHitbox.register(bt.id, bt.x, bY, bt.w, 26, bt.fn);
+        });
+        ren.drawText(ctx, '按 X 返回', W - 84, bY + 6, C.dim, 13, 'right');
       } else if (this.mode === 'map') {
         ren.drawStrategicMap(ctx, 56, 56, W - 112, H - 112, this.state);
       } else if (this.mode === 'loadSlot') {

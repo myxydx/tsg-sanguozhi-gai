@@ -140,6 +140,19 @@
     if (!formationId || formationId === 'san') {
       return { ok: true, count: count, required: req, reason: '' };
     }
+    var fm = TSG.FORMATIONS && TSG.FORMATIONS[formationId];
+    if (fm && fm.requireStrategist) {
+      var stId = state && state.strategistId;
+      if (stId !== fm.requireStrategist) {
+        var reqName = (TSG.GENERALS && TSG.GENERALS[fm.requireStrategist] && TSG.GENERALS[fm.requireStrategist].name) || fm.requireStrategist;
+        return {
+          ok: false,
+          count: count,
+          required: req,
+          reason: '「' + fm.name + '」为' + reqName + '专属阵法，须由' + reqName + '出任军师方可布设！',
+        };
+      }
+    }
     if (count < req) {
       return {
         ok: false,
@@ -147,6 +160,17 @@
         required: req,
         reason: '出阵不足 ' + req + ' 人（当前 ' + count + '/' + req + ' 人），需集齐 ' + req + ' 人方可布阵！',
       };
+    }
+    if (fm && typeof fm.unlockLv === 'number') {
+      var teamLv = (TSG.getTeamLevel ? TSG.getTeamLevel(state) : ((state && state.teamLv) || (state && state.party && state.party[0] && state.party[0].lv) || 1));
+      if (teamLv < fm.unlockLv) {
+        return {
+          ok: false,
+          count: count,
+          required: req,
+          reason: '「' + fm.name + '」需队伍等级达到 ' + fm.unlockLv + ' 级方可研习！',
+        };
+      }
     }
     return { ok: true, count: count, required: req, reason: '' };
   };
@@ -440,24 +464,24 @@
 
   // P3-4 · 逐章攻城单点声明式修正表（SPEC_10 4.2，无 battle.js 硬编码）
   TSG.SIEGE_BALANCE_OVERRIDES = {
-    qingfeng:  { normal: { hpMult: 1.18, atkMult: 1.12, defMult: 1.42 }, strategist: { hpMult: 1.22, atkMult: 1.24, defMult: 1.50 }, epic: { hpMult: 1.25, atkMult: 1.12, defMult: 1.52 } },
-    guangzong: { normal: { hpMult: 1.08, atkMult: 1.12, defMult: 1.60 }, strategist: { hpMult: 1.12, atkMult: 1.20, defMult: 1.46 }, epic: { hpMult: 1.14, atkMult: 1.14, defMult: 1.46 } },
-    sishui:    { normal: { hpMult: 1.50 }, strategist: { hpMult: 1.46, atkMult: 1.24 }, epic: { hpMult: 1.44, atkMult: 1.10 } },
-    hulao:     { all: { bossHpMult: 1.35, earlyTurnDmgCap: 0.25 }, normal: { hpMult: 0.72, atkMult: 1.02 }, strategist: { hpMult: 0.70, atkMult: 1.00 }, epic: { hpMult: 0.65, atkMult: 0.88, defMult: 0.95 } },
-    luoyang:   { normal: { hpMult: 0.95 }, strategist: { hpMult: 0.94, atkMult: 0.98 }, epic: { hpMult: 0.90, atkMult: 0.93 } },
-    xuzhou:    { normal: { hpMult: 1.45 }, strategist: { hpMult: 1.50, atkMult: 1.46 }, epic: { hpMult: 1.45, atkMult: 1.28, defMult: 1.02 } },
+    qingfeng:  { normal: { hpMult: 1.42, atkMult: 1.18, defMult: 1.56 }, strategist: { hpMult: 1.50, atkMult: 1.44, defMult: 1.62 }, epic: { hpMult: 1.42, atkMult: 1.28, defMult: 1.56 } },
+    guangzong: { normal: { hpMult: 1.08, atkMult: 1.12, defMult: 1.60 }, strategist: { hpMult: 1.18, atkMult: 1.25, defMult: 1.50 }, epic: { hpMult: 1.18, atkMult: 1.16, defMult: 1.48 } },
+    sishui:    { normal: { hpMult: 1.42 }, strategist: { hpMult: 1.25, atkMult: 1.12 }, epic: { hpMult: 1.20, atkMult: 1.00 } },
+    hulao:     { all: { bossHpMult: 1.35, earlyTurnDmgCap: 0.25 }, normal: { hpMult: 0.62, atkMult: 0.90 }, strategist: { hpMult: 0.56, atkMult: 0.88 }, epic: { hpMult: 0.58, atkMult: 0.84, defMult: 0.94 } },
+    luoyang:   { normal: { hpMult: 0.95 }, strategist: { hpMult: 0.86, atkMult: 0.92 }, epic: { hpMult: 0.80, atkMult: 0.87 } },
+    xuzhou:    { normal: { hpMult: 1.45 }, strategist: { hpMult: 1.50, atkMult: 1.46 }, epic: { hpMult: 1.35, atkMult: 1.22, defMult: 1.00 } },
     guandu:    { all: { atkMult: 1.18 }, strategist: { hpMult: 1.15, atkMult: 1.10 }, epic: { hpMult: 0.98, atkMult: 0.98 } },
     xinye:     { normal: { hpMult: 0.95 }, strategist: { hpMult: 1.04, atkMult: 1.14 }, epic: { hpMult: 0.90, atkMult: 1.11 } },
-    jiangxia:  { normal: { hpMult: 1.18, atkMult: 1.22 }, strategist: { hpMult: 1.18, atkMult: 1.22 }, epic: { hpMult: 1.06, atkMult: 1.12 } },
+    jiangxia:  { normal: { hpMult: 1.18, atkMult: 1.22 }, strategist: { hpMult: 1.10, atkMult: 1.14 }, epic: { hpMult: 0.96, atkMult: 1.04 } },
     chibi:     { normal: { hpMult: 1.18 }, strategist: { hpMult: 1.00, atkMult: 1.02 }, epic: { hpMult: 0.90, atkMult: 0.95 } },
-    jingzhou:  { normal: { hpMult: 1.22, atkMult: 1.32 }, strategist: { hpMult: 1.38, atkMult: 1.62 }, epic: { hpMult: 1.22, atkMult: 1.32 } },
+    jingzhou:  { normal: { hpMult: 1.22, atkMult: 1.32 }, strategist: { hpMult: 1.26, atkMult: 1.46 }, epic: { hpMult: 1.18, atkMult: 1.28 } },
     chengdu:   { normal: { hpMult: 1.18, atkMult: 1.32 }, strategist: { hpMult: 1.35, atkMult: 1.56 }, epic: { hpMult: 1.26, atkMult: 1.42 } },
     hanzhong:  { normal: { hpMult: 1.20, atkMult: 1.30 }, strategist: { hpMult: 1.21, atkMult: 1.32 }, epic: { hpMult: 1.14, atkMult: 1.24 } },
     qishan:    { normal: { hpMult: 1.15, atkMult: 1.26 }, strategist: { hpMult: 1.12, atkMult: 1.22 }, epic: { hpMult: 1.04, atkMult: 1.15 } },
-    wuzhang:   { all: { atkMult: 1.18 }, normal: { hpMult: 0.95 }, strategist: { hpMult: 0.94, atkMult: 1.02 }, epic: { hpMult: 0.80, atkMult: 0.96 } },
-    changan:   { all: { hpMult: 1.05, atkMult: 1.22 }, strategist: { hpMult: 0.96, atkMult: 1.09 }, epic: { hpMult: 0.90, atkMult: 0.98 } },
-    xuchang:   { all: { atkMult: 1.18 }, strategist: { hpMult: 0.99, atkMult: 1.07 }, epic: { hpMult: 0.88, atkMult: 1.04 } },
-    jianye:    { normal: { hpMult: 0.90 }, strategist: { hpMult: 0.96, atkMult: 1.09 }, epic: { hpMult: 0.78, atkMult: 1.06 } },
+    wuzhang:   { all: { atkMult: 1.18 }, normal: { hpMult: 0.95 }, strategist: { hpMult: 0.86, atkMult: 0.96 }, epic: { hpMult: 0.70, atkMult: 0.90 } },
+    changan:   { all: { hpMult: 1.05, atkMult: 1.22 }, strategist: { hpMult: 0.89, atkMult: 1.02 }, epic: { hpMult: 0.84, atkMult: 0.94 } },
+    xuchang:   { all: { atkMult: 1.18 }, strategist: { hpMult: 0.91, atkMult: 1.00 }, epic: { hpMult: 0.82, atkMult: 0.98 } },
+    jianye:    { normal: { hpMult: 0.90 }, strategist: { hpMult: 1.00, atkMult: 1.11 }, epic: { hpMult: 0.78, atkMult: 1.06 } },
   };
 
   TSG.getBattleBalanceTuning = function (chapterIdx, difficultyId, townId, isSiege) {
@@ -543,7 +567,7 @@
     startParty: ['liubei'],
     startStrategist: 'liubei',
     startItems: { chixindan: 5, zhaohundan: 1, zhifudan: 2, zhaoxiangling: 1 },
-    desc: '自桃园村新手起步，寻访三枚「暗影龙玺」，逆天改写三国归晋结局！',
+    desc: '自桃园村起兵，汇聚贤才、定鼎九州，谱写季汉兴亡史诗（184～280）！',
   };
 
   TSG.FACTIONS = {
@@ -568,17 +592,17 @@
       title: '桃园初试',
       recLv: 2,
       targets: ['qingfeng', 'guangzong'],
-      intro: '燕山南麓流众四起，太平道众暗涌。先赴清风寨平定关道练兵，再取广宗查明「黄天残卷」！',
-      clearText: '黄天残卷落入我手！卷中竟记载着「三枚暗影龙玺乱世」的惊天秘密……',
+      intro: '燕山南麓流众四起，冀州烽烟初燃。先赴清风寨平定关道练兵，再取广宗平定黄巾主力！',
+      clearText: '广宗既定！缴获的太平道册中记载着天下郡县兵粮虚实，洛阳动荡亦已迫在眉睫。',
     },
     {
       num: 2,
       year: '190年',
-      title: '龙玺初现',
+      title: '讨董双关',
       recLv: 6,
       targets: ['sishui', 'hulao'],
-      intro: '传闻董卓以「西凉龙玺」催动魔军镇守汜水、虎牢。破双关、斩华雄、战吕布！',
-      clearText: '双关告破！吕布临退前惊呼：「洛阳地宫，才是龙玺真身所在！」',
+      intro: '董卓挟西凉铁骑专擅朝政，镇守汜水、虎牢二关。破双关、斩华雄、战吕布！',
+      clearText: '双关告破！吕布临退前冷笑：「董相已退守洛阳焚城西迁，想追便西进吧！」',
     },
     {
       num: 3,
@@ -586,8 +610,8 @@
       title: '旧都风云',
       recLv: 10,
       targets: ['luoyang', 'xuzhou'],
-      intro: '收复燃烧的旧都洛阳，再东进徐州平定暗流，聚集乱世英豪！',
-      clearText: '第一枚龙玺碎裂化光！然而幕后黑影已悄然潜向北方官渡与南阳新野。',
+      intro: '收复燃烧的旧都洛阳，再东进徐州安抚士民，聚集乱世英豪！',
+      clearText: '旧都重光，徐州归附！然北方官渡与南阳新野局势渐紧，中原争霸序幕拉开。',
     },
     {
       num: 4,
@@ -595,8 +619,8 @@
       title: '卧龙出山',
       recLv: 13,
       targets: ['guandu', 'xinye'],
-      intro: '河北袁绍屯兵官渡，新野亦有神秘黑衣军现身。破敌之日，卧龙将携天书残页出山！',
-      clearText: '诸葛亮揭晓真相：须寻齐天书秘法，方能阻止暗影龙玺吞噬九州！',
+      intro: '河北袁绍屯兵官渡，新野亦有曹军精骑压境。解围之日，隆中卧龙将出山辅佐！',
+      clearText: '诸葛亮纵论天下大势：先定荆州赤壁、西取益州天府，方可成鼎足北伐之局！',
     },
     {
       num: 5,
@@ -604,17 +628,17 @@
       title: '烈火赤壁',
       recLv: 16,
       targets: ['jiangxia', 'chibi'],
-      intro: '夺江夏水营、战赤壁巨舰。诸葛亮欲借东风与业火，破曹军铁索连环阵！',
-      clearText: '赤壁烈火照彻江天，暗影水师尽毁，天下进入三分新局！',
+      intro: '夺江夏水营、战赤壁巨舰。借东南风势与火攻水战，破曹军铁索连环！',
+      clearText: '赤壁烈火照彻江天，曹军北退，天下进入三分新局！',
     },
     {
       num: 6,
       year: '214年',
-      title: '西川秘玺',
+      title: '西川基业',
       recLv: 19,
       targets: ['jingzhou', 'chengdu'],
-      intro: '平定荆州门户，挥师西入天府成都。传闻益州古墓深处沉睡着第二枚龙玺！',
-      clearText: '益州秘玺入手！刘备军以仁德镇压凶气，蜀汉根基稳如泰山。',
+      intro: '平定荆州门户，挥师西入天府成都，奠定益州根基！',
+      clearText: '天府归心！刘备军以仁德安民，蜀汉基业稳如泰山。',
     },
     {
       num: 7,
@@ -628,11 +652,11 @@
     {
       num: 8,
       year: '228年',
-      title: '星灯续命',
+      title: '秋风五丈',
       recLv: 25,
       targets: ['wuzhang', 'changan'],
-      intro: '秋风五丈原，天命欲坠！守住七星续命灯，破司马懿奇阵，直取古都长安！',
-      clearText: '七星灯大放光明！诸葛亮逆天续命，蜀汉大军浩荡踏入关中长安！',
+      intro: '秋风五丈原，两军渭滨相持！破司马懿坚壁严阵，直取古都长安！',
+      clearText: '渭南天明！诸葛亮与三军稳守大阵，蜀汉大军浩荡踏入关中长安！',
     },
     {
       num: 9,
@@ -640,17 +664,17 @@
       title: '王都决战',
       recLv: 28,
       targets: ['xuchang'],
-      intro: '司马昭暗中以晋室名义汇聚天下龙气据守许昌。今日便是新旧天命的对决！',
-      clearText: '许昌王都易帜！司马昭败走江东，企图与最后一枚龙玺合而为一。',
+      intro: '司马昭集晋室重兵据守许昌。今日便是新旧法统的正面决战！',
+      clearText: '许昌王都易帜！司马昭败走江东，欲汇合水陆残部作最后一搏。',
     },
     {
       num: 10,
       year: '280年',
-      title: '逆转归晋',
+      title: '一统九州',
       recLv: 31,
       targets: ['jianye'],
-      intro: '太康元年，晋帝司马炎据守建业·归晋行宫，欲启动「三玺归晋」！挥师完成最终逆转！',
-      clearText: '三枚暗影龙玺彻底化为守护和平的九州圣印！蜀汉改写百年乱世，天下太平！',
+      intro: '太康元年，晋帝司马炎据守建业行宫。挥师完成最终决战，还天下百年太平！',
+      clearText: '建业烽烟尽散，九州重归统一！蜀汉改写百年乱世，百姓安居乐业！',
     },
   ];
 
@@ -805,7 +829,7 @@
       title: '季汉本纪：九州逆命',
       titleDisplay: '季 汉 本 纪',
       titleEn: 'Chronicles of Shu-Han: Mandate Rewritten',
-      subtitle: '暗影龙玺 · 蜀汉逆天改命（184～280）',
+      subtitle: '汉室兴替 · 蜀汉北伐史话（184～280）',
       tagline: '桃园起步 × 宏大九州 × 十章史传抉择 × 四幕群像本纪',
       badge: 'RETRO RPG',
       scrollTitle: '季汉本纪',

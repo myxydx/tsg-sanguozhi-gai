@@ -283,6 +283,24 @@
       if (!Array.isArray(d.party) || d.party.length < minFormParty) {
         d.formation = 'san';
       }
+      // 1226-Debug Item 28 · 战败回城锚点（最近访问的友方城池）
+      var startTownId = (TSG.PROTAGONIST && TSG.PROTAGONIST.startTown) || 'taoyuan';
+      var lastTw = d.lastTownId && TSG.TOWNS && TSG.TOWNS[d.lastTownId];
+      if (!lastTw || ((d.townOwners && d.townOwners[d.lastTownId] && d.townOwners[d.lastTownId] !== (d.factionId || 'shu')))) {
+        d.lastTownId = startTownId;
+      }
+      // 1226-Debug Item 29 · 队伍经验制归一化（旧档取全员最高等级同步全队）
+      if (typeof TSG.syncPartyToTeamLevel === 'function') {
+        if (typeof d.teamLv !== 'number' || d.teamLv < 1) {
+          var maxG = 1;
+          (d.party || []).concat(d.reserves || []).forEach(function (g) {
+            if (g && typeof g.lv === 'number' && g.lv > maxG) maxG = Math.floor(g.lv);
+          });
+          d.teamLv = maxG;
+        }
+        if (typeof d.teamExp !== 'number' || !isFinite(d.teamExp) || d.teamExp < 0) d.teamExp = 0;
+        TSG.syncPartyToTeamLevel(d);
+      }
       // Task 001 · StoryState 向后兼容归一化
       if (TSG.StoryState && typeof TSG.StoryState.normalize === 'function') {
         d.storyState = TSG.StoryState.normalize(d.storyState).toPlain();

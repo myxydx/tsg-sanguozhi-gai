@@ -130,13 +130,13 @@
       recruitable: false, recruitRate: 0, weapon: 'baiyushan', armor: 'bujia', bio: '天公将军，善妖术雷火',
     },
     zhangbao: {
-      id: 'zhangbao', name: '张宝', faction: 'yellow', str: 68, int: 74, spd: 66,
-      baseSoldiers: 400, soldierGrowth: 74, color: '#cfa228', accent: '#805a10',
+      id: 'zhangbao', name: '张宝', faction: 'yellow', str: 62, int: 68, spd: 64,
+      baseSoldiers: 340, soldierGrowth: 62, color: '#cfa228', accent: '#805a10',
       recruitable: true, recruitRate: 45, weapon: 'baiyushan', armor: 'bujia', bio: '地公将军',
     },
     zhangliang: {
-      id: 'zhangliang', name: '张梁', faction: 'yellow', str: 74, int: 58, spd: 64,
-      baseSoldiers: 420, soldierGrowth: 76, color: '#b89020', accent: '#684810',
+      id: 'zhangliang', name: '张梁', faction: 'yellow', str: 66, int: 54, spd: 60,
+      baseSoldiers: 360, soldierGrowth: 64, color: '#b89020', accent: '#684810',
       recruitable: true, recruitRate: 45, weapon: 'tieqiang', armor: 'bujia', bio: '人公将军',
     },
     huaxiong: {
@@ -266,14 +266,14 @@
       recruitable: false, recruitRate: 0, weapon: null, armor: null, bio: '盘踞燕山南麓的失田流众',
     },
     chengyuanzhi: {
-      id: 'chengyuanzhi', name: '程远志', faction: 'yellow', str: 78, int: 42, spd: 62,
-      baseSoldiers: 340, soldierGrowth: 68, color: '#d4a628', accent: '#5a3e10',
-      recruitable: true, recruitRate: 58, weapon: 'tieqiang', armor: 'suozijia', bio: '黄巾先锋大将，贪功轻敌',
+      id: 'chengyuanzhi', name: '程远志', faction: 'yellow', str: 70, int: 40, spd: 56,
+      baseSoldiers: 300, soldierGrowth: 58, color: '#d4a628', accent: '#5a3e10',
+      recruitable: true, recruitRate: 58, weapon: 'tieqiang', armor: 'pijia', bio: '黄巾先锋大将，贪功轻敌',
     },
     dengmao: {
-      id: 'dengmao', name: '邓茂', faction: 'yellow', str: 74, int: 38, spd: 58,
-      baseSoldiers: 300, soldierGrowth: 62, color: '#b58d22', accent: '#422c0a',
-      recruitable: true, recruitRate: 62, weapon: 'tieqiang', armor: 'pijia', bio: '程远志副将，盘踞清风寨',
+      id: 'dengmao', name: '邓茂', faction: 'yellow', str: 64, int: 36, spd: 52,
+      baseSoldiers: 260, soldierGrowth: 52, color: '#b58d22', accent: '#422c0a',
+      recruitable: true, recruitRate: 62, weapon: 'tieqiang', armor: 'bujia', bio: '程远志副将，盘踞清风寨',
     },
     caimao: {
       id: 'caimao', name: '蔡瑁', faction: 'wei', str: 70, int: 68, spd: 66,
@@ -343,6 +343,110 @@
 
   TSG.calcMaxSoldiers = function (base, growth, lv) {
     return Math.floor(base + growth * (lv - 1));
+  };
+
+  // 1226-Debug Item 29 · 队伍经验制：取消个人经验与换人重练惩罚，武将兵力由个人数值与队伍等级联动计算
+  TSG.getTeamLevel = function (state) {
+    if (!state) return 1;
+    if (typeof state.teamLv === 'number' && state.teamLv >= 1) return Math.floor(state.teamLv);
+    var pool = (state.party || []).concat(state.reserves || []);
+    var maxLv = 1;
+    for (var i = 0; i < pool.length; i++) {
+      if (pool[i] && typeof pool[i].lv === 'number' && pool[i].lv > maxLv) maxLv = Math.floor(pool[i].lv);
+    }
+    return maxLv;
+  };
+
+  TSG.calcUnitMaxSoldiers = function (tplOrUnit, teamLv) {
+    if (!tplOrUnit) return 200;
+    var tpl = (tplOrUnit.id && TSG.GENERALS && TSG.GENERALS[tplOrUnit.id]) || tplOrUnit;
+    var base = tpl.baseSoldiers || 300;
+    var growth = tpl.soldierGrowth || 80;
+    var lv = Math.max(1, Math.floor(teamLv || 1));
+    var str = (typeof tplOrUnit.str === 'number' ? tplOrUnit.str : tpl.str) || 60;
+    var intel = (typeof tplOrUnit.int === 'number' ? tplOrUnit.int : tpl.int) || 60;
+    var spd = (typeof tplOrUnit.spd === 'number' ? tplOrUnit.spd : tpl.spd) || 60;
+    // 个人三维加权系数（武/智/速共同影响统兵规模，保留武将个体差异）
+    var statMod = 0.90 + ((str * 0.45 + intel * 0.35 + spd * 0.20) / 100) * 0.22;
+    return Math.max(50, Math.floor((base + growth * (lv - 1)) * statMod));
+  };
+
+  TSG.syncPartyToTeamLevel = function (state) {
+    if (!state) return 1;
+    var tLv = TSG.getTeamLevel(state);
+    var maxLv = (TSG.CONFIG && TSG.CONFIG.MAX_LEVEL) || 50;
+    if (tLv > maxLv) tLv = maxLv;
+    state.teamLv = tLv;
+    state.teamExp = (typeof state.teamExp === 'number' && isFinite(state.teamExp) && state.teamExp >= 0) ? Math.floor(state.teamExp) : 0;
+    state.teamNextExp = TSG.nextExpFor(tLv);
+    var syncOne = function (g) {
+      if (!g) return;
+      g.lv = tLv;
+      g.exp = state.teamExp;
+      g.nextExp = state.teamNextExp;
+      if (TSG.recalcGeneral) TSG.recalcGeneral(g, state);
+    };
+    (state.party || []).forEach(syncOne);
+    (state.reserves || []).forEach(syncOne);
+    return tLv;
+  };
+
+  TSG.grantTeamExp = function (state, expGain) {
+    if (!state) return { leveled: false, oldLv: 1, newLv: 1, entries: [], leveledNames: [] };
+    var tLv = TSG.getTeamLevel(state);
+    var maxLv = (TSG.CONFIG && TSG.CONFIG.MAX_LEVEL) || 50;
+    var oldLv = tLv;
+    var prevMax = {};
+    var pool = (state.party || []).concat(state.reserves || []);
+    pool.forEach(function (g) { if (g && g.id) prevMax[g.id] = g.maxSoldiers || 0; });
+
+    state.teamLv = tLv;
+    var leadExp = (state.party && state.party[0] && typeof state.party[0].exp === 'number') ? state.party[0].exp : 0;
+    var baseExp = Math.max(typeof state.teamExp === 'number' && state.teamExp >= 0 ? state.teamExp : 0, leadExp);
+    state.teamExp = baseExp + Math.max(0, Math.floor(expGain || 0));
+    state.teamNextExp = TSG.nextExpFor(tLv);
+
+    var leveled = false;
+    while (state.teamLv < maxLv && state.teamExp >= state.teamNextExp) {
+      state.teamExp -= state.teamNextExp;
+      state.teamLv++;
+      state.teamNextExp = TSG.nextExpFor(state.teamLv);
+      leveled = true;
+    }
+
+    // 同步全部出阵与后备武将（零换人重练惩罚）
+    var entries = [];
+    var leveledNames = [];
+    var syncAfter = function (g, isReserve) {
+      if (!g) return;
+      g.lv = state.teamLv;
+      g.exp = state.teamExp;
+      g.nextExp = state.teamNextExp;
+      if (TSG.recalcGeneral) TSG.recalcGeneral(g, state);
+      if (leveled) {
+        g.soldiers = g.maxSoldiers;
+        g.wounded = false;
+        var hpGain = Math.max(0, g.maxSoldiers - (prevMax[g.id] || 0));
+        if (!isReserve) leveledNames.push(g.name + '（' + g.lv + '级）');
+        entries.push({
+          id: g.id,
+          name: g.name,
+          isReserve: !!isReserve,
+          oldLv: oldLv,
+          newLv: g.lv,
+          oldMax: prevMax[g.id] || 0,
+          newMax: g.maxSoldiers,
+          hpGain: hpGain,
+          strGain: 0,
+          intGain: 0,
+          spdGain: 0,
+          line: g.name + (isReserve ? '[备]' : '') + ' 随队升至 ' + g.lv + ' 级｜兵力上限 +' + hpGain,
+        });
+      }
+    };
+    (state.party || []).forEach(function (g) { syncAfter(g, false); });
+    (state.reserves || []).forEach(function (g) { syncAfter(g, true); });
+    return { leveled: leveled, oldLv: oldLv, newLv: state.teamLv, entries: entries, leveledNames: leveledNames };
   };
 
   TSG.getTroopType = function (gOrId) {
@@ -501,7 +605,12 @@
     var eq = TSG.getGeneralEquipBonuses(g);
     var rk = TSG.getRankMeta(g);
     var treeHp = (state && TSG.getTreeBonuses) ? (TSG.getTreeBonuses(state).hpPct || 0) : 0;
-    g.maxSoldiers = Math.floor((TSG.calcMaxSoldiers(tpl.baseSoldiers, tpl.soldierGrowth, g.lv) + eq.hpBonus) * (1 + treeHp + (rk.hpPct || 0)));
+    var useTeamFormula = !!(state && typeof state.teamLv === 'number' &&
+      (((state.party || []).indexOf(g) >= 0) || ((state.reserves || []).indexOf(g) >= 0)));
+    var baseMax = useTeamFormula
+      ? TSG.calcUnitMaxSoldiers(g, g.lv)
+      : TSG.calcMaxSoldiers(tpl.baseSoldiers, tpl.soldierGrowth, g.lv);
+    g.maxSoldiers = Math.floor((baseMax + eq.hpBonus) * (1 + treeHp + (rk.hpPct || 0)));
     if (g.maxSoldiers > oldMax && g.soldiers > 0) {
       g.soldiers = Math.min(g.maxSoldiers, g.soldiers + (g.maxSoldiers - oldMax));
     }

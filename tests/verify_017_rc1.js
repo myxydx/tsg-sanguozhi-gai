@@ -259,15 +259,15 @@ function main() {
   assert.strictEqual(B.enemyFormation, 'fengshi');
   assert.strictEqual(B.bossTelegraphTargetId, hulaoSt.party[0].id, 'Lv Bu half-HP shift must telegraph target');
 
-  // 五丈原司马懿半血八卦提示「重整」而非「改列」
+  // 五丈原司马懿半血严整阵提示「重整」而非「改列」（Item 25：八卦阵诸葛亮专属）
   const wzSt = makeGuangzongState(TSG);
   const smy = TSG.createGeneral('simayi', 25);
   B.start(wzSt, [smy], { isSiege: true, townId: 'wuzhang', skipRivalDialogue: true }, () => {});
-  assert.strictEqual(B.enemyFormation, 'bagua');
+  assert.strictEqual(B.enemyFormation, 'yanzheng');
   smy.soldiers = Math.floor(smy.maxSoldiers * 0.45);
   B.msgQueue = [];
   B.stepTurn();
-  assert.ok(B.msgQueue.some((m) => m.text.includes('敌军重整')), 'Sima Yi half-HP in bagua must say 敌军重整');
+  assert.ok(B.msgQueue.some((m) => m.text.includes('敌军重整')), 'Sima Yi half-HP in yanzheng must say 敌军重整');
 
   // 周瑜群体反灼火帅豁免（与单体一致）
   const battleSrc = fs.readFileSync(path.join(ROOT, 'src/engine/battle.js'), 'utf8');

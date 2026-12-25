@@ -6,15 +6,15 @@
   // 严守 file:// 零污染铁律：导出画布严禁调用 drawImage
   // ══════════════════════════════════════════════════════════════
   TSG.ChronicleUI = {
-    tab: 'chronicle', // 'chronicle' | 'dispatches' | 'roster'
+    tab: 'chronicle', // 'chronicle' | 'dispatches' | 'roster' | 'achievements'
     verdictIdx: 0,
     dispatchIdx: 0,
     rosterIdx: 0,
     rosterTierFilter: 'ALL',    // 'ALL' | 'L1' | 'L2' | 'L3' | 'L4'
     rosterFactionFilter: 'ALL', // 'ALL' | 'shu' | 'wei' | 'wu' | 'jin' | 'qun'
     rosterDetailMode: 'bio',    // 'bio' | 'hist'
-    storyCursor: 0,
     activeNote: null, // TSG.HIST_NOTES[id]
+    activeHubrisDiagram: false,
 
     reset: function () {
       this.tab = 'chronicle';
@@ -24,9 +24,9 @@
       this.rosterTierFilter = 'ALL';
       this.rosterFactionFilter = 'ALL';
       this.rosterDetailMode = 'bio';
-      this.storyCursor = 0;
       this.achScroll = 0;
       this.activeNote = null;
+      this.activeHubrisDiagram = false;
     },
 
     setRosterFilter: function (tier, faction) {
@@ -191,13 +191,8 @@
       var rosterCounts = (TSG.Roster && TSG.Roster.getCounts) ? TSG.Roster.getCounts(state) : { seen: rosterEntries.length, total: rosterCatalogTotal };
       ren.drawText(ctx, '谥评：【' + ep.title + '】  |  直书 ' + ch.honest + ' · 润色 ' + ch.spin + '  |  密信 ' + dispatches.length + '  |  将录 ' + rosterCounts.seen + '/' + rosterCounts.total, W / 2, by + 48, '#E6DEC8', 13, 'center', false);
 
-      // 顶部页签：[本纪] / [密信] / [将录] / [史传]
-      var storySt = (state.storyState && TSG.StoryState && TSG.StoryState.normalize)
-        ? TSG.StoryState.normalize(state.storyState)
-        : (state.storyState || { completedEvents: [], epitaph_gallery: [] });
-      var activeActId = (TSG.StoryFlow && TSG.StoryFlow.getActiveActId) ? TSG.StoryFlow.getActiveActId(storySt) : 'ACT_1';
-      var completedCnt = Array.isArray(storySt.completedEvents) ? storySt.completedEvents.length : 0;
-      var epiCount = Array.isArray(storySt.epitaph_gallery) ? storySt.epitaph_gallery.length : 0;
+      // 顶部页签：[本纪] / [密信] / [将录] / [战功]（1226-Debug Item 20：已移除「史传」）
+      if (this.tab === 'story') this.tab = 'chronicle';
       var achsAll = TSG.ACHIEVEMENTS || [];
       var achUlkMap = (state && state.unlockedAchievements) || {};
       var achUnlockedCnt = achsAll.filter(function (a) { return a && achUlkMap[a.id]; }).length;
@@ -205,10 +200,9 @@
         { id: 'chronicle', label: '［本纪］实录' },
         { id: 'dispatches', label: '［密信］(' + dispatches.length + ')' },
         { id: 'roster', label: '［将录］' + rosterCounts.seen + '/' + rosterCounts.total },
-        { id: 'story', label: '［史传］' + activeActId + '(' + completedCnt + ')' },
         { id: 'achievements', label: '［战功］' + achUnlockedCnt + '/' + achsAll.length },
       ];
-      var tw = 142, tGap = 8;
+      var tw = 164, tGap = 12;
       var tStartX = Math.floor(W / 2 - (tw * tabs.length + tGap * (tabs.length - 1)) / 2);
       for (var ti = 0; ti < tabs.length; ti++) {
         var tx = tStartX + ti * (tw + tGap), ty = by + 72, th = 26;
@@ -556,88 +550,6 @@
           }
         }
         ren.drawText(ctx, '↑/↓ / 滚轮 浏览   点击层级/势力筛选   ←/→ 切页签   H / Esc 收卷   已收录 ' + rosterCounts.seen + '/' + rosterCatalogTotal, W / 2, by + bh - 34, '#B8B09A', 12, 'center');
-      } else if (this.tab === 'story') {
-        var gateEval = (TSG.StoryFlow && TSG.StoryFlow.evaluateAct4IfGate)
-          ? TSG.StoryFlow.evaluateAct4IfGate(storySt)
-          : { unlocked: false, IF_C1_COURT: false, IF_C2_LOGISTICS: false, IF_C3_VETERANS: false };
-        var nextHit = (TSG.StoryFlow && TSG.StoryFlow.findLiveEventForContext)
-          ? TSG.StoryFlow.findLiveEventForContext(state, { trigger: 'manual' })
-          : null;
-        var sx = bx + 28, sy = by + 114, sw = bw - 56;
-        ctx.fillStyle = 'rgba(200, 162, 82, 0.08)';
-        ctx.fillRect(sx, sy, sw, 68);
-        ctx.strokeStyle = 'rgba(140, 109, 50, 0.45)';
-        ctx.strokeRect(sx + 0.5, sy + 0.5, sw - 1, 67);
-        ren.drawText(ctx, '当前幕：' + activeActId + '  ·  已完成事件 ' + completedCnt + ' / 30  ·  铭文 ' + epiCount, sx + 16, sy + 10, '#C8A252', 14, 'left', true);
-        ren.drawText(
-          ctx,
-          'IF 门控：朝局[' + (gateEval.IF_C1_COURT ? '达成' : '未满') + ']  粮秣[' + (gateEval.IF_C2_LOGISTICS ? '达成' : '未满') + ']  老臣[' + (gateEval.IF_C3_VETERANS ? '达成' : '未满') + ']  → ' + (gateEval.unlocked ? '可入克复长安IF线' : '正史线'),
-          sx + 16, sy + 38, gateEval.unlocked ? '#5A8F7B' : '#B8B09A', 12, 'left', false
-        );
-
-        var nextBtnY = sy + 82;
-        var epiList = Array.isArray(storySt.epitaph_gallery) ? storySt.epitaph_gallery : [];
-        var maxStoryItems = 1 + Math.min(6, epiList.length);
-        if (this.storyCursor >= maxStoryItems) this.storyCursor = 0;
-        if (this.storyCursor < 0) this.storyCursor = 0;
-        var btnFocused = this.storyCursor === 0;
-        ctx.fillStyle = nextHit
-          ? (btnFocused ? 'rgba(184, 59, 42, 0.88)' : 'rgba(184, 59, 42, 0.62)')
-          : (btnFocused ? 'rgba(84, 78, 68, 0.72)' : 'rgba(60, 56, 50, 0.5)');
-        ctx.fillRect(sx, nextBtnY, sw, 38);
-        ctx.strokeStyle = btnFocused ? '#C8A252' : (nextHit ? '#8C6D32' : '#5C5852');
-        ctx.lineWidth = btnFocused ? 2 : 1;
-        ctx.strokeRect(sx + 0.5, nextBtnY + 0.5, sw - 1, 37);
-        ren.drawText(
-          ctx,
-          (btnFocused ? '▶ ' : '') + (nextHit ? ('[推演当前幕间事件]  ' + nextHit.actId + ' · ' + (nextHit.event.title || nextHit.event.id)) : '四幕史传已全部推演完毕'),
-          W / 2, nextBtnY + 11, nextHit ? '#E6DEC8' : '#A89F8D', 13, 'center', !!nextHit || btnFocused
-        );
-        if (TSG.UIHitbox && nextHit) {
-          TSG.UIHitbox.register('chronicle_story_trigger', sx, nextBtnY, sw, 38, function () {
-            self.storyCursor = 0;
-            if (TSG.Game && TSG.Game.checkAndTriggerStoryFlow) {
-              TSG.Game.chronicleOpen = false;
-              TSG.Game.checkAndTriggerStoryFlow({ trigger: 'manual' });
-            }
-          });
-        }
-
-        var gy = nextBtnY + 54;
-        ren.drawText(ctx, '已解锁挽歌铭文（点击或 A/Enter 重阅黑底白字挽歌卡）：', sx, gy, '#C8A252', 13, 'left', true);
-        gy += 24;
-        if (epiList.length === 0) {
-          ren.drawText(ctx, '尚未解锁挽歌铭文——推进四幕剧情即可收入铭册。', W / 2, gy + 48, '#7D7666', 14, 'center');
-        } else {
-          for (var ei = 0; ei < Math.min(6, epiList.length); ei++) {
-            var ec = epiList[ei];
-            var col = ei % 2;
-            var row = Math.floor(ei / 2);
-            var cwCard = Math.floor((sw - 14) / 2);
-            var cxCard = sx + col * (cwCard + 14);
-            var cyCard = gy + row * 48;
-            var epiFocused = this.storyCursor === (ei + 1);
-            ctx.fillStyle = epiFocused ? 'rgba(200, 162, 82, 0.22)' : 'rgba(230, 222, 200, 0.06)';
-            ctx.fillRect(cxCard, cyCard, cwCard, 40);
-            ctx.strokeStyle = epiFocused ? '#C8A252' : '#8C6D32';
-            ctx.lineWidth = epiFocused ? 2 : 1;
-            ctx.strokeRect(cxCard + 0.5, cyCard + 0.5, cwCard - 1, 39);
-            ren.drawText(ctx, (epiFocused ? '▶ ' : '') + (ec.name || ec.id) + (ec.era ? (' · ' + ec.era) : ''), cxCard + 12, cyCard + 6, epiFocused ? '#C8A252' : '#E6DEC8', 12, 'left', true);
-            ren.drawText(ctx, (ec.epitaph || '').slice(0, 20), cxCard + 12, cyCard + 23, '#C8A252', 11, 'left', false);
-            if (TSG.UIHitbox) {
-              (function (cardRef, focusIdx) {
-                TSG.UIHitbox.register('chronicle_epi_' + cardRef.id, cxCard, cyCard, cwCard, 40, function () {
-                  self.storyCursor = focusIdx;
-                  if (TSG.Game && TSG.Game.showStoryEpitaphCards) {
-                    TSG.Game.chronicleOpen = false;
-                    TSG.Game.showStoryEpitaphCards([cardRef]);
-                  }
-                });
-              })(ec, ei + 1);
-            }
-          }
-        }
-        ren.drawText(ctx, 'LB/RB 或 ←/→ 切页签   ↑/↓ 选择   A/Enter 确认   B/H/Esc 收卷', W / 2, by + bh - 34, '#B8B09A', 12, 'center');
       } else if (this.tab === 'achievements') {
         var achStats = (state && state.stats) || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0 };
         var achUlk = (state && state.unlockedAchievements) || {};
@@ -671,6 +583,32 @@
         ren.drawText(ctx, 'LB/RB 或 ←/→ 切页签   ↑/↓/滚轮 翻页 (' + (this.achScroll + 1) + '/' + (achMaxScroll + 1) + ')   B/H/Esc 收卷', W / 2, by + bh - 34, '#B8B09A', 12, 'center');
       }
 
+      // 1226-Debug Item 33 · [本纪] 哀兵/骄兵循环图入口按钮与弹窗
+      if (this.tab === 'chronicle' && !this.activeNote && !this.activeHubrisDiagram) {
+        var hbx = bx + bw - 196, hby = by + bh - 44, hbw = 166, hbh = 26;
+        ctx.fillStyle = 'rgba(200, 162, 82, 0.16)';
+        ctx.fillRect(hbx, hby, hbw, hbh);
+        ctx.strokeStyle = '#C8A252';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(hbx + 0.5, hby + 0.5, hbw - 1, hbh - 1);
+        ren.drawText(ctx, '哀兵/骄兵循环图', hbx + hbw / 2, hby + 6, '#C8A252', 12, 'center', true);
+        if (TSG.UIHitbox) {
+          TSG.UIHitbox.register('chronicle_hubris_btn', hbx, hby, hbw, hbh, function () {
+            self.activeHubrisDiagram = true;
+          });
+        }
+      }
+      if (this.activeHubrisDiagram && ren.drawHubrisCycleDiagram) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+        ctx.fillRect(0, 0, W, H);
+        ren.drawHubrisCycleDiagram(ctx, 88, 76, W - 176, H - 152, state);
+        if (TSG.UIHitbox) {
+          TSG.UIHitbox.register('chronicle_hubris_close', 0, 0, W, H, function () {
+            self.activeHubrisDiagram = false;
+          });
+        }
+      }
+
       // [史注] 正史 / 演义对比弹窗
       if (this.activeNote) {
         var nx = 160, ny = 148, nw = W - 320, nh = 340;
@@ -698,14 +636,23 @@
     },
 
     handleKey: function (action, state) {
-      var tabOrder = ['chronicle', 'dispatches', 'roster', 'story', 'achievements'];
+      var tabOrder = ['chronicle', 'dispatches', 'roster', 'achievements'];
+      if (this.tab === 'story') this.tab = 'chronicle';
       if (action === 'tabPrev' || action === 'tabNext') {
         this.activeNote = null;
+        this.activeHubrisDiagram = false;
         var curTabIdx = tabOrder.indexOf(this.tab);
         if (curTabIdx < 0) curTabIdx = 0;
         var tabStep = action === 'tabPrev' ? -1 : 1;
         this.tab = tabOrder[(curTabIdx + tabStep + tabOrder.length) % tabOrder.length];
         if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
+        return true;
+      }
+      if (this.activeHubrisDiagram) {
+        if (action === 'confirm' || action === 'cancel' || action === 'chronicle') {
+          this.activeHubrisDiagram = false;
+          if (TSG.Audio) TSG.Audio.playSFX('cancel');
+        }
         return true;
       }
       if (this.activeNote) {
@@ -757,38 +704,6 @@
           else if (action === 'confirm') {
             this.rosterDetailMode = (this.rosterDetailMode === 'hist') ? 'bio' : 'hist';
             if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
-          }
-        }
-      } else if (this.tab === 'story') {
-        var stNorm = (state && state.storyState && TSG.StoryState && TSG.StoryState.normalize)
-          ? TSG.StoryState.normalize(state.storyState)
-          : ((state && state.storyState) || { epitaph_gallery: [] });
-        var stEpi = Array.isArray(stNorm.epitaph_gallery) ? stNorm.epitaph_gallery : [];
-        var maxItems = 1 + Math.min(6, stEpi.length);
-        if (this.storyCursor >= maxItems) this.storyCursor = 0;
-        if (action === 'up') {
-          this.storyCursor = (this.storyCursor - 1 + maxItems) % maxItems;
-          if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
-        } else if (action === 'down') {
-          this.storyCursor = (this.storyCursor + 1) % maxItems;
-          if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
-        } else if (action === 'confirm') {
-          if (this.storyCursor === 0) {
-            var liveHit = (TSG.StoryFlow && TSG.StoryFlow.findLiveEventForContext)
-              ? TSG.StoryFlow.findLiveEventForContext(state, { trigger: 'manual' })
-              : null;
-            if (liveHit && TSG.Game && TSG.Game.checkAndTriggerStoryFlow) {
-              TSG.Game.chronicleOpen = false;
-              TSG.Game.checkAndTriggerStoryFlow({ trigger: 'manual' });
-            } else if (TSG.Audio) {
-              TSG.Audio.playSFX('cancel');
-            }
-          } else {
-            var pickedCard = stEpi[this.storyCursor - 1];
-            if (pickedCard && TSG.Game && TSG.Game.showStoryEpitaphCards) {
-              TSG.Game.chronicleOpen = false;
-              TSG.Game.showStoryEpitaphCards([pickedCard]);
-            }
           }
         }
       } else if (this.tab === 'achievements') {

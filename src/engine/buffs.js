@@ -66,7 +66,7 @@
       },
     },
     shihun: {
-      name: '暗影噬魂',
+      name: '破釜沉舟',
       kind: 'mixed',
       desc: '计策威力+28%、消耗-20%，每回合自损3%兵',
       mods: { spDiscount: 0.20, magicMult: 1.28 },
@@ -177,13 +177,13 @@
       },
     },
     curse_drain: {
-      name: '摄魂迷雾',
+      name: '军心困顿',
       kind: 'debuff',
       desc: '计策消耗+25%',
       mods: { spCostMult: 1.25 },
     },
     curse_bleed: {
-      name: '暗影灼伤',
+      name: '粮道受阻',
       kind: 'debuff',
       desc: '每回合全军损兵4%',
       hooks: {

@@ -67,13 +67,6 @@
           items.push({ kind: 'branch', branch: br, label: '［支线］' + (br.entryLabel || br.title) });
         });
       }
-      if (TSG.StoryFlow && typeof TSG.StoryFlow.findLiveEventForContext === 'function' && this.town) {
-        var sfHit = TSG.StoryFlow.findLiveEventForContext(this.state, { trigger: 'enterTown', townId: this.town.id }) ||
-          TSG.StoryFlow.findLiveEventForContext(this.state, { trigger: 'manual', townId: this.town.id });
-        if (sfHit && sfHit.event) {
-          items.push({ kind: 'storyFlow', hit: sfHit, label: '［史传］' + (sfHit.event.title || sfHit.event.id) });
-        }
-      }
       items.push({ kind: 'back', label: '返回' });
       return items;
     },
@@ -313,7 +306,32 @@
         var all = this.getAllGenerals();
         if (action === 'up') { this.subIdx = (this.subIdx - 1 + all.length) % all.length; TSG.Audio.playSFX('cursor'); }
         else if (action === 'down') { this.subIdx = (this.subIdx + 1) % all.length; TSG.Audio.playSFX('cursor'); }
-        else if (action === 'left' || action === 'right') {
+        else if (action === 'quickForm') {
+          var fGateTF = TSG.canUseFormation ? TSG.canUseFormation(this.state, 'heyi') : { ok: true };
+          if (!fGateTF.ok) {
+            this.state.formation = 'san';
+            if (TSG.Audio) TSG.Audio.playSFX('cancel');
+            this.say(fGateTF.reason, 'formation');
+            return;
+          }
+          var fOrdTF = (TSG.FORMATION_ORDER || ['san']).map(function (id) { return TSG.FORMATIONS[id]; });
+          var curIdxTF = fOrdTF.findIndex(function (f) { return f && f.id === self.state.formation; });
+          var stTF = this.getStrategist();
+          var tLvTF = TSG.getTeamLevel ? TSG.getTeamLevel(this.state) : (stTF ? stTF.lv : 1);
+          var nextTF = fOrdTF[0];
+          for (var fiTF = 1; fiTF <= fOrdTF.length; fiTF++) {
+            var cdTF = fOrdTF[(curIdxTF + fiTF) % fOrdTF.length];
+            if (!cdTF) continue;
+            if (cdTF.lakeBook && !(this.state.reedLake && this.state.reedLake.book)) continue;
+            if (cdTF.requireStrategist && (!stTF || stTF.id !== cdTF.requireStrategist)) continue;
+            if ((cdTF.unlockLv || 1) <= tLvTF && (cdTF.minInt || 0) <= (stTF ? TSG.getGeneralInt(stTF) : 0)) {
+              nextTF = cdTF; break;
+            }
+          }
+          this.state.formation = nextTF.id;
+          TSG.Audio.playSFX('confirm');
+          this.say('已切换阵型为「' + nextTF.name + '」：' + nextTF.desc, 'formation');
+        } else if (action === 'left' || action === 'right') {
           // 设为军师
           var picked = all[this.subIdx];
           if (this.state.party.some(function (p) { return p.id === picked.id; })) {
@@ -474,7 +492,7 @@
             this.state.gold -= costH;
             this.state.recruitedHidden = this.state.recruitedHidden || {};
             this.state.recruitedHidden[hid] = true;
-            var lv = Math.max(4, this.state.party[0].lv);
+            var lv = TSG.getTeamLevel ? TSG.getTeamLevel(this.state) : Math.max(4, this.state.party[0].lv);
             var ng = TSG.createGeneral(hid, lv);
             if (this.state.party.length < TSG.CONFIG.MAX_PARTY) {
               this.state.party.push(ng);
@@ -495,9 +513,6 @@
             this.subIdx = 0;
           } else if (pickedAf.kind === 'branch' && pickedAf.branch && TSG.Branch) {
             TSG.Branch.start(this.state, pickedAf.branch.id, null, { returnScene: 'town', returnTown: this.town });
-          } else if (pickedAf.kind === 'storyFlow' && TSG.Game && typeof TSG.Game.checkAndTriggerStoryFlow === 'function') {
-            var townRef = this.town;
-            TSG.Game.checkAndTriggerStoryFlow({ trigger: 'manual', townId: townRef ? townRef.id : null });
           } else if (pickedAf.kind === 'back') {
             this.mode = 'menu';
           }
@@ -734,7 +749,7 @@
           var isSt = self.state.strategistId === g.id;
           var roleObj = TSG.getGeneralRole ? TSG.getGeneralRole(g) : null;
           var rShort = roleObj ? roleObj.short : '';
-          var rowTag = pIdx >= 0 ? '[出阵]' : '[备]';
+          var rowTag = pIdx === 0 ? '[1·大将]' : (pIdx > 0 ? '[' + (pIdx + 1) + '位]' : '[备]');
           var swapMark = (self.swapIdx !== null && pIdx === self.swapIdx) ? '★' : '';
           return swapMark + rowTag + (isSt ? '[师]' : '') + (g.wounded ? '[伤]' : '') + ' ' + g.name + (rShort ? '·' + rShort : '') + ' Lv' + g.lv + ' 武' + g.str + ' 智' + g.int + ' 速' + g.spd;
         });
@@ -755,13 +770,28 @@
         if (TSG.UIHitbox) {
           TSG.UIHitbox.register('form_strategist', W - 156, botY + 14, 120, 30, function () { self.handleKey('right'); });
         }
+        ctx.fillStyle = '#181511';
+        ctx.fillRect(W - 288, botY + 14, 122, 30);
+        ctx.strokeStyle = C.gold;
+        ctx.strokeRect(W - 287.5, botY + 14.5, 121, 29);
+        ren.drawText(ctx, '[Q] 切换阵型', W - 227, botY + 22, C.gold, 12, 'center', true);
+        if (TSG.UIHitbox) {
+          TSG.UIHitbox.register('form_quick_form', W - 288, botY + 14, 122, 30, function () { self.handleKey('quickForm'); });
+        }
+        var curFmT = TSG.getEffectiveFormation ? TSG.getEffectiveFormation(this.state) : (TSG.FORMATIONS[this.state.formation] || TSG.FORMATIONS.san);
+        var curStT = this.getStrategist();
+        var stSkillsT = (curStT && TSG.SKILL_ORDER)
+          ? TSG.SKILL_ORDER.map(function (id) { return TSG.SKILLS[id]; }).filter(function (sk) {
+              return sk && (sk.unlockLv || 1) <= (TSG.getTeamLevel ? TSG.getTeamLevel(self.state) : curStT.lv);
+            }).slice(0, 4).map(function (sk) { return sk.name; }).join('/')
+          : '';
         var curRole = (curF && TSG.getGeneralRole) ? TSG.getGeneralRole(curF) : null;
         var curPass = (curF && TSG.getGeneralPassive) ? TSG.getGeneralPassive(curF.id) : null;
         var syns = TSG.getActiveSynergies ? TSG.getActiveSynergies(this.state.party) : [];
         if (this.swapIdx !== null && this.state.party[this.swapIdx]) {
-          ren.drawText(ctx, '换位模式：已选【' + this.state.party[this.swapIdx].name + '】→ 选另一人Enter互换 / 再按Enter调出 / X取消', 34, botY + 14, C.gold, 14, 'left', true);
+          ren.drawText(ctx, '换位模式：已选【' + this.state.party[this.swapIdx].name + '】→ 选另一人Enter互换 / 再按Enter调出 / X取消', 34, botY + 14, C.gold, 13, 'left', true);
         } else {
-          ren.drawText(ctx, '编成所：Enter 选定换位/入阵（双击出阵将调离）  |  ←/→ 任命军师', 34, botY + 14, C.gold, 14, 'left', true);
+          ren.drawText(ctx, '当前阵型：' + curFmT.name + '  |  军师：' + (curStT ? curStT.name : '无') + (stSkillsT ? ('（技：' + stSkillsT + '）') : ''), 34, botY + 14, C.gold, 13, 'left', true);
         }
         if (curF) {
           var rowTxt = '';
