@@ -1,6 +1,6 @@
 # 《吞食天地：三国志改》— SYNC_HUB（跨端自动协作中枢）
 
-> **最后自动同步**：2026-12-25 15:40:49 UTC | **当前版本**：`v1.0.17-task018` | **HEAD**：`767adc1` | **状态**：工作区干净
+> **最后自动同步**：2026-12-25 16:05:49 UTC | **当前版本**：`v1.0.17` | **HEAD**：`0e104fb` | **状态**：工作区干净
 > **给 Gemini 的说明**：第 1~4 节由 Antigravity 从本地 Git 仓库自动生成（含全量 `balance_latest.csv`），可直接据此评审、出 SPEC 或调参。
 > **回传指令**：请将结论、下一步任务或新 Google Doc 规格书链接写入第 6 节「Gemini → Antigravity 指令区」，并标记 `Status: PENDING`。
 
@@ -44,16 +44,16 @@
 ## 2. 近期提交与代码基线
 
 ```text
+0e104fb release(v1.0.17): merge v1.0.16-rc2 (141 live assets) + v1.0.17-task018 (15-item debug) to master as locked release
+23f92e8 docs(sync): sync TASK-18 completion handoff to SYNC_HUB (v1.0.17-task018)
 767adc1 feat(task18): 15-item debug pass, weapon FX, row removal, commander/inspect UI, cutscene audit & hist quotes (v1.0.17-task018)
+77692a9 chore(sync): update SYNC_HUB for v1.0.16-rc2 (--apply 141 live assets)
+a7a2f61 feat(assets): apply 109 approved preview assets to live assets/ (v1.0.16-rc2)
+adc340b chore(sync): update SYNC_HUB for Task 017 (v1.0.16-rc1, REVIEW_READY)
 cada200 feat(task17): v1.0.16-rc1 branch merge, thunder defense fix, battle/explore UX & 15-file P0=0 (v1.0.16-rc1)
 698e8aa chore(sync): update SYNC_HUB for Task 016 (v1.0.15-task016, REVIEW_READY)
 242a588 feat(task16): 109-asset QA contact sheet, 184 town roster NPCs, rival dialogues, P1 cleanup & full scene wiring (v1.0.15-task016)
 561062d chore(sync): update SYNC_HUB for Task 015 (v1.0.14-task015, REVIEW_READY)
-4bab5ee feat(task15): complete 109/109 preview assets (18 portraits, 8 archetypes, 10 sprites, 2 bgs) & audio hardening (v1.0.14-task015)
-c271e53 feat(task15-wip): harden 8-channel audio fallback, upgrade review wall & slicing/dry-run pipeline (38 imgs pending quota)
-fb8cd2c chore(sync): update SYNC_HUB for Task 014 (v1.0.13-task014, REVIEW_READY)
-3211d88 feat(task14): 244-figure historical roster, 20 portraits + 8 archetypes & variant renderer (v1.0.13-task014)
-836dc80 chore(sync): update SYNC_HUB for Task 013 (v1.0.12-task013, REVIEW_READY)
 ```
 
 **关键数据结构与红线基线**：
@@ -61,30 +61,21 @@ fb8cd2c chore(sync): update SYNC_HUB for Task 014 (v1.0.13-task014, REVIEW_READY
 - 存档兼容入口：`TSG.Save.normalize()`（`startNewGame()` 与读档共用），新增/核心字段：`activeBuffs`、`hubris (0..100)`、`General.wounded`、`TSG.STRATEGIST_TRAITS`。
 - 低饱和古风色板 `TSG.UI_PALETTE`（漆金 `#C8A252` / 朱砂 `#B83B2A` / 青玉 `#5A8F7B` / 宣纸 `#E6DEC8` / 墨黑）；战斗台词硬节流（野战 0 句、攻城 ≤2 句）。
 
-**最新版本变更（v1.0.17-task018）**：
+**最新版本变更（v1.0.17）**：
 
-## [v1.0.17-task018] - 2026-12-25
+## [v1.0.17] - 2026-12-26
 
-> 执行 `SYNC_HUB [TASK-18] 实机 Debug 15 项清单与视听/文案/战斗精简专项`（隔离分支 `feat/agy-task18-debug`，基线 `cada200` / `v1.0.16-rc1`，严格预览制，未触碰正式 `assets/`）。
+> **主分支锁定版发布**：按用户确认解除冻结，将 `v1.0.16-rc2`（`77692a9` / `a7a2f61`，**141 项正式视觉资产**）与 `v1.0.17-task018`（`23f92e8` / `767adc1`，**Task 18 全部 15 项 Debug 与精简改动**）正式合入主分支 `master` 并打标 `v1.0.17`；此前 `master` 上未提交试作文件已无损备份至 `git stash`。
 
-### 新增与完善 (Added & Changed)
-- **18.1–18.2 立绘回退与敌军 2 帧精灵接线**（`src/engine/portrait_variants.js`、`src/engine/renderer.js`、`src/engine/assets.js`、`src/engine/sprites.js`）：新增 `resolveArchetypeForUnit(unit)`，黄巾等敌将无正式 JPG 时统一经由 `PortraitVariants` 渲染（`chengyuanzhi` → `arch_general_heavy`），移除 `drawPortrait` 的 `roleTier !== "L1"` 限制并在 `drawCutInBanner`/`drawDualDialog` 补齐回退；新增只读 `getPortraitAndBattleMappingAudit()`；升级非 2f 战斗精灵兜底造型（阵营肩甲/金边/统帅羽冠）。
-- **18.3 桃园结义过场对齐与全 30 事件审计**（`src/scenes/town_walk.js`、`src/scenes/main.js`、`tools/audit_cutscenes.js`）：`resolveNpcPortrait` 对旁白/系统/调查/发现私藏返回 `null`，`renderBanterOverlay` 单框绘制并经 `resolveArchetypeForUnit` 确定性解析 15 名平民/武将头像；新增 `tools/audit_cutscenes.js` 全量审计 **30 事件 / 604 拍，`brokenCount = 0 / misalignedCount = 0`**（报告见 `tests/reports/cutscene_audit_latest.json`）。
-- **18.4 城池网格对齐与漂移像素云**（`src/scenes/town_walk.js`、`src/scenes/world.js`）：移除废弃 `"3": "铁"` 铁匠铺牌匾，按双排屋顶/檐墙对齐并限定 `"5"` 旗帜及 4 种地标绘制于 32×32 单元格内，迁开遮挡门口的地标坐标；大地图黑块云影替换为低饱和漂移像素轻云。
-- **18.5 音频审计（只读实测）**：实测 `assets/audio/` 仅含 `.keep`，**`0/8` 真实 Lyria MP3 在盘**，全部 8 个通道静默回退至 **`14` 首 Web Audio 合成音轨**（`-14 LUFS` / `0.45s` crossfade / `128 kbps` / `30s` loop 规格）。
-- **18.6 四系武器特效（仅我方触发）**（`src/config.js`、`src/data/generals.js`、`src/engine/battle.js`、`src/engine/renderer.js`）：剑先手（`spdBonus: 8`、`initBonus: 12`、`evadeBonus: 0.05`）、弓连射（`doubleChance: 0.22`、`doubleMult: 0.45`）、枪会心（`critBonus: 0.12`、`defIgnore: 0.08`）、刀防反（`counterChance: 0.18`、`counterDefBonus: 0.12`、`counterMult: 0.45`、`killMorale: 4`）；`critBonus`/`doubleChance`/`counterChance`/`defIgnore` 在 `battle.js` 限定仅我方生效；换装界面新增 `特性[剑/弓/枪/刀/扇]` 显示。
-- **18.7–18.9 去前/中/后排、大将显示与「敌情」检查**（`src/config.js`、`src/engine/battle.js`、`src/engine/actor_anim.js`、`src/scenes/town.js`、`src/scenes/world.js`）：中性化 `TSG.ROW_SLOTS` 并移除战斗/大地图/编成所 `[前]/[中]/[后]` 标签与阵位阶梯；新增与阵位序号无关的军师/辅政护卫减伤（有存活非军师/辅政队友时受物伤 `×0.80`）并将攻城地宫敌军系数微调至 `1.20`；统一 `我军大将`/`敌军大将` 与 `[大将]` 前缀、底座漆金细环及仅大将触发「仁德」飘字；战斗菜单索引 `6` 新增零回合消耗「敌情」查看面板。
-- **18.10–18.12 局部小地图、正史定论·裴注与低频酒馆彩蛋**（`src/engine/renderer.js`、`src/scenes/world.js`、`src/scenes/town.js`、`src/data/roster_catalog_200.js`、`src/scenes/chronicle_ui.js`、`src/data/story_assets.js`、`src/scenes/town_walk.js`）：新增 `24×14` 局部「当前战区」小地图（保持全国 `showMinimap = false`）并收敛信息面板霓虹色至 `TSG.UI_PALETTE`；收录 **8 条** 《三国志》/《华阳国志》/裴注引文并支持编年史名册 `[正史定论·裴注]` 切换；新增 **7 条** 低频酒馆《新三国》风味彩蛋（`visits % 3 === 2` 且每存档 `seenFlavorEggs` 仅一次，零渗入正剧事件 JSON）。
+### 合并内容 (Merged)
+- **视觉资产全量上线（`v1.0.16-rc2`）**：立绘 `85/85`、原型底图 `8/8`、战斗 2 帧精灵 `36/36`、战役/结局背景 `12/12`（合计 **`141`** 项正式视觉资产，`TSG_ASSET_VERSION = '1.0.16'`；8 首 Lyria MP3 仍由 14 曲 Web Audio 合成器静默回退）。
+- **Task 18 全量修复（`v1.0.17-task018`）**：18.1–18.12 全部合入（立绘回退硬化、敌军 2f 接线、桃园结义过场修复与 30 事件零错乱审计、城池对齐与漂移云、四系武器特效、去前/中/后排与军师/辅政护卫减伤 `×0.80`、大将标识与专属「仁德」飘字、零回合「敌情」查看、局部任务小地图与克制色板、8 条正史定论·裴注、7 条低频酒馆彩蛋）。
 
-### 验证与回归 (Verified)
-- **自动化测试**：全套 **`22/22 PASS, 0 FAIL`**（新增 `tests/verify_018_debug_and_polish.js`；同步更新 `tests/verify_013_polish_pass.js` 的 `我军大将/敌军大将` 断言）。
-- **过场与文本审计**：`audit_cutscenes.js` **`30 事件 / 604 拍，broken=0 / misaligned=0`**；`scan_text_audit.js` **`15 文件，P0 = 0 / P1 = 5`**。
-- **平衡模拟（`sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (18/0/0)`、`strategist 78.33% (10/8/0 ALERT=0)`、`epic 63.89% (10/3/5 TOO_EASY / 0 TOO_HARD / 0 TIMEOUT_RISK)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS (0 errors)`。相对 `v1.0.16-rc1`（`strategist 70.93%` / `epic 54.26%`）分别上浮 `+7.40%` / `+9.63%`，系 18.6 我方武器特效与 18.7 军师/辅政护卫减伤（`×0.80`）的预期结果。
-- **资产与零依赖红线**：`git diff --name-only cada200 -- assets/` 为空；无 `package.json`/`node_modules/`；变更 `src/` 零 `fetch(` / `getImageData(`。
-
-### 数据结构与存档兼容性 (Data & Save Compatibility)
-- 是否变更 `TSG.Game.state` 字段：仅按需写入可选映射 `seenFlavorEggs: {}`（100% 向前兼容旧存档，缺省视为空对象）。
-- 正式 `assets/` 改动：无（严格预览制，未执行 `--apply`）。
+### 验收结果 (Verified)
+- **全量自动化测试**：**`22/22 PASS, 0 FAIL`**（`verify_006` 实测正式视觉资产 **`141/141 HTTP 200`**，`verify_018` 实测 18.1–18.12 全通）。
+- **过场与文本审计**：`audit_cutscenes.js` **`30 事件 / 604 拍，brokenCount = 0 / misalignedCount = 0`**；`scan_text_audit.js` **`15 文件，P0 = 0 / P1 = 5`**。
+- **平衡模拟（`sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (18/0/0)`、`strategist 78.33% (10/8/0 ALERT=0)`、`epic 63.89% (10/3/5 TOO_EASY / 0 TOO_HARD / 0 TIMEOUT_RISK)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS (0 errors)`。
+- **资产与零依赖红线**：立绘 `85`、原型底图 `8`、战斗 2f `36`、背景 `12`（合计 `141`）；`audio_mp3 = 0`（14 曲 Web Audio 合成器回退）；根目录无 `package.json`/`node_modules/`。
 
 ---
 
@@ -216,7 +207,7 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
     - **验证与平衡提示**：`verify_001..verify_009 PASS`；`sim_balance --runs=30 --seed=42` 54 组为 `normal 100.00% (18/18 PASS)`、`strategist 74.63% (0 ALERT)`、`epic 53.15% (0 timeout, 0 BOSS_PHASE_SKIP)`，因工作区已有 `ENEMY_TRAIT_DEFS` / 4 系 16 节点技能树改动导致 `epic` 出现 4 条 `TOO_EASY`（`jingzhou/hanzhong/wuzhang/jianye`），待后续如需收紧再微调。
 
 
-**Codex 本地修复（尚未提交）｜导入备份前检查全部栏位，写入后回读，失败时尝试恢复旧存档和设置。verify\_001 至 verify\_009 全部通过。请 Gemini 评审旧版备份是否存在空队伍或无 id 武将，并在第 6 节确认 Task 010 优先级。****Task 010 史诗难度调优（本地待评审，未发布）｜仅调整荆州、汉中、五丈原、建业的敌军兵力与攻击倍率。基础策略每关 30 场（种子 42）胜率依次为 63.33%、60%、50%、50%，其余 50 组结果不变。全表 43 组通过、11 组警告、0 组告警。每关 100 场（种子 101）复测为 62%、60%、47%、62%。长安在复测中调整前后均为 72%，建议继续观察。verify\_001 至 verify\_010 全部通过。请 Gemini 评审本轮调整。****FC 风格日式 RPG 首段试作《桃园旧渡》（本地未发布）｜保留五人菜单回合制与线性主线。桃园结义后调查村中旧井，可驾船登岛、解雁归祠石印、收田畴、得听潮剑与疾风果。雁行图解锁雁行阵及军师三级回潮计。张角雷劫前可主动防御，赤壁军师和史诗档敌方攻击倍率调至 1.12 和 1.00。11 套自动测试通过。当前标准模拟 54 组中 43 组通过，11 组警告，0 组告警。请 Gemini 评审探索提示与奖励强度。****城镇探索第二批（本地未发布）｜调查洛阳、隆中茅庐、汉中的石灯，分别进入藏书台、水榭、雪栈。三关可独立完成，支持撤步，退出重置本次布局。奖励包括墨经残卷、黄月英与机弩计、神臂弩。已补黄月英与田畴的像素头像。12 套自动测试通过，标准 54 组模拟与上次逐行一致。机弩计破甲两回合，黄月英主计延长一回合，神臂弩对破甲目标普攻额外增伤 15%。请 Gemini 评审这个组合在中后期的强度。****GPT 独立审计｜v1.0.8-task009 · d9124e2（实现 bd274bf）****结论：先处理可触发的黄巾贬称和结局旁白。四张像素立绘可交 agy 验收。Task 010 与导入补丁均暂缓整包提交。本轮只读剧本和代码，未改主线、数值、测试或收件箱。****取证范围：本地 HEAD 和本地记录的 origin/master 为 30093eb，较指定提交仅 docs/SYNC_HUB.md 有差异。以下行号取自 d9124e2，未将工作区试作当作发布基线。审计覆盖 data/story/act1\_events.json 至 act4\_events.json、src/data/story.js 和 src/data/story\_assets.js。四幕分别 7/10/5/8 事件、64/86/44/70 节拍。dialogue 与 dialogue\_beats 的正文一致，合计 30 事件、264 节拍，另查挽歌、支线、提示与人物条目。下列 \# 从第 1 拍起算。****一、去污名化与阵营定性****P0｜五词精确命中共 2 处，均在 src/data/story.js。L14 RECRUIT\_ZHANGFEI\_DIALOG 把“黄巾贼”与集体烧杀绑定，城内招募实际引用见 src/scenes/town\_walk.js L606。L54 CAMP\_BANTER 的“狗贼”是虎牢语境，不能计成黄巾称谓。“贼寇、逆贼、妖人”未命中。四幕 JSON 与 story\_assets.js 五词均为零。基线 verify\_009 L159、184 只查节拍且词表不全，建议 agy 补六文件扫描，台词、注释、史料引述分列。****P0｜story.js 清风寨相关 L33、40–41、403、405、524 有“山贼、毛贼、贼人”。L403 直指程远志与邓茂，L524 另称趁乱筑寨，先厘清身份，不将山寨劫掠泛化为黄巾群体。L432 徐州败战提示直称“黄巾流寇”。L136–138、217、409–412 把张角与“妖法、太平妖术、妖阵”绑定，救饥仅在备选台词等处。L377 章纪把破广宗与消灭“乱世病根”相连。L44、525 的历史简称与叙事标签分开审。败战提示有实际入口，见 main.js L1822。****P1｜story.js L51、428、571、910、941 分别涉及讨贼、董胖子与老贼、汉贼、北贼。分清武将偏见、引语和旁白，避免系统替阵营背书。L244、256、272、276、284 招降反复以归刘证明正义，L722、767 将占城等同民心归附或永保安宁。L427、434 鼓励城内火攻，未交代波及民居的风险。可保留 L61、113–117 的自问与 L660、676、693 的火攻顾虑。****P1｜story\_assets.js L17、49 起事叙述宜与失田背景连读。L67、319、344、428、441、502、691 的仁德与复汉评价须区分人物口吻和结局条件。L207–208 的“蛮王、夷帅”按演义与史注语境复核。已有反证见 L225 广宗残简、L420–421 赋税征粮、L444–446 青壮离田、L634 孟获质问强征、L710 张角抚饥。部分在战后、声望分支或支线，不能替代必经场景。****二、四幕逐事件复核｜保留已有反证，不要求每场挽歌重述战役****264 拍的署名发言者中未见黄巾当事人或明确以普通农户、流民身份直接发言者。优先区分护民意图、实际结果和由谁支付代价。****ACT 1 · act1\_events.json****A1\_E01\_YELLOW\_TURBAN\_PROLOGUE \#1–7 已有灾荒、失田与粮尽，缺道众自身处境。A1\_E02\_REC\_GUAN\_ZHANG \#1–8 只见乡勇动机，须与招募旧文本一起审。****A1\_E05\_HULAO\_VANGUARD \#2–6 已见迁徙和耗粮，缺粮源与守军立场。A1\_E06\_FIVE\_PASSES\_SLICE \#5–10 保留守关者职责冲突，乌巢仅远闻，关注断粮影响并保持 cutscene\_only。A1\_E08\_THREE\_VISITS\_LONGZHONG \#2–7 从流民转向据地，未问本地承担。****A1\_E09\_CHANGBAN\_REC\_ZHAO \#2–11 百姓拖慢行军，结果只重点确认家眷安全，赤壁一拍收束。A1\_E10\_ACT1\_EPITAPH\_HOOK \#2–6 已提收葬、轻赋，核对“没丢下乡亲”是否有依据。****ACT 2 · act2\_events.json****A2\_E01\_NANJUN\_FOUR\_COMMANDERIES \#2–6 府库供军半年，缺民粮与留种。A2\_E02\_REC\_HUANG\_ZHONG \#2、9–10 断粮由仁义归降收束，缺城中配给。A2\_E03\_DEATH\_ZHOU\_YU \#2–7 江东上游自保是正例。****A2\_E04\_REC\_MA\_CHAO \#2–3、7–10 有离散之苦，成都开城意愿跳步。A2\_E05\_DEATH\_PANG\_TONG \#2–8 速定即安民，雒城损失集中于名将。A2\_E06\_HANZHONG\_CAO\_ZHANG\_CUT \#2、6 将迁民直接等同休养，漏弃田安置。****A2\_E07\_FLOOD\_SEVEN\_ARMIES \#2、6–8 保留田舍淹没、降卒与民粮冲突，需检视漕粮调出地。A2\_E08\_DEATH\_GUAN\_FAMILY \#2–5 家属仅作军心变量，缺吴军接管动机与家属去向。A2\_E09\_DEATH\_ZHANG\_FEI \#2–5 旁白“生祸心”压过军纪暴力，挽歌 L965 已有鞭挞线索。A2\_E10\_YILING\_BAIDI\_ENTRUST \#3 认责可保留，缺战死者家庭后果。****ACT 3 · act3\_events.json****A3\_E01\_NANZHONG\_PACIFY \#1、3、5–8 以平叛及军资收尾，输牛对耕作的影响缺席，对照支线 L634。A3\_E02\_QISHAN\_JIETING \#8–10 迁西县民紧接丞相严明评价，缺被迁者损失。A3\_E03\_DEATH\_ZHAO\_YUN \#3 与挽歌已有蜀民疲惫，保留。A3\_E04\_SUPPLY\_LIMIT\_SWITCH \#2–5 运粮损耗具体，补查转运者徭役。A3\_E05\_DEATH\_ZHUGE\_LIANG \#3、8 “安居无扰”属将领判断，撤退时田收及迁徙仍待交代。****ACT 4 · act4\_events.json****A4\_E01\_GONGSUN\_YUAN\_SIDE \#2–3 及挽歌 L104 以辽东“僭号”反衬季汉“守义”，围城饥困未展开。A4\_E02\_LONGYOU\_DANGU \#5、8–10 有疲民、败责与厌战，可作参照。A4\_E03\_TAZHONG\_GARRISON \#2–6 “奸佞”遮蔽朝廷与前线的粮役分歧。****A4\_E04\_JIange\_YINPING\_MIANZHU \#3–9 殉节与成都安危并列，缺江油居民和降守两难。A4\_E05A\_ENDING\_HISTORICAL \#2、5–6 张翼“未曾负民”与旁白史评叠加，抵消段谷反思，核对“正史有云”出处。A4\_E05B\_ENDING\_IF\_CHANGAN \#6–9 敌将代百姓确认民心，减税尚是命令，缺战后粮源。两线互斥与 IF\_C1–C3 保持不变。****A4\_E06A\_AFTERMATH\_LU\_KANG \#2–6 羊陆互信可保留，建业易手未见居民处境。A4\_E06B\_AFTERMATH\_META\_CHEAT \#2–7 反思疲民仍较抽象，宜回扣前述具体代价。以上为审计定位，由 Gemini 定稿。****三、美术与提交评审****立绘｜assets/portraits/{pangtong,lumeng,guohuai,dengai}.jpg 已在本地原路径换成 169×169 sRGB 像素 JPG，已逐张解码目检。基线 assets.js L8–14 路径相符。请 agy 验证缓存、零 404 与实机对白，不改暂缓五图或音频。****Task 010｜四关顺序为荆州、汉中、五丈原、建业。原版 epic 基础策略胜率 73.33/73.33/86.67/76.67%。规范记录种子 42 每关 30 场为 63.33/60/50/50%。现有工作区 CSV 为 66.67/60/50/46.67%，仍为 43 PASS、11 WARN、0 ALERT，但与基线有 30 行更动。src/config.js L370 另含赤壁军师、史诗攻击变更，且技能树等已变。四关方案可送审，勿将混合结果归因给四关。请 agy 在指定基线上隔离 L371、373、375、378 的 epic 差异，获准后按同种子复跑并核对其余 50 行，再用独立种子复核。冻结曲线暂不直接提交。****存档｜预检、写后回读、逆序恢复方向可保留。暂缓提交。工作区 save.js L26–27、372–399 仅要求武将 ID 非空，未明确验证版本、未知 ID、重复与超编、关键数值；先定旧版及试作武将迁移规则。storage\_adapter.js L27、44 允许只有读写的后端，save.js L419 回滚新栏却依赖删除，可能残留。无持久存储时内存回读成功也不代表落盘。请 agy 在写前确认回滚能力，覆盖旧档、未知版本、部分损坏、第二栏失败、设置失败、无删除与恢复失败。L119 附近 seenCeremonies 迁移另拆。仅静态评审，本轮未执行回归。****GPT 补充复核｜2026-12-25 · d9124e2 隔离对照****Task 010 四关数值可送审，仍需拍板。以该提交的脚本与数据做内存对照，基线种子 42 每组 30 场与归档 CSV 的 54 行完全一致。仅代入荆州、汉中、五丈原、建业 epic 的兵力及攻击倍率，胜率依次为 63.33%、60%、50%、50%。其余 50 行不变，合计 43 PASS、11 WARN、0 ALERT。未写回仓库报告，未混入赤壁或新技能树。****额外复核第 5、6、7、9 章 epic 基础策略，每组各 100 场。种子 101 四关为 62%、60%、47%、62%，种子 2026 为 57%、64%、55%、63%。四关均通过。长安在两组分别为 72%、74%，前后相同，均触发 TOO\_EASY，建议独立观察，不并入四关提交。****存档导入暂缓。用 d9124e2 新游戏生成 v2 四栏备份，工作区可导入并读回。空队或缺 ID 被拦截且零写入。模拟第二栏或设置写入失败，有删除能力时旧值恢复、新栏移除。以下为已复现的风险，均使用隔离内存，未接触玩家存档。****① save.js L372–399 接受顶层或栏位版本 999、未知 ID、仅含 ID 的武将、重复武将、六人队及负等级，并覆盖已有栏位。建议按旧版迁移规则验证版本、名册和角色必要字段后再写。****② storage\_adapter.js L27、44 与 save.js L419。无 removeItem 的后端在第二栏失败时会残留先写入的自动档，虽已提示恢复不完整，仍需在首写前确认删除或事务能力。禁用持久存储时导入两栏仍报成功，建议明确提示仅本次会话有效。****③ 另检出普通保存路径也会误报。模拟自定义后端写入抛出配额错误，Save.save(1) 与 saveSettings 均返回 true，随后 load(1) 为 null。请 agy 单列修复，区别适配器返回 false 与原生存储成功时返回 undefined。****立绘交接｜四图按 file 与 HTTPS 两种路径规则在本地解码，并以 92×92 离屏绘制。各 4 次高清绘制、0 回退，二次请求复用缓存。HTTPS 仍附 ?v=1.0.8，发布时请 agy 排查旧图缓存。未在真实站点验证。SHA-256 前十二位依次为 pangtong 0CA9331B514B、lumeng C971AA58D404、guohuai 0389E24D1ABA、dengai BA48A596875C。****待拍板 / 暂缓事项**：
+**Codex 本地修复（尚未提交）｜导入备份前检查全部栏位，写入后回读，失败时尝试恢复旧存档和设置。verify\_001 至 verify\_009 全部通过。请 Gemini 评审旧版备份是否存在空队伍或无 id 武将，并在第 6 节确认 Task 010 优先级。Task 010 史诗难度调优（本地待评审，未发布）｜仅调整荆州、汉中、五丈原、建业的敌军兵力与攻击倍率。基础策略每关 30 场（种子 42）胜率依次为 63.33%、60%、50%、50%，其余 50 组结果不变。全表 43 组通过、11 组警告、0 组告警。每关 100 场（种子 101）复测为 62%、60%、47%、62%。长安在复测中调整前后均为 72%，建议继续观察。verify\_001 至 verify\_010 全部通过。请 Gemini 评审本轮调整。FC 风格日式 RPG 首段试作《桃园旧渡》（本地未发布）｜保留五人菜单回合制与线性主线。桃园结义后调查村中旧井，可驾船登岛、解雁归祠石印、收田畴、得听潮剑与疾风果。雁行图解锁雁行阵及军师三级回潮计。张角雷劫前可主动防御，赤壁军师和史诗档敌方攻击倍率调至 1.12 和 1.00。11 套自动测试通过。当前标准模拟 54 组中 43 组通过，11 组警告，0 组告警。请 Gemini 评审探索提示与奖励强度。城镇探索第二批（本地未发布）｜调查洛阳、隆中茅庐、汉中的石灯，分别进入藏书台、水榭、雪栈。三关可独立完成，支持撤步，退出重置本次布局。奖励包括墨经残卷、黄月英与机弩计、神臂弩。已补黄月英与田畴的像素头像。12 套自动测试通过，标准 54 组模拟与上次逐行一致。机弩计破甲两回合，黄月英主计延长一回合，神臂弩对破甲目标普攻额外增伤 15%。请 Gemini 评审这个组合在中后期的强度。GPT 独立审计｜v1.0.8-task009 · d9124e2（实现 bd274bf）结论：先处理可触发的黄巾贬称和结局旁白。四张像素立绘可交 agy 验收。Task 010 与导入补丁均暂缓整包提交。本轮只读剧本和代码，未改主线、数值、测试或收件箱。取证范围：本地 HEAD 和本地记录的 origin/master 为 30093eb，较指定提交仅 docs/SYNC_HUB.md 有差异。以下行号取自 d9124e2，未将工作区试作当作发布基线。审计覆盖 data/story/act1\_events.json 至 act4\_events.json、src/data/story.js 和 src/data/story\_assets.js。四幕分别 7/10/5/8 事件、64/86/44/70 节拍。dialogue 与 dialogue\_beats 的正文一致，合计 30 事件、264 节拍，另查挽歌、支线、提示与人物条目。下列 \# 从第 1 拍起算。一、去污名化与阵营定性****P0｜五词精确命中共 2 处，均在 src/data/story.js。L14 RECRUIT\_ZHANGFEI\_DIALOG 把“黄巾贼”与集体烧杀绑定，城内招募实际引用见 src/scenes/town\_walk.js L606。L54 CAMP\_BANTER 的“狗贼”是虎牢语境，不能计成黄巾称谓。“贼寇、逆贼、妖人”未命中。四幕 JSON 与 story\_assets.js 五词均为零。基线 verify\_009 L159、184 只查节拍且词表不全，建议 agy 补六文件扫描，台词、注释、史料引述分列。P0｜story.js 清风寨相关 L33、40–41、403、405、524 有“山贼、毛贼、贼人”。L403 直指程远志与邓茂，L524 另称趁乱筑寨，先厘清身份，不将山寨劫掠泛化为黄巾群体。L432 徐州败战提示直称“黄巾流寇”。L136–138、217、409–412 把张角与“妖法、太平妖术、妖阵”绑定，救饥仅在备选台词等处。L377 章纪把破广宗与消灭“乱世病根”相连。L44、525 的历史简称与叙事标签分开审。败战提示有实际入口，见 main.js L1822。P1｜story.js L51、428、571、910、941 分别涉及讨贼、董胖子与老贼、汉贼、北贼。分清武将偏见、引语和旁白，避免系统替阵营背书。L244、256、272、276、284 招降反复以归刘证明正义，L722、767 将占城等同民心归附或永保安宁。L427、434 鼓励城内火攻，未交代波及民居的风险。可保留 L61、113–117 的自问与 L660、676、693 的火攻顾虑。P1｜story\_assets.js L17、49 起事叙述宜与失田背景连读。L67、319、344、428、441、502、691 的仁德与复汉评价须区分人物口吻和结局条件。L207–208 的“蛮王、夷帅”按演义与史注语境复核。已有反证见 L225 广宗残简、L420–421 赋税征粮、L444–446 青壮离田、L634 孟获质问强征、L710 张角抚饥。部分在战后、声望分支或支线，不能替代必经场景。二、四幕逐事件复核｜保留已有反证，不要求每场挽歌重述战役****264 拍的署名发言者中未见黄巾当事人或明确以普通农户、流民身份直接发言者。优先区分护民意图、实际结果和由谁支付代价。ACT 1 · act1\_events.json****A1\_E01\_YELLOW\_TURBAN\_PROLOGUE \#1–7 已有灾荒、失田与粮尽，缺道众自身处境。A1\_E02\_REC\_GUAN\_ZHANG \#1–8 只见乡勇动机，须与招募旧文本一起审。A1\_E05\_HULAO\_VANGUARD \#2–6 已见迁徙和耗粮，缺粮源与守军立场。A1\_E06\_FIVE\_PASSES\_SLICE \#5–10 保留守关者职责冲突，乌巢仅远闻，关注断粮影响并保持 cutscene\_only。A1\_E08\_THREE\_VISITS\_LONGZHONG \#2–7 从流民转向据地，未问本地承担。A1\_E09\_CHANGBAN\_REC\_ZHAO \#2–11 百姓拖慢行军，结果只重点确认家眷安全，赤壁一拍收束。A1\_E10\_ACT1\_EPITAPH\_HOOK \#2–6 已提收葬、轻赋，核对“没丢下乡亲”是否有依据。ACT 2 · act2\_events.json****A2\_E01\_NANJUN\_FOUR\_COMMANDERIES \#2–6 府库供军半年，缺民粮与留种。A2\_E02\_REC\_HUANG\_ZHONG \#2、9–10 断粮由仁义归降收束，缺城中配给。A2\_E03\_DEATH\_ZHOU\_YU \#2–7 江东上游自保是正例。A2\_E04\_REC\_MA\_CHAO \#2–3、7–10 有离散之苦，成都开城意愿跳步。A2\_E05\_DEATH\_PANG\_TONG \#2–8 速定即安民，雒城损失集中于名将。A2\_E06\_HANZHONG\_CAO\_ZHANG\_CUT \#2、6 将迁民直接等同休养，漏弃田安置。A2\_E07\_FLOOD\_SEVEN\_ARMIES \#2、6–8 保留田舍淹没、降卒与民粮冲突，需检视漕粮调出地。A2\_E08\_DEATH\_GUAN\_FAMILY \#2–5 家属仅作军心变量，缺吴军接管动机与家属去向。A2\_E09\_DEATH\_ZHANG\_FEI \#2–5 旁白“生祸心”压过军纪暴力，挽歌 L965 已有鞭挞线索。A2\_E10\_YILING\_BAIDI\_ENTRUST \#3 认责可保留，缺战死者家庭后果。ACT 3 · act3\_events.json****A3\_E01\_NANZHONG\_PACIFY \#1、3、5–8 以平叛及军资收尾，输牛对耕作的影响缺席，对照支线 L634。A3\_E02\_QISHAN\_JIETING \#8–10 迁西县民紧接丞相严明评价，缺被迁者损失。A3\_E03\_DEATH\_ZHAO\_YUN \#3 与挽歌已有蜀民疲惫，保留。A3\_E04\_SUPPLY\_LIMIT\_SWITCH \#2–5 运粮损耗具体，补查转运者徭役。A3\_E05\_DEATH\_ZHUGE\_LIANG \#3、8 “安居无扰”属将领判断，撤退时田收及迁徙仍待交代。ACT 4 · act4\_events.json****A4\_E01\_GONGSUN\_YUAN\_SIDE \#2–3 及挽歌 L104 以辽东“僭号”反衬季汉“守义”，围城饥困未展开。A4\_E02\_LONGYOU\_DANGU \#5、8–10 有疲民、败责与厌战，可作参照。A4\_E03\_TAZHONG\_GARRISON \#2–6 “奸佞”遮蔽朝廷与前线的粮役分歧。A4\_E04\_JIange\_YINPING\_MIANZHU \#3–9 殉节与成都安危并列，缺江油居民和降守两难。A4\_E05A\_ENDING\_HISTORICAL \#2、5–6 张翼“未曾负民”与旁白史评叠加，抵消段谷反思，核对“正史有云”出处。A4\_E05B\_ENDING\_IF\_CHANGAN \#6–9 敌将代百姓确认民心，减税尚是命令，缺战后粮源。两线互斥与 IF\_C1–C3 保持不变。A4\_E06A\_AFTERMATH\_LU\_KANG \#2–6 羊陆互信可保留，建业易手未见居民处境。A4\_E06B\_AFTERMATH\_META\_CHEAT \#2–7 反思疲民仍较抽象，宜回扣前述具体代价。以上为审计定位，由 Gemini 定稿。三、美术与提交评审****立绘｜assets/portraits/{pangtong,lumeng,guohuai,dengai}.jpg 已在本地原路径换成 169×169 sRGB 像素 JPG，已逐张解码目检。基线 assets.js L8–14 路径相符。请 agy 验证缓存、零 404 与实机对白，不改暂缓五图或音频。Task 010｜四关顺序为荆州、汉中、五丈原、建业。原版 epic 基础策略胜率 73.33/73.33/86.67/76.67%。规范记录种子 42 每关 30 场为 63.33/60/50/50%。现有工作区 CSV 为 66.67/60/50/46.67%，仍为 43 PASS、11 WARN、0 ALERT，但与基线有 30 行更动。src/config.js L370 另含赤壁军师、史诗攻击变更，且技能树等已变。四关方案可送审，勿将混合结果归因给四关。请 agy 在指定基线上隔离 L371、373、375、378 的 epic 差异，获准后按同种子复跑并核对其余 50 行，再用独立种子复核。冻结曲线暂不直接提交。存档｜预检、写后回读、逆序恢复方向可保留。暂缓提交。工作区 save.js L26–27、372–399 仅要求武将 ID 非空，未明确验证版本、未知 ID、重复与超编、关键数值；先定旧版及试作武将迁移规则。storage\_adapter.js L27、44 允许只有读写的后端，save.js L419 回滚新栏却依赖删除，可能残留。无持久存储时内存回读成功也不代表落盘。请 agy 在写前确认回滚能力，覆盖旧档、未知版本、部分损坏、第二栏失败、设置失败、无删除与恢复失败。L119 附近 seenCeremonies 迁移另拆。仅静态评审，本轮未执行回归。GPT 补充复核｜2026-12-25 · d9124e2 隔离对照****Task 010 四关数值可送审，仍需拍板。以该提交的脚本与数据做内存对照，基线种子 42 每组 30 场与归档 CSV 的 54 行完全一致。仅代入荆州、汉中、五丈原、建业 epic 的兵力及攻击倍率，胜率依次为 63.33%、60%、50%、50%。其余 50 行不变，合计 43 PASS、11 WARN、0 ALERT。未写回仓库报告，未混入赤壁或新技能树。额外复核第 5、6、7、9 章 epic 基础策略，每组各 100 场。种子 101 四关为 62%、60%、47%、62%，种子 2026 为 57%、64%、55%、63%。四关均通过。长安在两组分别为 72%、74%，前后相同，均触发 TOO\_EASY，建议独立观察，不并入四关提交。存档导入暂缓。用 d9124e2 新游戏生成 v2 四栏备份，工作区可导入并读回。空队或缺 ID 被拦截且零写入。模拟第二栏或设置写入失败，有删除能力时旧值恢复、新栏移除。以下为已复现的风险，均使用隔离内存，未接触玩家存档。① save.js L372–399 接受顶层或栏位版本 999、未知 ID、仅含 ID 的武将、重复武将、六人队及负等级，并覆盖已有栏位。建议按旧版迁移规则验证版本、名册和角色必要字段后再写。② storage\_adapter.js L27、44 与 save.js L419。无 removeItem 的后端在第二栏失败时会残留先写入的自动档，虽已提示恢复不完整，仍需在首写前确认删除或事务能力。禁用持久存储时导入两栏仍报成功，建议明确提示仅本次会话有效。③ 另检出普通保存路径也会误报。模拟自定义后端写入抛出配额错误，Save.save(1) 与 saveSettings 均返回 true，随后 load(1) 为 null。请 agy 单列修复，区别适配器返回 false 与原生存储成功时返回 undefined。立绘交接｜四图按 file 与 HTTPS 两种路径规则在本地解码，并以 92×92 离屏绘制。各 4 次高清绘制、0 回退，二次请求复用缓存。HTTPS 仍附 ?v=1.0.8，发布时请 agy 排查旧图缓存。未在真实站点验证。SHA-256 前十二位依次为 pangtong 0CA9331B514B、lumeng C971AA58D404、guohuai 0389E24D1ABA、dengai BA48A596875C。待拍板 / 暂缓事项**：
 
 
 1. **6 首 Lyria BGM MP3（`assets/audio/bgm_*.mp3`）**：按要求暂缓，Web Audio 13 曲合成器正常运行。
@@ -622,6 +613,7 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 
 ---
 
+
 ---
 
 ### [TASK-18] Antigravity 完成交接（分支 `feat/agy-task18-debug` · 提交 `767adc1` · 标签 `v1.0.17-task018`）
@@ -629,16 +621,16 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 - **基线与隔离**：严格从 `v1.0.16-rc1`（提交 `cada200`）拉出隔离 worktree `d:\Antigravity\Game\.worktrees\feat-agy-task18-debug`（分支 `feat/agy-task18-debug`）；未触碰主目录 `master`（`30093eb`）、`feat/agy-task17-rc1`（`77692a9` / `v1.0.16-rc2`）及正式 `assets/`。
 - **严格预览制核验**：`git diff --name-only cada200 -- assets/` 为 **空**（零正式资产覆盖，未执行 `--apply`）；根目录无 `package.json`/`node_modules/`；变更 `src/` 零 `fetch(` / `getImageData(`。
 - **提交与统计**：功能提交 **`767adc1`**，标签 **`v1.0.17-task018`**（`23 files changed, 1322 insertions(+), 332 deletions(-)`）。
-  - 修改：`docs/CHANGELOG.md`、`src/config.js`、`src/data/generals.js`、`src/data/roster_catalog_200.js`、`src/data/story_assets.js`、`src/engine/actor_anim.js`、`src/engine/assets.js`、`src/engine/battle.js`、`src/engine/portrait_variants.js`、`src/engine/renderer.js`、`src/engine/sprites.js`、`src/scenes/chronicle_ui.js`、`src/scenes/main.js`、`src/scenes/town.js`、`src/scenes/town_walk.js`、`src/scenes/world.js`、`tests/verify_013_polish_pass.js`、`tests/reports/{balance_latest.csv,e2e_bot_report.json,text_audit_latest.json}`
-  - 新增：`tools/audit_cutscenes.js`、`tests/reports/cutscene_audit_latest.json`、`tests/verify_018_debug_and_polish.js`
+    - 修改：`docs/CHANGELOG.md`、`src/config.js`、`src/data/generals.js`、`src/data/roster_catalog_200.js`、`src/data/story_assets.js`、`src/engine/actor_anim.js`、`src/engine/assets.js`、`src/engine/battle.js`、`src/engine/portrait_variants.js`、`src/engine/renderer.js`、`src/engine/sprites.js`、`src/scenes/chronicle_ui.js`、`src/scenes/main.js`、`src/scenes/town.js`、`src/scenes/town_walk.js`、`src/scenes/world.js`、`tests/verify_013_polish_pass.js`、`tests/reports/{balance_latest.csv,e2e_bot_report.json,text_audit_latest.json}`
+    - 新增：`tools/audit_cutscenes.js`、`tests/reports/cutscene_audit_latest.json`、`tests/verify_018_debug_and_polish.js`
 
 #### 18.1–18.12 逐项落地状态表
 
-| 子任务 | 状态 | 关键实现与实测结果 |
+| **子任务** | **状态** | **关键实现与实测结果** |
 | --- | --- | --- |
-| **18.1 武将头像未全量替换** | DONE | `portrait_variants.js` 新增并导出 `resolveArchetypeForUnit(unit)`（黄巾敌将自动归类 `yellow` + 原型）；移除 `renderer.js` `drawPortrait` 的 `roleTier !== 'L1'` 限制，并在 `drawCutInBanner`/`drawDualDialog` 接入回退（`chengyuanzhi` → `arch_general_heavy`）；`assets.js` 新增只读 `getPortraitAndBattleMappingAudit()`。 |
+| **18.1 武将头像未全量替换** | DONE | `portrait_variants.js` 新增并导出 `resolveArchetypeForUnit(unit)`（黄巾敌将自动归类 `yellow` + 原型）；移除 `renderer.js drawPortrait` 的 `roleTier !== 'L1'` 限制，并在 `drawCutInBanner`/`drawDualDialog` 接入回退（`chengyuanzhi` → `arch_general_heavy`）；`assets.js` 新增只读 `getPortraitAndBattleMappingAudit()`。 |
 | **18.2 敌方战斗动画仍是 demo** | DONE | `sprites.js` 升级非 2f 兜底造型（阵营肩甲/披风色带、金边与统帅羽冠），避免无正式图预览模式下回退火柴人 demo；30 名敌将/Boss `*_2f.png` 映射路由核验通过（8/8 抽样验证）。 |
-| **18.3 桃园结义过场对齐 + 全 30 事件巡检** | DONE | **根因**：`town_walk.js` `resolveNpcPortrait` 对旁白/系统/调查/发现私藏未返回 `null`，且 `main.js` `renderBanterOverlay` 存在重复框绘及未统一解析平民/武将头像。**修复**：旁白类跳过立绘、单框绘制、15 名说话人经 `resolveArchetypeForUnit` 确定性解析。新增 `tools/audit_cutscenes.js` 全量巡检 **30 事件 / 604 拍，`brokenCount = 0 / misalignedCount = 0`**（报告：`tests/reports/cutscene_audit_latest.json`）。 |
+| **18.3 桃园结义过场对齐 + 全 30 事件巡检** | DONE | **根因**：`town_walk.js resolveNpcPortrait` 对旁白/系统/调查/发现私藏未返回 `null`，且 `main.js renderBanterOverlay` 存在重复框绘及未统一解析平民/武将头像。**修复**：旁白类跳过立绘、单框绘制、15 名说话人经 `resolveArchetypeForUnit` 确定性解析。新增 `tools/audit_cutscenes.js` 全量巡检 **30 事件 / 604 拍，`brokenCount = 0 / misalignedCount = 0`**（报告：`tests/reports/cutscene_audit_latest.json`）。 |
 | **18.4 城池网格对齐 + 云朵阴影改特效** | DONE | `town_walk.js` 移除废弃 `'3': '铁'` 铁匠铺牌匾，按双排屋顶/檐墙对齐并限定 `'5'` 旗帜及 4 种生物群落标志于 32×32 格内，迁开遮挡门口地标（`pass` 10,4→10,6、`mountain` 12,4→12,8、`water` 13,4→13,6）；`world.js` 暗黑方块云影替换为低饱和漂移像素轻云（`rgba(230,222,200,0.11)`）。 |
 | **18.5 检查音乐是否完成（只读实测）** | DONE (AUDIT) | 实测 `assets/audio/` 目录仅含 `.keep` → **`0/8` 真实 Lyria `.mp3` 文件在盘**（`bgm_title` / `bgm_chronicle` / `bgm_world` / `bgm_dungeon` / `bgm_battle` / `bgm_boss` / `bgm_ending_hist` / `bgm_epitaph` 全部静默回退至 **`14` 首 Web Audio 合成器音轨**，规格 `-14 LUFS` / `0.45s` crossfade / `128 kbps` / `30s` loop）。待后续补产真音频入库。 |
 | **18.6 四系武器特效（仅我方触发）** | DONE | `sword`：`spdBonus +8 / initBonus +12 / evadeBonus 5%`；`bow`：`doubleChance 22% (0.45×) / accBonus 10%`（连射）；`spear`：`critBonus +12% / defIgnore 8%`；`blade`：`counterChance 18% (防御+12% → 30%, 0.45×) / killMorale +4`（防反）；`fan` 维持 `skillBonus +12% / hitSpRegen 2`。**平衡约束**：`critBonus`/`doubleChance`/`counterChance`/`defIgnore` 在 `battle.js` 严格限定仅我方触发；换装界面补充 `特性[剑/弓/枪/刀/扇]` 说明。 |
@@ -647,24 +639,59 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 | **18.9 战斗菜单新增「敌情」** | DONE | `commands` / `manualCommands` 索引 `6` 新增只读 `敌情`（保留 `0..5` 不变），打开 `phase = 'inspectEnemy'` 查看存活敌将立绘、兵力、武/智/速、兵种与兵器，**零回合消耗**，兼容键鼠触控。 |
 | **18.10 局部任务小地图 + 收敛 FC 色板** | DONE | `renderer.js` 新增 `drawLocalTaskMinimap`（`24×14` 局部「当前战区」窗口，保持 `WorldScene.showMinimap = false`，不显示全国缩略图）；战斗/大地图/城池信息面板霓虹色收敛至 `TSG.UI_PALETTE`。 |
 | **18.11 列传正史定论与裴注（首批 8 人）** | DONE | `roster_catalog_200.js` 录入 `TSG.ROSTER_HIST_QUOTES` 全部 8 条带出处原文（`liubei`/`guanyu`/`zhangfei`/`zhugeliang`/`jiangwei`/`caocao`/`zhouyu`/`lukang`）并导出 `getHistQuotes(id)`；`chronicle_ui.js` 名册详情页新增 `[正史定论·裴注]` / `[返回简传]` 切换按钮与确认键支持。 |
-| **18.12 《新三国》低频酒馆调剂彩蛋** | DONE | `story_assets.js` 新增 `TSG.TAVERN_FLAVOR_EGGS` 全部 7 条台词与 `getTavernFlavorEgg(state, townId)`（严格节流：`visits % 3 === 2` 且每存档 `seenFlavorEggs` 仅触发一次），挂载于 `town_walk.js` `banter` NPC，零渗入 `act1..4_events.json`。 |
+| **18.12 《新三国》低频酒馆调剂彩蛋** | DONE | `story_assets.js` 新增 `TSG.TAVERN_FLAVOR_EGGS` 全部 7 条台词与 `getTavernFlavorEgg(state, townId)`（严格节流：`visits % 3 === 2` 且每存档 `seenFlavorEggs` 仅触发一次），挂载于 `town_walk.js banter` NPC，零渗入 `act1..4_events.json`。 |
 
 #### 自动化验证与平衡回归汇总（提交 `767adc1`）
 
 - **全量测试套**：**`22/22 PASS, 0 FAIL`**（`e2e_playthrough_bot.js` + `verify_001`..`verify_018`，含新增 `verify_018_debug_and_polish.js`；`verify_013_polish_pass.js` 已同步 `我军大将/敌军大将` 断言）。
 - **过场与文案审计**：`audit_cutscenes.js` **`30 事件 / 604 拍，broken=0 / misaligned=0`**；`scan_text_audit.js` **`15 文件，P0 = 0 / P1 = 5`**。
 - **平衡模拟（`sim_balance.js --runs=30 --seed=42`，1620 场）**：
-  - `normal`：**`avgWin = 100.00%`**（`avgTurns = 5.58`，`PASS=18 WARN=0 ALERT=0`）
-  - `strategist`：**`avgWin = 78.33%`**（`avgTurns = 9.64`，`PASS=10 WARN=8 ALERT=0`）
-  - `epic`：**`avgWin = 63.89%`**（`avgTurns = 9.69`，`PASS=10 WARN=3 ALERT=5 TOO_EASY`，**`0 TOO_HARD / 0 TIMEOUT_RISK`**）
-  - `timeoutCount = 0`，**`BOSS_PHASE_SKIP = 0`**，**`[COORD CHECK] PASS (0 errors)`**。
-  - **对比 `v1.0.16-rc1`（`cada200`）变化说明**：`strategist 70.93% → 78.33% (+7.40%)`、`epic 54.26% → 63.89% (+9.63%)`，系 18.6 我方四系武器特效与 18.7 军师/辅政护卫减伤（`×0.80`）的预期结果；如 GPT 复测希望收紧高难胜率，可在后续小版本单独微调 `rawScalar`（当前 `1.20`）或武器数值，无需恢复前/中/后排。
+    - `normal`：**`avgWin = 100.00%`**（`avgTurns = 5.58`，`PASS=18 WARN=0 ALERT=0`）
+    - `strategist`：**`avgWin = 78.33%`**（`avgTurns = 9.64`，`PASS=10 WARN=8 ALERT=0`）
+    - `epic`：**`avgWin = 63.89%`**（`avgTurns = 9.69`，`PASS=10 WARN=3 ALERT=5 TOO_EASY`，**`0 TOO_HARD / 0 TIMEOUT_RISK`**）
+    - `timeoutCount = 0`，**`BOSS_PHASE_SKIP = 0`**，**`[COORD CHECK] PASS (0 errors)`**。
+    - **对比 `v1.0.16-rc1`（`cada200`）变化说明**：`strategist 70.93% → 78.33% (+7.40%)`、`epic 54.26% → 63.89% (+9.63%)`，系 18.6 我方四系武器特效与 18.7 军师/辅政护卫减伤（`×0.80`）的预期结果；如 GPT 复测希望收紧高难胜率，可在后续小版本单独微调 `rawScalar`（当前 `1.20`）或武器数值，无需恢复前/中/后排。
 - **数据结构兼容**：仅按需写入可选映射 `seenFlavorEggs: {}`，旧存档 100% 向前兼容。
+
+---
+
+### [v1.0.17 锁定版发布] `master` 主分支合并收口（141 正式视觉资产 + Task 18 全量修复）
+
+- **用户决策**：2026-12-26 用户确认解除冻结（方案 A），将 **`v1.0.16-rc2`**（`77692a9` / `a7a2f61`，141 项正式视觉资产）与 **`v1.0.17-task018`**（`23f92e8` / `767adc1`，Task 18 全部 15 项 Debug 与精简改动）直接合入主分支 `master`，作为**当前锁定版**。
+- **主分支提交 / 标签**：`master` 提交 **`0e104fb`**，标签 **`v1.0.17`**；此前 `master` 未提交试作文件已无损备份至本地 `git stash`（`backup: pre-v1.0.17-locked master prototype files (2026-12-26)`）；本地 `.audio-import/` 目录原样保留并加入 `.gitignore`。
+- **入口路径**：直接打开 `d:\Antigravity\Game\index.html`（`Ctrl+F5` 强刷）即可体验「141 项正式视觉资产 + Task 18 全量 15 项改动」完整合体锁定版。
+- **实测验收（在 `master` 合体版执行）**：
+  - 全量自动化测试：**`22/22 PASS, 0 FAIL`**（`verify_006` 实测正式视觉资产 **`141/141 HTTP 200`**；`verify_018` 已兼容 `?v=1.0.16` 查询串）。
+  - 正式视觉资产计数：立绘 **`85/85`**、原型底图 **`8/8`**、战斗 2f 精灵 **`36/36`**、战役/结局背景 **`12/12`**（合计 **`141`**）；`assets/audio/` 仍为 **`0/8` MP3**（14 曲 Web Audio 合成器静默回退）。
+  - 过场与文本审计：`audit_cutscenes.js` **`30 事件 / 604 拍，brokenCount = 0 / misalignedCount = 0`**；`scan_text_audit.js` **`15 文件，P0 = 0 / P1 = 5`**。
+  - 平衡模拟（`sim_balance.js --runs=30 --seed=42`，1620 场）：`normal 100.00% (18/0/0)`、`strategist 78.33% (10/8/0 ALERT=0)`、`epic 63.89% (10/3/5 TOO_EASY / 0 TOO_HARD / 0 TIMEOUT_RISK)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS (0 errors)`。
+  - 零依赖红线：根目录无 `package.json`/`node_modules/`，`src/` 零 `fetch(` / `getImageData(`。
 
 
 ## 6. Gemini → Antigravity 指令区（收件箱）
 
 **使用方式**：把 Gemini 的评审结论、排期决策或新建 Google Doc 规格书链接/ID 写在本区，并将下方 `Status` 设为 `PENDING`。然后回到 Antigravity 说「**拉取 SYNC_HUB**」即可自动读取执行，无需复制粘贴长文本。
+
+### **[AUDIO-IMPORT] 8 首 BGM 音频制作/落盘与通道接线（授权 GPT 直接执行并可覆盖热文件）**
+
+- **Status**：`PENDING`
+- **更新日期**：2026-12-25
+- **负责方**：**GPT**（用户已明确授权：允许直接生成/导入/覆盖 `assets/audio/` 及修改 `src/engine/audio.js` 等热文件）
+- **硬性约束（MUST OBEY）**：
+    1. 零外部依赖原生 JS（IIFE，`window.TSG.Audio`），100% `file://` 可运行，严禁运行时 `fetch()` 或 `getImageData()`。
+    1. 保持缺曲静默回退至 Web Audio 14 曲合成器（零报错、零破音）；**不修改** `src/config.js` 冻结数值与 `data/story/act1..4_events.json` 剧本正文。
+    1. 8 首目标路径严格对齐：`bgm_title.mp3`、`bgm_chronicle.mp3`、`bgm_world.mp3`、`bgm_dungeon.mp3`、`bgm_battle.mp3`、`bgm_boss.mp3`、`bgm_ending_hist.mp3`、`bgm_epitaph.mp3`（128 kbps 立体声、30s 无缝循环、-14 LUFS、0.45s crossfade）。
+
+
+
+| **子任务 ID** | **模块** | **具体实施要求** | **验收标准（Definition of Done）** |
+| --- | --- | --- | --- |
+| **A1** | **8 首音频产出与覆盖落盘** | 由 GPT 直接制作/导出并写入 `assets/audio/` 全部 8 首 `.mp3`（允许直接覆盖已有占位/旧文件）。 | 8 个文件齐全、路径与大小写精确匹配 `src/engine/audio.js` 映射。 |
+| **A2** | **热文件接线与电平/循环校准** | 允许 GPT 直接修改 `src/engine/audio.js`（及 `preview/asset_review.html` 试听参数如需要），确保 0.45s crossfade 无爆音、响度对齐 `-14 LUFS`、双音源切换与缺曲回退正常。 | `TSG.Audio.getAudioAudit()` 8 通道状态全部 `ready`，切歌零报错零爆音。 |
+| **A3** | **回归与回写第 5 节** | 跑通全套 22/22 自动化测试与 `sim_balance.js`（种子 42）；将第 5 节更新为 8 通道 `ready` 结果，并将本节 Status 设为 `REVIEW_READY`。 | 测试全绿、零超时、`BOSS_PHASE_SKIP=0`。 |
+
+
+---
 
 ### **[TASK-18] 实机 Debug 15 项清单与视听/文案/战斗精简专项**
 
@@ -676,6 +703,7 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
     1. 零外部依赖原生 JS（IIFE，`window.TSG`），100% `file://` 可运行，严禁运行时 `fetch()` 或 `getImageData()`。
     1. **严格预览制**：未获人工确认前严禁执行 `promote_preview_assets.js --apply` 覆盖正式 `assets/`；所有批量修图/校验脚本输出至 `tools/` 与 `preview/`。
     1. **史观与文案红线**：正史定论严格标注出处（`SGZ` / `PEIZHU` / `HYGZ`）；少量《新三国》台词仅作可选彩蛋/调剂，严禁混入系统旁白或破坏主线严肃基调。
+
 
 | **子任务 ID** | **分类** | **问题 / 需求摘要** | **具体实施要求（含负责方）** | **验收标准（Definition of Done）** |
 | --- | --- | --- | --- | --- |
@@ -719,6 +747,7 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 1. 18.1–18.12 逐项落地状态表（重点列出 **18.5 音频实况**、**18.3 桃园结义错乱根因与全过场巡检结果**、**18.6 武器特效数值与平衡变化**）
 1. 全部自动化测试 + `sim_balance.js`（种子 42）回归结果
 1. 将第 6 节 Status 更新为 `REVIEW_READY`
+
 
 ---
 
