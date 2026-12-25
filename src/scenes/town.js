@@ -122,7 +122,7 @@
       }
 
       if (this.mode === 'menu') {
-        var menuLen = 10;
+        var menuLen = 8;
         if (action === 'up') { this.idx = (this.idx - 1 + menuLen) % menuLen; TSG.Audio.playSFX('cursor'); }
         else if (action === 'down') { this.idx = (this.idx + 1) % menuLen; TSG.Audio.playSFX('cursor'); }
         else if (action === 'cancel') {
@@ -157,26 +157,25 @@
             this.mode = 'equip';
             this.equipUI = { focus: 'gen', genIdx: 0, slotIdx: 0, bagIdx: 0 };
           } else if (this.idx === 3) {
-            this.mode = 'skillTree';
-            this.treeBranch = 0;
-            this.treeTier = 0;
-          } else if (this.idx === 4) {
             var rumor = this.town.rumor || '最近四处风声鹤唳，听说野外隐藏着诸多六格神兵秘宝！';
             this.say('【酒馆掌柜】' + rumor);
-          } else if (this.idx === 5) {
+          } else if (this.idx === 4) {
             this.mode = 'formation';
             this.subIdx = 0;
             this.swapIdx = null;
+          } else if (this.idx === 5) {
+            var ftOk = TSG.getFastTravelUnlockStatus ? TSG.getFastTravelUnlockStatus(this.state) : { unlocked: false, reason: '驿道未通：当前战局尚未开通官驿传送（需推进主线章节解锁）。' };
+            if (!ftOk.unlocked) {
+              if (TSG.Audio) TSG.Audio.playSFX('cancel');
+              this.say(ftOk.reason);
+            } else {
+              this.mode = 'fastTravel';
+              this.subIdx = 0;
+            }
           } else if (this.idx === 6) {
-            this.mode = 'affairs';
-            this.subIdx = 0;
-          } else if (this.idx === 7) {
-            this.mode = 'fastTravel';
-            this.subIdx = 0;
-          } else if (this.idx === 8) {
             this.mode = 'saveSlot';
             this.subIdx = 0;
-          } else if (this.idx === 9) {
+          } else if (this.idx === 7) {
             TSG.Game.exitTown();
           }
         }
@@ -236,22 +235,9 @@
       }
 
       if (this.mode === 'skillTree') {
-        var bCountT = TSG.TREE_BRANCHES.length;
-        var brCurT = TSG.SKILL_TREE[TSG.TREE_BRANCHES[this.treeBranch]];
-        var tCountT = (brCurT && brCurT.nodes) ? brCurT.nodes.length : 4;
-        if (action === 'left') { this.treeBranch = (this.treeBranch + bCountT - 1) % bCountT; TSG.Audio.playSFX('cursor'); }
-        else if (action === 'right') { this.treeBranch = (this.treeBranch + 1) % bCountT; TSG.Audio.playSFX('cursor'); }
-        else if (action === 'up') { this.treeTier = (this.treeTier + tCountT - 1) % tCountT; TSG.Audio.playSFX('cursor'); }
-        else if (action === 'down') { this.treeTier = (this.treeTier + 1) % tCountT; TSG.Audio.playSFX('cursor'); }
-        else if (action === 'cancel') { this.mode = 'menu'; TSG.Audio.playSFX('cancel'); }
-        else if (action === 'confirm') {
-          var br = TSG.SKILL_TREE[TSG.TREE_BRANCHES[this.treeBranch]];
-          var nd = br && br.nodes[this.treeTier];
-          if (nd && TSG.unlockTreeNode(this.state, nd.id)) {
-            TSG.Audio.playSFX('levelUp');
-          } else {
-            TSG.Audio.playSFX('cancel');
-          }
+        if (action === 'cancel' || action === 'confirm') {
+          this.mode = 'menu';
+          TSG.Audio.playSFX('cancel');
         }
         return;
       }
@@ -537,6 +523,12 @@
       }
 
       if (this.mode === 'fastTravel') {
+        var ftGate = TSG.getFastTravelUnlockStatus ? TSG.getFastTravelUnlockStatus(this.state) : { unlocked: false, reason: '驿道未通：当前战局尚未开通官驿传送（需推进主线章节解锁）。' };
+        if (!ftGate.unlocked) {
+          this.mode = 'menu';
+          this.say(ftGate.reason);
+          return;
+        }
         var ownedTowns = Object.keys(TSG.TOWNS || {}).filter(function (tid) {
           var tw = TSG.TOWNS[tid];
           return ((self.state.townOwners && self.state.townOwners[tid]) || tw.defaultOwner) === self.state.factionId;
@@ -615,12 +607,14 @@
       ren.drawText(ctx, '[' + meta.name + '军据点]  ' + this.town.desc, descX, 32, '#dce6ff', 15);
       ren.drawText(ctx, '黄金: ' + this.state.gold + '    策略: ' + this.state.sp + '/' + TSG.getMaxSP(this.getStrategist(), this.state) + '    当前章节: 第' + ch.num + '章·' + ch.year + '「' + ch.title + '」', 34, 58, '#9ae6b4', 14);
 
-      // 主菜单
-      if (this.mode === 'forge' || this.mode === 'campBuffs') this.mode = 'menu';
+      // 主菜单（1226-Debug Items 1/3：已移除军略技能树与城池内政，驿站传送未解锁置灰）
+      if (this.mode === 'forge' || this.mode === 'campBuffs' || this.mode === 'skillTree' || this.mode === 'affairs') this.mode = 'menu';
       var innLabel = this.town.freeInn ? '宿屋休整 (免费)' : ('宿屋休整 (' + Math.max(40, this.town.tier * 35) + 'G)');
-      var mainItems = [innLabel, '武器防具店', '装备换装', '军略技能树', '酒馆打听情报', '编成所 / 军师', '城池内政', '驿站传送', '存档记录', '出城征战'];
+      var ftMenuOk = TSG.isFastTravelUnlocked ? TSG.isFastTravelUnlocked(this.state) : false;
+      var ftItem = ftMenuOk ? '驿站传送' : { label: '驿站传送（未通驿）', disabled: true };
+      var mainItems = [innLabel, '武器防具店', '装备换装', '酒馆打听情报', '编成所 / 军师', ftItem, '存档记录', '出城征战'];
       if (this.idx >= mainItems.length) this.idx = mainItems.length - 1;
-      ren.drawMenu(ctx, 16, 114, leftW, 382, mainItems, this.idx, {
+      ren.drawMenu(ctx, 16, 114, leftW, 314, mainItems, this.idx, {
         lineH: 34, size: 15, staticCursor: this.mode !== 'menu',
         hitboxPrefix: 'town_main',
         onItemHover: function (i) { if (self.mode === 'menu') self.idx = i; },

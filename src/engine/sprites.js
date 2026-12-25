@@ -2223,6 +2223,35 @@
       blit(ctx, 'ow_' + key, rows, pal, dx, dy, scale || 2, flipX);
     },
 
+    // 1226-Debug Item 9 · 获取敌方小人标准 spritesheet 尺寸与锚点（与刘/关/张 60px 像素小人严格对齐）
+    getEnemySpriteSpec: function (unit) {
+      var rawId = unit && (unit.id || unit.baseId || unit.tplId);
+      var key = (rawId && TSG.Assets && typeof TSG.Assets.resolveAssetId === 'function')
+        ? TSG.Assets.resolveAssetId(rawId)
+        : (rawId || '');
+      var slot = (TSG.Assets && TSG.Assets.ENEMY_TROOP_SPRITE_SLOTS && TSG.Assets.ENEMY_TROOP_SPRITE_SLOTS[key]) || null;
+      if (slot) {
+        return Object.assign({ id: key }, slot);
+      }
+      var tt = (unit && (unit.troopType || (TSG.getTroopType ? TSG.getTroopType(unit) : 'inf'))) || 'inf';
+      return {
+        id: key || ('enemy_' + tt),
+        frameWidth: 48,
+        frameHeight: 48,
+        frames: 2,
+        sheetWidth: 96,
+        sheetHeight: 48,
+        renderSize: 60,
+        scale: 2.5,
+        anchorX: 0.5,
+        anchorY: 0.58,
+        footOffsetY: 25,
+        flipForEnemy: true,
+        pathTemplate: 'assets/battle/' + (key || ('enemy_' + tt)) + '_2f.png',
+        wildcardPath: 'assets/battle/enemy_' + tt + '_2f.png',
+      };
+    },
+
     drawBattle: function (ctx, unit, frame, dx, dy, scale, flipX, flash, pose) {
       var sc = scale || 2;
       var effPose = pose || (frame === 2 || frame === 'lunge' || frame === 'attack' ? 'attack' : 'idle');
@@ -2231,22 +2260,25 @@
       var unitKey = (rawUnitId && TSG.Assets && typeof TSG.Assets.resolveAssetId === 'function')
         ? TSG.Assets.resolveAssetId(rawUnitId)
         : rawUnitId;
+      var troopFallbackKey = 'enemy_' + ((unit && (unit.troopType || (TSG.getTroopType ? TSG.getTroopType(unit) : 'inf'))) || 'inf');
       var custom = unitKey && TSG.Assets && typeof TSG.Assets.get === 'function'
-        ? (TSG.Assets.get('battle', unitKey + '_2f') || TSG.Assets.get('battle', unitKey))
+        ? (TSG.Assets.get('battle', unitKey + '_2f') || TSG.Assets.get('battle', unitKey) || (flipX ? TSG.Assets.get('battle', troopFallbackKey + '_2f') : null))
         : null;
       if (custom && ctx.drawImage) {
         var sz = Math.round(24 * sc);
         var cw = custom.naturalWidth || custom.width || sz;
         var ch = custom.naturalHeight || custom.height || sz;
-        var isTwoFrame = cw >= ch * 1.8 && ch > 0;
+        var frameCount = (ch > 0 && cw >= ch * 1.8) ? Math.max(2, Math.round(cw / ch)) : 1;
+        var isTwoFrame = frameCount >= 2;
         var srcX = 0;
         var srcW = cw;
         var srcH = ch;
         var isAtk = false;
         if (isTwoFrame) {
-          srcW = Math.floor(cw / 2);
+          srcW = Math.floor(cw / frameCount);
           isAtk = (effPose === 'attack' || frame === 2 || frame === 'lunge' || frame === 'attack');
-          srcX = isAtk ? srcW : 0;
+          var frameIdx = isAtk ? Math.min(frameCount - 1, 1) : 0;
+          srcX = frameIdx * srcW;
         }
         ctx.save();
         ctx.imageSmoothingEnabled = false;
@@ -2300,9 +2332,14 @@
       var key = arch + fFallback;
       var rows = BATTLE[key] || BATTLE.soldier0;
       var pal = unitPalette(unit || {}, flash);
-      var atkShiftX = isFallbackAtk ? (flipX ? -Math.round(sc * 2) : Math.round(sc * 2)) : 0;
-      var atkShiftY = isFallbackAtk ? -Math.round(sc * 0.5) : 0;
-      blit(ctx, 'bt_' + key + (flash ? '_f' : ''), rows, pal, dx + atkShiftX, dy + atkShiftY, sc, !!flipX);
+      // 1226-Debug Item 9 · 未替换正式图前，敌兵占位缩放收束至与刘/关/张等高锚点（约 0.86x，脚底严格对齐）
+      var isGenericEnemy = flipX && unit && (unit.id === 'shanzei' || unit.id === 'huangjin' || unit.id === 'shuijun' || unit.id === 'xiliang' || unit.id === 'hubao' || unit.id === 'jinbing' || unit.id === 'jingbing');
+      var drawSc = isGenericEnemy ? (sc * 0.86) : sc;
+      var footDeltaX = isGenericEnemy ? Math.round((24 * sc - 24 * drawSc) * 0.5) : 0;
+      var footDeltaY = isGenericEnemy ? Math.round(24 * sc - 24 * drawSc) : 0;
+      var atkShiftX = (isFallbackAtk ? (flipX ? -Math.round(drawSc * 2) : Math.round(drawSc * 2)) : 0) + footDeltaX;
+      var atkShiftY = (isFallbackAtk ? -Math.round(drawSc * 0.5) : 0) + footDeltaY;
+      blit(ctx, 'bt_' + key + (flash ? '_f' : ''), rows, pal, dx + atkShiftX, dy + atkShiftY, drawSc, !!flipX);
       // Task 18.2 · 非 2f 预览兜底：叠加阵营肩甲/披风色带与主将冠缨，杜绝简陋素体 demo 感
       if (!flash && unit) {
         var fBandMap = {

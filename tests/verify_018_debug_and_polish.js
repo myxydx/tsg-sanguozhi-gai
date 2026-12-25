@@ -196,7 +196,7 @@ function main() {
   assert.strictEqual(auAudit.crossfadeSec, 0.45);
   assert.ok(auAudit.fallbackSynthTracks >= 14);
   const diskAudio = fs.readdirSync(path.join(ROOT, 'assets/audio')).filter((f) => f.endsWith('.mp3'));
-  assert.strictEqual(diskAudio.length, 0, 'Expected 0/8 Lyria MP3 on disk (synth fallback active)');
+  assert.strictEqual(diskAudio.length, 8, 'Expected 8/8 GPT MP3 on disk after 1226-Debug Item 8');
 
   // ── 18.6 · 四系武器特效（剑先手 / 弓连射 / 枪会心 / 刀防反） ──
   assert.strictEqual(TSG.WEAPON_TYPES.sword.spdBonus, 8);

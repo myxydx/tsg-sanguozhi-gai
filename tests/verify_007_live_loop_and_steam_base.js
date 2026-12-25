@@ -234,6 +234,8 @@ function main() {
   // ═══════════════════════════════════════════════════════════════
   env.TSG.Game.startNewGame();
   const state = env.TSG.Game.state;
+  // 1226-Debug Item 5: A1_E02_REC_GUAN_ZHANG now strictly requires recruiting Zhang Fei & Guan Yu first
+  state.recruitedBrothers = { zhangfei: true, guanyu: true, oathDone: false };
   assert.ok(state.storyState && Array.isArray(state.storyState.completedEvents), 'New game must initialize storyState.completedEvents');
 
   // Step through ACT_1 -> ACT_2 -> ACT_3 -> ACT_4 historical path

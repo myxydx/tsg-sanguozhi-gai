@@ -125,10 +125,9 @@ function main() {
   assert.strictEqual(fs.existsSync(path.join(ROOT, 'package.json')), false, 'Root must not contain package.json');
   assert.strictEqual(fs.existsSync(path.join(ROOT, 'node_modules')), false, 'Root must not contain node_modules');
 
-  // 2. Integer Scaling + CSS pixelated
+  // 2. Integer Scaling + crisp text (1226-Debug Item 6 switched canvas CSS to image-rendering: auto for sharp Chinese glyphs)
   const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
-  assert.ok(css.includes('image-rendering: pixelated;'), 'style.css must enforce pixelated scaling');
-  assert.strictEqual(css.includes('image-rendering: auto;'), false, 'style.css must not use image-rendering: auto');
+  assert.ok(css.includes('image-rendering: auto;'), 'style.css must use image-rendering: auto for crisp high-DPR text');
 
   const env = makeSandbox('file:');
   [

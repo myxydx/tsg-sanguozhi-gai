@@ -62,7 +62,7 @@
       var src = this.lastInputSource || 'keyboard';
       if (src === 'gamepad') {
         if (sc === 'battle') return '[A] 确认  [B] 撤回  [X] 重复上回合  [Y] 战报  [RB] 变速  [Select] 史册  [Start] 设置';
-        return '[D-Pad/摇杆] 移动  [A] 确认  [B] 返回  [X] 驿站  [Y] 地图  [Select] 史册  [Start] 设置';
+        return '[D-Pad/摇杆] 移动  [A] 确认  [B] 返回  [X] 驿站  [Select] 史册  [Start] 设置';
       }
       if (src === 'touch') {
         if (sc === 'battle') return '点触选项确认  右上[捷]展开战报/复读  对白点按推进';
@@ -70,10 +70,10 @@
       }
       if (src === 'mouse') {
         if (sc === 'battle') return '左键选择指令/目标  右键撤回  滚轮翻页  [L] 战报  [V] 变速';
-        return '左键点选/对话  右键返回  滚轮翻页  [Tab] 地图  [H] 史册';
+        return '左键点选/对话  右键返回  滚轮翻页  [H] 史册';
       }
       if (sc === 'battle') return '[方向键/WASD] 选择  [Enter/Z] 确认  [Esc/X] 撤回  [R] 重复  [L] 战报  [V] 变速';
-      return '[方向键/WASD] 移动  [Enter/Z] 确认  [Esc/X] 取消  [T] 驿站  [Tab] 地图  [H] 史册  [O] 设置';
+      return '[方向键/WASD] 移动  [Enter/Z] 确认  [Esc/X] 取消  [T] 驿站  [H] 史册  [O] 设置';
     },
 
     syncInputHints: function () {
@@ -190,20 +190,19 @@
       if (this.canvas.style) {
         this.canvas.style.width = info.cssW + 'px';
         this.canvas.style.height = info.cssH + 'px';
-        this.canvas.style.imageRendering = 'pixelated';
+        // 1226-Debug Item 6 · 整画布采用平滑输出避免汉字锯齿，像素精灵在 drawImage 层逐次关闭 smoothing
+        this.canvas.style.imageRendering = 'auto';
       }
-      var backingScale = info.mode === 'integer'
-        ? Math.max(1, Math.min(3, Math.floor(rawDpr >= 2 ? 2 : 1)))
-        : Math.max(1, Math.min(2, rawDpr));
-      this.dpr = backingScale;
-      var targetW = TSG.CONFIG.WIDTH * backingScale;
-      var targetH = TSG.CONFIG.HEIGHT * backingScale;
+      var targetW = Math.max(TSG.CONFIG.WIDTH * 2, Math.min(TSG.CONFIG.WIDTH * 3, Math.round(info.cssW * rawDpr)));
+      var targetH = Math.max(TSG.CONFIG.HEIGHT * 2, Math.min(TSG.CONFIG.HEIGHT * 3, Math.round(info.cssH * rawDpr)));
+      this.dpr = targetW / TSG.CONFIG.WIDTH;
+      this.dprY = targetH / TSG.CONFIG.HEIGHT;
       if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
         this.canvas.width = targetW;
         this.canvas.height = targetH;
       }
       if (this.ctx) {
-        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        this.ctx.setTransform(this.dpr, 0, 0, this.dprY, 0, 0);
         this.ctx.imageSmoothingEnabled = false;
       }
       return info;
@@ -1016,6 +1015,10 @@
         return;
       }
 
+      if (this.scene === 'town' && TSG.TownWalkScene && TSG.TownWalkScene.mode === 'explore' && TSG.UIHitbox && TSG.UIHitbox.handleClick && TSG.UIHitbox.handleClick(cx, cy)) {
+        return;
+      }
+
       if (this.scene === 'battle' && TSG.Battle && TSG.Battle.handleClick) {
         TSG.Battle.handleClick(cx, cy);
       }
@@ -1695,6 +1698,53 @@
       return true;
     },
 
+    playPeachGardenOathCutscene: function (afterFn) {
+      if (!this.state) { if (afterFn) afterFn(); return false; }
+      var rb = this.state.recruitedBrothers || {};
+      var pool = (this.state.party || []).concat(this.state.reserves || []);
+      var hasZF = !!rb.zhangfei || pool.some(function (u) { return u && u.id === 'zhangfei'; });
+      var hasGY = !!rb.guanyu || pool.some(function (u) { return u && u.id === 'guanyu'; });
+      if (!hasZF || !hasGY) return false;
+      var oathLines = null;
+      if (TSG.StoryFlow && typeof TSG.StoryFlow.findLiveEventForContext === 'function') {
+        var hit = TSG.StoryFlow.findLiveEventForContext(this.state, { forceEventId: 'A1_E02_REC_GUAN_ZHANG' });
+        if (hit && hit.event) {
+          var res = TSG.StoryFlow.executeLiveEvent(this.state, hit.event.id, hit.actData);
+          if (res && res.ok && Array.isArray(res.dialogue) && res.dialogue.length > 0) {
+            oathLines = res.dialogue.filter(function (l) { return l && l.text; });
+          }
+        }
+      }
+      if (!oathLines || oathLines.length === 0) {
+        oathLines = (TSG.PEACH_GARDEN_OATH_DIALOG && TSG.PEACH_GARDEN_OATH_DIALOG.length > 0)
+          ? TSG.PEACH_GARDEN_OATH_DIALOG.slice()
+          : [
+              { speaker: '旁白', text: '暮春桃林，落英如雨。刘备、关羽、张飞备乌牛白马、祭告天地。' },
+              { speaker: '刘备', text: '念刘备、关羽、张飞，虽异姓，既结为兄弟，则同心协力，救困扶危！' },
+              { speaker: '关羽', text: '上报国家，下安黎庶。不求同年同月同日生，只愿同年同月同日死。' },
+              { speaker: '张飞', text: '皇天后土，实鉴此心！背义忘恩，天人共戮！' },
+            ];
+      }
+      this.banterOathTheme = true;
+      var self = this;
+      this.playBanterOverlay('桃园结义 · 誓共患难', oathLines, function () {
+        self.banterOathTheme = false;
+        if (self.state) {
+          self.state.recruitedBrothers = self.state.recruitedBrothers || { zhangfei: true, guanyu: true, oathDone: false };
+          self.state.recruitedBrothers.oathDone = true;
+          if (TSG.StoryState && TSG.StoryState.normalize) {
+            var ss = TSG.StoryState.normalize(self.state.storyState);
+            ss.setFlag('a1_e01_prologue_done', true);
+            ss.setFlag('a1_e02_guan_zhang_recruited', true);
+            self.state.storyState = ss.toPlain();
+          }
+          if (TSG.Save && TSG.Save.save) TSG.Save.save('auto', self.state);
+        }
+        if (afterFn) afterFn();
+      });
+      return true;
+    },
+
     playBanterOverlay: function (title, lines, afterFn) {
       if (!lines || lines.length === 0) {
         if (afterFn) afterFn();
@@ -1714,6 +1764,7 @@
         var cb = this.afterBanter;
         this.banterQueue = null;
         this.banterTitle = '';
+        this.banterOathTheme = false;
         this.afterBanter = null;
         if (cb) cb();
       }
@@ -1841,6 +1892,12 @@
 
     fastTravelToTown: function (townId) {
       if (!this.state || !this.state.townOwners || !TSG.TOWNS || !TSG.TOWNS[townId]) return false;
+      var ftStatus = TSG.getFastTravelUnlockStatus ? TSG.getFastTravelUnlockStatus(this.state, townId) : { unlocked: false, reason: '驿道未通：当前战局尚未开通官驿传送（需推进主线章节解锁）。' };
+      if (!ftStatus.unlocked) {
+        if (TSG.Audio) TSG.Audio.playSFX('cancel');
+        if (this.toast) this.toast(ftStatus.reason);
+        return false;
+      }
       if (this.state.townOwners[townId] !== this.state.factionId) return false;
       var t = TSG.TOWNS[townId];
       var cands = [
@@ -2786,8 +2843,36 @@
       var line = this.banterQueue[0];
       if (!line) return;
       ctx.save();
-      ctx.fillStyle = 'rgba(4, 6, 16, 0.35)';
-      ctx.fillRect(0, H - 178, W, 178);
+      if (this.banterOathTheme) {
+        // 1226-Debug Item 5 · 桃园结义过场演出（暮春桃林落英 + 三兄弟并列立绘）
+        var og = ctx.createLinearGradient(0, 0, 0, H);
+        og.addColorStop(0, 'rgba(32, 14, 18, 0.88)');
+        og.addColorStop(0.55, 'rgba(54, 22, 26, 0.86)');
+        og.addColorStop(1, 'rgba(18, 12, 10, 0.94)');
+        ctx.fillStyle = og;
+        ctx.fillRect(0, 0, W, H);
+        var nowO = Date.now();
+        for (var pi = 0; pi < 22; pi++) {
+          var ppx = ((pi * 97 + Math.floor(nowO / 28)) % (W + 40)) - 20;
+          var ppy = ((pi * 67 + Math.floor(nowO / 22)) % (H - 160));
+          ctx.fillStyle = pi % 2 === 0 ? 'rgba(244, 168, 180, 0.65)' : 'rgba(232, 194, 200, 0.42)';
+          ctx.fillRect(ppx, ppy, 5, 3);
+        }
+        ren.drawText(ctx, '桃 园 结 义 · 誓 共 患 难', W / 2, 74, '#C8A252', 26, 'center', true);
+        var oathIds = ['liubei', 'guanyu', 'zhangfei'];
+        for (var oi = 0; oi < oathIds.length; oi++) {
+          var ox = Math.floor(W / 2 - 220 + oi * 164);
+          var oy = 148;
+          if (ren.drawPortrait) {
+            ren.drawPortrait(ctx, ox, oy, 112, { id: oathIds[oi] }, { breathAmp: 0 });
+          }
+          var gNm = (TSG.GENERALS && TSG.GENERALS[oathIds[oi]]) ? TSG.GENERALS[oathIds[oi]].name : oathIds[oi];
+          ren.drawText(ctx, gNm, ox + 56, oy + 124, '#E6DEC8', 15, 'center', true);
+        }
+      } else {
+        ctx.fillStyle = 'rgba(4, 6, 16, 0.35)';
+        ctx.fillRect(0, H - 178, W, 178);
+      }
       ren.drawBox(ctx, 20, H - 160, W - 40, 142, C.gold);
       var spKey = line.portraitId || line.speaker;
       var isNarrator = (!line.speaker || line.speaker === '旁白' || line.speaker === '系统');

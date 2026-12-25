@@ -635,6 +635,14 @@
         this.playDialog([{ speaker: '酒馆掌柜', text: rm }]);
         return;
       }
+      if (doorMode === 'fastTravel') {
+        var ftGate = TSG.getFastTravelUnlockStatus ? TSG.getFastTravelUnlockStatus(this.state) : { unlocked: false, reason: '驿道未通：当前战局尚未开通官驿传送（需推进主线章节解锁）。' };
+        if (!ftGate.unlocked) {
+          if (TSG.Audio) TSG.Audio.playSFX('cancel');
+          this.playDialog([{ speaker: '驿丞', text: ftGate.reason }]);
+          return;
+        }
+      }
       this.mode = 'service';
       TSG.TownScene.enter(this.state, this.town, true);
       if (doorMode === 'shop') { TSG.TownScene.mode = 'shop'; TSG.TownScene.subIdx = 0; }
@@ -700,117 +708,142 @@
       }
     },
 
+    interactWithNpc: function (npc) {
+      if (!npc) return false;
+      if (npc.kind === 'recruit_zhangfei' || npc.kind === 'recruit_guanyu') {
+        var selfRec = this;
+        var gidRec = npc.generalId;
+        var dLines = gidRec === 'zhangfei'
+          ? (TSG.RECRUIT_ZHANGFEI_DIALOG || [{ speaker: '张飞', text: '俺愿随大哥起事！' }])
+          : (TSG.RECRUIT_GUANYU_DIALOG || [{ speaker: '关羽', text: '关某愿随玄德兄同行！' }]);
+        this.playDialog(dLines, function () {
+          var st = selfRec.state;
+          st.recruitedBrothers = st.recruitedBrothers || { zhangfei: false, guanyu: false, oathDone: false };
+          var lv = (st.party && st.party[0] && st.party[0].lv) ? Math.max(1, st.party[0].lv) : 1;
+          var already = (st.party || []).concat(st.reserves || []).some(function (u) { return u && u.id === gidRec; });
+          if (!already && TSG.createGeneral) {
+            var newGen = TSG.createGeneral(gidRec, lv);
+            if (st.party.length < (TSG.CONFIG.MAX_PARTY || 5)) st.party.push(newGen);
+            else { st.reserves = st.reserves || []; st.reserves.push(newGen); }
+          }
+          st.recruitedBrothers[gidRec] = true;
+          if (TSG.Roster && TSG.Roster.markSeen) TSG.Roster.markSeen(st, gidRec);
+          selfRec.npcs = selfRec.npcs.filter(function (item) { return item !== npc; });
+          if (TSG.Audio) TSG.Audio.playSFX('levelUp');
+          if (TSG.Game && TSG.Game.toast) TSG.Game.toast('「' + (gidRec === 'zhangfei' ? '张飞' : '关羽') + '」加入了队伍！');
+          if (st.recruitedBrothers.zhangfei && st.recruitedBrothers.guanyu && !st.recruitedBrothers.oathDone) {
+            st.gold = (st.gold || 0) + 100;
+            if (TSG.Game && typeof TSG.Game.playPeachGardenOathCutscene === 'function') {
+              TSG.Game.playPeachGardenOathCutscene();
+            } else {
+              st.recruitedBrothers.oathDone = true;
+              if (TSG.StoryState && TSG.StoryState.normalize) {
+                var ss = TSG.StoryState.normalize(st.storyState);
+                ss.setFlag('a1_e01_prologue_done', true);
+                ss.setFlag('a1_e02_guan_zhang_recruited', true);
+                st.storyState = ss.toPlain();
+              }
+              if (TSG.PEACH_GARDEN_OATH_DIALOG && TSG.PEACH_GARDEN_OATH_DIALOG.length) {
+                selfRec.playDialog(TSG.PEACH_GARDEN_OATH_DIALOG);
+              }
+            }
+          }
+        });
+        return true;
+      }
+      if (npc.kind === 'banter') {
+        if (TSG.getTavernFlavorEgg && this.state) {
+          var eggLine = TSG.getTavernFlavorEgg(this.state, this.town && this.town.id);
+          if (eggLine) {
+            this.playDialog([eggLine]);
+            return true;
+          }
+        }
+        if (TSG.CAMP_TALKS && TSG.getCampTalk) {
+          var moodKey = (TSG.Buffs && TSG.Buffs.has && TSG.Buffs.has(this.state, 'aibing_bisheng'))
+            ? 'underdog'
+            : (((this.state && this.state.hubris) || 0) >= 60 ? 'hubris' : 'normal');
+          var talkPool = (this.state.party || []).filter(function (g) { return g && g.id && TSG.CAMP_TALKS[g.id]; });
+          if (talkPool.length > 0) {
+            var pickedG = talkPool[(this.town && this.town.id ? this.town.id.length : 0) % talkPool.length];
+            var talkTxt = TSG.getCampTalk(pickedG.id, moodKey);
+            if (talkTxt) {
+              var cLines = [{ speaker: pickedG.name, text: talkTxt }];
+              if (TSG.sanitizeDialogLines) cLines = TSG.sanitizeDialogLines(cLines, this.state);
+              if (cLines.length > 0) {
+                this.playDialog(cLines);
+                return true;
+              }
+            }
+          }
+        }
+        if (TSG.CAMP_BANTER) {
+          var chIdx = Math.min(TSG.CAMP_BANTER.length - 1, Math.max(0, this.state.chapterIdx || 0));
+          var lines = TSG.CAMP_BANTER[chIdx];
+          if (TSG.sanitizeDialogLines) lines = TSG.sanitizeDialogLines(lines, this.state);
+          if (lines && lines.length) {
+            this.playDialog(lines);
+            return true;
+          }
+        }
+        this.playDialog([{ speaker: npc.name || '随军幕僚', text: npc.text || '主公若想听听诸位同僚对当前局势的看法，随时找我一叙！' }]);
+        return true;
+      }
+      if (npc.kind === 'roster_local') {
+        if (TSG.Roster && typeof TSG.Roster.markSeen === 'function' && npc.rosterId) {
+          TSG.Roster.markSeen(this.state, npc.rosterId);
+        }
+        this.playDialog([{
+          speaker: npc.name,
+          portraitId: npc.rosterId,
+          roleLabel: npc.roleLabel || '',
+          text: npc.text,
+        }]);
+        return true;
+      }
+      if (npc.kind === 'info') {
+        this.playDialog(buildInfoDialog(this.town, npc.name, this.styleKey, this.state));
+        return true;
+      }
+      if (npc.kind === 'hint') {
+        this.playDialog(buildHintDialog(this.town, npc.name, this.styleKey, this.state));
+        return true;
+      }
+      this.playDialog([{ speaker: npc.name, text: npc.text || '你好！' }]);
+      return true;
+    },
+
     interact: function () {
+      var curX = this.moving ? this.toX : this.px;
+      var curY = this.moving ? this.toY : this.py;
       var dx = this.dir === 'left' ? -1 : (this.dir === 'right' ? 1 : 0);
       var dy = this.dir === 'up' ? -1 : (this.dir === 'down' ? 1 : 0);
-      var tx = this.px + dx, ty = this.py + dy;
-      if (this.checkHiddenSpot(this.px, this.py) || this.checkHiddenSpot(tx, ty)) return;
+      var tx = curX + dx, ty = curY + dy;
+      if (this.checkHiddenSpot(curX, curY) || this.checkHiddenSpot(tx, ty)) return;
       // 角落/树旁隐藏宝物：允许按确认键触发四周正交相邻的未搜刮 H 点
       var adj = [[1, 0], [-1, 0], [0, 1], [0, -1]];
       for (var ai = 0; ai < adj.length; ai++) {
-        if (this.checkHiddenSpot(this.px + adj[ai][0], this.py + adj[ai][1])) return;
+        if (this.checkHiddenSpot(curX + adj[ai][0], curY + adj[ai][1])) return;
       }
-      var door = this.layout.doors[this.px + ',' + this.py] || this.layout.doors[tx + ',' + ty];
+      var door = this.layout.doors[curX + ',' + curY] || this.layout.doors[tx + ',' + ty];
       if (door) { this.openService(door.mode); return; }
+      // 1226-Debug Item 7 · 先查正前方，未命中再查四周正交相邻 NPC 并自动转向交互
       for (var i = 0; i < this.npcs.length; i++) {
         var npc = this.npcs[i];
-        if (Math.abs(npc.x - tx) + Math.abs(npc.y - ty) === 0) {
-          if (npc.kind === 'recruit_zhangfei' || npc.kind === 'recruit_guanyu') {
-            var selfRec = this;
-            var gidRec = npc.generalId;
-            var dLines = gidRec === 'zhangfei'
-              ? (TSG.RECRUIT_ZHANGFEI_DIALOG || [{ speaker: '张飞', text: '俺愿随大哥起事！' }])
-              : (TSG.RECRUIT_GUANYU_DIALOG || [{ speaker: '关羽', text: '关某愿随玄德兄同行！' }]);
-            this.playDialog(dLines, function () {
-              var st = selfRec.state;
-              st.recruitedBrothers = st.recruitedBrothers || { zhangfei: false, guanyu: false, oathDone: false };
-              var lv = (st.party && st.party[0] && st.party[0].lv) ? Math.max(1, st.party[0].lv) : 1;
-              var already = (st.party || []).concat(st.reserves || []).some(function (u) { return u && u.id === gidRec; });
-              if (!already && TSG.createGeneral) {
-                var newGen = TSG.createGeneral(gidRec, lv);
-                if (st.party.length < (TSG.CONFIG.MAX_PARTY || 5)) st.party.push(newGen);
-                else { st.reserves = st.reserves || []; st.reserves.push(newGen); }
-              }
-              st.recruitedBrothers[gidRec] = true;
-              if (TSG.Roster && TSG.Roster.markSeen) TSG.Roster.markSeen(st, gidRec);
-              selfRec.npcs = selfRec.npcs.filter(function (item) { return item !== npc; });
-              if (TSG.Audio) TSG.Audio.playSFX('levelUp');
-              if (TSG.Game && TSG.Game.toast) TSG.Game.toast('「' + (gidRec === 'zhangfei' ? '张飞' : '关羽') + '」加入了队伍！');
-              if (st.recruitedBrothers.zhangfei && st.recruitedBrothers.guanyu && !st.recruitedBrothers.oathDone) {
-                st.recruitedBrothers.oathDone = true;
-                st.gold = (st.gold || 0) + 100;
-                if (TSG.StoryState && TSG.StoryState.normalize) {
-                  var ss = TSG.StoryState.normalize(st.storyState);
-                  ss.setFlag('a1_e01_prologue_done', true);
-                  ss.setFlag('a1_e02_guan_zhang_recruited', true);
-                  st.storyState = ss.toPlain();
-                }
-                if (TSG.PEACH_GARDEN_OATH_DIALOG && TSG.PEACH_GARDEN_OATH_DIALOG.length) {
-                  selfRec.playDialog(TSG.PEACH_GARDEN_OATH_DIALOG);
-                }
-              }
-            });
-            return;
-          }
-          if (npc.kind === 'banter') {
-            // Task 18.12 · 低频《新三国》闲聊调剂彩蛋（仅限军帐/酒肆非严肃分支，绝不混入主线）
-            if (TSG.getTavernFlavorEgg && this.state) {
-              var eggLine = TSG.getTavernFlavorEgg(this.state, this.town && this.town.id);
-              if (eggLine) {
-                this.playDialog([eggLine]);
-                return;
-              }
-            }
-            // P3-1 · 军帐夜话联动哀兵 / 骄心 / 常态休整（强制校验在队与时间线）
-            if (TSG.CAMP_TALKS && TSG.getCampTalk) {
-              var moodKey = (TSG.Buffs && TSG.Buffs.has && TSG.Buffs.has(this.state, 'aibing_bisheng'))
-                ? 'underdog'
-                : (((this.state && this.state.hubris) || 0) >= 60 ? 'hubris' : 'normal');
-              var talkPool = (this.state.party || []).filter(function (g) { return g && g.id && TSG.CAMP_TALKS[g.id]; });
-              if (talkPool.length > 0) {
-                var pickedG = talkPool[(this.town && this.town.id ? this.town.id.length : 0) % talkPool.length];
-                var talkTxt = TSG.getCampTalk(pickedG.id, moodKey);
-                if (talkTxt) {
-                  var cLines = [{ speaker: pickedG.name, text: talkTxt }];
-                  if (TSG.sanitizeDialogLines) cLines = TSG.sanitizeDialogLines(cLines, this.state);
-                  if (cLines.length > 0) {
-                    this.playDialog(cLines);
-                    return;
-                  }
-                }
-              }
-            }
-            if (TSG.CAMP_BANTER) {
-              var chIdx = Math.min(TSG.CAMP_BANTER.length - 1, Math.max(0, this.state.chapterIdx || 0));
-              var lines = TSG.CAMP_BANTER[chIdx];
-              if (TSG.sanitizeDialogLines) lines = TSG.sanitizeDialogLines(lines, this.state);
-              if (lines && lines.length) {
-                this.playDialog(lines);
-                return;
-              }
-            }
-          }
-          if (npc.kind === 'roster_local') {
-            if (TSG.Roster && typeof TSG.Roster.markSeen === 'function' && npc.rosterId) {
-              TSG.Roster.markSeen(this.state, npc.rosterId);
-            }
-            this.playDialog([{
-              speaker: npc.name,
-              portraitId: npc.rosterId,
-              roleLabel: npc.roleLabel || '',
-              text: npc.text,
-            }]);
-            return;
-          }
-          if (npc.kind === 'info') {
-            this.playDialog(buildInfoDialog(this.town, npc.name, this.styleKey, this.state));
-            return;
-          }
-          if (npc.kind === 'hint') {
-            this.playDialog(buildHintDialog(this.town, npc.name, this.styleKey, this.state));
-            return;
-          }
-          this.playDialog([{ speaker: npc.name, text: npc.text }]);
+        if (npc.x === tx && npc.y === ty) {
+          this.interactWithNpc(npc);
+          return;
+        }
+      }
+      for (var j = 0; j < this.npcs.length; j++) {
+        var adjNpc = this.npcs[j];
+        var md = Math.abs(adjNpc.x - curX) + Math.abs(adjNpc.y - curY);
+        if (md === 1) {
+          if (adjNpc.x < curX) this.dir = 'left';
+          else if (adjNpc.x > curX) this.dir = 'right';
+          else if (adjNpc.y < curY) this.dir = 'up';
+          else if (adjNpc.y > curY) this.dir = 'down';
+          this.interactWithNpc(adjNpc);
           return;
         }
       }
@@ -1119,14 +1152,28 @@
       }
 
       // NPC 居民、可招募兄弟与随军幕僚（营地闲谈）
-      this.npcs.forEach(function (npc) {
+      var selfTW = this;
+      this.npcs.forEach(function (npc, npcIdx) {
         var u = npc.unit || { id: npc.kind === 'banter' ? 'jianyon' : 'soldier', color: npc.color, accent: '#ffd85a' };
-        ren.drawPlayerSprite(ctx, offX + npc.x * T, offY + npc.y * T, 'down', 0, npc.color, u);
+        var nxPx = offX + npc.x * T;
+        var nyPx = offY + npc.y * T;
+        ren.drawPlayerSprite(ctx, nxPx, nyPx, 'down', 0, npc.color, u);
         if ((npc.kind === 'recruit_zhangfei' || npc.kind === 'recruit_guanyu')) {
           var qBob = Math.floor(time / 280) % 2;
-          ren.drawText(ctx, '！', offX + npc.x * T + 16, offY + npc.y * T - 16 - qBob * 2, '#ffd85a', 16, 'center', true);
+          ren.drawText(ctx, '！', nxPx + 16, nyPx - 16 - qBob * 2, '#ffd85a', 16, 'center', true);
         } else if (npc.kind === 'banter' && Math.floor(time / 400) % 2 === 0) {
-          ren.drawText(ctx, '谈', offX + npc.x * T + 16, offY + npc.y * T - 12, '#ffd85a', 10, 'center', true);
+          ren.drawText(ctx, '谈', nxPx + 16, nyPx - 12, '#ffd85a', 10, 'center', true);
+        }
+        if (TSG.UIHitbox && selfTW.mode === 'explore') {
+          TSG.UIHitbox.register('town_npc_' + npcIdx, nxPx, nyPx - 12, T, T + 12, function () {
+            if (selfTW.mode === 'explore') {
+              if (npc.x < selfTW.px) selfTW.dir = 'left';
+              else if (npc.x > selfTW.px) selfTW.dir = 'right';
+              else if (npc.y < selfTW.py) selfTW.dir = 'up';
+              else if (npc.y > selfTW.py) selfTW.dir = 'down';
+              selfTW.interactWithNpc(npc);
+            }
+          });
         }
       });
 

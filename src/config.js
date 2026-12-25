@@ -67,6 +67,41 @@
     return '物攻×' + atk + '  物防×' + def + '（不减雷劫/计伤）｜计策消耗×' + sp;
   };
 
+  // 1226-Debug Item 3 · 驿站传送锁定判定（预留按章节 flag fast_travel_unlocked 解锁）
+  TSG.getFastTravelUnlockStatus = function (state, townId) {
+    var flags = (state && state.storyState && state.storyState.flags) || {};
+    var globalUnlocked = !!(state && state.fastTravelUnlocked === true) || !!flags.fast_travel_unlocked;
+    if (!globalUnlocked) {
+      return {
+        unlocked: false,
+        reason: '驿道未通：当前战局尚未开通官驿传送（需推进主线章节解锁）。',
+      };
+    }
+    if (townId && TSG.TOWNS && TSG.TOWNS[townId]) {
+      var town = TSG.TOWNS[townId];
+      var chIdx = (state && typeof state.chapterIdx === 'number') ? state.chapterIdx : 0;
+      var visited = !!(state && state.visitedTowns && state.visitedTowns[townId]);
+      var owned = !!(state && state.townOwners && state.townOwners[townId] === state.factionId);
+      if (typeof town.unlockChapter === 'number' && town.unlockChapter > chIdx) {
+        return {
+          unlocked: false,
+          reason: '该城驿道尚未打通，暂不可传送。',
+        };
+      }
+      if (!owned && !visited) {
+        return {
+          unlocked: false,
+          reason: '该城驿道尚未打通，暂不可传送。',
+        };
+      }
+    }
+    return { unlocked: true, reason: '' };
+  };
+
+  TSG.isFastTravelUnlocked = function (state, townId) {
+    return TSG.getFastTravelUnlockStatus(state, townId).unlocked;
+  };
+
   // Task 18.7 · 已移除前/中/后排位差异，保留中性兼容对象避免外部引用报错
   TSG.ROW_SLOTS = {
     front: { id: 'front', name: '出阵', short: '', color: '#C8A252', physTakenMult: 1.0, physDealMult: 1.0, guardsBack: false, skillMult: 1.0, desc: '全员平等出阵' },

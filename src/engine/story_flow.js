@@ -60,6 +60,21 @@
     return false;
   }
 
+  function hasRecruitedBrother(gameState, id) {
+    if (!gameState) return false;
+    var rb = gameState.recruitedBrothers || {};
+    if (rb[id] === true) return true;
+    var pool = (gameState.party || []).concat(gameState.reserves || []);
+    for (var i = 0; i < pool.length; i++) {
+      if (pool[i] && pool[i].id === id) return true;
+    }
+    return false;
+  }
+
+  function meetsBrotherOathPrereq(gameState) {
+    return hasRecruitedBrother(gameState, 'zhangfei') && hasRecruitedBrother(gameState, 'guanyu');
+  }
+
   function getEventsList(actData) {
     var src = actData || TSG.ACT1_EVENTS;
     return (src && Array.isArray(src.events)) ? src.events : [];
@@ -275,6 +290,8 @@
         }
         if (hasGeneralAliveInGame(gameState, 'liaohua')) ss.setFlag('liao_hua_alive', true);
         if (hasGeneralAliveInGame(gameState, 'zhangyi')) ss.setFlag('zhang_yi_alive', true);
+        if (hasRecruitedBrother(gameState, 'zhangfei')) ss.setFlag('recruited_zhangfei', true);
+        if (hasRecruitedBrother(gameState, 'guanyu')) ss.setFlag('recruited_guanyu', true);
         gameState.storyState = ss.toPlain();
       }
       return ss;
@@ -285,11 +302,30 @@
       var ss = this.syncFromGameState(gameState);
       var trigger = ctx.trigger || 'manual';
       var townId = ctx.townId || null;
+      var forceEventId = ctx.forceEventId || null;
       var activeActId = this.getActiveActId(ss);
       var activeActData = this.getActData(activeActId);
 
+      // 1226-Debug Item 5 · 强制校验桃园结义前置招募条件，支持在第二位兄弟入队时精准触发
+      if (forceEventId === 'A1_E02_REC_GUAN_ZHANG') {
+        if (!meetsBrotherOathPrereq(gameState)) return null;
+        var a1Data = this.getActData('ACT_1');
+        var a1List = getEventsList(a1Data);
+        for (var fi = 0; fi < a1List.length; fi++) {
+          if (a1List[fi] && a1List[fi].id === 'A1_E02_REC_GUAN_ZHANG') {
+            return { actId: 'ACT_1', actData: a1Data, event: a1List[fi] };
+          }
+        }
+        return null;
+      }
+
       if (activeActData) {
-        var eligible = this.getNextEligibleEvents(ss, activeActData);
+        var eligible = this.getNextEligibleEvents(ss, activeActData).filter(function (ev) {
+          if (ev && ev.id === 'A1_E02_REC_GUAN_ZHANG' && !meetsBrotherOathPrereq(gameState)) {
+            return false;
+          }
+          return true;
+        });
         if (townId && (trigger === 'enterTown' || trigger === 'afterSiege')) {
           for (var i = 0; i < eligible.length; i++) {
             if (eventMatchesTown(eligible[i], townId)) {
@@ -309,7 +345,12 @@
       if (trigger === 'manual') {
         var all = this.getAllActs();
         for (var a = 0; a < all.length; a++) {
-          var list = this.getNextEligibleEvents(ss, all[a].data);
+          var list = this.getNextEligibleEvents(ss, all[a].data).filter(function (ev) {
+            if (ev && ev.id === 'A1_E02_REC_GUAN_ZHANG' && !meetsBrotherOathPrereq(gameState)) {
+              return false;
+            }
+            return true;
+          });
           if (list.length > 0) {
             return { actId: all[a].id, actData: all[a].data, event: list[0] };
           }

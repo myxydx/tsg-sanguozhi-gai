@@ -64,7 +64,8 @@
       this.state = gameState;
       this.dungeon = dungeon;
       this.floor = 1;
-      this.maxFloors = TSG.DUNGEON_MAX_FLOORS || 3;
+      // 1226-Debug Item 12 · 移除山洞 Roguelike 要素（固定单层布局，保留战争迷雾与宝箱持久化）
+      this.maxFloors = 1;
       this.floorChoiceIdx = 0;
       this.px = dungeon.spawn.x;
       this.py = dungeon.spawn.y;
@@ -85,13 +86,7 @@
       this.switchOn = false;
       this.syncDungeonFog();
       this.revealTorchAround(this.px, this.py, 3.5);
-      // 每次入洞动态生成秘策碑(R)与奇遇点(M)，构成风险收益 Roguelike 探索循环
-      if (TSG.buildRogueRun) {
-        var run = TSG.buildRogueRun(dungeon, this.isRepeatRun, this.floor);
-        this.runMap = run.map;
-      } else {
-        this.runMap = dungeon.map.slice();
-      }
+      this.runMap = dungeon.map.slice();
       this.snapCamera();
       this.trail = [];
       for (var i = 1; i <= 4; i++) {
@@ -100,94 +95,32 @@
       this.mode = 'explore';
       if (TSG.Audio) TSG.Audio.playBGM(this.getBGMKey());
       if (this.isRepeatRun) {
-        this.playDialog([{ speaker: '地宫秘境', text: '【重探·肉鸽模式】已刷新 2 座秘策碑 [策]、2 处奇遇 [奇]、补给宝箱与守护精英！击破本层守卫后还可深入第 2~3 层！' }]);
+        this.playDialog([{ speaker: '地宫探索', text: '此窟此前已通。可继续查看地形或搜寻尚未开启的宝箱。' }]);
       } else if (dungeon.introDialog && dungeon.introDialog.length) {
-        this.playDialog(dungeon.introDialog.concat([
-          { speaker: '系统', text: '本窟已刷新「秘策碑 [策]」与「奇遇 [奇]」！获得的祝福（含代价）与诅咒均可带出山洞，击破首层守卫后还可选择深入下层！' },
-        ]));
+        this.playDialog(dungeon.introDialog.slice());
       }
     },
 
     descendNextFloor: function () {
-      this.floor = Math.min(this.maxFloors, (this.floor || 1) + 1);
-      this.floorChoiceIdx = 0;
-      this.px = this.dungeon.spawn.x;
-      this.py = this.dungeon.spawn.y;
-      this.fromX = this.px;
-      this.fromY = this.py;
-      this.toX = this.px;
-      this.toY = this.py;
-      this.dir = 'up';
-      this.moving = false;
-      this.moveProgress = 0;
-      this.stepsSinceBattle = 0;
-      this.usedNodes = {};
-      this.openedRunChests = {};
-      this.perkChoices = [];
-      this.perkIdx = 0;
-      this.steleLore = '';
-      this.switchOn = false;
-      this.bossDefeatedThisRun = false;
-      this.syncDungeonFog();
-      this.revealTorchAround(this.px, this.py, 3.5);
-      this.trail = [];
-      for (var i = 1; i <= 4; i++) {
-        this.trail.push({ x: this.px, y: this.py, prevX: this.px, prevY: this.py, dir: 'up' });
-      }
-      if (TSG.buildRogueRun) {
-        var run = TSG.buildRogueRun(this.dungeon, this.isRepeatRun, this.floor);
-        this.runMap = run.map;
-      } else {
-        this.runMap = this.dungeon.map.slice();
-      }
-      this.snapCamera();
-      if (TSG.Audio) TSG.Audio.playSFX('descend');
-      var lvBoost = 2 * (this.floor - 1);
-      this.playDialog([{
-        speaker: '地宫第 ' + this.floor + ' 层',
-        text: '踏入【' + this.dungeon.name + '】第 ' + this.floor + ' 层！已刷新新的秘策碑 [策]、奇遇 [奇]、机关与宝箱。守卫等级 +' + lvBoost + '，击破可获更丰厚黄金与经验！',
-      }]);
+      // 1226-Debug Item 12 · 已移除多层肉鸽递进，保留空实现避免旧调用报错
+      return false;
     },
 
     onBossCleared: function (result) {
       var dg = this.dungeon;
-      var floor = this.floor || 1;
-      var self = this;
       this.bossDefeatedThisRun = true;
       this.mode = 'explore';
       if (TSG.Audio) TSG.Audio.playBGM(this.getBGMKey());
 
-      var afterClear = function () {
-        if (floor < self.maxFloors) {
-          self.floorChoiceIdx = 0;
-          self.mode = 'floorChoice';
-        }
-      };
-
-      if (floor === 1 && !result.isRepeatDelve && !(this.state.clearedDungeons && this.state.clearedDungeons[dg.id])) {
+      if (!(this.state.clearedDungeons && this.state.clearedDungeons[dg.id])) {
         this.state.clearedDungeons = this.state.clearedDungeons || {};
         this.state.clearedDungeons[dg.id] = true;
-        this.state.skillPoints = (this.state.skillPoints || 0) + 1;
+        var firstGold = 240 + (dg.recLv || 2) * 30;
+        this.state.gold += firstGold;
         if (TSG.checkAchievements) TSG.checkAchievements(this.state);
-        this.playDialog(dg.clearDialog || [{ speaker: '系统', text: '迷宫破除！获赠军略点 +1！' }], afterClear);
-      } else if (floor === 1) {
-        var g1 = 240 + (dg.recLv || 2) * 30;
-        this.state.gold += g1;
-        this.state.items.chixindan = (this.state.items.chixindan || 0) + 1;
-        this.playDialog([{ speaker: '试炼通关', text: '重探【' + dg.name + '】第 1 层完成！额外获赏黄金 ' + g1 + ' 与「赤心丹」×1！' }], afterClear);
-      } else if (floor === 2) {
-        var g2 = 340 + (dg.recLv || 2) * 45;
-        this.state.gold += g2;
-        this.state.items.zhifudan = (this.state.items.zhifudan || 0) + 1;
-        this.playDialog([{ speaker: '深层捷报', text: '攻破【' + dg.name + '】第 2 层！额外获赏黄金 ' + g2 + ' 与「智复丹」×1！前方即是终层秘殿！' }], afterClear);
+        this.playDialog(dg.clearDialog || [{ speaker: '系统', text: '迷宫守卫已被击破！获得黄金 ' + firstGold + '。' }]);
       } else {
-        var g3 = 560 + (dg.recLv || 2) * 65;
-        this.state.gold += g3;
-        this.state.items.chixindan = (this.state.items.chixindan || 0) + 2;
-        this.state.items.zhifudan = (this.state.items.zhifudan || 0) + 1;
-        this.state.items.zhaohundan = (this.state.items.zhaohundan || 0) + 1;
-        if (TSG.Audio) TSG.Audio.playSFX('treasure');
-        this.playDialog([{ speaker: '地宫制霸', text: '全破【' + dg.name + '】第 3 层终极秘殿！重赏黄金 ' + g3 + '、「赤心丹」×2、「智复丹」×1、「招魂丹」×1！可继续搜刮或经 [出] 携词条返回大地图。' }]);
+        this.playDialog([{ speaker: '地宫探索', text: '守卫已击退，可继续搜寻尚未开启的宝箱或经出口返回大地图。' }]);
       }
     },
 
@@ -511,15 +444,6 @@
         if (TSG.checkAchievements) TSG.checkAchievements(this.state);
         this.playDialog([{ speaker: '开启宝箱', text: '发现【' + chest.name + '】！获得：' + got.join('、') + '！' }]);
         return true;
-      } else if ((this.isRepeatRun || this.floor > 1) && !this.openedRunChests[key]) {
-        this.openedRunChests[key] = true;
-        var rGold = 120 + (this.dungeon.recLv || 2) * 20 + (this.floor - 1) * 70;
-        this.state.gold += rGold;
-        var rItem = Math.random() < 0.5 ? 'chixindan' : 'zhifudan';
-        this.state.items[rItem] = (this.state.items[rItem] || 0) + 1;
-        if (TSG.Audio) TSG.Audio.playSFX('treasure');
-        this.playDialog([{ speaker: '补给箱', text: '第 ' + this.floor + ' 层发现补给！获得黄金 ' + rGold + ' 与「' + TSG.ITEMS[rItem].name + '」×1！' }]);
-        return true;
       }
       return false;
     },
@@ -540,8 +464,6 @@
           this.playDialog([{ speaker: '机关', text: '咔嚓——！远处的铁闸门缓缓升起了！现在可以前往祭坛深处。' }]);
           return true;
         }
-        if (ch === 'R' && !this.usedNodes[key]) { this.openPerkStele(key); return true; }
-        if (ch === 'M' && !this.usedNodes[key]) { this.triggerMystery(key); return true; }
         if (ch === 'L' && !this.switchOn) {
           var gateHint = (this.dungeon && this.dungeon.id === 'jiange_pass')
             ? '铁闸门紧锁！退回南侧岔口向东行至哨台，踩下石板机关 [S] 即可开启。'
@@ -573,18 +495,6 @@
         this.clearRunState();
         if (TSG.Audio) TSG.Audio.playSFX('enterTown');
         TSG.Game.exitDungeon();
-        return;
-      }
-
-      // 秘策碑 (R)
-      if (ch === 'R' && !this.usedNodes[key]) {
-        this.openPerkStele(key);
-        return;
-      }
-
-      // 奇遇点 (M)
-      if (ch === 'M' && !this.usedNodes[key]) {
-        this.triggerMystery(key);
         return;
       }
 
@@ -683,76 +593,8 @@
     },
 
     handleKey: function (action) {
-      if (this.mode === 'floorChoice') {
-        if (action === 'up' || action === 'down') {
-          this.floorChoiceIdx = (this.floorChoiceIdx + 1) % 2;
-          if (TSG.Audio) TSG.Audio.playSFX('cursor');
-        } else if (action === 'confirm') {
-          if (this.floorChoiceIdx === 0) {
-            this.clearRunState();
-            if (TSG.Audio) TSG.Audio.playSFX('enterTown');
-            TSG.Game.exitDungeon();
-          } else {
-            this.descendNextFloor();
-          }
-        } else if (action === 'cancel') {
-          this.mode = 'explore';
-          if (TSG.Audio) TSG.Audio.playSFX('cancel');
-        }
-        return;
-      }
-      if (this.mode === 'perkPick') {
-        if (action === 'up') {
-          this.perkIdx = (this.perkIdx - 1 + this.perkChoices.length) % this.perkChoices.length;
-          if (TSG.Audio) TSG.Audio.playSFX('cursor');
-        } else if (action === 'down') {
-          this.perkIdx = (this.perkIdx + 1) % this.perkChoices.length;
-          if (TSG.Audio) TSG.Audio.playSFX('cursor');
-        } else if (action === 'confirm') {
-          var pick = this.perkChoices[this.perkIdx];
-          if (pick && pick.isTransmute) {
-            if ((this.state.gold || 0) < 150) {
-              if (TSG.Audio) TSG.Audio.playSFX('cancel');
-              var selfTr = this;
-              this.playDialog([{ speaker: '秘策碑', text: '黄金不足 150，无法启动「炼化诅咒」秘阵！' }], function () {
-                selfTr.mode = 'perkPick';
-              });
-              return;
-            }
-            this.state.gold -= 150;
-            var cleansed = TSG.cleanseCaveDebuffs ? TSG.cleanseCaveDebuffs(this.state) : 0;
-            var perkList = (TSG.ROGUE_PERKS || []).slice();
-            var heldMap = {};
-            var heldList = TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || []);
-            heldList.forEach(function (e) { if (e && e.id) heldMap[e.id] = true; });
-            var freshPerks = perkList.filter(function (p) { return !heldMap[p.id]; });
-            var cand = freshPerks.length > 0 ? freshPerks : perkList;
-            var blessed = cand.length > 0 ? cand[Math.floor(Math.random() * cand.length)] : null;
-            if (blessed && TSG.addCaveEffect) TSG.addCaveEffect(this.state, blessed.id);
-            if (TSG.Audio) TSG.Audio.playSFX('purify');
-            this.mode = 'explore';
-            var bTxt = blessed ? ('并凝练出随机祝福【' + blessed.name + '】（收益：' + blessed.gain + '，持续 ' + blessed.battles + ' 战）！') : '军阵气运焕然一新！';
-            this.playDialog([{ speaker: '炼化诅咒', text: '消耗 150 黄金，净化了 ' + cleansed + ' 道地宫诅咒，' + bTxt }]);
-          } else if (pick && TSG.addCaveEffect) {
-            var before = (TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || [])).slice();
-            var existed = before.some(function (e) { return e.id === pick.id; });
-            var replacedName = '';
-            if (!existed && before.length >= 3) {
-              var oldDef = TSG.ROGUE_EFFECTS[before[0].id];
-              replacedName = oldDef ? oldDef.name : before[0].id;
-            }
-            TSG.addCaveEffect(this.state, pick.id);
-            if (TSG.Audio) TSG.Audio.playSFX('levelUp');
-            this.mode = 'explore';
-            var tail = replacedName ? ('（替换最旧词条「' + replacedName + '」）') : (existed ? '（已刷新持续战数）' : '');
-            this.playDialog([{ speaker: '获得秘策', text: '【' + pick.name + '】收益：' + pick.gain + ' ｜ 代价：' + pick.cost + '（持续 ' + pick.battles + ' 战，可带出山洞）' + tail }]);
-          } else {
-            this.mode = 'explore';
-          }
-        } else if (action === 'cancel') {
-          this.mode = 'explore';
-          if (TSG.Audio) TSG.Audio.playSFX('cancel');
-        }
+      if (this.mode === 'floorChoice' || this.mode === 'perkPick') {
+        this.mode = 'explore';
         return;
       }
       if (this.mode === 'dialog') {
@@ -951,84 +793,10 @@
         ren.drawDungeonAtmosphere(ctx, biome, W, H, time);
       }
 
-      // 顶部栏（Task 13.4/13.7 · 移除右上全局缩略图与冗杂提示）
+      // 顶部栏（1226-Debug Item 12 · 移除肉鸽层数与词条提示，保留固定地宫与迷雾）
       ren.drawBox(ctx, 12, 8, W - 24, 38);
-      var recShow = (this.dungeon.recLv || 1) + 2 * ((this.floor || 1) - 1);
-      ren.drawText(ctx, this.dungeon.name + ' · 第' + (this.floor || 1) + '/' + this.maxFloors + '层' + (this.isRepeatRun ? ' (重探)' : '  Lv.' + recShow), 28, 18, C.gold, 14, 'left', true);
+      ren.drawText(ctx, this.dungeon.name + '  Lv.' + (this.dungeon.recLv || 1), 28, 18, C.gold, 14, 'left', true);
       ren.drawText(ctx, '机关:' + (this.switchOn ? '已开' : '未开') + '   [X]出洞', W - 28, 18, '#E6DEC8', 13, 'right');
-
-      // 底部已携带肉鸽词条（克制单色纯文字）
-      var caveList = (TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || [])).filter(function (e) { return e && e.battlesLeft > 0; });
-      if (caveList.length > 0 && this.mode === 'explore') {
-        var cLabels = caveList.map(function (ef) {
-          var def = TSG.ROGUE_EFFECTS && TSG.ROGUE_EFFECTS[ef.id];
-          return def ? (def.name + '(' + ef.battlesLeft + ')') : '';
-        }).filter(Boolean);
-        if (cLabels.length > 0) {
-          ren.drawText(ctx, '词条：' + cLabels.join(' · '), 20, H - 26, '#C8A252', 12, 'left', true);
-        }
-      }
-
-      // 秘策三选一弹窗（明确列出收益与代价；若有诅咒则追加第 4 项「炼化诅咒」）
-      if (this.mode === 'perkPick' && this.perkChoices.length > 0) {
-        var isFull = (TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || [])).length >= 3;
-        var hasExtra = this.perkChoices.length > 3;
-        var boxY = hasExtra ? 82 : 116;
-        var boxH = hasExtra ? 464 : 396;
-        var rowStep = hasExtra ? 72 : 80;
-        var rowH = hasExtra ? 62 : 68;
-        var startY = hasExtra ? 186 : 208;
-        ren.drawBox(ctx, 110, boxY, W - 220, boxH);
-        ren.drawText(ctx, '秘策碑 · 三选一（持续 4 战，可带出山洞含攻城战）', W / 2, boxY + 24, C.gold, 19, 'center', true);
-        if (this.steleLore) {
-          ren.drawText(ctx, this.steleLore, W / 2, boxY + 50, '#cbd6f5', 12, 'center');
-        }
-        if (isFull) {
-          ren.drawText(ctx, '※ 词条栏已满(3/3)，选择新秘策将替换最旧词条', W / 2, boxY + (this.steleLore ? 70 : 52), '#ff9c7a', 12, 'center');
-        }
-        var self = this;
-        this.perkChoices.forEach(function (pk, i) {
-          var py = startY + i * rowStep;
-          var sel = i === self.perkIdx;
-          ctx.fillStyle = pk.isTransmute ? (sel ? '#3b245c' : '#211430') : (sel ? '#24325c' : '#141930');
-          ctx.fillRect(142, py, W - 284, rowH);
-          ctx.strokeStyle = sel ? (pk.isTransmute ? '#e8a0ff' : C.gold) : (pk.isTransmute ? '#7a4a9e' : '#4a5478');
-          ctx.lineWidth = sel ? 2 : 1;
-          ctx.strokeRect(142, py, W - 284, rowH);
-          var badge = pk.isTransmute ? '[净化炼化]' : ('[' + pk.battles + '战]');
-          ren.drawText(ctx, (sel ? '▶ ' : '  ') + pk.name + '  ' + badge, 162, py + 8, pk.color || C.gold, 16, 'left', sel);
-          ren.drawText(ctx, '收益：' + (pk.gain || pk.desc), 186, py + (hasExtra ? 34 : 38), pk.isTransmute ? '#e8c4ff' : '#7dffab', 13);
-          if (pk.cost) {
-            ren.drawText(ctx, '代价：' + pk.cost, 460, py + (hasExtra ? 34 : 38), pk.isTransmute ? '#ffd85a' : '#ff9c7a', 13);
-          }
-        });
-        ren.drawText(ctx, '↑/↓ 选择 · Enter 激活 · X 放弃', W / 2, boxY + boxH - 34, C.dim, 13, 'center');
-      }
-
-      // 击破本层 Boss 后的递进选择弹窗（见好就收 vs 深入下层）
-      if (this.mode === 'floorChoice') {
-        var nextF = (this.floor || 1) + 1;
-        ren.drawBox(ctx, 130, 176, W - 260, 268);
-        ren.drawText(ctx, '本层守卫已击溃！是否继续深入？', W / 2, 204, C.gold, 22, 'center', true);
-        ren.drawText(ctx, '当前进度：第 ' + (this.floor || 1) + '/' + this.maxFloors + ' 层  ·  已携带词条可带出地宫', W / 2, 238, '#cbd6f5', 13, 'center');
-        var fOpts = [
-          { title: '见好就收（携词条离开地宫）', desc: '保留当前全部秘策与诅咒返回大地图，整备后再战' },
-          { title: '深入第 ' + nextF + ' 层（更强守卫 · 新秘策碑与奇遇 · 经验/金币提升）', desc: '敌军等级 +' + (2 * (nextF - 1)) + ' · 刷新机关、秘策碑、奇遇与补给宝箱' },
-        ];
-        var selfFc = this;
-        fOpts.forEach(function (op, idx) {
-          var oy = 272 + idx * 68;
-          var sel = idx === selfFc.floorChoiceIdx;
-          ctx.fillStyle = sel ? '#24325c' : '#141930';
-          ctx.fillRect(160, oy, W - 320, 56);
-          ctx.strokeStyle = sel ? C.gold : '#4a5478';
-          ctx.lineWidth = sel ? 2 : 1;
-          ctx.strokeRect(160, oy, W - 320, 56);
-          ren.drawText(ctx, (sel ? '▶ ' : '  ') + op.title, 178, oy + 10, sel ? C.gold : '#eef2ff', 15, 'left', sel);
-          ren.drawText(ctx, op.desc, 202, oy + 33, '#9ae6b4', 12);
-        });
-        ren.drawText(ctx, '↑/↓ 选择 · Enter 确认 · X 暂留本层搜刮', W / 2, 416, C.dim, 12, 'center');
-      }
 
       if (this.mode === 'dialog' && this.dialogQueue.length > 0) {
         var line = this.dialogQueue[0];

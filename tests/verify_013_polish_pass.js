@@ -240,10 +240,10 @@ function main() {
   assert.strictEqual(gWithAch.maxSoldiers, gNoAch.maxSoldiers, 'Achievements must not alter maxSoldiers');
   assert.strictEqual(TSG.getMaxSP(gWithAch, sFull), TSG.getMaxSP(gNoAch, sEmpty), 'Achievements must not alter maxSP');
   const achCtx = makeTracingCtx();
-  TSG.WorldScene.state = state;
-  TSG.WorldScene.mode = 'achievements';
-  TSG.WorldScene.render(achCtx);
-  assert.ok(achCtx._texts.some((t) => t.text.includes('只读记录')), 'Achievements screen should show read-only label');
+  TSG.ChronicleUI.reset();
+  TSG.ChronicleUI.tab = 'achievements';
+  TSG.ChronicleUI.render(achCtx, 960, 640, TSG.Renderer, state);
+  assert.ok(achCtx._texts.some((t) => t.text.includes('只读荣誉')), 'ChronicleUI achievements tab should show read-only label');
   assert.ok(!achCtx._texts.some((t) => t.text.includes('已生效')), 'Achievements screen must not say [已生效]');
 
   // 13.3 · 去掉无意义网页风边框 + 保留 Task 12 安全区
@@ -262,6 +262,7 @@ function main() {
   let minimapCalled = 0;
   const origDrawMini = R.drawMinimap;
   R.drawMinimap = () => { minimapCalled++; };
+  TSG.WorldScene.state = state;
   TSG.WorldScene.mode = 'explore';
   TSG.WorldScene.handleKey('minimap');
   assert.strictEqual(TSG.WorldScene.showMinimap, false, 'minimap key must not re-enable global minimap on world explore');
@@ -309,11 +310,11 @@ function main() {
   assert.ok(bCtx._texts.some((t) => t.text.includes('敌军大将')), 'Battle must show enemy commander label');
   assert.ok(!bCtx._texts.some((t) => t.text === '弱火' || t.text === '铁甲'), 'Battle must remove tiny colored trait micro-badges');
 
-  // 13.8 · 战斗节奏降速 + 快进保留
-  assert.ok(B.PACING.meleeDuration >= 0.9, 'meleeDuration must be slowed');
-  assert.ok(B.PACING.skillDuration >= 1.0, 'skillDuration must be slowed');
-  assert.ok(B.PACING.autoMsgHold >= 1.0, 'autoMsgHold must be slowed');
-  assert.ok(B.PACING.floatLife >= 1.5, 'floatLife must be slowed');
+  // 13.8 / 1226-Debug Item 4 · 战斗节奏优化为干脆 1x + 快进保留
+  assert.ok(B.PACING.meleeDuration >= 0.25 && B.PACING.meleeDuration <= 0.45, 'meleeDuration must be crisp 1x');
+  assert.ok(B.PACING.skillDuration <= 0.55, 'skillDuration must be crisp 1x');
+  assert.ok(B.PACING.autoMsgHold <= 0.55, 'autoMsgHold must be crisp 1x');
+  assert.ok(B.PACING.floatLife <= 1.0, 'floatLife must be crisp 1x');
   B.msgQueue = [{ text: '测试快进', nextPhase: 'command', afterFn: null }];
   B.phase = 'message';
   B.actionAnim = { impactFired: false, impactTime: 0.48, duration: 0.96, t: 0.1, onImpact: () => '命中' };

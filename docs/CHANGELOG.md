@@ -30,6 +30,31 @@
 
 ---
 
+## [v1.0.18] - 2026-12-26
+
+> 执行 `1226-Debug 紧急修复`（全部 10 项：编号 1、2、3、4、5、6、7、8、9、12），直接落地于 `master` 主分支。
+
+### 新增与修复 (Added & Fixed)
+- **1. 移除冗余功能入口**（`src/scenes/world.js`、`src/scenes/town.js`、`src/scenes/main.js`）：彻底移除大地图与城池的「军略技能树」「天下大势图」入口与面板，暂时隐藏城池「内政」入口；大地图 `[X]` 菜单收敛为 7 项，城池主菜单收敛为 8 项，同步移除 `[Tab]图` 提示。
+- **2. 战功成就迁入【史册】**（`src/scenes/chronicle_ui.js`）：在右上角【史册】竹简面板新增第 5 页签 `［战功］`（双列滚动/滚轮浏览，维持只读无属性加成）。
+- **3. 驿站传送锁定**（`src/config.js`、`src/scenes/world.js`、`src/scenes/town.js`、`src/scenes/town_walk.js`、`src/scenes/main.js`）：新增 `TSG.getFastTravelUnlockStatus()` / `TSG.isFastTravelUnlocked()`，默认前期锁定（菜单置灰「未通驿」、点击提示未通驿），预留按章节 flag `fast_travel_unlocked` 解锁。
+- **4. 战斗节奏优化（1x 干脆利落）**（`src/engine/battle.js`）：将 `PACING` 调整为 `meleeDuration=0.36s`、`skillDuration=0.44s`、`autoMsgHold=0.42s`、`floatLife=0.85s`、`floatRiseSpeed=30`、`hitFlashDur=0.09s`、`recoilDur=0.16s`，保留按键快进与 `2x` 倍速。
+- **5. 桃园结义流程修复与过场恢复**（`src/engine/story_flow.js`、`src/scenes/main.js`、`src/scenes/town_walk.js`）：对 `A1_E02_REC_GUAN_ZHANG` 强制校验张飞与关羽均已招募（杜绝单人刘备提前触发），并在第二位兄弟入队时调用 `playPeachGardenOathCutscene()` 恢复桃林落英 + 三兄弟并列立绘过场演出。
+- **6. 文字清晰度根治**（`style.css`、`src/scenes/main.js`、`src/engine/renderer.js`）：画布 CSS 改用 `image-rendering: auto`（像素精灵继续逐次关闭 smoothing），`applyCanvasScaling` 将后备分辨率提升至精确匹配屏幕物理像素且不低于 `1920×1280`；常规 UI 字号（`<=20px`）用锐利 1px 暗影取代粗 `strokeText`。
+- **7. 城池「谈」字 NPC 交互修复**（`src/scenes/town_walk.js`、`src/scenes/main.js`）：抽出 `interactWithNpc()`，支持正前方与四周正交相邻自动转向交互、保证 `banter` 对话兜底非空，并注册 `UIHitbox` 点击热区。
+- **8. 接入 GPT 8 首音乐**（`assets/audio/bgm_*.mp3`、`src/engine/audio.js`）：全部 8 首母带化 MP3（各 `480,812` bytes）正式落盘至 `assets/audio/`，加固 `setBGMVolume()`（先清淡入定时器）与 `_applyGainTargets()` 对活跃 HD `Audio` 元素的即时音量/静音同步。
+- **9. 敌方小人接入准备**（`src/engine/assets.js`、`src/engine/sprites.js`）：新增 `ENEMY_TROOP_SPRITE_SLOTS` 与 `TSG.Sprites.getEnemySpriteSpec()`，统一对齐 `48×48` 帧（`96×48` 双帧表 → `60px` 渲染尺寸、`anchorY=0.58`、`footOffsetY=25`），支持 `enemy_<troopType>_2f.png` 通配回退及紧凑占位比例。
+- **12. 山洞机制裁剪**（`src/scenes/dungeon.js`）：移除全部 Roguelike（`buildRogueRun`、秘策碑 `R`、奇遇 `M`、`perkPick`、`floorChoice`、多层递进与重刷补给箱），保留固定单层布局、火把战争迷雾（`exploredDungeon`）与宝箱拾取持久化（`openedDungeonChests`）。
+
+### 验证与回归 (Verified)
+- **全量测试**：**`23/23 PASS, 0 FAIL`**（新增 `tests/verify_019_1226_debug.js`；同步更新 `verify_007`/`008`/`010_desktop_and_portraits`/`013`/`018` 断言）。
+- **平衡模拟（`sim_balance.js --runs=30 --seed=42`，1620 场）**：与 `v1.0.17` 完全一致零回归（`normal 100.00% (18/0/0)`、`strategist 78.33% (ALERT=0)`、`epic 63.89% (0 TOO_HARD / 0 TIMEOUT_RISK)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS`）。
+- **过场 / 文本 / 红线**：`audit_cutscenes.js` **`30 事件 / 604 拍，broken=0 / misaligned=0`**；`scan_text_audit.js` **`15 文件，P0=0 / P1=5`**；`8/8` MP3 在盘；无 `package.json`/`node_modules/`；变更 `src/` 零 `fetch(` / `getImageData(`。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否（完全兼容 `v1.0.17` 存档；预留 `fastTravelUnlocked` / `storyState.flags.fast_travel_unlocked`）。
+
+---
 ## [v1.0.17] - 2026-12-26
 
 > **主分支锁定版发布**：按用户确认解除冻结，将 `v1.0.16-rc2`（`77692a9` / `a7a2f61`，**141 项正式视觉资产**）与 `v1.0.17-task018`（`23f92e8` / `767adc1`，**Task 18 全部 15 项 Debug 与精简改动**）正式合入主分支 `master` 并打标 `v1.0.17`；此前 `master` 上未提交试作文件已无损备份至 `git stash`。

@@ -738,6 +738,14 @@
     },
 
     _applyGainTargets: function () {
+      if (this._hdCurrent) {
+        var hdMuted = !!(this.muted || this.bgmMuted);
+        var hdTarget = hdMuted ? 0 : Math.max(0, Math.min(1, this.bgmVolume));
+        try {
+          this._hdCurrent.muted = hdMuted;
+          this._hdCurrent.volume = hdTarget;
+        } catch (eHd) {}
+      }
       if (!this.ctx) return;
       var now = this.ctx.currentTime || 0;
       if (this.bgmGain && this.bgmGain.gain) {
@@ -930,6 +938,7 @@
       if (v > 1) v = 1;
       v = Math.round(v * 100) / 100;
       this.bgmVolume = v;
+      this._clearHdFaders();
       if (v === 0) {
         this.bgmMuted = true;
         this._applyGainTargets();
@@ -938,6 +947,7 @@
         this.bgmMuted = false;
         this._applyGainTargets();
         if (this._hdCurrent && !this._hdCurrent.paused) {
+          this._hdCurrent.muted = !!this.muted;
           this._hdCurrent.volume = this.muted ? 0 : v;
         } else if (!this.muted && this.bgmName && !this.bgmTimer && !this._hdCurrent) {
           this.playBGM(this.bgmName, true);

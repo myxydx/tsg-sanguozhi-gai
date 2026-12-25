@@ -123,14 +123,21 @@
     },
 
     openFastTravel: function () {
+      var ftStatus = TSG.getFastTravelUnlockStatus ? TSG.getFastTravelUnlockStatus(this.state) : { unlocked: false, reason: '驿道未通：当前战局尚未开通官驿传送（需推进主线章节解锁）。' };
+      if (!ftStatus.unlocked) {
+        if (TSG.Audio) TSG.Audio.playSFX('cancel');
+        this.say(ftStatus.reason);
+        return false;
+      }
       var owned = this.getOwnedTownList();
       if (owned.length === 0) {
         this.say('暂无已占领城池可供驿站传送。');
-        return;
+        return false;
       }
       this.fastTravelIdx = 0;
       this.mode = 'fastTravel';
       if (TSG.Audio) TSG.Audio.playSFX('confirm');
+      return true;
     },
 
     startNormalEncounter: function (info) {
@@ -576,7 +583,7 @@
 
       if (this.mode === 'explore') {
         if (action === 'minimap') {
-          // Task 13.4 · 全球小地图已收敛移除（需查天下大势请通过菜单进入「天下大势图」）
+          // 1226-Debug Item 1 · 天下大势图已移除
           return;
         } else if (action === 'fastTravel') {
           this.openFastTravel();
@@ -607,31 +614,10 @@
         return;
       }
 
-      if (this.mode === 'status' || this.mode === 'achievements' || this.mode === 'map') {
+      if (this.mode === 'status' || this.mode === 'achievements' || this.mode === 'map' || this.mode === 'skillTree') {
         if (action === 'cancel' || action === 'confirm') {
           this.mode = 'menu';
           TSG.Audio.playSFX('cancel');
-        }
-        return;
-      }
-
-      if (this.mode === 'skillTree') {
-        var bCountW = TSG.TREE_BRANCHES.length;
-        var brCurW = TSG.SKILL_TREE[TSG.TREE_BRANCHES[this.treeBranch]];
-        var tCountW = (brCurW && brCurW.nodes) ? brCurW.nodes.length : 4;
-        if (action === 'left') { this.treeBranch = (this.treeBranch + bCountW - 1) % bCountW; TSG.Audio.playSFX('cursor'); }
-        else if (action === 'right') { this.treeBranch = (this.treeBranch + 1) % bCountW; TSG.Audio.playSFX('cursor'); }
-        else if (action === 'up') { this.treeTier = (this.treeTier + tCountW - 1) % tCountW; TSG.Audio.playSFX('cursor'); }
-        else if (action === 'down') { this.treeTier = (this.treeTier + 1) % tCountW; TSG.Audio.playSFX('cursor'); }
-        else if (action === 'cancel') { this.mode = 'menu'; TSG.Audio.playSFX('cancel'); }
-        else if (action === 'confirm') {
-          var br = TSG.SKILL_TREE[TSG.TREE_BRANCHES[this.treeBranch]];
-          var nd = br && br.nodes[this.treeTier];
-          if (nd && TSG.unlockTreeNode(this.state, nd.id)) {
-            TSG.Audio.playSFX('levelUp');
-          } else {
-            TSG.Audio.playSFX('cancel');
-          }
         }
         return;
       }
@@ -707,7 +693,7 @@
       }
 
       if (this.mode === 'menu') {
-        var len = 10;
+        var len = 7;
         if (action === 'up') { this.menuIdx = (this.menuIdx - 1 + len) % len; TSG.Audio.playSFX('cursor'); }
         else if (action === 'down') { this.menuIdx = (this.menuIdx + 1) % len; TSG.Audio.playSFX('cursor'); }
         else if (action === 'cancel') { this.mode = 'explore'; TSG.Audio.playSFX('cancel'); }
@@ -719,12 +705,6 @@
             this.mode = 'equip';
             this.equipUI = { focus: 'gen', genIdx: 0, slotIdx: 0, bagIdx: 0 };
           } else if (this.menuIdx === 2) {
-            this.mode = 'skillTree';
-            this.treeBranch = 0;
-            this.treeTier = 0;
-          } else if (this.menuIdx === 3) {
-            this.mode = 'achievements';
-          } else if (this.menuIdx === 4) {
             if (this.state.sp < 4) {
               this.say('策略点不足（需要4点）！');
               return;
@@ -735,7 +715,7 @@
             });
             TSG.Audio.playSFX('heal');
             this.say('施展野外赤心计（-4SP），全军各恢复 450 兵力！');
-          } else if (this.menuIdx === 5) {
+          } else if (this.menuIdx === 3) {
             var forms = TSG.FORMATION_ORDER.map(function (id) { return TSG.FORMATIONS[id]; });
             var curIdx = forms.findIndex(function (f) { return f.id === TSG.WorldScene.state.formation; });
             var st = this.getStrategist();
@@ -751,15 +731,13 @@
             }
             this.state.formation = nextForm.id;
             this.say('切换阵型为「' + nextForm.name + '」：' + nextForm.desc);
-          } else if (this.menuIdx === 6) {
-            this.mode = 'map';
-          } else if (this.menuIdx === 7) {
+          } else if (this.menuIdx === 4) {
             var ok = TSG.Save.save(1, this.state);
             this.say(ok ? '已快速存档至栏位 1！' : '存档失败。');
-          } else if (this.menuIdx === 8) {
+          } else if (this.menuIdx === 5) {
             this.mode = 'loadSlot';
             this.subIdx = 0;
-          } else if (this.menuIdx === 9) {
+          } else if (this.menuIdx === 6) {
             TSG.Game.goTitle();
           }
         }
@@ -985,6 +963,8 @@
       ren.drawText(ctx, '金:' + this.state.gold, 496, 17, C.gold, 13);
       ren.drawText(ctx, 'SP:' + this.state.sp + '/' + TSG.getMaxSP(st, this.state), 606, 17, '#E6DEC8', 13);
       ren.drawText(ctx, '城:' + owned + '/' + totalTowns, 720, 17, '#E6DEC8', 13);
+      var ftHudOk = TSG.isFastTravelUnlocked ? TSG.isFastTravelUnlocked(this.state) : false;
+      ren.drawText(ctx, ftHudOk ? '[T]驿' : '[T]驿(未通)', W - 82, 17, ftHudOk ? '#C8A252' : '#6E685C', 12, 'right');
       ren.drawText(ctx, '[X]菜单', W - 18, 17, C.dim, 12, 'right');
 
       // Task 18.10 · 仅显示当前任务邻近局部战区小地图（严禁全局透视缩略图）
@@ -1021,37 +1001,16 @@
         }
       }
 
-      // 弹窗覆盖层
+      // 弹窗覆盖层（1226-Debug Items 1/2：已移除军略技能树、天下大势图，战功成就迁至【史册】）
+      if (this.mode === 'skillTree' || this.mode === 'achievements' || this.mode === 'map') {
+        this.mode = 'explore';
+      }
       if (this.mode === 'menu') {
-        ren.drawMenu(ctx, 20, 62, 236, 366, [
-          '队伍状态', '装备换装(6格)', '军略技能树', '战功成就', '野外恢复(4SP)', '切换阵型', '天下大势图', '快速存档', '读取存档', '返回标题',
-        ], this.menuIdx, { lineH: 34, size: 15 });
+        var wMenuItems = ['队伍状态', '装备换装(6格)', '野外恢复(4SP)', '切换阵型', '快速存档', '读取存档', '返回标题'];
+        if (this.menuIdx >= wMenuItems.length) this.menuIdx = 0;
+        ren.drawMenu(ctx, 20, 62, 236, 268, wMenuItems, this.menuIdx, { lineH: 34, size: 15 });
       } else if (this.mode === 'equip') {
         ren.drawEquipScreen(ctx, 44, 52, W - 88, H - 104, this.state, this.equipUI);
-      } else if (this.mode === 'skillTree') {
-        ren.drawSkillTree(ctx, 44, 52, W - 88, H - 104, this.state, this.treeBranch, this.treeTier);
-      } else if (this.mode === 'achievements') {
-        var stats = this.state.stats || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0, maxForge: 0 };
-        var ulk = this.state.unlockedAchievements || {};
-        var achs = TSG.ACHIEVEMENTS || [];
-        ren.drawBox(ctx, 40, 48, W - 80, H - 96);
-        ren.drawText(ctx, '战功荣誉录（只读记录 · 共 ' + achs.length + ' 项）', W / 2, 66, C.gold, 20, 'center', true);
-        ren.drawText(
-          ctx,
-          '歼敌: ' + (stats.killsSoldiers || 0) + '兵 / ' + (stats.killsGenerals || 0) + '将   胜场: ' + (stats.battlesWon || 0) + '   迷宫: ' + Object.keys(this.state.clearedDungeons || {}).length + '/7   事件: ' + (stats.eventsTriggered || 0),
-          W / 2, 92, '#E6DEC8', 12, 'center'
-        );
-        var colW = Math.floor((W - 140) / 2);
-        achs.forEach(function (a, i) {
-          var col = i % 2;
-          var row = Math.floor(i / 2);
-          var ax = 64 + col * (colW + 16);
-          var ay = 118 + row * 44;
-          var ok = !!ulk[a.id];
-          ren.drawText(ctx, (ok ? '★ ' : '○ ') + a.name + '  ' + (ok ? '[已达成]' : '[未达成]'), ax, ay, ok ? C.gold : '#8a95bd', 13, 'left', ok);
-          ren.drawText(ctx, a.desc, ax + 16, ay + 18, ok ? '#E6DEC8' : '#687088', 11);
-        });
-        ren.drawText(ctx, '按 X / Enter 返回（仅荣誉记录，无属性加成）', W / 2, H - 68, C.dim, 13, 'center');
       } else if (this.mode === 'status') {
         ren.drawBox(ctx, 56, 52, W - 112, H - 104);
         ren.drawText(ctx, '出阵武将一览（阵型：' + TSG.FORMATIONS[this.state.formation].name + '   后备名将：' + (this.state.reserves ? this.state.reserves.length : 0) + '人）', W / 2, 70, C.gold, 18, 'center', true);

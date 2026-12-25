@@ -430,11 +430,17 @@
       ctx.font = (bold ? 'bold ' : '') + sz + 'px ' + TSG.CONFIG.FONT;
       ctx.textAlign = align || 'left';
       ctx.textBaseline = 'top';
-      ctx.lineJoin = 'round';
-      ctx.miterLimit = 2;
-      ctx.lineWidth = sz >= 24 ? 3.4 : 2.6;
-      ctx.strokeStyle = 'rgba(4, 6, 14, 0.92)';
-      ctx.strokeText(text, rx, ry);
+      // 1226-Debug Item 6 · 常规 UI 汉字使用锐利 1px 暗影，避免粗描边发虚；超大标题保留细描边
+      if (sz >= 24) {
+        ctx.lineJoin = 'round';
+        ctx.miterLimit = 2;
+        ctx.lineWidth = 2.0;
+        ctx.strokeStyle = 'rgba(4, 6, 14, 0.90)';
+        ctx.strokeText(text, rx, ry);
+      } else {
+        ctx.fillStyle = 'rgba(4, 6, 14, 0.88)';
+        ctx.fillText(text, rx + 1, ry + 1);
+      }
       ctx.fillStyle = color || C.text;
       ctx.fillText(text, rx, ry);
       ctx.restore();
@@ -527,9 +533,17 @@
         }
         for (var s = 0; s < segs.length; s++) {
           var sg = segs[s];
-          ctx.strokeText(sg.text, Math.round(cx), cy);
+          var sgx = Math.round(cx);
+          if (sz >= 24) {
+            ctx.lineWidth = 2.0;
+            ctx.strokeStyle = 'rgba(4, 6, 14, 0.90)';
+            ctx.strokeText(sg.text, sgx, cy);
+          } else {
+            ctx.fillStyle = 'rgba(4, 6, 14, 0.88)';
+            ctx.fillText(sg.text, sgx + 1, cy + 1);
+          }
           ctx.fillStyle = sg.color;
-          ctx.fillText(sg.text, Math.round(cx), cy);
+          ctx.fillText(sg.text, sgx, cy);
           cx += measure(sg.text);
         }
       }

@@ -171,8 +171,7 @@ body {
   height: auto;
   aspect-ratio: 3 / 2;
   object-fit: contain;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  image-rendering: auto;
   outline: none;
   background: #000;
   touch-action: none;
@@ -244,8 +243,7 @@ kbd {
   max-height: 100vh;
   aspect-ratio: 3 / 2;
   object-fit: contain;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  image-rendering: auto;
 }
 
 #gameCanvas:fullscreen,
@@ -255,8 +253,7 @@ kbd {
   max-width: none;
   max-height: none;
   object-fit: contain;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  image-rendering: auto;
 }
 
 @media (pointer: coarse), (max-width: 960px) {

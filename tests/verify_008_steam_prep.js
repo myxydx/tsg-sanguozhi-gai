@@ -305,18 +305,17 @@ function main() {
   env.__setPads([makePad([])]); gp.poll(0.016);
   env.__setPads([makePad([0])]); gp.poll(0.016); // A confirm -> open equip
   assert.strictEqual(env.TSG.TownScene.mode, 'equip');
-  // In skillTree mode LB/RB switch branch via left/right
-  env.TSG.TownScene.mode = 'skillTree';
-  env.TSG.TownScene.treeBranch = 0;
+  // In ChronicleUI mode LB/RB switch tabs (TownScene skillTree removed in 1226-Debug)
+  env.TSG.Game.chronicleOpen = true;
+  env.TSG.ChronicleUI.reset();
   env.__setPads([makePad([])]); gp.poll(0.016);
-  env.__setPads([makePad([5])]); gp.poll(0.016); // RB -> right
-  assert.strictEqual(env.TSG.TownScene.treeBranch, 1);
+  env.__setPads([makePad([5])]); gp.poll(0.016); // RB -> tabNext
+  assert.strictEqual(env.TSG.ChronicleUI.tab, 'dispatches');
   env.__setPads([makePad([])]); gp.poll(0.016);
-  env.__setPads([makePad([4])]); gp.poll(0.016); // LB -> left
-  assert.strictEqual(env.TSG.TownScene.treeBranch, 0);
-  env.__setPads([makePad([])]); gp.poll(0.016);
-  env.__setPads([makePad([1])]); gp.poll(0.016); // B -> back to menu
-  assert.strictEqual(env.TSG.TownScene.mode, 'menu');
+  env.__setPads([makePad([4])]); gp.poll(0.016); // LB -> tabPrev
+  assert.strictEqual(env.TSG.ChronicleUI.tab, 'chronicle');
+  env.TSG.Game.chronicleOpen = false;
+  env.TSG.TownScene.mode = 'menu';
 
   // Battle command grid navigation (D-Pad, A confirm, B cancel, Y log, RB speed)
   env.TSG.Game.scene = 'battle';
@@ -369,7 +368,10 @@ function main() {
   assert.strictEqual(env.TSG.ChronicleUI.tab, 'chronicle');
 
   env.__setPads([makePad([])]); gp.poll(0.016);
-  env.__setPads([makePad([4])]); gp.poll(0.016); // LB -> tabPrev wraps to 'story' even with pendingIdx >= 0
+  env.__setPads([makePad([4])]); gp.poll(0.016); // LB -> tabPrev wraps to 'achievements' (5th tab in 1226-Debug)
+  assert.strictEqual(env.TSG.ChronicleUI.tab, 'achievements');
+  env.__setPads([makePad([])]); gp.poll(0.016);
+  env.__setPads([makePad([4])]); gp.poll(0.016); // LB -> 'story'
   assert.strictEqual(env.TSG.ChronicleUI.tab, 'story');
 
   env.__setPads([makePad([])]); gp.poll(0.016);
@@ -389,6 +391,9 @@ function main() {
   env.__setPads([makePad([])]); gp.poll(0.016);
   env.__setPads([makePad([8])]); gp.poll(0.016);
   assert.strictEqual(env.TSG.Game.chronicleOpen, true);
+  env.__setPads([makePad([])]); gp.poll(0.016);
+  env.__setPads([makePad([5])]); gp.poll(0.016); // RB -> tabNext from 'story' to 'achievements'
+  assert.strictEqual(env.TSG.ChronicleUI.tab, 'achievements');
   env.__setPads([makePad([])]); gp.poll(0.016);
   env.__setPads([makePad([5])]); gp.poll(0.016); // RB -> tabNext wraps back to 'chronicle'
   assert.strictEqual(env.TSG.ChronicleUI.tab, 'chronicle');

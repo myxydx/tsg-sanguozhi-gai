@@ -25,6 +25,7 @@
       this.rosterFactionFilter = 'ALL';
       this.rosterDetailMode = 'bio';
       this.storyCursor = 0;
+      this.achScroll = 0;
       this.activeNote = null;
     },
 
@@ -167,7 +168,7 @@
         TSG.UIHitbox.register('chronicle_panel', bx, by, bw, bh, function () {});
         if (TSG.UIHitbox.setWheel) {
           TSG.UIHitbox.setWheel(function (dy) {
-            if (self.tab === 'roster' || self.tab === 'dispatches') {
+            if (self.tab === 'roster' || self.tab === 'dispatches' || self.tab === 'achievements') {
               self.handleKey(dy > 0 ? 'down' : 'up', state);
             }
           });
@@ -192,13 +193,17 @@
       var activeActId = (TSG.StoryFlow && TSG.StoryFlow.getActiveActId) ? TSG.StoryFlow.getActiveActId(storySt) : 'ACT_1';
       var completedCnt = Array.isArray(storySt.completedEvents) ? storySt.completedEvents.length : 0;
       var epiCount = Array.isArray(storySt.epitaph_gallery) ? storySt.epitaph_gallery.length : 0;
+      var achsAll = TSG.ACHIEVEMENTS || [];
+      var achUlkMap = (state && state.unlockedAchievements) || {};
+      var achUnlockedCnt = achsAll.filter(function (a) { return a && achUlkMap[a.id]; }).length;
       var tabs = [
         { id: 'chronicle', label: '［本纪］实录' },
-        { id: 'dispatches', label: '［密信］塘报(' + dispatches.length + ')' },
+        { id: 'dispatches', label: '［密信］(' + dispatches.length + ')' },
         { id: 'roster', label: '［将录］' + rosterCounts.seen + '/' + rosterCounts.total },
         { id: 'story', label: '［史传］' + activeActId + '(' + completedCnt + ')' },
+        { id: 'achievements', label: '［战功］' + achUnlockedCnt + '/' + achsAll.length },
       ];
-      var tw = 176, tGap = 12;
+      var tw = 142, tGap = 8;
       var tStartX = Math.floor(W / 2 - (tw * tabs.length + tGap * (tabs.length - 1)) / 2);
       for (var ti = 0; ti < tabs.length; ti++) {
         var tx = tStartX + ti * (tw + tGap), ty = by + 72, th = 26;
@@ -645,6 +650,37 @@
           }
         }
         ren.drawText(ctx, 'LB/RB 或 ←/→ 切页签   ↑/↓ 选择   A/Enter 确认   B/H/Esc 收卷', W / 2, by + bh - 34, '#B8B09A', 12, 'center');
+      } else if (this.tab === 'achievements') {
+        var achStats = (state && state.stats) || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0 };
+        var achUlk = (state && state.unlockedAchievements) || {};
+        var achs = TSG.ACHIEVEMENTS || [];
+        var achRows = Math.ceil(achs.length / 2);
+        var achVisRows = 7;
+        var achMaxScroll = Math.max(0, achRows - achVisRows);
+        this.achScroll = Math.max(0, Math.min(achMaxScroll, this.achScroll || 0));
+        ren.drawText(
+          ctx,
+          '战功成就录（只读荣誉 · 无属性加成）   歼敌: ' + (achStats.killsSoldiers || 0) + '兵 / ' + (achStats.killsGenerals || 0) + '将   胜场: ' + (achStats.battlesWon || 0) + '   迷宫: ' + Object.keys((state && state.clearedDungeons) || {}).length + '/7',
+          W / 2, by + 114, '#E6DEC8', 12, 'center', false
+        );
+        var achColW = Math.floor((bw - 68) / 2);
+        var startRow = this.achScroll;
+        for (var ai = startRow * 2; ai < Math.min(achs.length, (startRow + achVisRows) * 2); ai++) {
+          var aItem = achs[ai];
+          var aCol = ai % 2;
+          var aRow = Math.floor(ai / 2) - startRow;
+          var ax = bx + 26 + aCol * (achColW + 16);
+          var ay = by + 142 + aRow * 50;
+          var aOk = !!achUlk[aItem.id];
+          ctx.fillStyle = aOk ? 'rgba(200, 162, 82, 0.14)' : 'rgba(230, 222, 200, 0.04)';
+          ctx.fillRect(ax, ay, achColW, 42);
+          ctx.strokeStyle = aOk ? '#C8A252' : '#4A4338';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(ax + 0.5, ay + 0.5, achColW - 1, 41);
+          ren.drawText(ctx, (aOk ? '★ ' : '○ ') + aItem.name + (aOk ? ' [已达成]' : ' [未达成]'), ax + 10, ay + 6, aOk ? '#C8A252' : '#9E9688', 12, 'left', aOk);
+          ren.drawText(ctx, aItem.desc || '', ax + 24, ay + 24, aOk ? '#E6DEC8' : '#736C60', 11, 'left', false);
+        }
+        ren.drawText(ctx, 'LB/RB 或 ←/→ 切页签   ↑/↓/滚轮 翻页 (' + (this.achScroll + 1) + '/' + (achMaxScroll + 1) + ')   B/H/Esc 收卷', W / 2, by + bh - 34, '#B8B09A', 12, 'center');
       }
 
       // [史注] 正史 / 演义对比弹窗
@@ -674,7 +710,7 @@
     },
 
     handleKey: function (action, state) {
-      var tabOrder = ['chronicle', 'dispatches', 'roster', 'story'];
+      var tabOrder = ['chronicle', 'dispatches', 'roster', 'story', 'achievements'];
       if (action === 'tabPrev' || action === 'tabNext') {
         this.activeNote = null;
         var curTabIdx = tabOrder.indexOf(this.tab);
@@ -766,6 +802,16 @@
               TSG.Game.showStoryEpitaphCards([pickedCard]);
             }
           }
+        }
+      } else if (this.tab === 'achievements') {
+        var achTotalRows = Math.ceil(((TSG.ACHIEVEMENTS || []).length) / 2);
+        var achMax = Math.max(0, achTotalRows - 7);
+        if (action === 'up') {
+          this.achScroll = Math.max(0, (this.achScroll || 0) - 1);
+          if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
+        } else if (action === 'down') {
+          this.achScroll = Math.min(achMax, (this.achScroll || 0) + 1);
+          if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
         }
       }
       return true;
