@@ -213,13 +213,16 @@ function main() {
   TSG.ChronicleUI.rosterIdx = 0; // liubei (seen)
   TSG.ChronicleUI.render(cSeen, 960, 640, R, state);
   assert.ok(cSeen._texts.some((t) => t.text.includes('刘备')), 'Seen general name should render');
+  // 1226-Debug Item 13 · 未出场武将不暴露在将录列表中（且总量为完整 244 人库）
+  const filteredSeenOnly = TSG.ChronicleUI.getFilteredRosterEntries(state);
+  assert.ok(filteredSeenOnly.length === 4 && filteredSeenOnly.every((e) => state.rosterSeen[e.id]), 'Only unlocked generals should appear in 将录');
   const unseenIdx = allRoster.findIndex((e) => !state.rosterSeen[e.id]);
-  assert.ok(unseenIdx >= 0, 'Need an unseen general for silhouette test');
-  const cUnseen = makeTracingCtx();
-  TSG.ChronicleUI.rosterIdx = unseenIdx;
-  TSG.ChronicleUI.render(cUnseen, 960, 640, R, state);
-  assert.ok(cUnseen._texts.some((t) => t.text.includes('未 逢')), 'Unseen placeholder text should render');
-  assert.ok(cUnseen._texts.some((t) => t.text === '?'), 'Unseen silhouette question mark should render');
+  assert.ok(unseenIdx >= 0, 'Need an unseen general for hidden-exposure check');
+  const unseenGen = allRoster[unseenIdx];
+  assert.ok(!cSeen._texts.some((t) => t.text.includes(unseenGen.name)), 'Unseen general name must NOT be exposed');
+  assert.ok(!cSeen._texts.some((t) => t.text.includes('未逢')), 'Unseen placeholder must NOT be listed');
+  const rCounts = TSG.Roster.getCounts(state);
+  assert.ok(rCounts.total >= 220, 'Roster total must reflect full catalog (244), got ' + rCounts.total);
 
   // 13.2 · 数据统计/成就剥离数值 Buff
   assert.strictEqual(state.activeBuffs.some((b) => b.source === 'achievement'), false, 'Save.normalize must strip achievement buffs');

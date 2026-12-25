@@ -796,9 +796,11 @@
         onItemClick: opts.onSlotClick,
       });
 
-      // 右列：匹配槽位的军械库物品 + 卸下
+      // 右列：匹配槽位的军械库物品 + 卸下（1226-Debug Item 19 · 不可装备武器置灰标注）
       var bLabels = matching.map(function (m) {
-        return m.item.name + (m.entry.plus ? '+' + m.entry.plus : '');
+        var chk = TSG.canUnitEquipItem ? TSG.canUnitEquipItem(gen, m.item) : { ok: true };
+        var baseLbl = m.item.name + (m.entry.plus ? '+' + m.entry.plus : '');
+        return chk.ok ? baseLbl : { label: baseLbl + ' [不可用]', disabled: true };
       });
       bLabels.push('[卸下当前装备]');
       this.drawMenu(ctx, x + 530, y + 54, w - 552, 260, bLabels.slice(0, 8), ui.bagIdx, {
@@ -816,11 +818,17 @@
       this.drawText(ctx, gen.name + '  攻:' + TSG.getGeneralAtk(gen) + '  防:' + TSG.getGeneralDef(gen) + '  智:' + TSG.getGeneralInt(gen) + '  速:' + TSG.getGeneralSpd(gen) + '  兵:' + gen.maxSoldiers, x + 144, botY + 18, C.gold, 15, 'left', true);
       var eqId = gen.equip[curSlot];
       var eqObj = eqId ? TSG.ITEMS[eqId] : null;
-      var infoText = ui.focus === 'bag' && matching[ui.bagIdx]
-        ? ('备选: ' + matching[ui.bagIdx].item.name + ' — ' + matching[ui.bagIdx].item.desc)
+      var selBag = (ui.focus === 'bag' && matching[ui.bagIdx]) ? matching[ui.bagIdx] : null;
+      var selBagCheck = (selBag && TSG.canUnitEquipItem) ? TSG.canUnitEquipItem(gen, selBag.item) : { ok: true, reason: '' };
+      var infoText = selBag
+        ? ('备选: ' + selBag.item.name + ' — ' + selBag.item.desc)
         : (eqObj ? ('当前' + TSG.SLOT_NAMES[curSlot] + ': ' + eqObj.name + ' — ' + eqObj.desc) : ('当前' + TSG.SLOT_NAMES[curSlot] + ': 空'));
       this.drawWrappedText(ctx, infoText, x + 144, botY + 50, w - 210, 20, '#eef2ff', 13);
-      if (ui.focus === 'bag' && TSG.previewEquipStats) {
+      if (ui.focus === 'bag' && selBag && !selBagCheck.ok) {
+        this.drawText(ctx, '✖ 不可装备：' + selBagCheck.reason, x + 144, botY + 78, '#B83B2A', 12, 'left', true);
+      } else if (ui.errorMsg) {
+        this.drawText(ctx, '✖ ' + ui.errorMsg, x + 144, botY + 78, '#B83B2A', 12, 'left', true);
+      } else if (ui.focus === 'bag' && TSG.previewEquipStats) {
         var candEntry = matching[ui.bagIdx] || null;
         var pv = TSG.previewEquipStats(gen, curSlot, candEntry ? candEntry.entry.id : null, candEntry ? (candEntry.entry.plus || 0) : 0, state);
         if (pv) {
@@ -833,13 +841,15 @@
         }
       }
       if (curSlot === 'weapon') {
-        var wtInspectItem = (ui.focus === 'bag' && matching[ui.bagIdx]) ? matching[ui.bagIdx].item : eqObj;
-        var wtInspectType = (wtInspectItem && wtInspectItem.weaponType) || (TSG.getUnitWeaponType ? TSG.getUnitWeaponType(gen) : 'sword');
+        var allowedWt = TSG.getAllowedWeaponTypes ? TSG.getAllowedWeaponTypes(gen) : [];
+        var allowedTxt = allowedWt.map(function (wt) { return (TSG.WEAPON_TYPES && TSG.WEAPON_TYPES[wt] && TSG.WEAPON_TYPES[wt].name) || wt; }).join('/');
+        var wtInspectItem = selBag ? selBag.item : eqObj;
+        var wtInspectType = (wtInspectItem && wtInspectItem.weaponType) || (TSG.getNativeWeaponType ? TSG.getNativeWeaponType(gen) : (TSG.getUnitWeaponType ? TSG.getUnitWeaponType(gen) : 'sword'));
         var wtMeta = TSG.WEAPON_TYPES && TSG.WEAPON_TYPES[wtInspectType];
         if (wtMeta && ui.focus !== 'bag') {
-          this.drawText(ctx, '兵系特性[' + wtMeta.short + '·' + wtMeta.name + ']：' + wtMeta.desc, x + 144, botY + 78, '#C8A252', 12, 'left', false);
+          this.drawText(ctx, '限定兵系：[' + allowedTxt + ']  ｜  特性[' + wtMeta.short + ']：' + wtMeta.desc, x + 144, botY + 78, '#C8A252', 12, 'left', false);
         } else if (wtMeta && ui.focus === 'bag') {
-          this.drawText(ctx, '特性[' + wtMeta.short + ']：' + wtMeta.desc, x + w - 42, botY + 18, '#C8A252', 12, 'right', false);
+          this.drawText(ctx, '限定[' + allowedTxt + ']  特性[' + wtMeta.short + ']：' + wtMeta.desc, x + w - 42, botY + 18, '#C8A252', 12, 'right', false);
         }
       }
       this.drawText(ctx, '↑↓ 选择   Enter 进入/穿戴   X / ESC 返回上一栏或退出', x + 144, botY + 101, C.dim, 12);
@@ -1114,11 +1124,13 @@
       ctx.fillRect(px, py, T, T);
     },
 
-    drawPlayerSprite: function (ctx, px, py, dir, stepFrame, factionColor, general, moving) {
+    drawPlayerSprite: function (ctx, px, py, dir, stepFrame, factionColor, general, moving, opts) {
+      opts = opts || {};
       if (TSG.ActorAnim && typeof TSG.ActorAnim.drawOverworldActor === 'function') {
         TSG.ActorAnim.drawOverworldActor(ctx, general, dir || 'down', stepFrame, px, py, 2, {
           factionColor: factionColor || C.shu,
           moving: !!moving,
+          roleKind: opts.roleKind || null,
           timeMs: Date.now(),
         });
         return;
@@ -1128,7 +1140,7 @@
       ctx.fillRect(px + 6, py + 27, 20, 4);
       if (TSG.Sprites) {
         var unit = general || { id: 'liubei', color: factionColor || C.shu, accent: '#ffd85a' };
-        TSG.Sprites.drawOverworld(ctx, unit, dir || 'down', stepFrame, px, py, 2);
+        TSG.Sprites.drawOverworld(ctx, unit, dir || 'down', stepFrame, px, py, 2, { moving: !!moving, roleKind: opts.roleKind || null });
       } else {
         ctx.fillStyle = factionColor || C.shu;
         ctx.fillRect(px + 8, py + 8, 16, 20);

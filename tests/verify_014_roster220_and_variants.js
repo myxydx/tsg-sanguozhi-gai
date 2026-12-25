@@ -292,7 +292,9 @@ function main() {
   ui.tab = 'roster';
   const mockState = { chapterIdx: 0, gold: 300, party: [TSG.createGeneral('liubei', 1)], rosterSeen: { liubei: true } };
 
+  // 1226-Debug Item 13 · 将录默认过滤未出场人物；传入 includeUnseen 或显式解锁后可查看完整 L2/L3/L4 目录
   assert.strictEqual(ui.getFilteredRosterEntries().length, all.length);
+  assert.strictEqual(ui.getFilteredRosterEntries(mockState).length, 1, 'Only liubei is unlocked initially');
   ui.setRosterFilter('L2', 'ALL');
   assert.strictEqual(ui.getFilteredRosterEntries().length, stats.byTier.L2);
   ui.setRosterFilter('L3', 'wei');
@@ -302,6 +304,8 @@ function main() {
   const qunL4 = ui.getFilteredRosterEntries();
   assert.ok(qunL4.length >= 25 && qunL4.every((e) => e.roleTier === 'L4'));
 
+  // 解锁一名 L3 魏将后再校验 L3 卡片与状态徽章渲染
+  TSG.Roster.markStatus(mockState, weiL3[0].id, 'appeared');
   // Hitbox registration + rendering of L3/L4 card
   const registered = [];
   TSG.UIHitbox = {
@@ -317,7 +321,8 @@ function main() {
   for (const fid of ['ALL', 'shu', 'wei', 'wu', 'jin', 'qun']) {
     assert.ok(registered.includes('chronicle_fac_' + fid), `Missing hitbox chronicle_fac_${fid}`);
   }
-  assert.ok(uiCtx._texts.some((t) => t.text.includes('正史简传')), 'L3 card must render historical brief label');
+  assert.ok(uiCtx._texts.some((t) => t.text.includes('正史简传')), 'Unlocked L3 card must render historical brief label');
+  assert.ok(uiCtx._texts.some((t) => t.text.includes('已登场')), 'Unlocked L3 card must render appeared badge');
   assert.ok(uiCtx._drawImages.length >= 1, 'L3 card must draw variant portrait via drawImage');
 
   // TownWalkScene NPC archetype portrait fallback

@@ -109,6 +109,57 @@
       return !!(id && GENERIC_TROOP_IDS[id]);
     },
 
+    normalizeId: function (id) {
+      if (typeof id !== 'string' || !id) return '';
+      if (TSG.Assets && typeof TSG.Assets.resolveAssetId === 'function') {
+        return TSG.Assets.resolveAssetId(id);
+      }
+      return id;
+    },
+
+    getFullCatalogEntries: function () {
+      if (TSG.RosterCatalog && typeof TSG.RosterCatalog.getAll === 'function') {
+        return TSG.RosterCatalog.getAll();
+      }
+      return this.getAllEntries();
+    },
+
+    ensureStatusMaps: function (state) {
+      if (!state) return { seen: {}, status: {} };
+      state.rosterSeen = (state.rosterSeen && typeof state.rosterSeen === 'object' && !Array.isArray(state.rosterSeen))
+        ? state.rosterSeen
+        : {};
+      state.rosterStatus = (state.rosterStatus && typeof state.rosterStatus === 'object' && !Array.isArray(state.rosterStatus))
+        ? state.rosterStatus
+        : {};
+      return { seen: state.rosterSeen, status: state.rosterStatus };
+    },
+
+    markStatus: function (state, ids, stage) {
+      if (!state || !ids) return 0;
+      var maps = this.ensureStatusMaps(state);
+      var st = (stage === 'recruited' || stage === 'fought') ? stage : 'appeared';
+      var arr = Array.isArray(ids) ? ids : [ids];
+      var changed = 0;
+      var self = this;
+      arr.forEach(function (rawId) {
+        var id = self.normalizeId(rawId);
+        if (!id || GENERIC_TROOP_IDS[id]) return;
+        var cur = maps.status[id];
+        if (!cur || typeof cur !== 'object') {
+          cur = { appeared: false, fought: false, recruited: false };
+          maps.status[id] = cur;
+        }
+        var dirty = false;
+        if (!cur.appeared) { cur.appeared = true; dirty = true; }
+        if (st === 'fought' && !cur.fought) { cur.fought = true; dirty = true; }
+        if (st === 'recruited' && !cur.recruited) { cur.recruited = true; dirty = true; }
+        if (!maps.seen[id]) { maps.seen[id] = true; dirty = true; }
+        if (dirty) changed++;
+      });
+      return changed;
+    },
+
     getAllEntries: function () {
       var list = [];
       var seen = {};
@@ -161,30 +212,51 @@
       return list;
     },
 
-    markSeen: function (state, ids) {
-      if (!state || !ids) return 0;
-      state.rosterSeen = (state.rosterSeen && typeof state.rosterSeen === 'object' && !Array.isArray(state.rosterSeen))
-        ? state.rosterSeen
-        : {};
-      var arr = Array.isArray(ids) ? ids : [ids];
-      var added = 0;
-      arr.forEach(function (id) {
-        if (typeof id === 'string' && id && !GENERIC_TROOP_IDS[id] && !state.rosterSeen[id]) {
-          state.rosterSeen[id] = true;
-          added++;
-        }
-      });
-      return added;
+    markSeen: function (state, ids, stage) {
+      return this.markStatus(state, ids, stage || 'appeared');
+    },
+
+    isUnlocked: function (state, id) {
+      if (!state || !id) return false;
+      var norm = this.normalizeId(id);
+      if (!norm || GENERIC_TROOP_IDS[norm]) return false;
+      if (state.rosterSeen && (state.rosterSeen[norm] || state.rosterSeen[id])) return true;
+      var st = state.rosterStatus && (state.rosterStatus[norm] || state.rosterStatus[id]);
+      return !!(st && (st.appeared || st.fought || st.recruited));
+    },
+
+    getStatus: function (state, id) {
+      if (!state || !id) return { appeared: false, fought: false, recruited: false };
+      var norm = this.normalizeId(id);
+      var st = (state.rosterStatus && (state.rosterStatus[norm] || state.rosterStatus[id])) || null;
+      var seenFlag = !!(state.rosterSeen && (state.rosterSeen[norm] || state.rosterSeen[id]));
+      return {
+        appeared: !!(seenFlag || (st && (st.appeared || st.fought || st.recruited))),
+        fought: !!(st && st.fought),
+        recruited: !!(st && st.recruited),
+      };
+    },
+
+    getStatusBadge: function (state, id) {
+      var st = this.getStatus(state, id);
+      if (st.recruited) return { key: 'recruited', label: '已招募', color: '#5A8F7B' };
+      if (st.fought) return { key: 'fought', label: '已交战', color: '#B83B2A' };
+      if (st.appeared) return { key: 'appeared', label: '已登场', color: '#C8A252' };
+      return null;
     },
 
     syncFromState: function (state) {
       if (!state) return 0;
-      var ids = [];
-      (state.party || []).forEach(function (g) { if (g && g.id) ids.push(g.id); });
-      (state.reserves || []).forEach(function (g) { if (g && g.id) ids.push(g.id); });
+      var maps = this.ensureStatusMaps(state);
+      var changed = 0;
+      var recruitedIds = [];
+      var appearedIds = [];
+      var foughtIds = [];
+      (state.party || []).forEach(function (g) { if (g && g.id) recruitedIds.push(g.id); });
+      (state.reserves || []).forEach(function (g) { if (g && g.id) recruitedIds.push(g.id); });
       if (state.governors && typeof state.governors === 'object') {
         Object.keys(state.governors).forEach(function (tid) {
-          if (state.governors[tid]) ids.push(state.governors[tid]);
+          if (state.governors[tid]) appearedIds.push(state.governors[tid]);
         });
       }
       if (Array.isArray(state.completedBranches) && TSG.BRANCHES) {
@@ -192,22 +264,66 @@
           var br = TSG.BRANCHES[bid];
           if (!br || !Array.isArray(br.stages)) return;
           br.stages.forEach(function (st) {
-            (st.party || []).forEach(function (u) { if (u && u.id) ids.push(u.id); });
-            (st.enemies || []).forEach(function (u) { if (u && u.id) ids.push(u.id); });
+            (st.party || []).forEach(function (u) { if (u && u.id) appearedIds.push(u.id); });
+            (st.enemies || []).forEach(function (u) { if (u && u.id) foughtIds.push(u.id); });
           });
         });
       }
-      return this.markSeen(state, ids);
+      // 双向同步既有 rosterSeen 与 rosterStatus
+      var self = this;
+      Object.keys(maps.seen).forEach(function (rid) {
+        if (!maps.seen[rid] || GENERIC_TROOP_IDS[rid]) return;
+        var norm = self.normalizeId(rid);
+        if (!norm || GENERIC_TROOP_IDS[norm]) return;
+        if (!maps.status[norm] || typeof maps.status[norm] !== 'object') {
+          maps.status[norm] = { appeared: true, fought: false, recruited: false };
+          changed++;
+        } else if (!maps.status[norm].appeared) {
+          maps.status[norm].appeared = true;
+          changed++;
+        }
+      });
+      Object.keys(maps.status).forEach(function (rid) {
+        var stObj = maps.status[rid];
+        if (!stObj || (!stObj.appeared && !stObj.fought && !stObj.recruited)) return;
+        var norm = self.normalizeId(rid);
+        if (!norm || GENERIC_TROOP_IDS[norm]) return;
+        if (!maps.seen[norm]) { maps.seen[norm] = true; changed++; }
+      });
+      changed += this.markStatus(state, appearedIds, 'appeared');
+      changed += this.markStatus(state, foughtIds, 'fought');
+      changed += this.markStatus(state, recruitedIds, 'recruited');
+      return changed;
     },
 
     getCounts: function (state) {
-      var all = this.getAllEntries();
-      var seenMap = (state && state.rosterSeen) || {};
+      var full = this.getFullCatalogEntries();
+      var l1 = this.getAllEntries();
       var seenCount = 0;
-      for (var i = 0; i < all.length; i++) {
-        if (seenMap[all[i].id]) seenCount++;
+      var l1Seen = 0;
+      var appeared = 0;
+      var fought = 0;
+      var recruited = 0;
+      for (var i = 0; i < full.length; i++) {
+        var e = full[i];
+        var st = this.getStatus(state, e.id);
+        if (st.appeared || st.fought || st.recruited) {
+          seenCount++;
+          if (!e.roleTier || e.roleTier === 'L1') l1Seen++;
+        }
+        if (st.appeared) appeared++;
+        if (st.fought) fought++;
+        if (st.recruited) recruited++;
       }
-      return { seen: seenCount, total: all.length };
+      return {
+        seen: seenCount,
+        total: full.length,
+        l1Seen: l1Seen,
+        l1Total: l1.length,
+        appeared: appeared,
+        fought: fought,
+        recruited: recruited,
+      };
     },
 
     getCatalogSyncAudit: function () {

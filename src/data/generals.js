@@ -11,12 +11,12 @@
     guanyu: {
       id: 'guanyu', name: '关羽', faction: 'shu', str: 97, int: 76, spd: 80,
       baseSoldiers: 360, soldierGrowth: 122, color: '#2ea043', accent: '#ff5252',
-      recruitable: true, recruitRate: 25, weapon: 'duanjian', armor: 'bujia', bio: '威震华夏，万人敌',
+      recruitable: true, recruitRate: 25, weapon: 'huanshoudao', armor: 'bujia', bio: '威震华夏，万人敌',
     },
     zhangfei: {
       id: 'zhangfei', name: '张飞', faction: 'shu', str: 98, int: 46, spd: 76,
       baseSoldiers: 370, soldierGrowth: 125, color: '#1f6f3c', accent: '#222222',
-      recruitable: true, recruitRate: 30, weapon: 'duanjian', armor: 'bujia', bio: '当阳喝断桥，猛张飞',
+      recruitable: true, recruitRate: 30, weapon: 'tieqiang', armor: 'bujia', bio: '当阳喝断桥，猛张飞',
     },
     zhaoyun: {
       id: 'zhaoyun', name: '赵云', faction: 'shu', str: 96, int: 78, spd: 94,
@@ -26,12 +26,12 @@
     zhugeliang: {
       id: 'zhugeliang', name: '诸葛亮', faction: 'shu', str: 42, int: 100, spd: 82,
       baseSoldiers: 460, soldierGrowth: 88, color: '#eef4ff', accent: '#4eb870',
-      recruitable: true, recruitRate: 55, weapon: 'duanjian', armor: 'bujia', bio: '卧龙出山，算无遗策',
+      recruitable: true, recruitRate: 55, weapon: 'baiyushan', armor: 'bujia', bio: '卧龙出山，算无遗策',
     },
     huangzhong: {
       id: 'huangzhong', name: '黄忠', faction: 'shu', str: 93, int: 62, spd: 72,
       baseSoldiers: 540, soldierGrowth: 100, color: '#58b368', accent: '#e8c458',
-      recruitable: true, recruitRate: 48, weapon: 'gangdao', armor: 'suozijia', bio: '老当益壮，百步穿杨',
+      recruitable: true, recruitRate: 48, weapon: 'luorigong', armor: 'suozijia', bio: '老当益壮，百步穿杨',
     },
     machao: {
       id: 'machao', name: '马超', faction: 'shu', str: 97, int: 54, spd: 92,
@@ -41,7 +41,7 @@
     jianyon: {
       id: 'jianyon', name: '简雍', faction: 'shu', str: 52, int: 74, spd: 68,
       baseSoldiers: 420, soldierGrowth: 78, color: '#56a36c', accent: '#c9e0b8',
-      recruitable: true, recruitRate: 65, weapon: 'duanjian', armor: 'bujia', bio: '随军谋士，善辩善谋',
+      recruitable: true, recruitRate: 65, weapon: 'baiyushan', armor: 'bujia', bio: '随军谋士，善辩善谋',
     },
 
     // 魏
@@ -58,17 +58,17 @@
     xiahouyuan: {
       id: 'xiahouyuan', name: '夏侯渊', faction: 'wei', str: 90, int: 58, spd: 88,
       baseSoldiers: 530, soldierGrowth: 98, color: '#4c8dff', accent: '#c8d8f8',
-      recruitable: true, recruitRate: 42, weapon: 'tieqiang', armor: 'pijia', bio: '虎步关右，疾如雷霆',
+      recruitable: true, recruitRate: 42, weapon: 'luorigong', armor: 'pijia', bio: '虎步关右，疾如雷霆',
     },
     caoren: {
       id: 'caoren', name: '曹仁', faction: 'wei', str: 86, int: 68, spd: 70,
       baseSoldiers: 560, soldierGrowth: 102, color: '#355fb0', accent: '#b8c4e0',
-      recruitable: true, recruitRate: 45, weapon: 'duanjian', armor: 'suozijia', bio: '天人将军，铁壁守城',
+      recruitable: true, recruitRate: 45, weapon: 'gangdao', armor: 'suozijia', bio: '天人将军，铁壁守城',
     },
     zhangliao: {
       id: 'zhangliao', name: '张辽', faction: 'wei', str: 94, int: 80, spd: 88,
       baseSoldiers: 580, soldierGrowth: 108, color: '#4476e0', accent: '#f0b830',
-      recruitable: true, recruitRate: 45, weapon: 'gangdao', armor: 'suozijia', bio: '威震逍遥津，文远将军',
+      recruitable: true, recruitRate: 45, weapon: 'liangyinqiang', armor: 'suozijia', bio: '威震逍遥津，文远将军',
     },
     xuchu: {
       id: 'xuchu', name: '许褚', faction: 'wei', str: 96, int: 42, spd: 70,
@@ -78,19 +78,19 @@
     guojia: {
       id: 'guojia', name: '郭嘉', faction: 'wei', str: 36, int: 97, spd: 84,
       baseSoldiers: 430, soldierGrowth: 82, color: '#7ea8ff', accent: '#eef2ff',
-      recruitable: true, recruitRate: 55, weapon: 'duanjian', armor: 'bujia', bio: '鬼才奉孝，十胜十败',
+      recruitable: true, recruitRate: 55, weapon: 'baiyushan', armor: 'bujia', bio: '鬼才奉孝，十胜十败',
     },
     simayi: {
       id: 'simayi', name: '司马懿', faction: 'wei', str: 62, int: 98, spd: 86,
       baseSoldiers: 510, soldierGrowth: 96, color: '#324a94', accent: '#a864d8',
-      recruitable: true, recruitRate: 30, weapon: 'duanjian', armor: 'suozijia', bio: '冢虎隐忍，深谋远虑',
+      recruitable: true, recruitRate: 30, weapon: 'heyushan', armor: 'suozijia', bio: '冢虎隐忍，深谋远虑',
     },
 
     // 吴
     sunjian: {
       id: 'sunjian', name: '孙坚', faction: 'wu', str: 91, int: 74, spd: 82,
       baseSoldiers: 560, soldierGrowth: 104, color: '#e0483e', accent: '#ffd85a',
-      recruitable: true, recruitRate: 35, weapon: 'gangdao', armor: 'pijia', bio: '江东猛虎，威名赫赫',
+      recruitable: true, recruitRate: 35, weapon: 'qingtongjian', armor: 'pijia', bio: '江东猛虎，威名赫赫',
     },
     sunce: {
       id: 'sunce', name: '孙策', faction: 'wu', str: 94, int: 72, spd: 90,
@@ -100,7 +100,7 @@
     zhouyu: {
       id: 'zhouyu', name: '周瑜', faction: 'wu', str: 74, int: 96, spd: 90,
       baseSoldiers: 500, soldierGrowth: 94, color: '#d83838', accent: '#f5f5f5',
-      recruitable: true, recruitRate: 42, weapon: 'duanjian', armor: 'suozijia', bio: '美周郎，赤壁火攻名帅',
+      recruitable: true, recruitRate: 42, weapon: 'heyushan', armor: 'suozijia', bio: '美周郎，赤壁火攻名帅',
     },
     ganning: {
       id: 'ganning', name: '甘宁', faction: 'wu', str: 94, int: 64, spd: 92,
@@ -110,7 +110,7 @@
     taishici: {
       id: 'taishici', name: '太史慈', faction: 'wu', str: 94, int: 66, spd: 86,
       baseSoldiers: 550, soldierGrowth: 102, color: '#e85e4c', accent: '#3c3c4c',
-      recruitable: true, recruitRate: 46, weapon: 'tieqiang', armor: 'suozijia', bio: '笃烈信义，弓马娴熟',
+      recruitable: true, recruitRate: 46, weapon: 'luorigong', armor: 'suozijia', bio: '笃烈信义，弓马娴熟',
     },
     chengpu: {
       id: 'chengpu', name: '程普', faction: 'wu', str: 82, int: 78, spd: 72,
@@ -120,19 +120,19 @@
     huanggai: {
       id: 'huanggai', name: '黄盖', faction: 'wu', str: 86, int: 68, spd: 70,
       baseSoldiers: 520, soldierGrowth: 95, color: '#c44b3c', accent: '#e08b46',
-      recruitable: true, recruitRate: 55, weapon: 'duanjian', armor: 'pijia', bio: '赤壁苦肉，忠烈老将',
+      recruitable: true, recruitRate: 55, weapon: 'huanshoudao', armor: 'pijia', bio: '赤壁苦肉，忠烈老将',
     },
 
     // 黄巾 / 董卓 / 袁绍 / 群雄
     zhangjiao: {
       id: 'zhangjiao', name: '张角', faction: 'yellow', str: 56, int: 86, spd: 72,
       baseSoldiers: 460, soldierGrowth: 82, color: '#e8b930', accent: '#f5f0c0',
-      recruitable: false, recruitRate: 0, weapon: 'duanjian', armor: 'bujia', bio: '天公将军，善妖术雷火',
+      recruitable: false, recruitRate: 0, weapon: 'baiyushan', armor: 'bujia', bio: '天公将军，善妖术雷火',
     },
     zhangbao: {
       id: 'zhangbao', name: '张宝', faction: 'yellow', str: 68, int: 74, spd: 66,
       baseSoldiers: 400, soldierGrowth: 74, color: '#cfa228', accent: '#805a10',
-      recruitable: true, recruitRate: 45, weapon: 'duanjian', armor: 'bujia', bio: '地公将军',
+      recruitable: true, recruitRate: 45, weapon: 'baiyushan', armor: 'bujia', bio: '地公将军',
     },
     zhangliang: {
       id: 'zhangliang', name: '张梁', faction: 'yellow', str: 74, int: 58, spd: 64,
@@ -157,7 +157,7 @@
     yuanshao: {
       id: 'yuanshao', name: '袁绍', faction: 'yuan', str: 70, int: 72, spd: 64,
       baseSoldiers: 580, soldierGrowth: 98, color: '#d8be4c', accent: '#fff4c8',
-      recruitable: true, recruitRate: 30, weapon: 'gangdao', armor: 'suozijia', bio: '四世三公，冀州之主',
+      recruitable: true, recruitRate: 30, weapon: 'qingtongjian', armor: 'suozijia', bio: '四世三公，冀州之主',
     },
     yanliang: {
       id: 'yanliang', name: '颜良', faction: 'yuan', str: 93, int: 48, spd: 78,
@@ -173,7 +173,7 @@
     // 野怪兵种
     huangjin: {
       id: 'huangjin', name: '黄巾道众', faction: 'yellow', str: 56, int: 32, spd: 54,
-      baseSoldiers: 220, soldierGrowth: 56, color: '#cfa028', accent: '#48340c',
+      baseSoldiers: 140, soldierGrowth: 40, color: '#cfa028', accent: '#48340c',
       recruitable: false, recruitRate: 0, weapon: null, armor: null, bio: '流窜黄巾兵',
     },
     xiliang: {
@@ -206,7 +206,7 @@
     jiangwei: {
       id: 'jiangwei', name: '姜维', faction: 'shu', str: 90, int: 92, spd: 88,
       baseSoldiers: 560, soldierGrowth: 104, color: '#45b868', accent: '#e8f4ff',
-      recruitable: true, recruitRate: 52, weapon: 'gudingdao', armor: 'tiekai', bio: '麒麟儿，继承卧龙北伐遗志',
+      recruitable: true, recruitRate: 52, weapon: 'liangyinqiang', armor: 'tiekai', bio: '麒麟儿，继承卧龙北伐遗志',
     },
     zhangren: {
       id: 'zhangren', name: '张任', faction: 'qun', str: 88, int: 74, spd: 80,
@@ -216,42 +216,42 @@
     chengong: {
       id: 'chengong', name: '陈宫', faction: 'qun', str: 54, int: 89, spd: 74,
       baseSoldiers: 460, soldierGrowth: 84, color: '#6b7e96', accent: '#d8e8f8',
-      recruitable: true, recruitRate: 50, weapon: 'duanjian', armor: 'pijia', bio: '刚烈谋士，辅佐吕布争霸',
+      recruitable: true, recruitRate: 50, weapon: 'baiyushan', armor: 'pijia', bio: '刚烈谋士，辅佐吕布争霸',
     },
     zhanghe: {
       id: 'zhanghe', name: '张郃', faction: 'wei', str: 91, int: 78, spd: 86,
       baseSoldiers: 580, soldierGrowth: 106, color: '#3b6fe8', accent: '#b8d0ff',
-      recruitable: true, recruitRate: 42, weapon: 'gudingdao', armor: 'tiekai', bio: '巧变善阵，五子良将',
+      recruitable: true, recruitRate: 42, weapon: 'luorigong', armor: 'tiekai', bio: '巧变善阵，五子良将',
     },
     dengai: {
       id: 'dengai', name: '邓艾', faction: 'jin', str: 88, int: 92, spd: 82,
       baseSoldiers: 600, soldierGrowth: 112, color: '#8f60e8', accent: '#e8d8ff',
-      recruitable: true, recruitRate: 36, weapon: 'gudingdao', armor: 'tiekai', bio: '偷渡阴平，奇袭成都',
+      recruitable: true, recruitRate: 36, weapon: 'liangyinqiang', armor: 'tiekai', bio: '偷渡阴平，奇袭成都',
     },
     zhonghui: {
       id: 'zhonghui', name: '钟会', faction: 'jin', str: 72, int: 91, spd: 84,
       baseSoldiers: 540, soldierGrowth: 98, color: '#9c70f0', accent: '#ffd85a',
-      recruitable: true, recruitRate: 34, weapon: 'gangdao', armor: 'suozijia', bio: '年轻才俊，伐蜀主帅',
+      recruitable: true, recruitRate: 34, weapon: 'heyushan', armor: 'suozijia', bio: '年轻才俊，伐蜀主帅',
     },
     simazhao: {
       id: 'simazhao', name: '司马昭', faction: 'jin', str: 68, int: 94, spd: 82,
       baseSoldiers: 590, soldierGrowth: 108, color: '#7a4ad6', accent: '#f5d76e',
-      recruitable: false, recruitRate: 0, weapon: 'gudingdao', armor: 'tiekai', bio: '晋王权倾朝野，司马昭之心',
+      recruitable: false, recruitRate: 0, weapon: 'qixingshan', armor: 'tiekai', bio: '晋王权倾朝野，司马昭之心',
     },
     simayan: {
       id: 'simayan', name: '司马炎', faction: 'jin', str: 74, int: 92, spd: 84,
       baseSoldiers: 680, soldierGrowth: 120, color: '#6b36c9', accent: '#ffd85a',
-      recruitable: false, recruitRate: 0, weapon: 'fangtianji', armor: 'huangjinkai', bio: '晋武帝，终结三国乱世',
+      recruitable: false, recruitRate: 0, weapon: 'qixingshan', armor: 'huangjinkai', bio: '晋武帝，终结三国乱世',
     },
     duyu: {
       id: 'duyu', name: '杜预', faction: 'jin', str: 78, int: 93, spd: 80,
       baseSoldiers: 610, soldierGrowth: 112, color: '#9a6cf0', accent: '#c8e4ff',
-      recruitable: true, recruitRate: 38, weapon: 'qinglongdao', armor: 'tiekai', bio: '破竹之势，灭吴名帅',
+      recruitable: true, recruitRate: 38, weapon: 'qixingshan', armor: 'tiekai', bio: '破竹之势，灭吴名帅',
     },
     lukang: {
       id: 'lukang', name: '陆抗', faction: 'wu', str: 80, int: 94, spd: 84,
       baseSoldiers: 600, soldierGrowth: 110, color: '#d84642', accent: '#f5f0d8',
-      recruitable: true, recruitRate: 44, weapon: 'gudingdao', armor: 'tiekai', bio: '江东最后柱石，智勇双全',
+      recruitable: true, recruitRate: 44, weapon: 'qixingshan', armor: 'tiekai', bio: '江东最后柱石，智勇双全',
     },
     jinbing: {
       id: 'jinbing', name: '晋军精锐', faction: 'jin', str: 88, int: 62, spd: 82,
@@ -262,17 +262,17 @@
     // 新手村与前中期补全武将
     shanzei: {
       id: 'shanzei', name: '山寨流众', faction: 'qun', str: 56, int: 24, spd: 50,
-      baseSoldiers: 300, soldierGrowth: 72, color: '#7a6855', accent: '#d8c29a',
+      baseSoldiers: 150, soldierGrowth: 42, color: '#7a6855', accent: '#d8c29a',
       recruitable: false, recruitRate: 0, weapon: null, armor: null, bio: '盘踞燕山南麓的失田流众',
     },
     chengyuanzhi: {
       id: 'chengyuanzhi', name: '程远志', faction: 'yellow', str: 78, int: 42, spd: 62,
-      baseSoldiers: 560, soldierGrowth: 96, color: '#d4a628', accent: '#5a3e10',
+      baseSoldiers: 340, soldierGrowth: 68, color: '#d4a628', accent: '#5a3e10',
       recruitable: true, recruitRate: 58, weapon: 'tieqiang', armor: 'suozijia', bio: '黄巾先锋大将，贪功轻敌',
     },
     dengmao: {
       id: 'dengmao', name: '邓茂', faction: 'yellow', str: 74, int: 38, spd: 58,
-      baseSoldiers: 500, soldierGrowth: 88, color: '#b58d22', accent: '#422c0a',
+      baseSoldiers: 300, soldierGrowth: 62, color: '#b58d22', accent: '#422c0a',
       recruitable: true, recruitRate: 62, weapon: 'tieqiang', armor: 'pijia', bio: '程远志副将，盘踞清风寨',
     },
     caimao: {
@@ -283,7 +283,7 @@
     guohuai: {
       id: 'guohuai', name: '郭淮', faction: 'wei', str: 84, int: 78, spd: 76,
       baseSoldiers: 560, soldierGrowth: 102, color: '#3b6fe8', accent: '#dce8ff',
-      recruitable: true, recruitRate: 44, weapon: 'gudingdao', armor: 'tiekai', bio: '镇守雍凉多年，稳健宿将',
+      recruitable: true, recruitRate: 44, weapon: 'luorigong', armor: 'tiekai', bio: '镇守雍凉多年，稳健宿将',
     },
   };
 
@@ -670,6 +670,72 @@
     return roles[key] || roles.vanguard || { id: 'vanguard', name: '先登破阵', short: '先登', color: '#f97316', ranged: false, bypassFront: false };
   };
 
+  // 武将固有武器系（不读当前已装备武器，用于武器锁定规则校验）
+  var NATIVE_WEAPON_MAP = {
+    guanyu: 'blade', weiyan: 'blade', caoren: 'blade', dianwei: 'blade', xuchu: 'blade',
+    xiahoudun: 'blade', huaxiong: 'blade', yanliang: 'blade', dongzhuo: 'blade', huanggai: 'blade', ganning: 'blade',
+    zhaoyun: 'spear', machao: 'spear', jiangwei: 'spear', zhangfei: 'spear', zhangliao: 'spear',
+    lvbu: 'spear', sunce: 'spear', wenchou: 'spear', chengyuanzhi: 'spear', dengmao: 'spear',
+    zhangliang: 'spear', zhangren: 'spear', caimao: 'spear', chengpu: 'spear', dengai: 'spear',
+    huangzhong: 'bow', taishici: 'bow', xiahouyuan: 'bow', zhanghe: 'bow', guohuai: 'bow',
+    zhugeliang: 'fan', pangtong: 'fan', zhouyu: 'fan', simayi: 'fan', simayan: 'fan',
+    zhangjiao: 'fan', lusu: 'fan', guojia: 'fan', xunyu: 'fan', jiaxu: 'fan',
+    simazhao: 'fan', chengong: 'fan', jianyon: 'fan', zhangbao: 'fan', zhonghui: 'fan', duyu: 'fan', lukang: 'fan',
+    liubei: 'sword', caocao: 'sword', sunquan: 'sword', sunjian: 'sword', yuanshao: 'sword',
+  };
+
+  TSG.getNativeWeaponType = function (unit) {
+    if (!unit) return 'sword';
+    var id = typeof unit === 'string' ? unit : (unit.id || '');
+    if (NATIVE_WEAPON_MAP[id]) return NATIVE_WEAPON_MAP[id];
+    var tpl = (id && TSG.GENERALS && TSG.GENERALS[id]) || (typeof unit === 'object' ? unit : null);
+    var tt = (tpl && tpl.troopType) || (TSG.getTroopType ? TSG.getTroopType(id) : 'inf');
+    var role = TSG.getGeneralRole ? TSG.getGeneralRole(unit) : null;
+    var rId = role ? role.id : '';
+    if (tt === 'arc' || rId === 'archer') return 'bow';
+    if (tt === 'str' || rId === 'tactician') return 'fan';
+    if (tt === 'cav' || rId === 'raider') return 'spear';
+    if (tt === 'nav') return 'blade';
+    return 'sword';
+  };
+
+  // 1226-Debug Item 19 · 武器类型锁定规则（防具/头盔/盾牌/坐骑/兵书不设限）
+  TSG.getAllowedWeaponTypes = function (unit) {
+    if (!unit) return ['sword'];
+    var id = typeof unit === 'string' ? unit : (unit.id || '');
+    if (NATIVE_WEAPON_MAP[id]) return [NATIVE_WEAPON_MAP[id]];
+    var nativeWt = TSG.getNativeWeaponType(unit);
+    var tpl = (id && TSG.GENERALS && TSG.GENERALS[id]) || (typeof unit === 'object' ? unit : null);
+    var tt = (tpl && tpl.troopType) || (TSG.getTroopType ? TSG.getTroopType(id) : 'inf');
+    if (tt === 'inf' && nativeWt === 'sword') return ['sword', 'blade'];
+    return [nativeWt];
+  };
+
+  TSG.canUnitEquipItem = function (unit, itemOrId) {
+    var item = (typeof itemOrId === 'string') ? (TSG.ITEMS && TSG.ITEMS[itemOrId]) : itemOrId;
+    if (!unit || !item) return { ok: true, allowed: [], itemWeaponType: null, reason: '' };
+    // 防具、头盔、盾牌、坐骑、兵书一律不设限制
+    if (item.type !== 'weapon') {
+      return { ok: true, allowed: [], itemWeaponType: null, reason: '' };
+    }
+    var allowed = TSG.getAllowedWeaponTypes(unit);
+    var itemWt = item.weaponType || 'sword';
+    if (allowed.indexOf(itemWt) >= 0) {
+      return { ok: true, allowed: allowed, itemWeaponType: itemWt, reason: '' };
+    }
+    var wTypes = TSG.WEAPON_TYPES || {};
+    var fmtWt = function (wt) { return (wTypes[wt] && wTypes[wt].short) || (wTypes[wt] && wTypes[wt].name) || wt; };
+    var allowedLabel = allowed.map(fmtWt).join('/');
+    var itemLabel = fmtWt(itemWt);
+    var uName = unit.name || unit.id || '该武将';
+    return {
+      ok: false,
+      allowed: allowed,
+      itemWeaponType: itemWt,
+      reason: uName + '仅限装备[' + allowedLabel + ']类武器（当前为[' + itemLabel + ']）',
+    };
+  };
+
   // 五大武器系解析（优先已装备武器 weaponType，其次按武将/职能/兵种兜底）
   TSG.getUnitWeaponType = function (unit) {
     if (!unit) return 'sword';
@@ -680,29 +746,7 @@
         return item.weaponType;
       }
     }
-    var id = typeof unit === 'string' ? unit : (unit.id || '');
-    var tpl = (id && TSG.GENERALS && TSG.GENERALS[id]) || (typeof unit === 'object' ? unit : null);
-    var map = {
-      guanyu: 'blade', weiyan: 'blade', caoren: 'blade', dianwei: 'blade', xuchu: 'blade',
-      xiahoudun: 'blade', huaxiong: 'blade', yanliang: 'blade', dongzhuo: 'blade', huanggai: 'blade',
-      zhaoyun: 'spear', machao: 'spear', jiangwei: 'spear', zhangfei: 'spear', zhangliao: 'spear',
-      lvbu: 'spear', sunce: 'spear', wenchou: 'spear', chengyuanzhi: 'spear', dengmao: 'spear',
-      zhangliang: 'spear', zhangren: 'spear', caimao: 'spear', chengpu: 'spear',
-      huangzhong: 'bow', taishici: 'bow', xiahouyuan: 'bow', zhanghe: 'bow', guohuai: 'bow',
-      zhugeliang: 'fan', pangtong: 'fan', zhouyu: 'fan', simayi: 'fan', simayan: 'fan',
-      zhangjiao: 'fan', lusu: 'fan', guojia: 'fan', xunyu: 'fan', jiaxu: 'fan',
-      simazhao: 'fan', chengong: 'fan', jianyon: 'fan', zhangbao: 'fan', zhonghui: 'fan', duyu: 'fan', lukang: 'fan',
-      liubei: 'sword', caocao: 'sword', sunquan: 'sword', sunjian: 'sword', ganning: 'sword', yuanshao: 'sword',
-    };
-    if (map[id]) return map[id];
-    var tt = (tpl && tpl.troopType) || (TSG.getTroopType ? TSG.getTroopType(id) : 'inf');
-    var role = TSG.getGeneralRole ? TSG.getGeneralRole(unit) : null;
-    var rId = role ? role.id : '';
-    if (tt === 'arc' || rId === 'archer') return 'bow';
-    if (tt === 'str' || rId === 'tactician') return 'fan';
-    if (tt === 'cav' || rId === 'raider') return 'spear';
-    if (tt === 'nav') return 'blade';
-    return 'sword';
+    return TSG.getNativeWeaponType(unit);
   };
 
   // M2 · 差异化兵器打击音效

@@ -252,7 +252,7 @@
       d.unitStats = (d.unitStats && typeof d.unitStats === 'object' && !Array.isArray(d.unitStats)) ? d.unitStats : {};
       d.branchSnapshot = (d.branchSnapshot && typeof d.branchSnapshot === 'object' && !Array.isArray(d.branchSnapshot)) ? d.branchSnapshot : null;
       d.completedBranches = Array.isArray(d.completedBranches) ? d.completedBranches.filter(function (id) { return typeof id === 'string' && id; }) : [];
-      // P3-4 · [将录] 已见/已录名册向后兼容归一化
+      // P3-4 / 1226-Debug Item 13 · [将录] 已见/状态名册向后兼容归一化（双向同步）
       var rsClean = {};
       if (d.rosterSeen && typeof d.rosterSeen === 'object' && !Array.isArray(d.rosterSeen)) {
         Object.keys(d.rosterSeen).forEach(function (rid) {
@@ -260,8 +260,28 @@
         });
       }
       d.rosterSeen = rsClean;
+      var rstClean = {};
+      if (d.rosterStatus && typeof d.rosterStatus === 'object' && !Array.isArray(d.rosterStatus)) {
+        Object.keys(d.rosterStatus).forEach(function (rid) {
+          var ent = d.rosterStatus[rid];
+          if (!ent || typeof ent !== 'object') return;
+          var ap = !!(ent.appeared || ent.fought || ent.recruited);
+          var fo = !!ent.fought;
+          var rc = !!ent.recruited;
+          if (ap || fo || rc) {
+            rstClean[rid] = { appeared: ap, fought: fo, recruited: rc };
+            rsClean[rid] = true;
+          }
+        });
+      }
+      d.rosterStatus = rstClean;
       if (TSG.Roster && typeof TSG.Roster.syncFromState === 'function') {
         TSG.Roster.syncFromState(d);
+      }
+      // 1226-Debug Item 17 · 出阵不足 5 人时强制恢复散开阵
+      var minFormParty = TSG.FORMATION_MIN_PARTY || 5;
+      if (!Array.isArray(d.party) || d.party.length < minFormParty) {
+        d.formation = 'san';
       }
       // Task 001 · StoryState 向后兼容归一化
       if (TSG.StoryState && typeof TSG.StoryState.normalize === 'function') {

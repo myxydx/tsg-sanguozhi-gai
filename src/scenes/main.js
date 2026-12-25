@@ -2039,6 +2039,7 @@
               } else {
                 this.state.reserves.push(newG);
               }
+              if (TSG.Roster && TSG.Roster.markStatus) TSG.Roster.markStatus(this.state, sj.id, 'recruited');
               if (TSG.Audio) TSG.Audio.playSFX('recruit');
             }
           }

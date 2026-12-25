@@ -222,9 +222,15 @@
       this.roguePerks = this.caveEffects;
       this.isBranch = !!opts.isBranch;
       this.branchId = opts.branchId || null;
-      if (TSG.Roster && typeof TSG.Roster.markSeen === 'function' && this.state) {
-        var seenIds = (this.state.party || []).concat(this.enemies || []).map(function (u) { return u && u.id; });
-        TSG.Roster.markSeen(this.state, seenIds);
+      if (this.state && TSG.Roster) {
+        var partyIds = (this.state.party || []).map(function (u) { return u && u.id; });
+        var enemyIds = (this.enemies || []).map(function (u) { return u && u.id; });
+        if (typeof TSG.Roster.markStatus === 'function') {
+          TSG.Roster.markStatus(this.state, partyIds, 'recruited');
+          TSG.Roster.markStatus(this.state, enemyIds, 'fought');
+        } else if (typeof TSG.Roster.markSeen === 'function') {
+          TSG.Roster.markSeen(this.state, partyIds.concat(enemyIds));
+        }
       }
       this.battleUnitStats = {};
       if (!this.isBranch && this.state) {
@@ -310,13 +316,13 @@
           }
         });
       } else {
-        // 野外与地宫缩放（确保普通难度下野外新手期也有真实消耗感，而非过水推图）
+        // 1226-Debug Item 18 · 野外早期兵力回收与平滑缩放（避免 Lv.1–2 出现虚高千兵）
         var isWildStart = !this.dungeonId;
         var wildHpMult = hpMult;
         if (isWildStart && this.enemies.length > 0) {
           var enemyAvgLv = this.enemies.reduce(function (sum, e) { return sum + (e ? e.lv : 1); }, 0) / this.enemies.length;
-          if (enemyAvgLv <= 3) wildHpMult = Math.max(1.0, hpMult * 1.10);
-          else if (enemyAvgLv <= 6) wildHpMult = Math.max(1.0, hpMult * 1.0);
+          if (enemyAvgLv <= 2) wildHpMult = Math.min(1.15, Math.max(0.85, hpMult * 0.80));
+          else if (enemyAvgLv <= 5) wildHpMult = Math.min(1.45, Math.max(0.95, hpMult * 0.88));
           else wildHpMult = Math.max(1.0, hpMult * 0.90);
         }
         if (wildHpMult !== 1.0) {
@@ -973,8 +979,13 @@
       }
     },
 
+    getEffectiveFormation: function () {
+      if (TSG.getEffectiveFormation) return TSG.getEffectiveFormation(this.state);
+      return (TSG.FORMATIONS && this.state && TSG.FORMATIONS[this.state.formation]) || (TSG.FORMATIONS && TSG.FORMATIONS.san) || { id: 'san', name: '散开阵', atkMod: 1, defMod: 1, spMod: 1, slotAtk: [1, 1, 1, 1, 1], slotDef: [1, 1, 1, 1, 1] };
+    },
+
     getFormationOffsetX: function (slot) {
-      var fid = this.state.formation || 'san';
+      var fid = this.getEffectiveFormation().id || 'san';
       if (fid === 'fengshi') return [36, 16, 0, -16, -28][slot] || 0;
       if (fid === 'heyi') return [-10, 14, 24, 14, -10][slot] || 0;
       if (fid === 'yulin') return [12, 24, 30, 24, 12][slot] || 0;
@@ -1272,8 +1283,39 @@
       }
     },
 
+    // 1226-Debug Item 16 · 残兵兵力折损因子（低兵力不再保留 0.55 高底线）
+    getSoldierStrengthFactor: function (attacker) {
+      var s = Math.max(0, (attacker && attacker.soldiers) || 0);
+      var maxS = Math.max(1, (attacker && attacker.maxSoldiers) || s || 1);
+      var ratio = s / maxS;
+      var base = 0.55 + Math.sqrt(Math.max(1, s)) / 36;
+      var ratioMult = ratio < 0.25 ? Math.max(0.10, ratio / 0.25) : 1.0;
+      var absMult = s < 60 ? Math.max(0.08, s / 60) : 1.0;
+      var remnantMult = Math.min(ratioMult, absMult);
+      return {
+        factor: base * remnantMult,
+        remnantMult: remnantMult,
+        ratio: ratio,
+        isRemnant: remnantMult < 0.999,
+        isCriticalRemnant: (s <= 15 || ratio <= 0.05),
+      };
+    },
+
+    // 1226-Debug Item 16 · 极低兵力普通敌兵溃散判定（不适用于玩家及核心攻城 Boss）
+    checkResidualRout: function (attacker, side) {
+      if (side !== 'enemy' || !attacker || attacker.soldiers <= 0) return false;
+      var maxS = Math.max(1, attacker.maxSoldiers || attacker.soldiers);
+      var ratio = attacker.soldiers / maxS;
+      if (attacker.soldiers > 10 && ratio > 0.035) return false;
+      var genericTroops = { shanzei: 1, huangjin: 1, xiliang: 1, jingbing: 1, shuijun: 1, hubao: 1, jinbing: 1 };
+      var isGeneric = !!genericTroops[attacker.id];
+      if (!isGeneric && this.isSiege) return false;
+      if (Math.random() < 0.70) return true;
+      return false;
+    },
+
     calcPhysDamage: function (attacker, defender, side, attackerSlot, defenderSlot) {
-      var form = TSG.FORMATIONS[this.state.formation] || TSG.FORMATIONS.san;
+      var form = this.getEffectiveFormation();
       var bonus = { atkPct: 0, defPct: 0, critBonus: 0 };
       var tree = TSG.getTreeBonuses ? TSG.getTreeBonuses(this.state) : {};
       var eqAtk = TSG.getGeneralEquipBonuses ? TSG.getGeneralEquipBonuses(attacker) : { critBonus: 0, armorPierce: 0 };
@@ -1371,8 +1413,8 @@
       var defMod = side === 'enemy' ? (form.slotDef[defenderSlot] || 1) : 1;
       if (side === 'enemy' && this.shieldTurns > 0) defMod *= 1.9;
 
-      var soldierFactor = 0.55 + Math.sqrt(Math.max(1, attacker.soldiers)) / 36;
-      var raw = (atkBase * atkMod * 2.5 - defBase * defMod * 1.15) * soldierFactor;
+      var sf = this.getSoldierStrengthFactor(attacker);
+      var raw = (atkBase * atkMod * 2.5 - defBase * defMod * 1.15) * sf.factor;
       if (side === 'ally' && this.autoRound) raw *= (this.isSiege ? 0.78 : 0.80); // 攻城总攻折损更多，野外总攻保留适度战损
       if (side === 'enemy') {
         if (isWild) {
@@ -1420,7 +1462,8 @@
       var mHigh = (TSG.MORALE && TSG.MORALE.HIGH) || 75;
       if (side === 'ally' && this.morale <= mLow) raw *= 0.92;
 
-      raw = Math.max(25, raw);
+      var minRaw = sf.isRemnant ? Math.max(1, Math.round(25 * sf.remnantMult)) : 25;
+      raw = Math.max(minRaw, raw);
       var spdVal = (TSG.getGeneralSpd ? TSG.getGeneralSpd(attacker) : attacker.spd) * dmgCtx.spdMult * ((side === 'ally' && attacker.wounded) ? 0.85 : 1) * (side === 'ally' ? (1 + (tree.spdPct || 0)) : 1);
       var variance = 0.88 + Math.random() * 0.24;
       var passiveCrit = (side === 'ally' && wDef.critBonus) ? wDef.critBonus : 0; // Task 18.6 · 长枪 +12% 会心（仅我方武器特效）
@@ -1451,14 +1494,27 @@
         if (defender && defender.ironStance > 0) raw *= 0.72;
       }
       raw *= dmgCtx.damageMult;
+      var minFinal = sf.isRemnant ? Math.max(1, Math.round(18 * sf.remnantMult)) : 18;
+      var finalDmg = Math.max(minFinal, Math.floor(raw * variance));
+      var remnantCapped = false;
+      // 1226-Debug Item 16 · 极少残兵（<=20 兵）物理输出硬上限，防止 5 兵压制数十兵
+      var attSoldiers = Math.max(0, attacker.soldiers || 0);
+      if (attSoldiers <= 20) {
+        var capDmg = crit ? Math.max(2, Math.ceil(attSoldiers * 2.0)) : Math.max(1, Math.ceil(attSoldiers * 1.4));
+        if (finalDmg > capDmg) {
+          finalDmg = capDmg;
+          remnantCapped = true;
+        }
+      }
       return {
-        dmg: Math.max(18, Math.floor(raw * variance)),
+        dmg: finalDmg,
         crit: crit,
         matchup: mu,
         guaranteedHit: (side === 'ally' && attacker.id === 'huangzhong'),
         machaoBoost: machaoBoost,
         weiyanLowHp: weiyanLowHp,
         bypassedFront: bypassedFront,
+        remnantCapped: remnantCapped,
         weaponType: wType,
         weaponDef: wDef,
       };
@@ -1534,6 +1590,17 @@
         impactTime: isRanged ? this.PACING.rangedImpact : this.PACING.meleeImpact,
         duration: isRanged ? this.PACING.rangedDuration : this.PACING.meleeDuration,
         onImpact: function () {
+          // 1226-Debug Item 16 · 残兵极低时普通敌兵可能直接军心溃散
+          if (self.checkResidualRout(attacker, side)) {
+            var rPos = self.getEnemyPos(aSlot);
+            var prevR = attacker.soldiers;
+            attacker.soldiers = 0;
+            self.recordDamage(attacker, prevR);
+            self.onEnemyKilled(attacker);
+            self.spawnFloat(rPos.x, rPos.y - 28, '溃散!', '#A89F8D');
+            if (TSG.Audio) TSG.Audio.playSFX('flee');
+            return attacker.name + ' 仅余数兵，军心溃散逃离战场！';
+          }
           // B2 · 烟幕弹致盲效果：敌军物理攻击 40% 落空（弓系命中+10%可抵消10%）
           var blindMiss = Math.max(0, 0.40 - (aWDef.accBonus || 0));
           if (side === 'enemy' && self.enemyBlindTurns > 0 && Math.random() < blindMiss) {
@@ -1667,6 +1734,7 @@
             if (res.crit) TSG.Audio.playSFX('crit');
           }
           var txt = attacker.name + ' 攻击 ' + target.name + '，造成 ' + dealt + ' 伤害！' + guardTxt;
+          if (res.remnantCapped) txt += '（残兵力竭）';
           if (side === 'ally' && dealt > 0 && aWDef.hitSpRegen) {
             var mspFan = TSG.getMaxSP(self.getStrategist(), self.state);
             var spBeforeFan = self.state.sp;
@@ -1814,7 +1882,7 @@
     },
 
     getSkillCost: function (skill) {
-      var form = TSG.FORMATIONS[this.state.formation] || TSG.FORMATIONS.san;
+      var form = this.getEffectiveFormation();
       var tree = TSG.getTreeBonuses ? TSG.getTreeBonuses(this.state) : {};
       var st = this.getStrategist();
       var eqSt = (st && TSG.getGeneralEquipBonuses) ? TSG.getGeneralEquipBonuses(st) : { spSave: 0 };
@@ -3106,10 +3174,12 @@
         var acceptMsg = (rLine && rLine.accept) ? (en.name + '：「' + rLine.accept + '」') : '';
         if (this.state.party.length < TSG.CONFIG.MAX_PARTY) {
           this.state.party.push(newG);
+          if (TSG.Roster && TSG.Roster.markStatus) TSG.Roster.markStatus(this.state, en.id, 'recruited');
           if (TSG.Audio) TSG.Audio.playSFX('recruit');
           this.pushMsg(acceptMsg ? (acceptMsg + '（加入出阵队伍）') : (en.name + ' 感佩主公诚意，欣然加入出阵队伍！'), next);
         } else {
           this.state.reserves.push(newG);
+          if (TSG.Roster && TSG.Roster.markStatus) TSG.Roster.markStatus(this.state, en.id, 'recruited');
           if (TSG.Audio) TSG.Audio.playSFX('recruit');
           this.pushMsg(acceptMsg ? (acceptMsg + '（编入后方编成所）') : (en.name + ' 归顺！已编入后方编成所！'), next);
         }
@@ -3520,6 +3590,12 @@
         else if (action === 'cancel') { this.phase = 'command'; TSG.Audio.playSFX('cancel'); }
         else if (action === 'confirm') {
           var fm = forms[this.subIdx];
+          var fGate = TSG.canUseFormation ? TSG.canUseFormation(this.state, fm.id) : { ok: true };
+          if (!fGate.ok) {
+            if (TSG.Audio) TSG.Audio.playSFX('cancel');
+            this.pushMsg(fGate.reason, 'subForm');
+            return;
+          }
           this.state.formation = fm.id;
           TSG.Audio.playSFX('confirm');
           this.pushMsg('变阵为「' + fm.name + '」！', 'command');
@@ -3765,7 +3841,7 @@
       ren.drawBox(ctx, 12, 8, W - 24, 42);
       var st = this.getStrategist();
       var maxSp = TSG.getMaxSP(st, this.state);
-      var form = TSG.FORMATIONS[this.state.formation] || TSG.FORMATIONS.san;
+      var form = this.getEffectiveFormation();
       var wObj = this.getWeatherObj();
       ren.drawText(ctx, '阵:' + form.name, 24, 21, C.gold, 13, 'left', true);
       ren.drawText(ctx, '师:' + (st ? st.name : '无'), 128, 21, '#E6DEC8', 13);
@@ -4174,16 +4250,22 @@
         }
       } else if (this.phase === 'subForm') {
         var forms = this.getAvailableFormations();
-        var fItems = forms.map(function (f) { return f.name + (self.state.formation === f.id ? ' [当前]' : ''); });
+        var effFmNow = this.getEffectiveFormation();
+        var fItems = forms.map(function (f) {
+          var fg = TSG.canUseFormation ? TSG.canUseFormation(self.state, f.id) : { ok: true };
+          var lbl = f.name + (effFmNow.id === f.id ? ' [当前]' : (!fg.ok ? ' [需5人]' : ''));
+          return { label: lbl, disabled: !fg.ok };
+        });
         ren.drawMenu(ctx, 12, 340, leftW, H - 352, fItems, this.subIdx, { lineH: 40, size: 16 });
         recordMenuRects('sub', 12, 340, leftW, fItems.length, 40, 1);
         ren.drawBox(ctx, rightX, boxY, rightW, boxH);
         var curFm = forms[this.subIdx];
         if (curFm) {
+          var curFg = TSG.canUseFormation ? TSG.canUseFormation(self.state, curFm.id) : { ok: true };
           ren.drawText(ctx, curFm.name, rightX + 24, boxY + 18, C.gold, 18, 'left', true);
           var fmPrev = TSG.formatFormationPreview ? TSG.formatFormationPreview(curFm) : '';
           ren.drawText(ctx, fmPrev || curFm.desc, rightX + 24, boxY + 52, '#E6DEC8', 13);
-          ren.drawText(ctx, curFm.desc, rightX + 24, boxY + 80, C.text, 14);
+          ren.drawText(ctx, curFg.ok ? curFm.desc : curFg.reason, rightX + 24, boxY + 80, curFg.ok ? C.text : '#B83B2A', 14);
           ren.drawText(ctx, '按 X / ESC 返回指令栏', rightX + 24, boxY + 108, C.dim, 12);
         }
       } else if (this.phase === 'subItem') {

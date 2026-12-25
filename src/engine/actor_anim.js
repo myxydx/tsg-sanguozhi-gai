@@ -171,11 +171,19 @@
       var py = Math.round(dy);
       var factionColor = opts.factionColor || (unit && unit.color) || null;
       var troopType = resolveTroopType(unit, opts);
+      var roleKind = opts.roleKind || null;
+      var isNpcRole = (roleKind === 'elder' || roleKind === 'info' || roleKind === 'guard' || roleKind === 'hint' || roleKind === 'roster_local');
+      var spec = (TSG.Sprites && typeof TSG.Sprites.getOverworldSpriteSpec === 'function')
+        ? TSG.Sprites.getOverworldSpriteSpec(unit)
+        : null;
+      var usingHd2f = !!(spec && spec.hasCustom2f && !isNpcRole);
 
       ctx.save();
-      // 接地阴影
+      // 接地阴影（脚底严格居中于 32×32 格内锚点，迈步时微收）
+      var shW = (moving && gait.frame === 1) ? 18 : 20;
+      var shX = px + Math.round((32 - shW) / 2);
       ctx.fillStyle = PAL.shadow;
-      ctx.fillRect(px + 6, py + 27, 20, 4);
+      ctx.fillRect(shX, py + 27, shW, 4);
 
       // 行走微尘（克制 2px 低饱和尘点）
       if (gait.dust) {
@@ -187,13 +195,19 @@
 
       if (TSG.Sprites && typeof TSG.Sprites.drawOverworld === 'function') {
         var drawUnit = unit || { id: 'liubei', color: factionColor || PAL.cinnabar, accent: PAL.gold };
-        TSG.Sprites.drawOverworld(ctx, drawUnit, gait.dir, gait.frame, px, py + gait.bobY, sc);
+        TSG.Sprites.drawOverworld(ctx, drawUnit, gait.dir, gait.frame, px, py + gait.bobY, sc, {
+          moving: moving,
+          roleKind: roleKind,
+        });
       } else {
         ctx.fillStyle = factionColor || PAL.cinnabar;
         ctx.fillRect(px + 8, py + 8 + gait.bobY, 16, 20);
       }
 
-      drawOverworldTroopAccent(ctx, px, py, gait.dir, troopType, factionColor, gait.bobY);
+      // 仅在非高精 2f 且非城内居民时绘制克制的兵种特征点缀，避免方块遮盖高精精灵
+      if (!usingHd2f && !isNpcRole) {
+        drawOverworldTroopAccent(ctx, px, py, gait.dir, troopType, factionColor, gait.bobY);
+      }
       ctx.restore();
       return true;
     },

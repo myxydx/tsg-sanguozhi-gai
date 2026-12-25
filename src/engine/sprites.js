@@ -452,6 +452,214 @@
     ],
   };
 
+  // 1226-Debug Item 14 · 统一大地图与城内角色像素规格（36×36 绘制，脚底严格居中对齐 32×32 瓦片）
+  var OVERWORLD_SPEC = {
+    tileSize: 32,
+    spriteSize: 24,
+    renderWidth: 36,
+    renderHeight: 36,
+    scale: 1.5,
+    offsetX: -2,
+    offsetY: -6,
+    footAnchorX: 16,
+    footAnchorY: 30,
+  };
+
+  // 高精度 24×24 四方向像素小人（替代旧 16×16 占位方块，用于城内居民/守卫/未配 2f 武将）
+  // k 墨描边  f 主袍/甲  F 亮面  d 暗影/腰带  a 漆金饰  s 肤色  S 暗肤  e 眼瞳  b 发冠/靴  w 亮白/胡须
+  var OVERWORLD_HD_24 = {
+    down0: [
+      '........kkkkkkkk........',
+      '.......kffffffffk.......',
+      '......kfFFaaaaFFfk......',
+      '......kffffffffffk......',
+      '......kbbffffffbbk......',
+      '.....kksssssssssskk.....',
+      '.....kssbbssssbbssk.....',
+      '.....ksswessssewssk.....',
+      '.....kssssssssssssk.....',
+      '......kkssSSSSsskk......',
+      '.......kddaaaaddk.......',
+      '.....kddffffffffddk.....',
+      '....ksskfFFFFFFfkssk....',
+      '....ksskffaaaaFFkssk....',
+      '....ksskffffffffkssk....',
+      '.....kkkddaaaaddkkk.....',
+      '......kddffffffddk......',
+      '......kddkffffkddk......',
+      '......kddk.kk.kddk......',
+      '......kbbk.kk.kbbk......',
+      '......kbbk....kbbk......',
+      '......kkkk....kkkk......',
+      '........................',
+      '........................',
+    ],
+    down1: [
+      '........kkkkkkkk........',
+      '.......kffffffffk.......',
+      '......kfFFaaaaFFfk......',
+      '......kffffffffffk......',
+      '......kbbffffffbbk......',
+      '.....kksssssssssskk.....',
+      '.....kssbbssssbbssk.....',
+      '.....ksswessssewssk.....',
+      '.....kssssssssssssk.....',
+      '......kkssSSSSsskk......',
+      '.......kddaaaaddk.......',
+      '.....kddffffffffddk.....',
+      '....ksskfFFFFFFfkssk....',
+      '....ksskffaaaaFFkssk....',
+      '....ksskffffffffkssk....',
+      '.....kkkddaaaaddkkk.....',
+      '......kddffffffddk......',
+      '......kddkffffkddk......',
+      '.....kbbk..kk..kddk.....',
+      '.....kbbk..kk..kbbk.....',
+      '.....kkkk......kbbk.....',
+      '...............kkkk.....',
+      '........................',
+      '........................',
+    ],
+    up0: [
+      '........kkkkkkkk........',
+      '.......kffffffffk.......',
+      '......kfFFaaaaFFfk......',
+      '......kffffffffffk......',
+      '......kbbbbbbbbbbk......',
+      '.....kkbbbbbbbbbbkk.....',
+      '.....kbbbbbbbbbbbbk.....',
+      '.....kbbbbbbbbbbbbk.....',
+      '......kkbbbbbbbbkk......',
+      '.......kddaaaaddk.......',
+      '.....kddffffffffddk.....',
+      '....kddkfFFFFFFfkddk....',
+      '....kddkffffffffkddk....',
+      '....kddkddFFFFddkddk....',
+      '....kddkddddddddkddk....',
+      '.....kkkddaaaaddkkk.....',
+      '......kddffffffddk......',
+      '......kddkffffkddk......',
+      '......kddk.kk.kddk......',
+      '......kbbk.kk.kbbk......',
+      '......kbbk....kbbk......',
+      '......kkkk....kkkk......',
+      '........................',
+      '........................',
+    ],
+    up1: [
+      '........kkkkkkkk........',
+      '.......kffffffffk.......',
+      '......kfFFaaaaFFfk......',
+      '......kffffffffffk......',
+      '......kbbbbbbbbbbk......',
+      '.....kkbbbbbbbbbbkk.....',
+      '.....kbbbbbbbbbbbbk.....',
+      '.....kbbbbbbbbbbbbk.....',
+      '......kkbbbbbbbbkk......',
+      '.......kddaaaaddk.......',
+      '.....kddffffffffddk.....',
+      '....kddkfFFFFFFfkddk....',
+      '....kddkffffffffkddk....',
+      '....kddkddFFFFddkddk....',
+      '....kddkddddddddkddk....',
+      '.....kkkddaaaaddkkk.....',
+      '......kddffffffddk......',
+      '......kddkffffkddk......',
+      '.....kbbk..kk..kddk.....',
+      '.....kbbk..kk..kbbk.....',
+      '.....kkkk......kbbk.....',
+      '...............kkkk.....',
+      '........................',
+      '........................',
+    ],
+    side0: [
+      '........kkkkkkkk........',
+      '.......kffffffffk.k.....',
+      '......kfFFaaaaFFfkak....',
+      '......kffffffffffkfk....',
+      '......kkbbbbsssskkw.....',
+      '......kbbbbbsssssskw....',
+      '......kbbbbsswessskw....',
+      '......kbbbsssssssskw....',
+      '.......kkbbsssSSskkw....',
+      '........kddaaaaddk......',
+      '......kddffffffddk......',
+      '.....kddkfFFFFFFfk......',
+      '.....ksskffaaaaFFk......',
+      '.....ksskffffffffk......',
+      '......kkkddaaaaddk......',
+      '.......kddffffffdk......',
+      '.......kddkffffkdk......',
+      '.......kddk.kk.kdk......',
+      '.......kbbk.kk.kbbk.....',
+      '.......kbbk....kbbk.....',
+      '.......kkkk....kkkk.....',
+      '........................',
+      '........................',
+      '........................',
+    ],
+    side1: [
+      '........kkkkkkkk........',
+      '.......kffffffffk.k.....',
+      '......kfFFaaaaFFfkak....',
+      '......kffffffffffkfk....',
+      '......kkbbbbsssskkw.....',
+      '......kbbbbbsssssskw....',
+      '......kbbbbsswessskw....',
+      '......kbbbsssssssskw....',
+      '.......kkbbsssSSskkw....',
+      '........kddaaaaddk......',
+      '......kddffffffddk......',
+      '.....kddkfFFFFFFfk......',
+      '.....ksskffaaaaFFk......',
+      '.....ksskffffffffk......',
+      '......kkkddaaaaddk......',
+      '.......kddffffffdk......',
+      '.......kddkffffkdk......',
+      '......kbbk..kk..kdk.....',
+      '......kbbk..kk..kbbk....',
+      '......kkkk......kbbk....',
+      '................kkkk....',
+      '........................',
+      '........................',
+      '........................',
+    ],
+  };
+
+  function getOverworldRolePalette(unit, roleKind) {
+    var base = unitPalette(unit || {}, false);
+    if (roleKind === 'elder' || roleKind === 'info') {
+      return {
+        k: '#10121c', f: '#6b655a', F: '#9c9486', d: '#3d3832', a: '#c8a252',
+        s: '#ecc89e', S: '#c49668', e: '#16161e', b: '#c8c4bc', w: '#f0ece4',
+      };
+    }
+    if (roleKind === 'guard' || roleKind === 'hint') {
+      return {
+        k: '#10121c', f: '#4a5568', F: '#8a98ab', d: '#28303c', a: '#c8a252',
+        s: '#f2cba0', S: '#c8986c', e: '#14161e', b: '#1e1b22', w: '#e6eefc',
+      };
+    }
+    if (roleKind === 'roster_local') {
+      return {
+        k: '#10121c', f: (unit && unit.color) || '#5A8F7B', F: '#c8c0a8', d: '#2e2b26', a: '#c8a252',
+        s: '#f2cba0', S: '#c8986c', e: '#14161e', b: '#1e1b22', w: '#f0ece4',
+      };
+    }
+    return {
+      k: base.k || '#10121c',
+      f: base.c || base.f || '#5A8F7B',
+      F: base.C || base.F || '#9be0c3',
+      d: base.d || '#22332a',
+      a: base.a || '#c8a252',
+      s: base.s || '#f2cba0',
+      S: base.S || '#c8986c',
+      e: '#14161e',
+      b: base.b || '#1e1b22',
+      w: base.w || '#f0ece4',
+    };
+  }
+
   // ===== 16×16 原版 Capcom 吞食天地风格 Q版二头身 4方向行走精灵 =====
   var OVERWORLD = {
     down0: [
@@ -2157,6 +2365,18 @@
   TSG.Sprites = {
     TILES: TILES,
     OVERWORLD: OVERWORLD,
+    OVERWORLD_HD_24: OVERWORLD_HD_24,
+    OVERWORLD_SPEC: OVERWORLD_SPEC,
+
+    getOverworldSpriteSpec: function (unit) {
+      var rawId = unit && unit.id ? ((TSG.Assets && TSG.Assets.resolveAssetId) ? TSG.Assets.resolveAssetId(unit.id) : unit.id) : '';
+      var has2f = !!(rawId && TSG.Assets && typeof TSG.Assets.get === 'function' && TSG.Assets.get('battle', rawId + '_2f'));
+      return Object.assign({
+        id: rawId || 'generic',
+        tier: has2f ? 'hd_2f' : 'hd_24',
+        hasCustom2f: has2f,
+      }, OVERWORLD_SPEC);
+    },
     BATTLE: BATTLE,
     BESPOKE_BATTLE: BESPOKE_BATTLE,
     PORTRAITS: PORTRAITS,
@@ -2203,24 +2423,83 @@
       blit(ctx, 'tile_' + key, rows, pal, dx, dy, scale || 2, false);
     },
 
-    drawOverworld: function (ctx, unit, dir, frame, dx, dy, scale) {
-      var f = frame % 2;
+    drawOverworld: function (ctx, unit, dir, frame, dx, dy, scale, opts) {
+      opts = opts || {};
+      var f = Math.abs(Math.floor(frame || 0)) % 2;
+      var safeDir = (dir === 'up' || dir === 'down' || dir === 'left' || dir === 'right') ? dir : 'down';
       var key = 'down' + f;
       var flipX = false;
-      if (dir === 'up') key = 'up' + f;
-      else if (dir === 'left') { key = 'side' + f; flipX = true; }
-      else if (dir === 'right') { key = 'side' + f; flipX = false; }
+      if (safeDir === 'up') key = 'up' + f;
+      else if (safeDir === 'left') { key = 'side' + f; flipX = true; }
+      else if (safeDir === 'right') { key = 'side' + f; flipX = false; }
+
       var rawId = unit && unit.id ? ((TSG.Assets && TSG.Assets.resolveAssetId) ? TSG.Assets.resolveAssetId(unit.id) : unit.id) : '';
-      var bespokeOw = rawId && BESPOKE_OVERWORLD[rawId];
-      if (bespokeOw) {
-        var bRows = bespokeOw[key] || bespokeOw.down0;
-        var bPal = BESPOKE_OVERWORLD_PALETTES[rawId] || unitPalette(unit || {}, false);
-        blit(ctx, 'ow_sp_' + rawId + '_' + key, bRows, bPal, dx, dy, scale || 2, flipX);
-        return;
+      var roleKind = opts.roleKind || null;
+
+      // 统一脚底居中对齐 32×32 瓦片锚点（默认 36×36，offset -2, -6）
+      var renderW = OVERWORLD_SPEC.renderWidth;
+      var renderH = OVERWORLD_SPEC.renderHeight;
+      var drawX = Math.round(dx + OVERWORLD_SPEC.offsetX);
+      var drawY = Math.round(dy + OVERWORLD_SPEC.offsetY);
+      var isNpcRole = (roleKind === 'elder' || roleKind === 'info' || roleKind === 'guard' || roleKind === 'hint' || roleKind === 'roster_local');
+
+      // Tier 1: 未来专属四向大地图精灵槽位
+      if (!isNpcRole && rawId && TSG.Assets && TSG.Assets.MANIFEST && TSG.Assets.MANIFEST.overworld && typeof TSG.Assets.get === 'function') {
+        var owImg = TSG.Assets.get('overworld', rawId + '_' + safeDir);
+        if (owImg && ctx.drawImage) {
+          var owW = owImg.naturalWidth || owImg.width || renderW;
+          var owH = owImg.naturalHeight || owImg.height || renderH;
+          var owFrames = (owH > 0 && owW >= owH * 1.8) ? Math.max(2, Math.round(owW / owH)) : 1;
+          var owSw = owFrames > 1 ? Math.floor(owW / owFrames) : owW;
+          var owSx = owFrames > 1 ? (f % owFrames) * owSw : 0;
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(owImg, owSx, 0, owSw, owH, drawX, drawY, renderW, renderH);
+          ctx.restore();
+          return;
+        }
       }
-      var rows = OVERWORLD[key] || OVERWORLD.down0;
-      var pal = unitPalette(unit || {}, false);
-      blit(ctx, 'ow_' + key, rows, pal, dx, dy, scale || 2, flipX);
+
+      // Tier 2: 实装高精 48×48 像素名将（36 位 *_2f.png）
+      if (!isNpcRole && rawId && TSG.Assets && typeof TSG.Assets.get === 'function') {
+        var custom2f = TSG.Assets.get('battle', rawId + '_2f');
+        if (custom2f && ctx.drawImage) {
+          var cw = custom2f.naturalWidth || custom2f.width || 48;
+          var ch = custom2f.naturalHeight || custom2f.height || 48;
+          var fc = (ch > 0 && cw >= ch * 1.8) ? Math.max(2, Math.round(cw / ch)) : 1;
+          var sw = fc >= 2 ? Math.floor(cw / fc) : cw;
+          var sh = ch;
+          var gaitShiftX = (f === 1 && opts.moving) ? (safeDir === 'left' ? -1 : (safeDir === 'right' ? 1 : 0)) : 0;
+          var gx = drawX + gaitShiftX;
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
+          if (safeDir === 'left') {
+            ctx.translate(gx + renderW, drawY);
+            ctx.scale(-1, 1);
+            ctx.drawImage(custom2f, 0, 0, sw, sh, 0, 0, renderW, renderH);
+          } else {
+            ctx.drawImage(custom2f, 0, 0, sw, sh, gx, drawY, renderW, renderH);
+          }
+          // 北行朝向：克制暗色背披/发冠叠加，清晰区分背向移动
+          if (safeDir === 'up') {
+            var cloakCol = (unit && unit.color) ? unit.color : '#2c4a38';
+            ctx.globalAlpha = 0.86;
+            ctx.fillStyle = '#181614';
+            ctx.fillRect(gx + 10, drawY + 12, 16, 17);
+            ctx.fillStyle = cloakCol;
+            ctx.fillRect(gx + 11, drawY + 13, 14, 15);
+            ctx.fillStyle = '#1c1816';
+            ctx.fillRect(gx + 12, drawY + 7, 12, 8);
+          }
+          ctx.restore();
+          return;
+        }
+      }
+
+      // Tier 3: 高精度 24×24 四方向像素小人（城内 NPC / 居民 / 未配 2f 武将，彻底替换旧 16×16 占位）
+      var hdRows = OVERWORLD_HD_24[key] || OVERWORLD_HD_24.down0;
+      var hdPal = getOverworldRolePalette(unit || {}, roleKind);
+      blit(ctx, 'ow24_' + (roleKind || (rawId || 'gen')) + '_' + key, hdRows, hdPal, drawX, drawY, OVERWORLD_SPEC.scale, flipX);
     },
 
     // 1226-Debug Item 9 · 获取敌方小人标准 spritesheet 尺寸与锚点（与刘/关/张 60px 像素小人严格对齐）

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T16:37:06.207Z",
+  "generatedAt": "2026-12-25T16:58:13.198Z",
   "readOnly": true,
   "filesScanned": [
     "data/story/act1_events.json",
@@ -178,7 +178,7 @@
       "group": "civilian_cost_check",
       "category": "player_dialogue",
       "term": "火攻",
-      "snippet": "recruitable: true, recruitRate: 42, weapon: 'duanjian', armor: 'suozijia', bio: '美周郎，赤壁火攻名帅',"
+      "snippet": "recruitable: true, recruitRate: 42, weapon: 'heyushan', armor: 'suozijia', bio: '美周郎，赤壁火攻名帅',"
     },
     {
       "file": "src/data/maps.js",

@@ -136,19 +136,25 @@
         else if (action === 'confirm') {
           TSG.Audio.playSFX('confirm');
           if (this.idx === 0) {
-            var cost = this.town.freeInn ? 0 : Math.max(40, this.town.tier * 35);
-            if (cost > 0 && this.state.gold < cost) {
-              this.say('黄金不足！宿屋休整需要 ' + cost + ' 金。');
+            var restCheck = TSG.needsInnRest ? TSG.needsInnRest(this.state) : { needed: true };
+            if (!restCheck.needed) {
+              if (TSG.Audio) TSG.Audio.playSFX('cancel');
+              this.say(restCheck.reason || '您已经不需要休息了。');
             } else {
-              this.state.gold -= cost;
-              this.state.party.forEach(function (g) { g.soldiers = g.maxSoldiers; g.wounded = false; });
-              (this.state.reserves || []).forEach(function (g) { if (g) g.wounded = false; });
-              this.state.sp = TSG.getMaxSP(this.getStrategist(), this.state);
-              var cleansed = TSG.cleanseCaveDebuffs ? TSG.cleanseCaveDebuffs(this.state) : 0;
-              TSG.Audio.playSFX(cleansed > 0 ? 'purify' : 'heal');
-              var cleanseNote = cleansed > 0 ? (' 并净化了 ' + cleansed + ' 道地宫诅咒（保留秘策祝福）！') : '';
-              if (this.town.freeInn) this.say('村长热情招待，全军免费休整一晚！兵力与策略点全满！' + cleanseNote);
-              else this.say('全军在宿屋安歇一夜（-' + cost + 'G），兵力与策略点全满！' + cleanseNote);
+              var cost = this.town.freeInn ? 0 : Math.max(40, this.town.tier * 35);
+              if (cost > 0 && this.state.gold < cost) {
+                this.say('黄金不足！宿屋休整需要 ' + cost + ' 金。');
+              } else {
+                this.state.gold -= cost;
+                this.state.party.forEach(function (g) { g.soldiers = g.maxSoldiers; g.wounded = false; });
+                (this.state.reserves || []).forEach(function (g) { if (g) g.wounded = false; });
+                this.state.sp = TSG.getMaxSP(this.getStrategist(), this.state);
+                var cleansed = TSG.cleanseCaveDebuffs ? TSG.cleanseCaveDebuffs(this.state) : 0;
+                TSG.Audio.playSFX(cleansed > 0 ? 'purify' : 'heal');
+                var cleanseNote = cleansed > 0 ? (' 并净化了 ' + cleansed + ' 道地宫诅咒（保留秘策祝福）！') : '';
+                if (this.town.freeInn) this.say('村长热情招待，全军免费休整一晚！兵力与策略点全满！' + cleanseNote);
+                else this.say('全军在宿屋安歇一夜（-' + cost + 'G），兵力与策略点全满！' + cleanseNote);
+              }
             }
           } else if (this.idx === 1) {
             this.mode = 'shop';
@@ -195,31 +201,40 @@
         }).filter(function (x) { return x.item && x.item.type === curSlot; });
 
         if (ui.focus === 'gen') {
-          if (action === 'up') { ui.genIdx = (ui.genIdx - 1 + party.length) % party.length; TSG.Audio.playSFX('cursor'); }
-          else if (action === 'down') { ui.genIdx = (ui.genIdx + 1) % party.length; TSG.Audio.playSFX('cursor'); }
-          else if (action === 'confirm' || action === 'right') { ui.focus = 'slot'; TSG.Audio.playSFX('confirm'); }
+          if (action === 'up') { ui.genIdx = (ui.genIdx - 1 + party.length) % party.length; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
+          else if (action === 'down') { ui.genIdx = (ui.genIdx + 1) % party.length; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
+          else if (action === 'confirm' || action === 'right') { ui.focus = 'slot'; ui.errorMsg = ''; TSG.Audio.playSFX('confirm'); }
           else if (action === 'cancel') { this.mode = 'menu'; TSG.Audio.playSFX('cancel'); }
         } else if (ui.focus === 'slot') {
-          if (action === 'up') { ui.slotIdx = (ui.slotIdx - 1 + slots.length) % slots.length; TSG.Audio.playSFX('cursor'); }
-          else if (action === 'down') { ui.slotIdx = (ui.slotIdx + 1) % slots.length; TSG.Audio.playSFX('cursor'); }
-          else if (action === 'confirm' || action === 'right') { ui.focus = 'bag'; ui.bagIdx = 0; TSG.Audio.playSFX('confirm'); }
-          else if (action === 'cancel' || action === 'left') { ui.focus = 'gen'; TSG.Audio.playSFX('cancel'); }
+          if (action === 'up') { ui.slotIdx = (ui.slotIdx - 1 + slots.length) % slots.length; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
+          else if (action === 'down') { ui.slotIdx = (ui.slotIdx + 1) % slots.length; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
+          else if (action === 'confirm' || action === 'right') { ui.focus = 'bag'; ui.bagIdx = 0; ui.errorMsg = ''; TSG.Audio.playSFX('confirm'); }
+          else if (action === 'cancel' || action === 'left') { ui.focus = 'gen'; ui.errorMsg = ''; TSG.Audio.playSFX('cancel'); }
         } else if (ui.focus === 'bag') {
           var bLen = matching.length + 1;
-          if (action === 'up') { ui.bagIdx = (ui.bagIdx - 1 + bLen) % bLen; TSG.Audio.playSFX('cursor'); }
-          else if (action === 'down') { ui.bagIdx = (ui.bagIdx + 1) % bLen; TSG.Audio.playSFX('cursor'); }
-          else if (action === 'cancel' || action === 'left') { ui.focus = 'slot'; TSG.Audio.playSFX('cancel'); }
+          if (action === 'up') { ui.bagIdx = (ui.bagIdx - 1 + bLen) % bLen; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
+          else if (action === 'down') { ui.bagIdx = (ui.bagIdx + 1) % bLen; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
+          else if (action === 'cancel' || action === 'left') { ui.focus = 'slot'; ui.errorMsg = ''; TSG.Audio.playSFX('cancel'); }
           else if (action === 'confirm') {
             var oldId = gen.equip[curSlot];
             var oldPlus = gen.equipPlus[curSlot] || 0;
             if (ui.bagIdx < matching.length) {
               var picked = matching[ui.bagIdx];
+              var eqCheck = TSG.canUnitEquipItem ? TSG.canUnitEquipItem(gen, picked.item) : { ok: true };
+              if (!eqCheck.ok) {
+                ui.errorMsg = eqCheck.reason;
+                TSG.Audio.playSFX('cancel');
+                this.say(eqCheck.reason, 'equip');
+                return;
+              }
+              ui.errorMsg = '';
               bag.splice(picked.idx, 1);
               if (oldId) bag.push({ id: oldId, plus: oldPlus });
               gen.equip[curSlot] = picked.entry.id;
               gen.equipPlus[curSlot] = picked.entry.plus || 0;
               TSG.Audio.playSFX('buy');
             } else if (oldId) {
+              ui.errorMsg = '';
               bag.push({ id: oldId, plus: oldPlus });
               gen.equip[curSlot] = null;
               gen.equipPlus[curSlot] = 0;
@@ -334,8 +349,13 @@
               if (this.state.strategistId === moved.id) {
                 this.state.strategistId = this.state.party[0].id;
               }
+              var formResetMsg = '';
+              if (this.state.party.length < (TSG.FORMATION_MIN_PARTY || 5) && this.state.formation && this.state.formation !== 'san') {
+                this.state.formation = 'san';
+                formResetMsg = '（出阵不足 5 人，阵型已自动恢复为散开阵）';
+              }
               TSG.Audio.playSFX('confirm');
-              this.say(moved.name + ' 已调入后方待命。', 'formation');
+              this.say(moved.name + ' 已调入后方待命。' + formResetMsg, 'formation');
             } else {
               var a = this.state.party[this.swapIdx];
               var b = this.state.party[pIdx];
@@ -458,10 +478,12 @@
             var ng = TSG.createGeneral(hid, lv);
             if (this.state.party.length < TSG.CONFIG.MAX_PARTY) {
               this.state.party.push(ng);
+              if (TSG.Roster && TSG.Roster.markStatus) TSG.Roster.markStatus(this.state, ng.id, 'recruited');
               TSG.Audio.playSFX('recruit');
               this.say('三顾茅庐终见奇才！「' + ng.name + '」加入出阵队伍！', 'affairs');
             } else {
               this.state.reserves.push(ng);
+              if (TSG.Roster && TSG.Roster.markStatus) TSG.Roster.markStatus(this.state, ng.id, 'recruited');
               TSG.Audio.playSFX('recruit');
               this.say('「' + ng.name + '」欣然归附！已前往编成所待命。', 'affairs');
             }

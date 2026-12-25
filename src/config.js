@@ -102,6 +102,67 @@
     return TSG.getFastTravelUnlockStatus(state, townId).unlocked;
   };
 
+  // 1226-Debug Item 15 · 客栈休息必要性检查（全员满兵力/无负伤/满SP且无可净化诅咒时拦截扣款）
+  TSG.needsInnRest = function (state) {
+    if (!state) return { needed: false, reason: '您已经不需要休息了。' };
+    var party = Array.isArray(state.party) ? state.party : [];
+    var reserves = Array.isArray(state.reserves) ? state.reserves : [];
+    var hasHpLoss = party.some(function (g) {
+      return g && ((typeof g.maxSoldiers === 'number' && g.soldiers < g.maxSoldiers) || !!g.wounded);
+    });
+    var hasReserveWounded = reserves.some(function (g) { return g && !!g.wounded; });
+    var strategist = party.find(function (g) { return g && g.id === state.strategistId; }) || party[0] || null;
+    var maxSp = (typeof TSG.getMaxSP === 'function') ? TSG.getMaxSP(strategist, state) : (state.sp || 0);
+    var hasSpLoss = (typeof state.sp === 'number') ? (state.sp < maxSp) : false;
+    var hasDebuff = false;
+    var negIds = { curse_atk: 1, curse_def: 1, curse_spd: 1, curse_sp: 1, miasma: 1, poisoned: 1, fatigued: 1 };
+    if (TSG.Buffs && typeof TSG.Buffs.getActive === 'function') {
+      var actBuffs = TSG.Buffs.getActive(state);
+      hasDebuff = actBuffs.some(function (b) {
+        return b && (b.isDebuff || b.kind === 'debuff' || negIds[b.id] || (b.id && String(b.id).indexOf('curse') === 0));
+      });
+    } else if (Array.isArray(state.caveEffects)) {
+      hasDebuff = state.caveEffects.some(function (e) {
+        return e && (e.isDebuff || e.kind === 'debuff' || negIds[e.id] || (e.id && String(e.id).indexOf('curse') === 0));
+      });
+    }
+    if (!hasHpLoss && !hasReserveWounded && !hasSpLoss && !hasDebuff) {
+      return { needed: false, reason: '您已经不需要休息了。' };
+    }
+    return { needed: true, reason: '' };
+  };
+
+  // 1226-Debug Item 17 · 阵法人数门槛（出阵须满 5 人方可成阵）
+  TSG.FORMATION_MIN_PARTY = 5;
+  TSG.canUseFormation = function (state, formationId) {
+    var req = TSG.FORMATION_MIN_PARTY || 5;
+    var count = (state && Array.isArray(state.party)) ? state.party.length : 0;
+    if (!formationId || formationId === 'san') {
+      return { ok: true, count: count, required: req, reason: '' };
+    }
+    if (count < req) {
+      return {
+        ok: false,
+        count: count,
+        required: req,
+        reason: '出阵不足 ' + req + ' 人（当前 ' + count + '/' + req + ' 人），需集齐 ' + req + ' 人方可布阵！',
+      };
+    }
+    return { ok: true, count: count, required: req, reason: '' };
+  };
+
+  TSG.getEffectiveFormation = function (state) {
+    var fallback = (TSG.FORMATIONS && TSG.FORMATIONS.san) || {
+      id: 'san', name: '散开阵', atkMod: 1, defMod: 1, spMod: 1,
+      slotAtk: [1, 1, 1, 1, 1], slotDef: [1, 1, 1, 1, 1], desc: '平衡阵型，攻守无明显短板',
+    };
+    var fid = (state && state.formation) || 'san';
+    if (fid === 'san') return fallback;
+    var gate = TSG.canUseFormation(state, fid);
+    if (!gate.ok) return fallback;
+    return (TSG.FORMATIONS && TSG.FORMATIONS[fid]) || fallback;
+  };
+
   // Task 18.7 · 已移除前/中/后排位差异，保留中性兼容对象避免外部引用报错
   TSG.ROW_SLOTS = {
     front: { id: 'front', name: '出阵', short: '', color: '#C8A252', physTakenMult: 1.0, physDealMult: 1.0, guardsBack: false, skillMult: 1.0, desc: '全员平等出阵' },
@@ -349,48 +410,54 @@
   };
   TSG.DIFFICULTY_ORDER = ['normal', 'strategist', 'epic'];
 
-  // P3-4 / Task 13.2 · 声明式章节分段倍率（已补偿成就数值剥离，经 sim_balance.js 54 组校准收敛）
+  // P3-4 / Task 13.2 / 1226-Debug Item 18 · 声明式章节分段倍率（拆出 Ch0 新手期回收虚高兵力）
   TSG.DIFFICULTY_BANDS = [
     {
-      minCh: 0, maxCh: 2,
-      normal:     { enemyHp: 2.35, enemyAtk: 1.10, enemyDef: 1.00 },
-      strategist: { enemyHp: 3.00, enemyAtk: 1.34, enemyDef: 1.04 },
-      epic:       { enemyHp: 3.45, enemyAtk: 1.48, enemyDef: 1.05 },
+      minCh: 0, maxCh: 0,
+      normal:     { enemyHp: 1.25, enemyAtk: 1.18, enemyDef: 1.56 },
+      strategist: { enemyHp: 1.48, enemyAtk: 1.48, enemyDef: 1.72 },
+      epic:       { enemyHp: 1.68, enemyAtk: 1.58, enemyDef: 1.78 },
+    },
+    {
+      minCh: 1, maxCh: 2,
+      normal:     { enemyHp: 2.40, enemyAtk: 1.12, enemyDef: 1.02 },
+      strategist: { enemyHp: 3.12, enemyAtk: 1.38, enemyDef: 1.06 },
+      epic:       { enemyHp: 3.60, enemyAtk: 1.54, enemyDef: 1.08 },
     },
     {
       minCh: 3, maxCh: 5,
-      normal:     { enemyHp: 3.30, enemyAtk: 1.45, enemyDef: 1.18 },
-      strategist: { enemyHp: 4.26, enemyAtk: 1.95, enemyDef: 1.23 },
-      epic:       { enemyHp: 4.66, enemyAtk: 2.28, enemyDef: 1.26 },
+      normal:     { enemyHp: 3.35, enemyAtk: 1.46, enemyDef: 1.19 },
+      strategist: { enemyHp: 4.35, enemyAtk: 1.98, enemyDef: 1.24 },
+      epic:       { enemyHp: 4.78, enemyAtk: 2.30, enemyDef: 1.27 },
     },
     {
       minCh: 6, maxCh: 9,
-      normal:     { enemyHp: 3.60, enemyAtk: 1.60, enemyDef: 1.30 },
-      strategist: { enemyHp: 4.48, enemyAtk: 2.08, enemyDef: 1.29 },
-      epic:       { enemyHp: 4.68, enemyAtk: 2.38, enemyDef: 1.32 },
+      normal:     { enemyHp: 3.65, enemyAtk: 1.62, enemyDef: 1.31 },
+      strategist: { enemyHp: 4.62, enemyAtk: 2.13, enemyDef: 1.31 },
+      epic:       { enemyHp: 4.92, enemyAtk: 2.42, enemyDef: 1.34 },
     },
   ];
 
   // P3-4 · 逐章攻城单点声明式修正表（SPEC_10 4.2，无 battle.js 硬编码）
   TSG.SIEGE_BALANCE_OVERRIDES = {
-    qingfeng:  { normal: { hpMult: 1.02 }, strategist: { hpMult: 1.00, atkMult: 1.08 }, epic: { hpMult: 0.96, atkMult: 0.92 } },
-    guangzong: { normal: { hpMult: 1.15 }, strategist: { hpMult: 1.12, atkMult: 1.06 }, epic: { hpMult: 1.08, atkMult: 0.96 } },
-    sishui:    { normal: { hpMult: 1.48 }, strategist: { hpMult: 1.42, atkMult: 1.22 }, epic: { hpMult: 1.38, atkMult: 1.04 } },
-    hulao:     { all: { bossHpMult: 1.35, earlyTurnDmgCap: 0.25 }, normal: { hpMult: 0.72, atkMult: 1.02 }, strategist: { hpMult: 0.68, atkMult: 0.98 }, epic: { hpMult: 0.62, atkMult: 0.85, defMult: 0.94 } },
-    luoyang:   { normal: { hpMult: 0.95 }, strategist: { hpMult: 0.92, atkMult: 0.95 }, epic: { hpMult: 0.86, atkMult: 0.88 } },
-    xuzhou:    { normal: { hpMult: 1.45 }, strategist: { hpMult: 1.50, atkMult: 1.46 }, epic: { hpMult: 1.48, atkMult: 1.34, defMult: 1.04 } },
+    qingfeng:  { normal: { hpMult: 1.18, atkMult: 1.12, defMult: 1.42 }, strategist: { hpMult: 1.22, atkMult: 1.24, defMult: 1.50 }, epic: { hpMult: 1.25, atkMult: 1.12, defMult: 1.52 } },
+    guangzong: { normal: { hpMult: 1.08, atkMult: 1.12, defMult: 1.60 }, strategist: { hpMult: 1.12, atkMult: 1.20, defMult: 1.46 }, epic: { hpMult: 1.14, atkMult: 1.14, defMult: 1.46 } },
+    sishui:    { normal: { hpMult: 1.50 }, strategist: { hpMult: 1.46, atkMult: 1.24 }, epic: { hpMult: 1.44, atkMult: 1.10 } },
+    hulao:     { all: { bossHpMult: 1.35, earlyTurnDmgCap: 0.25 }, normal: { hpMult: 0.72, atkMult: 1.02 }, strategist: { hpMult: 0.70, atkMult: 1.00 }, epic: { hpMult: 0.65, atkMult: 0.88, defMult: 0.95 } },
+    luoyang:   { normal: { hpMult: 0.95 }, strategist: { hpMult: 0.94, atkMult: 0.98 }, epic: { hpMult: 0.90, atkMult: 0.93 } },
+    xuzhou:    { normal: { hpMult: 1.45 }, strategist: { hpMult: 1.50, atkMult: 1.46 }, epic: { hpMult: 1.45, atkMult: 1.28, defMult: 1.02 } },
     guandu:    { all: { atkMult: 1.18 }, strategist: { hpMult: 1.15, atkMult: 1.10 }, epic: { hpMult: 0.98, atkMult: 0.98 } },
-    xinye:     { normal: { hpMult: 0.95 }, strategist: { hpMult: 1.12, atkMult: 1.22 }, epic: { hpMult: 0.90, atkMult: 1.11 } },
-    jiangxia:  { normal: { hpMult: 1.18, atkMult: 1.22 }, strategist: { hpMult: 1.18, atkMult: 1.22 }, epic: { hpMult: 1.02, atkMult: 1.08 } },
-    chibi:     { normal: { hpMult: 1.18 }, strategist: { hpMult: 1.02, atkMult: 1.08 }, epic: { hpMult: 0.96, atkMult: 1.06 } },
+    xinye:     { normal: { hpMult: 0.95 }, strategist: { hpMult: 1.04, atkMult: 1.14 }, epic: { hpMult: 0.90, atkMult: 1.11 } },
+    jiangxia:  { normal: { hpMult: 1.18, atkMult: 1.22 }, strategist: { hpMult: 1.18, atkMult: 1.22 }, epic: { hpMult: 1.06, atkMult: 1.12 } },
+    chibi:     { normal: { hpMult: 1.18 }, strategist: { hpMult: 1.00, atkMult: 1.02 }, epic: { hpMult: 0.90, atkMult: 0.95 } },
     jingzhou:  { normal: { hpMult: 1.22, atkMult: 1.32 }, strategist: { hpMult: 1.38, atkMult: 1.62 }, epic: { hpMult: 1.22, atkMult: 1.32 } },
-    chengdu:   { normal: { hpMult: 1.18, atkMult: 1.32 }, strategist: { hpMult: 1.34, atkMult: 1.54 }, epic: { hpMult: 1.24, atkMult: 1.38 } },
-    hanzhong:  { normal: { hpMult: 1.20, atkMult: 1.30 }, strategist: { hpMult: 1.20, atkMult: 1.30 }, epic: { hpMult: 1.10, atkMult: 1.20 } },
+    chengdu:   { normal: { hpMult: 1.18, atkMult: 1.32 }, strategist: { hpMult: 1.35, atkMult: 1.56 }, epic: { hpMult: 1.26, atkMult: 1.42 } },
+    hanzhong:  { normal: { hpMult: 1.20, atkMult: 1.30 }, strategist: { hpMult: 1.21, atkMult: 1.32 }, epic: { hpMult: 1.14, atkMult: 1.24 } },
     qishan:    { normal: { hpMult: 1.15, atkMult: 1.26 }, strategist: { hpMult: 1.12, atkMult: 1.22 }, epic: { hpMult: 1.04, atkMult: 1.15 } },
-    wuzhang:   { all: { atkMult: 1.18 }, normal: { hpMult: 0.95 }, strategist: { hpMult: 0.92, atkMult: 1.00 }, epic: { hpMult: 0.80, atkMult: 0.96 } },
-    changan:   { all: { hpMult: 1.05, atkMult: 1.22 }, strategist: { hpMult: 0.94, atkMult: 1.07 }, epic: { hpMult: 0.90, atkMult: 0.98 } },
-    xuchang:   { all: { atkMult: 1.18 }, strategist: { hpMult: 0.98, atkMult: 1.06 }, epic: { hpMult: 0.88, atkMult: 1.04 } },
-    jianye:    { normal: { hpMult: 0.90 }, strategist: { hpMult: 0.88, atkMult: 1.02 }, epic: { hpMult: 0.72, atkMult: 1.05 } },
+    wuzhang:   { all: { atkMult: 1.18 }, normal: { hpMult: 0.95 }, strategist: { hpMult: 0.94, atkMult: 1.02 }, epic: { hpMult: 0.80, atkMult: 0.96 } },
+    changan:   { all: { hpMult: 1.05, atkMult: 1.22 }, strategist: { hpMult: 0.96, atkMult: 1.09 }, epic: { hpMult: 0.90, atkMult: 0.98 } },
+    xuchang:   { all: { atkMult: 1.18 }, strategist: { hpMult: 0.99, atkMult: 1.07 }, epic: { hpMult: 0.88, atkMult: 1.04 } },
+    jianye:    { normal: { hpMult: 0.90 }, strategist: { hpMult: 0.96, atkMult: 1.09 }, epic: { hpMult: 0.78, atkMult: 1.06 } },
   };
 
   TSG.getBattleBalanceTuning = function (chapterIdx, difficultyId, townId, isSiege) {

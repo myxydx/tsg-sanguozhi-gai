@@ -30,6 +30,30 @@
 
 ---
 
+## [v1.0.19] - 2026-12-26
+
+> 执行 `1226-Debug 续补`（全部 7 项：编号 13、14、15、16、17、18、19），直接落地于 `master` 主分支。
+
+### 新增与修复 (Added & Fixed)
+- **13. 将录恢复完整 244 人库与解锁门控**（`src/data/roster_ext.js`、`src/engine/save.js`、`src/scenes/chronicle_ui.js`、`src/engine/battle.js`、`src/scenes/town_walk.js`、`src/scenes/town.js`、`src/scenes/main.js`）：`TSG.Roster.getCounts()` 切换至完整 `TSG.RosterCatalog`（**244 人**）；新增 `state.rosterStatus`（与旧 `rosterSeen` 双向同步兼容），区分 **已登场 / 已交战 / 已招募** 三态并自动打标；`ChronicleUI` 移除未见剪影与 L2–L4 默认全暴露逻辑，未出场武将绝不在将录中暴露。
+- **14. 主地图与城内小人重构**（`src/engine/sprites.js`、`src/engine/actor_anim.js`、`src/engine/renderer.js`、`src/scenes/world.js`、`src/scenes/town_walk.js`）：统一 `OVERWORLD_SPEC`（`36×36` 绘制，脚底居中对齐 `32×32` 瓦片锚点 `(16, 30)`）；名将接入仓库既有 `assets/battle/*_2f.png` 高精像素图（含左右翻转与北行背披标识），无 `_2f` 角色与城内居民升级为全新 **24×24 四方向像素小人**（`OVERWORLD_HD_24`），替代旧 16×16 占位；大地图行军队列按 `y` 深度排序，城内 NPC 交互自动转向面向玩家并对齐 `36×42` 点击热区。
+- **15. 客栈休息防重复扣费**（`src/config.js`、`src/scenes/town_walk.js`、`src/scenes/town.js`）：新增 `TSG.needsInnRest()`；在扣款前统一校验全队/后备 HP、负伤、SP 与地宫诅咒状态，全满时直接拦截扣款并提示「您已经不需要休息了。」。
+- **16. 残兵战斗逻辑修正**（`src/engine/battle.js`）：新增 `getSoldierStrengthFactor()` 与 `checkResidualRout()`，消除旧版 `0.55` 高底线与固定保底伤害；残兵按比例与绝对兵力折损，极低兵力（`<=20` 兵）施加硬伤害上限（5 兵普攻上限 ≤7、会心 ≤10），极低兵力普通敌兵可触发军心溃散。
+- **17. 阵法人数门槛（满 5 人成阵）**（`src/config.js`、`src/engine/battle.js`、`src/scenes/world.js`、`src/scenes/town.js`、`src/engine/save.js`）：新增 `TSG.FORMATION_MIN_PARTY = 5`、`TSG.canUseFormation()`、`TSG.getEffectiveFormation()`；不足 5 人时强制中和为 `san`（散开阵）并禁止切换阵法，提示需集齐 5 人；编队调离降至 `<5` 人及旧档加载时自动恢复散开阵。
+- **18. 早期血量/兵力曲线回收**（`src/data/generals.js`、`src/config.js`、`src/engine/battle.js`）：下调前期敌兵模板基数（`shanzei 150/42`、`huangjin 140/40`、`chengyuanzhi 340/68`、`dengmao 300/62`），拆出 `DIFFICULTY_BANDS[0]`（Ch0 独立倍率）并收束 Lv.1–5 野外缩放，实测 `wildLv2=192`、`qingfeng=802`、`guangzong=1702`（普通难度）。
+- **19. 武器锁定规则**（`src/data/generals.js`、`src/engine/renderer.js`、`src/scenes/town.js`、`src/scenes/world.js`）：新增 `TSG.getNativeWeaponType()`、`TSG.getAllowedWeaponTypes()`、`TSG.canUnitEquipItem()`，按武将/兵种锁定武器类型（如关羽仅限装备 `[刀]` 类），防具/头盔/盾牌/坐骑/兵书一律不设限；对齐全库 `TSG.GENERALS` 默认初始武器；装备面板将不可用武器置灰标注 `[不可用]` 并显示具体原因。
+
+### 验证与回归 (Verified)
+- **全量测试**：**`23/23 PASS, 0 FAIL`**（新增 `tests/verify_020_1226_debug_part2.js`；同步更新 `verify_013` / `verify_014` 对 Item 13 的预期断言）。
+- **平衡模拟（`sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (PASS=18 WARN=0 ALERT=0)`、`strategist 70.93% (PASS=16 WARN=2 ALERT=0)`、`epic 45.56% (PASS=10 WARN=8 ALERT=0)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS`。
+- **过场 / 文本 / 红线**：`audit_cutscenes.js` **`30 事件 / 604 拍，broken=0 / misaligned=0`**；`scan_text_audit.js` **`15 文件，P0=0 / P1=5`**；`FORBIDDEN_API: 0`；无 `package.json`/`node_modules/`。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：是（新增可选字段 `rosterStatus`，与旧 `rosterSeen` 双向同步）。
+- 旧存档兼容策略：`TSG.Save.normalize()` 自动归一化 `rosterStatus` 并同步 `party/reserves` 为 `recruited`，且在 `party.length < 5` 时自动将阵型重置为 `'san'`。
+
+---
+
 ## [v1.0.18] - 2026-12-26
 
 > 执行 `1226-Debug 紧急修复`（全部 10 项：编号 1、2、3、4、5、6、7、8、9、12），直接落地于 `master` 主分支。

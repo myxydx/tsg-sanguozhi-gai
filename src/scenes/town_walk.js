@@ -514,7 +514,7 @@
         } else {
           txt = '主公若想听听诸位同僚对当前局势的看法，随时找我一叙！';
         }
-        return { x: n.x, y: n.y, name: n.name, color: n.color, kind: n.kind, text: txt, dialogLines: lines };
+        return { x: n.x, y: n.y, name: n.name, color: n.color, kind: n.kind, dir: n.dir || 'down', text: txt, dialogLines: lines };
       });
       // 桃园村招募张飞 / 涿郡招募关羽（仅在尚未结识时动态出现）
       gameState.recruitedBrothers = gameState.recruitedBrothers || { zhangfei: false, guanyu: false, oathDone: false };
@@ -525,14 +525,14 @@
       };
       if (town && town.id === 'taoyuan' && !rb.zhangfei && !hasUnit('zhangfei')) {
         this.npcs.push({
-          x: 11, y: 9, name: '张飞', color: '#1f6f3c', kind: 'recruit_zhangfei',
+          x: 11, y: 9, name: '张飞', color: '#1f6f3c', kind: 'recruit_zhangfei', dir: 'down',
           generalId: 'zhangfei', unit: { id: 'zhangfei', color: '#1f6f3c', accent: '#222222' },
           text: '俺姓张名飞，字翼德！',
         });
       }
       if (town && town.id === 'zhuojun' && !rb.guanyu && !hasUnit('guanyu')) {
         this.npcs.push({
-          x: 14, y: 11, name: '关羽', color: '#2ea043', kind: 'recruit_guanyu',
+          x: 14, y: 11, name: '关羽', color: '#2ea043', kind: 'recruit_guanyu', dir: 'down',
           generalId: 'guanyu', unit: { id: 'guanyu', color: '#2ea043', accent: '#ff5252' },
           text: '关某愿随玄德兄同行！',
         });
@@ -610,6 +610,12 @@
 
     openService: function (doorMode) {
       if (doorMode === 'inn') {
+        var restCheck = TSG.needsInnRest ? TSG.needsInnRest(this.state) : { needed: true };
+        if (!restCheck.needed) {
+          if (TSG.Audio) TSG.Audio.playSFX('cancel');
+          this.playDialog([{ speaker: '宿屋掌柜', text: restCheck.reason || '您已经不需要休息了。' }]);
+          return;
+        }
         var cost = this.town.freeInn ? 0 : Math.max(40, this.town.tier * 35);
         if (cost > 0 && this.state.gold < cost) {
           this.playDialog([{ speaker: '宿屋掌柜', text: '黄金不足！住店休整需要 ' + cost + ' 金。' }]);
@@ -710,6 +716,11 @@
 
     interactWithNpc: function (npc) {
       if (!npc) return false;
+      // 1226-Debug Item 14 · 交互时 NPC 自动转向面向玩家
+      if (this.dir === 'left') npc.dir = 'right';
+      else if (this.dir === 'right') npc.dir = 'left';
+      else if (this.dir === 'up') npc.dir = 'down';
+      else if (this.dir === 'down') npc.dir = 'up';
       if (npc.kind === 'recruit_zhangfei' || npc.kind === 'recruit_guanyu') {
         var selfRec = this;
         var gidRec = npc.generalId;
@@ -727,7 +738,8 @@
             else { st.reserves = st.reserves || []; st.reserves.push(newGen); }
           }
           st.recruitedBrothers[gidRec] = true;
-          if (TSG.Roster && TSG.Roster.markSeen) TSG.Roster.markSeen(st, gidRec);
+          if (TSG.Roster && typeof TSG.Roster.markStatus === 'function') TSG.Roster.markStatus(st, gidRec, 'recruited');
+          else if (TSG.Roster && TSG.Roster.markSeen) TSG.Roster.markSeen(st, gidRec);
           selfRec.npcs = selfRec.npcs.filter(function (item) { return item !== npc; });
           if (TSG.Audio) TSG.Audio.playSFX('levelUp');
           if (TSG.Game && TSG.Game.toast) TSG.Game.toast('「' + (gidRec === 'zhangfei' ? '张飞' : '关羽') + '」加入了队伍！');
@@ -1154,18 +1166,18 @@
       // NPC 居民、可招募兄弟与随军幕僚（营地闲谈）
       var selfTW = this;
       this.npcs.forEach(function (npc, npcIdx) {
-        var u = npc.unit || { id: npc.kind === 'banter' ? 'jianyon' : 'soldier', color: npc.color, accent: '#ffd85a' };
+        var u = npc.unit || { id: npc.kind === 'banter' ? 'jianyon' : (npc.rosterId || 'soldier'), color: npc.color, accent: '#ffd85a' };
         var nxPx = offX + npc.x * T;
         var nyPx = offY + npc.y * T;
-        ren.drawPlayerSprite(ctx, nxPx, nyPx, 'down', 0, npc.color, u);
+        ren.drawPlayerSprite(ctx, nxPx, nyPx, npc.dir || 'down', 0, npc.color, u, false, { roleKind: npc.kind });
         if ((npc.kind === 'recruit_zhangfei' || npc.kind === 'recruit_guanyu')) {
           var qBob = Math.floor(time / 280) % 2;
-          ren.drawText(ctx, '！', nxPx + 16, nyPx - 16 - qBob * 2, '#ffd85a', 16, 'center', true);
+          ren.drawText(ctx, '！', nxPx + 16, nyPx - 18 - qBob * 2, '#ffd85a', 16, 'center', true);
         } else if (npc.kind === 'banter' && Math.floor(time / 400) % 2 === 0) {
-          ren.drawText(ctx, '谈', nxPx + 16, nyPx - 12, '#ffd85a', 10, 'center', true);
+          ren.drawText(ctx, '谈', nxPx + 16, nyPx - 14, '#ffd85a', 10, 'center', true);
         }
         if (TSG.UIHitbox && selfTW.mode === 'explore') {
-          TSG.UIHitbox.register('town_npc_' + npcIdx, nxPx, nyPx - 12, T, T + 12, function () {
+          TSG.UIHitbox.register('town_npc_' + npcIdx, nxPx - 2, nyPx - 10, 36, 42, function () {
             if (selfTW.mode === 'explore') {
               if (npc.x < selfTW.px) selfTW.dir = 'left';
               else if (npc.x > selfTW.px) selfTW.dir = 'right';
