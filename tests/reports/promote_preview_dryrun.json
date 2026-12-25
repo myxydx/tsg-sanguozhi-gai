@@ -2,7 +2,9 @@
   "mode": "DRY_RUN",
   "totalCandidates": 71,
   "targetGapTotal": 83,
+  "task15TargetTotal": 109,
   "portraits": 48,
+  "archetypes": 0,
   "battle2f": 20,
   "bg": 3,
   "overwritesLive": 0,
@@ -10,6 +12,55 @@
   "validationErrors": [],
   "quotaPendingCount": 12,
   "quotaPending": {
+    "battle2f": [
+      "simayi",
+      "simazhao",
+      "simayan",
+      "dengai",
+      "zhonghui",
+      "sunce",
+      "taishici",
+      "ganning",
+      "lumeng",
+      "luxun"
+    ],
+    "bg": [
+      "battle_hulao",
+      "ending_shuhan"
+    ]
+  },
+  "task15PendingCount": 38,
+  "task15Pending": {
+    "portraits": [
+      "xunyou",
+      "zhongyao",
+      "cuiyan",
+      "manchong",
+      "duji",
+      "chengyu",
+      "mazhong",
+      "zhangyi_ni",
+      "luoxian",
+      "qiaozhou",
+      "lvkai",
+      "zhangzhao",
+      "guyong",
+      "buzhi",
+      "heqi",
+      "zhuhuan",
+      "zhanglu",
+      "kebineng"
+    ],
+    "archetypes": [
+      "arch_general_heavy",
+      "arch_general_light",
+      "arch_general_old",
+      "arch_strategist",
+      "arch_civil_official",
+      "arch_scribe",
+      "arch_frontier",
+      "arch_commoner"
+    ],
     "battle2f": [
       "simayi",
       "simazhao",

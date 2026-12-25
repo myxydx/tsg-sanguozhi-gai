@@ -19,6 +19,16 @@ const QUOTA_PENDING_BATTLE_2F = [
   'sunce', 'taishici', 'ganning', 'lumeng', 'luxun',
 ];
 const QUOTA_PENDING_BG = ['battle_hulao', 'ending_shuhan'];
+const TASK14_NEW_PORTRAITS = [
+  'xunyou', 'zhongyao', 'cuiyan', 'manchong', 'duji',
+  'chengyu', 'mazhong', 'zhangyi_ni', 'luoxian', 'qiaozhou',
+  'lvkai', 'zhangzhao', 'guyong', 'buzhi', 'heqi',
+  'zhuhuan', 'zhanglu', 'kebineng',
+];
+const TASK14_ARCHETYPES = [
+  'arch_general_heavy', 'arch_general_light', 'arch_general_old', 'arch_strategist',
+  'arch_civil_official', 'arch_scribe', 'arch_frontier', 'arch_commoner',
+];
 
 function parseArgs(argv) {
   const opts = {
@@ -26,7 +36,7 @@ function parseArgs(argv) {
     version: null,
     only: null,
     reportPath: null,
-    types: new Set(['portraits', 'battle', 'bg']),
+    types: new Set(['portraits', 'archetypes', 'battle', 'bg']),
   };
   for (const a of argv) {
     if (a === '--apply') opts.apply = true;
@@ -69,7 +79,7 @@ function getPngMeta(buf) {
 
 function validatePreviewItem(item) {
   const buf = fs.readFileSync(item.src);
-  if (item.category === 'portraits') {
+  if (item.category === 'portraits' || item.category === 'archetypes') {
     const dim = getJpegSize(buf);
     if (!dim || dim.width !== 169 || dim.height !== 169) {
       return { ok: false, error: `Expected 169x169 JPEG, got ${JSON.stringify(dim)}` };
@@ -94,8 +104,10 @@ function validatePreviewItem(item) {
 }
 
 function scanCategory(cat, ext, suffix) {
-  const srcDir = path.join(ROOT, 'preview', 'output', cat);
-  const dstDir = path.join(ROOT, 'assets', cat);
+  const subRel = cat === 'archetypes' ? path.join('portraits', 'archetypes') : cat;
+  const srcDir = path.join(ROOT, 'preview', 'output', subRel);
+  const dstDir = path.join(ROOT, 'assets', subRel);
+  const relPrefix = cat === 'archetypes' ? 'assets/portraits/archetypes' : `assets/${cat}`;
   if (!fs.existsSync(srcDir)) return [];
   return fs.readdirSync(srcDir)
     .filter((f) => f.toLowerCase().endsWith(ext) && (!suffix || f.toLowerCase().endsWith(suffix)))
@@ -109,7 +121,7 @@ function scanCategory(cat, ext, suffix) {
         baseId: suffix ? id.slice(0, -suffix.length + ext.length) : id,
         src: path.join(srcDir, f),
         dst: path.join(dstDir, f),
-        relDst: `assets/${cat}/${f}`,
+        relDst: `${relPrefix}/${f}`,
         existsInLive: fs.existsSync(path.join(dstDir, f)),
       };
     });
@@ -162,6 +174,7 @@ function main() {
   const opts = parseArgs(process.argv.slice(2));
   const all = [
     ...(opts.types.has('portraits') ? scanCategory('portraits', '.jpg', null) : []),
+    ...(opts.types.has('archetypes') ? scanCategory('archetypes', '.jpg', null) : []),
     ...(opts.types.has('battle') ? scanCategory('battle', '.png', '_2f.png') : []),
     ...(opts.types.has('bg') ? scanCategory('bg', '.jpg', null) : []),
   ];
@@ -169,7 +182,7 @@ function main() {
     ? all.filter((item) => opts.only.has(item.id) || opts.only.has(item.baseId))
     : all;
 
-  const grouped = { portraits: [], battle: [], bg: [] };
+  const grouped = { portraits: [], archetypes: [], battle: [], bg: [] };
   const validationErrors = [];
   const validatedItems = [];
   for (const item of selected) {
@@ -179,8 +192,12 @@ function main() {
     if (!v.ok) validationErrors.push({ relDst: item.relDst, error: v.error });
   }
 
+  const readyPortraitSet = new Set(grouped.portraits.map((x) => x.id));
+  const readyArchetypeSet = new Set(grouped.archetypes.map((x) => x.id));
   const readyBattleSet = new Set(grouped.battle.map((x) => x.baseId));
   const readyBgSet = new Set(grouped.bg.map((x) => x.id));
+  const pendingPortraits14 = TASK14_NEW_PORTRAITS.filter((id) => !readyPortraitSet.has(id));
+  const pendingArchetypes = TASK14_ARCHETYPES.filter((id) => !readyArchetypeSet.has(id));
   const pendingBattle2f = QUOTA_PENDING_BATTLE_2F.filter((id) => !readyBattleSet.has(id));
   const pendingBg = QUOTA_PENDING_BG.filter((id) => !readyBgSet.has(id));
 
@@ -188,7 +205,9 @@ function main() {
     mode: opts.apply ? 'APPLY' : 'DRY_RUN',
     totalCandidates: selected.length,
     targetGapTotal: 83,
+    task15TargetTotal: 109,
     portraits: grouped.portraits.length,
+    archetypes: grouped.archetypes.length,
     battle2f: grouped.battle.length,
     bg: grouped.bg.length,
     overwritesLive: selected.filter((x) => x.existsInLive).length,
@@ -196,6 +215,13 @@ function main() {
     validationErrors,
     quotaPendingCount: pendingBattle2f.length + pendingBg.length,
     quotaPending: {
+      battle2f: pendingBattle2f,
+      bg: pendingBg,
+    },
+    task15PendingCount: pendingPortraits14.length + pendingArchetypes.length + pendingBattle2f.length + pendingBg.length,
+    task15Pending: {
+      portraits: pendingPortraits14,
+      archetypes: pendingArchetypes,
       battle2f: pendingBattle2f,
       bg: pendingBg,
     },

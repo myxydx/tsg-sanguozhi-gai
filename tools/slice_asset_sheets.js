@@ -44,7 +44,30 @@ const PORTRAIT_SHEETS = [
       'shuijun', 'xiliang', 'yongkai', 'zhangren',
     ],
   },
+  {
+    file: 'sheet_portraits_4.png',
+    ids: [
+      'xunyou', 'zhongyao', 'cuiyan', 'manchong',
+      'duji', 'chengyu', 'mazhong', 'zhangyi_ni',
+      'luoxian', 'qiaozhou', 'lvkai', 'zhangzhao',
+      'guyong', 'buzhi', 'heqi', 'zhuhuan',
+    ],
+  },
 ];
+
+const ARCHETYPE_SHEETS = [
+  {
+    file: 'sheet_archetypes_1.png',
+    cols: 4,
+    rows: 2,
+    ids: [
+      'arch_general_heavy', 'arch_general_light', 'arch_general_old', 'arch_strategist',
+      'arch_civil_official', 'arch_scribe', 'arch_frontier', 'arch_commoner',
+    ],
+  },
+];
+
+const SINGLE_PORTRAIT_IDS = ['zhanglu', 'kebineng'];
 
 const SPRITE_SHEETS = [
   { file: 'sheet_sprites_1.png', ids: ['huangzhong', 'jiangwei', 'machao', 'pangtong', 'weiyan'] },
@@ -62,6 +85,7 @@ function parseArgs(argv) {
     mode: 'all',
     rawDir: path.join(ROOT, 'raw_assets'),
     outPortraits: path.join(ROOT, 'preview', 'output', 'portraits'),
+    outArchetypes: path.join(ROOT, 'preview', 'output', 'portraits', 'archetypes'),
     outSprites: path.join(ROOT, 'preview', 'output', 'battle'),
     outBg: path.join(ROOT, 'preview', 'output', 'bg'),
     bgWidth: 1440,
@@ -74,6 +98,7 @@ function parseArgs(argv) {
     if (a.startsWith('--mode=')) opts.mode = a.slice(7);
     else if (a.startsWith('--raw=')) opts.rawDir = path.resolve(a.slice(6));
     else if (a.startsWith('--out-portraits=')) opts.outPortraits = path.resolve(a.slice(16));
+    else if (a.startsWith('--out-archetypes=')) opts.outArchetypes = path.resolve(a.slice(17));
     else if (a.startsWith('--out-sprites=')) opts.outSprites = path.resolve(a.slice(14));
     else if (a.startsWith('--out-bg=')) opts.outBg = path.resolve(a.slice(9));
     else if (a.startsWith('--portrait-inset=')) opts.portraitInset = parseFloat(a.slice(17)) || 0.015;
@@ -664,11 +689,106 @@ foreach ($j in $jobs) {
   return { processed: jobs.length };
 }
 
+function sliceArchetypes(rawDir, outDir) {
+  const sheetsDir = path.join(rawDir, 'sheets');
+  const stageDir = path.join(rawDir, 'archetypes');
+  fs.mkdirSync(stageDir, { recursive: true });
+  fs.mkdirSync(outDir, { recursive: true });
+
+  const jobs = [];
+  for (const sh of ARCHETYPE_SHEETS) {
+    const src = findSheetFile(sheetsDir, sh.file);
+    if (!src) {
+      console.warn('SKIP missing archetype sheet:', sh.file);
+      continue;
+    }
+    jobs.push({ src, cols: sh.cols, rows: sh.rows, ids: sh.ids, stageDir });
+  }
+  if (!jobs.length) return { sliced: 0 };
+
+  const jobsFile = path.join(os.tmpdir(), 'tsg_aslice_jobs_' + Date.now() + '.json');
+  fs.writeFileSync(jobsFile, JSON.stringify(jobs), 'utf8');
+  const ps = `
+Add-Type -AssemblyName System.Drawing
+$ErrorActionPreference = 'Stop'
+$jobs = Get-Content -LiteralPath '${jobsFile.replace(/'/g, "''")}' -Raw -Encoding UTF8 | ConvertFrom-Json
+foreach ($j in $jobs) {
+  $srcImg = [System.Drawing.Bitmap]::FromFile($j.src)
+  try {
+    $cw = $srcImg.Width / [double]$j.cols
+    $ch = $srcImg.Height / [double]$j.rows
+    $idx = 0
+    for ($r = 0; $r -lt $j.rows; $r++) {
+      for ($c = 0; $c -lt $j.cols; $c++) {
+        $id = $j.ids[$idx]
+        $side = [int][Math]::Floor([Math]::Min($cw, $ch) * 0.92)
+        $cx = [int][Math]::Floor($c * $cw + ($cw - $side) / 2.0)
+        $cy = [int][Math]::Floor($r * $ch + ($ch - $side) / 2.0)
+        $rect = New-Object System.Drawing.Rectangle($cx, $cy, $side, $side)
+        $tile = $srcImg.Clone($rect, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+        $dst = [System.IO.Path]::Combine($j.stageDir, ($id + '.png'))
+        $tile.Save($dst, [System.Drawing.Imaging.ImageFormat]::Png)
+        $tile.Dispose()
+        $idx++
+      }
+    }
+    Write-Output ("ARCH_TILES_OK|" + [System.IO.Path]::GetFileName($j.src) + "|" + $idx)
+  } finally {
+    $srcImg.Dispose()
+  }
+}
+`;
+  try {
+    console.log(runPs(ps).trim());
+  } finally {
+    fs.rmSync(jobsFile, { force: true });
+  }
+  const procOut = execFileSync(process.execPath, [
+    path.join(ROOT, 'tools', 'process_portraits.js'),
+    '--in=' + stageDir,
+    '--out=' + outDir,
+    '--size=169',
+    '--quality=95',
+  ], { encoding: 'utf8' });
+  console.log(procOut.trim());
+  return { sliced: jobs.reduce((s, j) => s + j.ids.length, 0) };
+}
+
+function processSinglePortraits(rawDir, outDir) {
+  const singlesDir = path.join(rawDir, 'portraits_single');
+  const stageDir = path.join(rawDir, 'portraits_single_stage');
+  if (!fs.existsSync(singlesDir)) return { processed: 0 };
+  fs.mkdirSync(stageDir, { recursive: true });
+  fs.mkdirSync(outDir, { recursive: true });
+  let count = 0;
+  for (const id of SINGLE_PORTRAIT_IDS) {
+    const src = findSheetFile(singlesDir, id);
+    if (!src) continue;
+    const ext = path.extname(src);
+    fs.copyFileSync(src, path.join(stageDir, id + ext));
+    count++;
+  }
+  if (!count) return { processed: 0 };
+  const procOut = execFileSync(process.execPath, [
+    path.join(ROOT, 'tools', 'process_portraits.js'),
+    '--in=' + stageDir,
+    '--out=' + outDir,
+    '--size=169',
+    '--quality=95',
+  ], { encoding: 'utf8' });
+  console.log(procOut.trim());
+  return { processed: count };
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   const summary = {};
   if (opts.mode === 'all' || opts.mode === 'portraits') {
     summary.portraits = slicePortraits(opts.rawDir, opts.outPortraits, opts.portraitInset);
+    summary.singlePortraits = processSinglePortraits(opts.rawDir, opts.outPortraits);
+  }
+  if (opts.mode === 'all' || opts.mode === 'archetypes') {
+    summary.archetypes = sliceArchetypes(opts.rawDir, opts.outArchetypes);
   }
   if (opts.mode === 'all' || opts.mode === 'sprites') {
     summary.sprites = sliceSprites(opts.rawDir, opts.outSprites);

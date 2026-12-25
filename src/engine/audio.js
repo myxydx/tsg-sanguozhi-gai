@@ -642,6 +642,18 @@
 
   var PREFS_KEY = 'tsg_audio_prefs';
   var CROSSFADE_SEC = 0.45;
+  var TARGET_LUFS = -14;
+
+  var AUDIO_CHANNEL_SPECS = [
+    { id: 'bgm_title',       path: 'assets/audio/bgm_title.mp3',       title: '标题曲（汉季山河）',     synthKey: 'title',     targetLufs: TARGET_LUFS, targetBitrateKbps: 128, loopDurationSec: 30, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
+    { id: 'bgm_chronicle',   path: 'assets/audio/bgm_chronicle.mp3',   title: '竹简/朝堂（竹简春秋）',  synthKey: 'chronicle', targetLufs: TARGET_LUFS, targetBitrateKbps: 128, loopDurationSec: 30, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
+    { id: 'bgm_world',       path: 'assets/audio/bgm_world.mp3',       title: '大地图/城池（关山度）',  synthKey: 'world',     targetLufs: TARGET_LUFS, targetBitrateKbps: 128, loopDurationSec: 30, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
+    { id: 'bgm_dungeon',     path: 'assets/audio/bgm_dungeon.mp3',     title: '地宫探索（幽窟探秘）',   synthKey: 'dungeon',   targetLufs: TARGET_LUFS, targetBitrateKbps: 128, loopDurationSec: 30, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
+    { id: 'bgm_battle',      path: 'assets/audio/bgm_battle.mp3',      title: '常规战斗（列阵破敌）',   synthKey: 'battle',    targetLufs: TARGET_LUFS, targetBitrateKbps: 128, loopDurationSec: 30, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
+    { id: 'bgm_boss',        path: 'assets/audio/bgm_boss.mp3',        title: '决战/首领（天下三分）',  synthKey: 'boss',      targetLufs: TARGET_LUFS, targetBitrateKbps: 128, loopDurationSec: 30, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
+    { id: 'bgm_ending_hist', path: 'assets/audio/bgm_ending_hist.mp3', title: '正史/IF 结局曲',         synthKey: 'epilogue',  targetLufs: TARGET_LUFS, targetBitrateKbps: 128, loopDurationSec: 30, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
+    { id: 'bgm_epitaph',     path: 'assets/audio/bgm_epitaph.mp3',     title: '挽歌铭文专曲',           synthKey: 'chronicle', targetLufs: TARGET_LUFS, targetBitrateKbps: 128, loopDurationSec: 30, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
+  ];
 
   TSG.Audio = {
     ctx: null,
@@ -960,12 +972,26 @@
       var m = mode === 'synth' ? 'synth' : 'hd';
       if (this.audioMode === m) return this.audioMode;
       this.audioMode = m;
+      if (m === 'hd') this.resetHdStatus();
       this.savePrefs();
       if (this.bgmName && !this.muted && !this.bgmMuted && this.bgmVolume > 0) {
         var curName = this.bgmName;
         this.playBGM(curName, true);
       }
       return this.audioMode;
+    },
+
+    resetHdStatus: function () {
+      this._hdStatus = {};
+    },
+
+    _resolveSynthTrack: function (name) {
+      if (!name) return null;
+      if (TRACKS[name]) return name;
+      if (SYNTH_FALLBACK_ALIAS[name] && TRACKS[SYNTH_FALLBACK_ALIAS[name]]) {
+        return SYNTH_FALLBACK_ALIAS[name];
+      }
+      return null;
     },
 
     getAudioMode: function () {
@@ -1930,8 +1956,9 @@
         clearInterval(this.bgmTimer);
         this.bgmTimer = null;
       }
-      if (this.muted || this.bgmMuted || this.bgmVolume <= 0 || !this.bgmName || !TRACKS[this.bgmName]) return;
-      var track = TRACKS[this.bgmName];
+      var synthKey = this._resolveSynthTrack(this.bgmName);
+      if (this.muted || this.bgmMuted || this.bgmVolume <= 0 || !synthKey || !TRACKS[synthKey]) return;
+      var track = TRACKS[synthKey];
       var style = track.style || 'heroic';
       var baseStepMs = (60 / track.tempo) * 500;
       var stepMs = Math.round(baseStepMs / (this.tempoScale || 1.0));
@@ -2126,7 +2153,8 @@
 
     _startSynthTrack: function (name, fadeIn) {
       var self = this;
-      if (!TRACKS[name] || this.muted || this.bgmMuted || this.bgmVolume <= 0) {
+      var synthKey = this._resolveSynthTrack(name || this.bgmName);
+      if (!synthKey || !TRACKS[synthKey] || this.muted || this.bgmMuted || this.bgmVolume <= 0) {
         this._clearSynthFadeTimer();
         if (this.bgmTimer) { clearInterval(this.bgmTimer); this.bgmTimer = null; }
         return;
@@ -2135,7 +2163,7 @@
       var hadTimer = !!this.bgmTimer;
       if (hadTimer && fadeIn !== false) {
         this._fadeSynthGainTo(0.0001, 0.22, function () {
-          if (self.bgmName !== name || self.muted || self.bgmMuted || self.bgmVolume <= 0) return;
+          if (self._resolveSynthTrack(self.bgmName) !== synthKey || self.muted || self.bgmMuted || self.bgmVolume <= 0) return;
           self.step = 0;
           self._startBGMTimer();
           self._fadeSynthGainTo(self.bgmVolume, 0.23);
@@ -2204,7 +2232,7 @@
           el = new Audio(targetHdPath);
         } catch (ce) {
           this._hdStatus[targetHdPath] = 'failed';
-          this._startSynthTrack(name, true);
+          this._startSynthTrack(this._resolveSynthTrack(name), true);
           return;
         }
         el.loop = true;
@@ -2223,7 +2251,7 @@
           }
           try { el.pause(); } catch (e) {}
           if (self.bgmName === name && !self.muted && !self.bgmMuted && self.bgmVolume > 0) {
-            self._startSynthTrack(name, true);
+            self._startSynthTrack(self._resolveSynthTrack(name), true);
           }
         };
 
@@ -2293,6 +2321,22 @@
         var fp = allFiles[i];
         hdTracks[fp] = (this._hdStatus && this._hdStatus[fp]) || 'untested';
       }
+      var channels = [];
+      for (var ci = 0; ci < AUDIO_CHANNEL_SPECS.length; ci++) {
+        var sp = AUDIO_CHANNEL_SPECS[ci];
+        channels.push({
+          id: sp.id,
+          path: sp.path,
+          title: sp.title,
+          synthKey: sp.synthKey,
+          status: (this._hdStatus && this._hdStatus[sp.path]) || 'untested',
+          targetLufs: sp.targetLufs,
+          targetBitrateKbps: sp.targetBitrateKbps,
+          loopDurationSec: sp.loopDurationSec,
+          loopTestLeadSec: sp.loopTestLeadSec,
+          crossfadeSec: sp.crossfadeSec,
+        });
+      }
       return {
         prefsKey: PREFS_KEY,
         audioMode: this.audioMode,
@@ -2302,6 +2346,8 @@
         bgmMuted: !!this.bgmMuted,
         sfxMuted: !!this.sfxMuted,
         crossfadeSec: CROSSFADE_SEC,
+        targetLufs: TARGET_LUFS,
+        fallbackSynthTracks: Object.keys(TRACKS).length,
         masterBus: {
           lowpassHz: 5200,
           lowpassQ: 0.7,
@@ -2314,6 +2360,7 @@
         extendedFiles: extendedFiles,
         totalChannels: allFiles.length,
         hdTracks: hdTracks,
+        channels: channels,
         activeBgm: this.bgmName || null,
         synthRunning: !!this.bgmTimer,
         hdRunning: !!(this._hdCurrent && !this._hdCurrent.paused),

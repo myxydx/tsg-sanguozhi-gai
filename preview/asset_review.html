@@ -174,13 +174,27 @@
 </head>
 <body>
   <h1>《季汉本纪》本地视听素材总览与一键验收墙</h1>
-  <div class="sub" id="subMeta">零依赖 file:// 直开 · 零 fetch / 零 getImageData · 严格缺失零 404</div>
+  <div class="sub" id="subMeta">零依赖 file:// 直开 · 零异步拉取 / 零像素缓冲读取 · 严格缺失零 404</div>
 
   <div class="summary-bar" id="summaryBar"></div>
 
+  <div id="audioSpecBanner" style="display:none;margin-bottom:12px;padding:10px 12px;background:var(--panel);border:1px solid var(--gold);border-radius:6px;font-size:12px;">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+      <div>
+        <b style="color:var(--gold);">SPEC_07 / Task 15.1 响度与切歌规范</b>
+        <span style="color:var(--dim);margin-left:8px;">目标响度 -14 LUFS (±1 LU) · 128kbps 立体声 MP3 · 0.45s Crossfade · 末尾3秒循环切点 · 缺 MP3 自动静默回退 Web Audio 合成器</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span id="audioAuditSummary" style="color:var(--paper);"></span>
+        <button type="button" id="btnAudioModeToggle">音源模式: HD</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toolbar">
     <div class="tabs">
-      <button type="button" data-tab="portraits" class="active">立绘对比墙 (67)</button>
+      <button type="button" data-tab="portraits" class="active">立绘对比墙 (85)</button>
+      <button type="button" data-tab="archetypes">原型底图 (8)</button>
       <button type="button" data-tab="battle2f">2帧精灵动态墙 (36)</button>
       <button type="button" data-tab="backgrounds">标题与战场背景 (12)</button>
       <button type="button" data-tab="audio">8首原声BGM试听</button>
@@ -225,13 +239,15 @@
   <script src="../src/config.js"></script>
   <script src="../src/data/generals.js"></script>
   <script src="../src/data/roster_ext.js"></script>
+  <script src="../src/data/roster_catalog_200.js"></script>
   <script src="../src/data/portraits.js"></script>
   <script src="../src/engine/assets.js"></script>
+  <script src="../src/engine/portrait_variants.js"></script>
   <script src="../src/engine/audio.js"></script>
   <script src="asset_review_data.js"></script>
   <script>
     (function () {
-      var DATA = window.TSG_ASSET_REVIEW_DATA || { portraits: [], battle2f: [], backgrounds: [], audio: [], summary: {} };
+      var DATA = window.TSG_ASSET_REVIEW_DATA || { portraits: [], archetypes: [], battle2f: [], backgrounds: [], audio: [], summary: {} };
       var activeTab = 'portraits';
       var selected = {};
       var animPlaying = true;
@@ -251,16 +267,42 @@
       function renderSummary() {
         var s = DATA.summary || {};
         var p = s.portraits || { ready: 0, previewReady: 0, total: 0, missing: 0, pendingP1: 0 };
+        var ar = s.archetypes || { ready: 0, previewReady: 0, total: 0, missing: 0 };
         var b = s.battle2f || { ready: 0, previewReady: 0, total: 0, missing: 0 };
         var bg = s.backgrounds || { ready: 0, previewReady: 0, total: 0, missing: 0 };
         var au = s.audio || { ready: 0, previewReady: 0, total: 0, missing: 0 };
         document.getElementById('subMeta').textContent =
-          '资产版本 v' + (DATA.assetVersion || '1.0.9') + ' · 生成时间 ' + (DATA.generatedAt || '') + ' · 零 fetch / 零 getImageData / 零 404';
+          '资产版本 v' + (DATA.assetVersion || '1.0.9') + ' · 生成时间 ' + (DATA.generatedAt || '') + ' · 零异步拉取 / 零像素缓冲读取 / 零 404';
+        var pTab = document.querySelector('[data-tab="portraits"]');
+        var arTab = document.querySelector('[data-tab="archetypes"]');
+        var bTab = document.querySelector('[data-tab="battle2f"]');
+        var bgTab = document.querySelector('[data-tab="backgrounds"]');
+        if (pTab) pTab.textContent = '立绘对比墙 (' + p.total + ')';
+        if (arTab) arTab.textContent = '原型底图 (' + ar.total + ')';
+        if (bTab) bTab.textContent = '2帧精灵动态墙 (' + b.total + ')';
+        if (bgTab) bgTab.textContent = '标题与战场背景 (' + bg.total + ')';
         document.getElementById('summaryBar').innerHTML =
           '<div class="stat-card">立绘 (169×169 JPG)<br><b>' + p.ready + ' / ' + p.total + '</b> · 待验收 ' + (p.previewReady || 0) + ' · 缺口 ' + (p.missing + p.pendingP1) + '（含 P1 暂缓 ' + p.pendingP1 + '）</div>' +
+          '<div class="stat-card">原型底图 (169×169 JPG)<br><b>' + ar.ready + ' / ' + ar.total + '</b> · 待验收 ' + (ar.previewReady || 0) + ' · 缺口 ' + ar.missing + '</div>' +
           '<div class="stat-card">2帧精灵 (96×48 PNG)<br><b>' + b.ready + ' / ' + b.total + '</b> · 待验收 ' + (b.previewReady || 0) + ' · 缺口 ' + b.missing + '</div>' +
           '<div class="stat-card">背景图 (JPG)<br><b>' + bg.ready + ' / ' + bg.total + '</b> · 待验收 ' + (bg.previewReady || 0) + ' · 缺口 ' + bg.missing + '</div>' +
           '<div class="stat-card">原声 BGM (MP3)<br><b>' + au.ready + ' / ' + au.total + '</b> · 待验收 ' + (au.previewReady || 0) + ' · 缺口 ' + au.missing + '</div>';
+      }
+
+      function refreshAudioBanner() {
+        var banner = document.getElementById('audioSpecBanner');
+        if (!banner) return;
+        banner.style.display = activeTab === 'audio' ? 'block' : 'none';
+        if (activeTab !== 'audio') return;
+        var audit = (window.TSG && window.TSG.Audio && window.TSG.Audio.getAudioAudit) ? window.TSG.Audio.getAudioAudit() : null;
+        var sumEl = document.getElementById('audioAuditSummary');
+        var btnEl = document.getElementById('btnAudioModeToggle');
+        if (audit && sumEl) {
+          sumEl.textContent = '通道 ' + audit.totalChannels + ' · 回退曲库 ' + (audit.fallbackSynthTracks || 13) + ' · 当前音源: ' + (audit.audioMode === 'hd' ? 'HD' : '合成器');
+        }
+        if (audit && btnEl) {
+          btnEl.textContent = '音源模式: ' + (audit.audioMode === 'hd' ? 'HD' : '合成器');
+        }
       }
 
       function drawFallbackPortrait(canvas, id) {
@@ -308,6 +350,7 @@
         var grid = document.getElementById('contentGrid');
         var sc = document.getElementById('spriteControls');
         sc.style.display = activeTab === 'battle2f' ? 'inline-flex' : 'none';
+        refreshAudioBanner();
         grid.className = 'grid' + (activeTab === 'backgrounds' ? ' bg-grid' : (activeTab === 'audio' ? ' audio-grid' : ''));
         grid.innerHTML = '';
 
@@ -330,6 +373,39 @@
               '<label class="check-row"><input type="checkbox" data-key="' + k + '"' + checkedAttr + ' /> 加入待入库清单</label>';
             var cv = card.querySelector('canvas');
             drawFallbackPortrait(cv, item.id);
+          } else if (activeTab === 'archetypes') {
+            var baseHtml = item.previewPath
+              ? '<img class="pixel" src="../' + item.previewPath + '" width="64" height="64" alt="' + item.id + '" />'
+              : '<div style="width:64px;height:64px;display:flex;align-items:center;justify-content:center;border:1px dashed #B83B2A;color:#F07B6B;font-size:10px;">程序兜底</div>';
+            card.innerHTML =
+              '<div class="card-head"><b>' + item.name + ' <small style="color:var(--dim)">' + item.id + '</small></b>' + statusBadge(item.status) + '</div>' +
+              '<div class="preview-pair" style="gap:4px;">' + baseHtml +
+              '<canvas class="pixel" data-fac="shu" width="48" height="48" title="蜀"></canvas>' +
+              '<canvas class="pixel" data-fac="wei" width="48" height="48" title="魏"></canvas>' +
+              '<canvas class="pixel" data-fac="wu" width="48" height="48" title="吴"></canvas></div>' +
+              '<div class="meta">' + item.targetPath + '</div>' +
+              '<label class="check-row"><input type="checkbox" data-key="' + k + '"' + checkedAttr + ' /> 加入待入库清单</label>';
+            var renderVariants = function (baseImgObj) {
+              if (!window.TSG || !window.TSG.PortraitVariants) return;
+              card.querySelectorAll('canvas[data-fac]').forEach(function (vcv) {
+                var fac = vcv.getAttribute('data-fac');
+                var vctx = vcv.getContext('2d');
+                vctx.clearRect(0, 0, 48, 48);
+                window.TSG.PortraitVariants.drawVariantPortrait(vctx, {
+                  id: item.id + '_' + fac,
+                  faction: fac,
+                  archetype: item.id,
+                  variantSeed: 42,
+                  _baseImage: baseImgObj || null,
+                }, 0, 0, 48, 48);
+              });
+            };
+            renderVariants(null);
+            if (item.previewPath) {
+              var bIm = new Image();
+              bIm.onload = function () { renderVariants(bIm); };
+              bIm.src = '../' + item.previewPath;
+            }
           } else if (activeTab === 'battle2f') {
             card.innerHTML =
               '<div class="card-head"><b>' + item.name + ' <small style="color:var(--dim)">' + item.key + '</small></b><span><span class="badge b-tier">' + item.tier + '</span> ' + statusBadge(item.status) + '</span></div>' +
@@ -441,6 +517,15 @@
         animSpeed = animSpeed === 1 ? 2 : 1;
         ev.target.textContent = '帧率: ' + animSpeed + 'x';
       });
+      var btnAudioMode = document.getElementById('btnAudioModeToggle');
+      if (btnAudioMode) {
+        btnAudioMode.addEventListener('click', function () {
+          if (window.TSG && window.TSG.Audio && window.TSG.Audio.toggleAudioMode) {
+            window.TSG.Audio.toggleAudioMode();
+            refreshAudioBanner();
+          }
+        });
+      }
       document.getElementById('btnSelectMissing').addEventListener('click', function () {
         getFilteredList(DATA[activeTab] || []).forEach(function (item) {
           if (item.status === 'missing' || item.status === 'pending_p1') {
