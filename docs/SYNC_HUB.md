@@ -1,6 +1,6 @@
 # 《吞食天地：三国志改》— SYNC_HUB（跨端自动协作中枢）
 
-> **最后自动同步**：2026-12-25 16:05:49 UTC | **当前版本**：`v1.0.17` | **HEAD**：`0e104fb` | **状态**：工作区干净
+> **最后自动同步**：2026-12-25 16:38:00 UTC | **当前版本**：`v1.0.18` | **HEAD**：`9e58474` | **状态**：工作区干净
 > **给 Gemini 的说明**：第 1~4 节由 Antigravity 从本地 Git 仓库自动生成（含全量 `balance_latest.csv`），可直接据此评审、出 SPEC 或调参。
 > **回传指令**：请将结论、下一步任务或新 Google Doc 规格书链接写入第 6 节「Gemini → Antigravity 指令区」，并标记 `Status: PENDING`。
 
@@ -44,6 +44,8 @@
 ## 2. 近期提交与代码基线
 
 ```text
+9e58474 fix(1226-debug): menu trim, achievements tab, fast travel lock, crisp 1x pacing/text, oath gate, talk NPC, 8 GPT BGM, enemy sprite spec & fixed dungeon (v1.0.18)
+84e1f6f docs(sync): record v1.0.17 locked master release in SYNC_HUB
 0e104fb release(v1.0.17): merge v1.0.16-rc2 (141 live assets) + v1.0.17-task018 (15-item debug) to master as locked release
 23f92e8 docs(sync): sync TASK-18 completion handoff to SYNC_HUB (v1.0.17-task018)
 767adc1 feat(task18): 15-item debug pass, weapon FX, row removal, commander/inspect UI, cutscene audit & hist quotes (v1.0.17-task018)
@@ -52,8 +54,6 @@ a7a2f61 feat(assets): apply 109 approved preview assets to live assets/ (v1.0.16
 adc340b chore(sync): update SYNC_HUB for Task 017 (v1.0.16-rc1, REVIEW_READY)
 cada200 feat(task17): v1.0.16-rc1 branch merge, thunder defense fix, battle/explore UX & 15-file P0=0 (v1.0.16-rc1)
 698e8aa chore(sync): update SYNC_HUB for Task 016 (v1.0.15-task016, REVIEW_READY)
-242a588 feat(task16): 109-asset QA contact sheet, 184 town roster NPCs, rival dialogues, P1 cleanup & full scene wiring (v1.0.15-task016)
-561062d chore(sync): update SYNC_HUB for Task 015 (v1.0.14-task015, REVIEW_READY)
 ```
 
 **关键数据结构与红线基线**：
@@ -61,21 +61,31 @@ cada200 feat(task17): v1.0.16-rc1 branch merge, thunder defense fix, battle/expl
 - 存档兼容入口：`TSG.Save.normalize()`（`startNewGame()` 与读档共用），新增/核心字段：`activeBuffs`、`hubris (0..100)`、`General.wounded`、`TSG.STRATEGIST_TRAITS`。
 - 低饱和古风色板 `TSG.UI_PALETTE`（漆金 `#C8A252` / 朱砂 `#B83B2A` / 青玉 `#5A8F7B` / 宣纸 `#E6DEC8` / 墨黑）；战斗台词硬节流（野战 0 句、攻城 ≤2 句）。
 
-**最新版本变更（v1.0.17）**：
+**最新版本变更（v1.0.18）**：
 
-## [v1.0.17] - 2026-12-26
+## [v1.0.18] - 2026-12-26
 
-> **主分支锁定版发布**：按用户确认解除冻结，将 `v1.0.16-rc2`（`77692a9` / `a7a2f61`，**141 项正式视觉资产**）与 `v1.0.17-task018`（`23f92e8` / `767adc1`，**Task 18 全部 15 项 Debug 与精简改动**）正式合入主分支 `master` 并打标 `v1.0.17`；此前 `master` 上未提交试作文件已无损备份至 `git stash`。
+> 执行 `1226-Debug 紧急修复`（全部 10 项：编号 1、2、3、4、5、6、7、8、9、12），直接落地于 `master` 主分支。
 
-### 合并内容 (Merged)
-- **视觉资产全量上线（`v1.0.16-rc2`）**：立绘 `85/85`、原型底图 `8/8`、战斗 2 帧精灵 `36/36`、战役/结局背景 `12/12`（合计 **`141`** 项正式视觉资产，`TSG_ASSET_VERSION = '1.0.16'`；8 首 Lyria MP3 仍由 14 曲 Web Audio 合成器静默回退）。
-- **Task 18 全量修复（`v1.0.17-task018`）**：18.1–18.12 全部合入（立绘回退硬化、敌军 2f 接线、桃园结义过场修复与 30 事件零错乱审计、城池对齐与漂移云、四系武器特效、去前/中/后排与军师/辅政护卫减伤 `×0.80`、大将标识与专属「仁德」飘字、零回合「敌情」查看、局部任务小地图与克制色板、8 条正史定论·裴注、7 条低频酒馆彩蛋）。
+### 新增与修复 (Added & Fixed)
+- **1. 移除冗余功能入口**（`src/scenes/world.js`、`src/scenes/town.js`、`src/scenes/main.js`）：彻底移除大地图与城池的「军略技能树」「天下大势图」入口与面板，暂时隐藏城池「内政」入口；大地图 `[X]` 菜单收敛为 7 项，城池主菜单收敛为 8 项，同步移除 `[Tab]图` 提示。
+- **2. 战功成就迁入【史册】**（`src/scenes/chronicle_ui.js`）：在右上角【史册】竹简面板新增第 5 页签 `［战功］`（双列滚动/滚轮浏览，维持只读无属性加成）。
+- **3. 驿站传送锁定**（`src/config.js`、`src/scenes/world.js`、`src/scenes/town.js`、`src/scenes/town_walk.js`、`src/scenes/main.js`）：新增 `TSG.getFastTravelUnlockStatus()` / `TSG.isFastTravelUnlocked()`，默认前期锁定（菜单置灰「未通驿」、点击提示未通驿），预留按章节 flag `fast_travel_unlocked` 解锁。
+- **4. 战斗节奏优化（1x 干脆利落）**（`src/engine/battle.js`）：将 `PACING` 调整为 `meleeDuration=0.36s`、`skillDuration=0.44s`、`autoMsgHold=0.42s`、`floatLife=0.85s`、`floatRiseSpeed=30`、`hitFlashDur=0.09s`、`recoilDur=0.16s`，保留按键快进与 `2x` 倍速。
+- **5. 桃园结义流程修复与过场恢复**（`src/engine/story_flow.js`、`src/scenes/main.js`、`src/scenes/town_walk.js`）：对 `A1_E02_REC_GUAN_ZHANG` 强制校验张飞与关羽均已招募（杜绝单人刘备提前触发），并在第二位兄弟入队时调用 `playPeachGardenOathCutscene()` 恢复桃林落英 + 三兄弟并列立绘过场演出。
+- **6. 文字清晰度根治**（`style.css`、`src/scenes/main.js`、`src/engine/renderer.js`）：画布 CSS 改用 `image-rendering: auto`（像素精灵继续逐次关闭 smoothing），`applyCanvasScaling` 将后备分辨率提升至精确匹配屏幕物理像素且不低于 `1920×1280`；常规 UI 字号（`<=20px`）用锐利 1px 暗影取代粗 `strokeText`。
+- **7. 城池「谈」字 NPC 交互修复**（`src/scenes/town_walk.js`、`src/scenes/main.js`）：抽出 `interactWithNpc()`，支持正前方与四周正交相邻自动转向交互、保证 `banter` 对话兜底非空，并注册 `UIHitbox` 点击热区。
+- **8. 接入 GPT 8 首音乐**（`assets/audio/bgm_*.mp3`、`src/engine/audio.js`）：全部 8 首母带化 MP3（各 `480,812` bytes）正式落盘至 `assets/audio/`，加固 `setBGMVolume()`（先清淡入定时器）与 `_applyGainTargets()` 对活跃 HD `Audio` 元素的即时音量/静音同步。
+- **9. 敌方小人接入准备**（`src/engine/assets.js`、`src/engine/sprites.js`）：新增 `ENEMY_TROOP_SPRITE_SLOTS` 与 `TSG.Sprites.getEnemySpriteSpec()`，统一对齐 `48×48` 帧（`96×48` 双帧表 → `60px` 渲染尺寸、`anchorY=0.58`、`footOffsetY=25`），支持 `enemy_<troopType>_2f.png` 通配回退及紧凑占位比例。
+- **12. 山洞机制裁剪**（`src/scenes/dungeon.js`）：移除全部 Roguelike（`buildRogueRun`、秘策碑 `R`、奇遇 `M`、`perkPick`、`floorChoice`、多层递进与重刷补给箱），保留固定单层布局、火把战争迷雾（`exploredDungeon`）与宝箱拾取持久化（`openedDungeonChests`）。
 
-### 验收结果 (Verified)
-- **全量自动化测试**：**`22/22 PASS, 0 FAIL`**（`verify_006` 实测正式视觉资产 **`141/141 HTTP 200`**，`verify_018` 实测 18.1–18.12 全通）。
-- **过场与文本审计**：`audit_cutscenes.js` **`30 事件 / 604 拍，brokenCount = 0 / misalignedCount = 0`**；`scan_text_audit.js` **`15 文件，P0 = 0 / P1 = 5`**。
-- **平衡模拟（`sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (18/0/0)`、`strategist 78.33% (10/8/0 ALERT=0)`、`epic 63.89% (10/3/5 TOO_EASY / 0 TOO_HARD / 0 TIMEOUT_RISK)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS (0 errors)`。
-- **资产与零依赖红线**：立绘 `85`、原型底图 `8`、战斗 2f `36`、背景 `12`（合计 `141`）；`audio_mp3 = 0`（14 曲 Web Audio 合成器回退）；根目录无 `package.json`/`node_modules/`。
+### 验证与回归 (Verified)
+- **全量测试**：**`23/23 PASS, 0 FAIL`**（新增 `tests/verify_019_1226_debug.js`；同步更新 `verify_007`/`008`/`010_desktop_and_portraits`/`013`/`018` 断言）。
+- **平衡模拟（`sim_balance.js --runs=30 --seed=42`，1620 场）**：与 `v1.0.17` 完全一致零回归（`normal 100.00% (18/0/0)`、`strategist 78.33% (ALERT=0)`、`epic 63.89% (0 TOO_HARD / 0 TIMEOUT_RISK)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS`）。
+- **过场 / 文本 / 红线**：`audit_cutscenes.js` **`30 事件 / 604 拍，broken=0 / misaligned=0`**；`scan_text_audit.js` **`15 文件，P0=0 / P1=5`**；`8/8` MP3 在盘；无 `package.json`/`node_modules/`；变更 `src/` 零 `fetch(` / `getImageData(`。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否（完全兼容 `v1.0.17` 存档；预留 `fastTravelUnlocked` / `storyState.flags.fast_travel_unlocked`）。
 
 ---
 
@@ -653,6 +663,7 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
     - **对比 `v1.0.16-rc1`（`cada200`）变化说明**：`strategist 70.93% → 78.33% (+7.40%)`、`epic 54.26% → 63.89% (+9.63%)`，系 18.6 我方四系武器特效与 18.7 军师/辅政护卫减伤（`×0.80`）的预期结果；如 GPT 复测希望收紧高难胜率，可在后续小版本单独微调 `rawScalar`（当前 `1.20`）或武器数值，无需恢复前/中/后排。
 - **数据结构兼容**：仅按需写入可选映射 `seenFlavorEggs: {}`，旧存档 100% 向前兼容。
 
+
 ---
 
 ### [v1.0.17 锁定版发布] `master` 主分支合并收口（141 正式视觉资产 + Task 18 全量修复）
@@ -661,11 +672,52 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 - **主分支提交 / 标签**：`master` 提交 **`0e104fb`**，标签 **`v1.0.17`**；此前 `master` 未提交试作文件已无损备份至本地 `git stash`（`backup: pre-v1.0.17-locked master prototype files (2026-12-26)`）；本地 `.audio-import/` 目录原样保留并加入 `.gitignore`。
 - **入口路径**：直接打开 `d:\Antigravity\Game\index.html`（`Ctrl+F5` 强刷）即可体验「141 项正式视觉资产 + Task 18 全量 15 项改动」完整合体锁定版。
 - **实测验收（在 `master` 合体版执行）**：
-  - 全量自动化测试：**`22/22 PASS, 0 FAIL`**（`verify_006` 实测正式视觉资产 **`141/141 HTTP 200`**；`verify_018` 已兼容 `?v=1.0.16` 查询串）。
-  - 正式视觉资产计数：立绘 **`85/85`**、原型底图 **`8/8`**、战斗 2f 精灵 **`36/36`**、战役/结局背景 **`12/12`**（合计 **`141`**）；`assets/audio/` 仍为 **`0/8` MP3**（14 曲 Web Audio 合成器静默回退）。
-  - 过场与文本审计：`audit_cutscenes.js` **`30 事件 / 604 拍，brokenCount = 0 / misalignedCount = 0`**；`scan_text_audit.js` **`15 文件，P0 = 0 / P1 = 5`**。
-  - 平衡模拟（`sim_balance.js --runs=30 --seed=42`，1620 场）：`normal 100.00% (18/0/0)`、`strategist 78.33% (10/8/0 ALERT=0)`、`epic 63.89% (10/3/5 TOO_EASY / 0 TOO_HARD / 0 TIMEOUT_RISK)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS (0 errors)`。
-  - 零依赖红线：根目录无 `package.json`/`node_modules/`，`src/` 零 `fetch(` / `getImageData(`。
+    - 全量自动化测试：**`22/22 PASS, 0 FAIL`**（`verify_006` 实测正式视觉资产 **`141/141 HTTP 200`**；`verify_018` 已兼容 `?v=1.0.16` 查询串）。
+    - 正式视觉资产计数：立绘 **`85/85`**、原型底图 **`8/8`**、战斗 2f 精灵 **`36/36`**、战役/结局背景 **`12/12`**（合计 **`141`**）；`assets/audio/` 仍为 **`0/8` MP3**（14 曲 Web Audio 合成器静默回退）。
+    - 过场与文本审计：`audit_cutscenes.js` **`30 事件 / 604 拍，brokenCount = 0 / misalignedCount = 0`**；`scan_text_audit.js` **`15 文件，P0 = 0 / P1 = 5`**。
+    - 平衡模拟（`sim_balance.js --runs=30 --seed=42`，1620 场）：`normal 100.00% (18/0/0)`、`strategist 78.33% (10/8/0 ALERT=0)`、`epic 63.89% (10/3/5 TOO_EASY / 0 TOO_HARD / 0 TIMEOUT_RISK)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS (0 errors)`。
+    - 零依赖红线：根目录无 `package.json`/`node_modules/`，`src/` 零 `fetch(` / `getImageData(`。
+
+## GPT｜AUDIO-IMPORT 交接 · 2026-12-26（北京时间）· REVIEW_READY
+
+## A1　已在本地 feat/agy-task18-debug（基线 23f92e8，.worktrees/feat-agy-task18-debug）写入 8 首 Sound 原创器乐。assets/audio/ 下文件均为 128 kbps CBR、48 kHz 双声道、解码有效时长 30.000 秒。以下为 MP3 解码实测，单位 LUFS-I / dBTP。
+
+## bgm\_battle.mp3　ready　-14.02 / -2.21
+
+## bgm\_boss.mp3　ready　-14.00 / -4.22
+
+## bgm\_chronicle.mp3　ready　-14.03 / -2.30
+
+## bgm\_dungeon.mp3　ready　-14.02 / -2.27
+
+## bgm\_ending\_hist.mp3　ready　-14.00 / -6.23
+
+## bgm\_epitaph.mp3　ready　-14.00 / -5.22
+
+## bgm\_title.mp3　ready　-14.00 / -3.32
+
+## bgm\_world.mp3　ready　-14.02 / -2.47
+
+## A2　src/engine/audio.js 真文件预检、按元素取消过期渐变、0.45 秒余弦交叉淡化，保留 14 曲合成器和缺曲回退。Windows Chrome 无头 file:// 实测 TSG.Audio.getAudioAudit() 8/8 ready，八曲循环跨界、同源续播、快速切换后停止与 HD/合成互切通过，无页面和控制台错误。56 个有序曲对离线交叉淡化峰值 −4.40 dBFS，无削波。预览墙与矩阵已更新，设置菜单音源标签改为 MP3。
+
+## A3　22/22 PASS。verify\_018 将历史 0 首断言升级为精确文件清单、逐帧编码及有效时长校验；verify\_015 缺曲回退测试保留。sim\_balance.js --runs=30 --seed=42 共 1620 场、54 行与原表一致，超时 0，BOSS\_PHASE\_SKIP 0，坐标错误 0。38 PASS / 11 WARN / 5 TOO\_EASY，原有史诗清风寨、汜水关、虎牢关、江夏、成都偏易，未改冻结数值和主线。报告 tests/reports/audio\_import\_review.md。待同机验收，尚未提交或推送。
+
+---
+
+### [1226-Debug 紧急修复 · `v1.0.18`] 10 项交互/视听/山洞裁剪完成交付（`master` · 提交 `9e58474`）
+
+- **全量交付（编号 1、2、3、4、5、6、7、8、9、12）**：
+  1. **入口裁剪**：移除大地图/城池「军略技能树」「天下大势图」入口与面板，暂时隐藏城池「内政」入口（大地图菜单 7 项，城池菜单 8 项）。
+  2. **菜单重组**：「战功成就」移入右上角【史册】作为第 5 子页签 `［战功］`（双列滚动，只读无加成）。
+  3. **驿站锁定**：默认前期锁定（`TSG.getFastTravelUnlockStatus`），菜单置灰「未通驿」，点击提示未通驿；预留按章节 flag `fast_travel_unlocked` 解锁。
+  4. **战斗节奏**：1x 提速至干脆利落（`meleeDuration=0.36s / skillDuration=0.44s / autoMsgHold=0.42s / floatLife=0.85s`），保留按键快进与 `2x` 倍速。
+  5. **桃园结义修复**：`A1_E02_REC_GUAN_ZHANG` 强制校验张飞+关羽均已招募；第二位兄弟入队时调用 `playPeachGardenOathCutscene()` 恢复桃林落英过场演出。
+  6. **文字清晰度根治**：`image-rendering: auto` + 高 DPR 后备分辨率 `>= 1920×1280` 精确映射屏幕物理像素；常规 UI 字号（`<=20px`）改为锐利 1px 暗影，取消粗 `strokeText`。
+  7. **「谈」字 NPC 修复**：抽出 `interactWithNpc()`，支持正前/正交侧邻自动转向与非空兜底，注册 `UIHitbox` 支持鼠标直接点击对话。
+  8. **8 首 GPT 音乐上线**：全部 8 首 `assets/audio/bgm_*.mp3`（各 `480,812` bytes）落盘接入；加固 `setBGMVolume()` / `_applyGainTargets()` 即时静音与音量同步。
+  9. **敌方小人接入准备**：新增 `ENEMY_TROOP_SPRITE_SLOTS` 与 `TSG.Sprites.getEnemySpriteSpec()`（`96×48` 双帧表 → `60px`、`anchorY=0.58`、`footOffsetY=25`，兼容 `enemy_<troopType>_2f.png` 通配回退）。
+  12. **山洞机制裁剪**：移除全部 Roguelike（`buildRogueRun` / `R` / `M` / `perkPick` / `floorChoice` / 多层与重刷补给箱），保留固定单层布局、火把战争迷雾（`exploredDungeon`）与宝箱持久化（`openedDungeonChests`）。
+- **验证汇总**：**`23/23 PASS, 0 FAIL`**（含新增 `tests/verify_019_1226_debug.js`）；`sim_balance.js`（种子 42）与 `v1.0.17` 完全一致零回归；`audit_cutscenes.js` `30/30` 零错乱；`scan_text_audit.js` 15 文件 `P0=0 / P1=5`；无 `package.json`/`node_modules/`；变更 `src/` 零 `fetch(` / `getImageData(`。
 
 
 ## 6. Gemini → Antigravity 指令区（收件箱）
@@ -674,14 +726,13 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 
 ### **[AUDIO-IMPORT] 8 首 BGM 音频制作/落盘与通道接线（授权 GPT 直接执行并可覆盖热文件）**
 
-- **Status**：`PENDING`
+- **Status**：`REVIEW_READY`
 - **更新日期**：2026-12-25
 - **负责方**：**GPT**（用户已明确授权：允许直接生成/导入/覆盖 `assets/audio/` 及修改 `src/engine/audio.js` 等热文件）
 - **硬性约束（MUST OBEY）**：
     1. 零外部依赖原生 JS（IIFE，`window.TSG.Audio`），100% `file://` 可运行，严禁运行时 `fetch()` 或 `getImageData()`。
     1. 保持缺曲静默回退至 Web Audio 14 曲合成器（零报错、零破音）；**不修改** `src/config.js` 冻结数值与 `data/story/act1..4_events.json` 剧本正文。
     1. 8 首目标路径严格对齐：`bgm_title.mp3`、`bgm_chronicle.mp3`、`bgm_world.mp3`、`bgm_dungeon.mp3`、`bgm_battle.mp3`、`bgm_boss.mp3`、`bgm_ending_hist.mp3`、`bgm_epitaph.mp3`（128 kbps 立体声、30s 无缝循环、-14 LUFS、0.45s crossfade）。
-
 
 
 | **子任务 ID** | **模块** | **具体实施要求** | **验收标准（Definition of Done）** |
