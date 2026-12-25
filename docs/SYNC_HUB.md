@@ -1,6 +1,6 @@
 # 《吞食天地：三国志改》— SYNC_HUB（跨端自动协作中枢）
 
-> **最后自动同步**：2026-12-25 14:39:45 UTC | **当前版本**：`v1.0.16-rc1` | **HEAD**：`cada200` | **状态**：工作区干净
+> **最后自动同步**：2026-12-25 14:55:31 UTC | **当前版本**：`v1.0.16-rc2` | **HEAD**：`a7a2f61` | **状态**：工作区干净
 > **给 Gemini 的说明**：第 1~4 节由 Antigravity 从本地 Git 仓库自动生成（含全量 `balance_latest.csv`），可直接据此评审、出 SPEC 或调参。
 > **回传指令**：请将结论、下一步任务或新 Google Doc 规格书链接写入第 6 节「Gemini → Antigravity 指令区」，并标记 `Status: PENDING`。
 
@@ -44,6 +44,8 @@
 ## 2. 近期提交与代码基线
 
 ```text
+a7a2f61 feat(assets): apply 109 approved preview assets to live assets/ (v1.0.16-rc2)
+adc340b chore(sync): update SYNC_HUB for Task 017 (v1.0.16-rc1, REVIEW_READY)
 cada200 feat(task17): v1.0.16-rc1 branch merge, thunder defense fix, battle/explore UX & 15-file P0=0 (v1.0.16-rc1)
 698e8aa chore(sync): update SYNC_HUB for Task 016 (v1.0.15-task016, REVIEW_READY)
 242a588 feat(task16): 109-asset QA contact sheet, 184 town roster NPCs, rival dialogues, P1 cleanup & full scene wiring (v1.0.15-task016)
@@ -52,8 +54,6 @@ cada200 feat(task17): v1.0.16-rc1 branch merge, thunder defense fix, battle/expl
 c271e53 feat(task15-wip): harden 8-channel audio fallback, upgrade review wall & slicing/dry-run pipeline (38 imgs pending quota)
 fb8cd2c chore(sync): update SYNC_HUB for Task 014 (v1.0.13-task014, REVIEW_READY)
 3211d88 feat(task14): 244-figure historical roster, 20 portraits + 8 archetypes & variant renderer (v1.0.13-task014)
-836dc80 chore(sync): update SYNC_HUB for Task 013 (v1.0.12-task013, REVIEW_READY)
-7d0e65d feat(task13): FC polish pass (13.1-13.11), read-only achievements & balance recalibration (v1.0.12-task013)
 ```
 
 **关键数据结构与红线基线**：
@@ -61,22 +61,19 @@ fb8cd2c chore(sync): update SYNC_HUB for Task 014 (v1.0.13-task014, REVIEW_READY
 - 存档兼容入口：`TSG.Save.normalize()`（`startNewGame()` 与读档共用），新增/核心字段：`activeBuffs`、`hubris (0..100)`、`General.wounded`、`TSG.STRATEGIST_TRAITS`。
 - 低饱和古风色板 `TSG.UI_PALETTE`（漆金 `#C8A252` / 朱砂 `#B83B2A` / 青玉 `#5A8F7B` / 宣纸 `#E6DEC8` / 墨黑）；战斗台词硬节流（野战 0 句、攻城 ≤2 句）。
 
-**最新版本变更（v1.0.16-rc1）**：
+**最新版本变更（v1.0.16-rc2）**：
 
-## [v1.0.16-rc1] - 2026-12-25
+## [v1.0.16-rc2] - 2026-12-25
 
-> 执行 `SYNC_HUB [TASK-17] 合并收口出新测试版（v1.0.16-rc1）、广宗雷劫修复、战斗/探索 UX 与 GPT 独立复核分工`（隔离分支 `feat/agy-task17-rc1`，基线 `698e8aa`）。
+> 经用户明确确认执行 `promote_preview_assets.js --apply --version=1.0.16`（隔离分支 `feat/agy-task17-rc1`，基线 `adc340b`），将全部 109 项通过质检的预览视觉资产正式入库 `assets/`。
 
-### 新增与修复 (Added & Fixed)
-- **17.1 早期可验证支线收口合并**（`src/scenes/reed_lake.js`、`src/scenes/workshop.js`、`src/data/portraits.js`、`src/engine/save.js`、`src/scenes/town_walk.js`、`src/scenes/world.js`、`src/scenes/main.js`、`src/engine/battle.js`、`index.html`）：合入桃园旧渡与三处机关房支线（数组注册幂等化），补入 `huangyueying`/`tianchou` 24×24 像素头像，`Save.normalize()` 兼容初始化 `reedLake`/`workshops`/`townVisitCounts`（保留 `triggeredRivalDialogues`），补齐 `lakeBook`/`workshop` 技能与阵型门控、`tianchou` 水计 -2 SP、`huangyueying` 机弩计破甲 +1 回合。
-- **17.2 广宗雷劫防御修复**（`src/engine/battle.js`）：单独移植 `thunderDue()`、清除 `defending` 前的 `guarded` 快照与状态栏 `⚡ 雷云将聚！本回合防御可减雷伤` 预警，保持剩 1 回合护盾先到期、剩 2 回合仍减伤顺序。实测无防 `425` / 全防 `232`、单人防御（关羽）`134/79/147`、混乱跳过不减伤、1T 护盾 `425` / 2T 护盾 `232`、连续双雷与张角退场无雷伤全部准确。
-- **17.3 三将战斗/阵型预览与 15 文件扩扫称谓收口**（`src/engine/battle.js`、`src/config.js`、`src/scenes/world.js`、`src/data/generals.js`、`src/data/maps.js`、`src/data/dungeons.js`、`tools/scan_text_audit.js`）：统一周瑜单体/群体反灼 `firemaster` 豁免；虎牢关吕布半血转锋矢增加锁定目标预告与 `[锁定:武将名]` 提示（确定性 `aliveAllies()[0]`）；五丈原司马懿半血同阵改为 `敌军重整`；新增 `TSG.formatFormationPreview()` 区分 `物防` 与 `计耗` 并注明不减雷劫/计伤。清理 GPT 扩扫 8 行命中（保留 `huangjin`/`shanzei`/`dc_qf_2` 原 ID）及 3 处系统词，扫描范围扩至全 **15 文件**，**`P0 = 0`**、`P1 = 5`。
-- **17.4 探索提示、装备双维预览、山果选将与 184 群像全覆盖**（`src/data/dungeons.js`、`src/scenes/dungeon.js`、`src/scenes/reed_lake.js`、`src/engine/renderer.js`、`src/data/town_roster_npcs.js`、`src/data/battle_rival_dialogues.js`）：剑阁古栈道分路前与铁闸门补充方向提示；桃园旧渡石印错印改为原地重置重试；新增 `TSG.previewEquipStats()` 在换装界面并列预览 `普攻/计策/SP上限`；山果支持上下选择受益武将并预览速度增量；`getActiveTownNPCs()` 改为未见者优先 + `townVisitCounts` 轮换，达成 **`184/184` 全覆盖**；补齐 `getBattleRivalDialogueAudit()` 区分 6 组现役与 3 组预留（`pangtong`/`lusu`/`yanghu`）。
-- **验证与回归**（`tests/verify_017_rc1.js`）：全套 **`21/21 PASS`**；`promote_preview_assets.js --dry-run` 维持 `109/109` 零错误、`overwritesLive: 0`；`sim_balance.js`（种子 42，1620 场）：`normal 100.00% (18/18 PASS)`、`strategist 70.93% (0 ALERT)`、`epic 54.26% (0 TOO_HARD，hulao 40.00%→56.67% 因吕布半血锁定改为确定性前排预告)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS`。
+### 变更与入库 (Changed & Applied)
+- **正式视觉资产全量上线（`141` 项，`overwritesLive: 0`）**：将 `preview/output/` 中全部 `109` 项新视觉资产复制入 `assets/`（`66` 立绘 + `8` 原型底图 + `30` 战斗 2 帧精灵 + `5` 标志性战役/结局背景），`validationErrorCount: 0`，`overwritesLive: 0`；正式 `assets/` 现合计 **`141` 项**（立绘 **`85/85`**、原型底图 **`8/8`**、战斗精灵 **`36/36`**、背景 **`12/12`**）。8 首 Lyria MP3 原声仍待外部投放（运行时由 14 曲 Web Audio 合成器静默回退）。
+- **注册表与版本刷新**（`src/engine/assets.js`、`tools/promote_preview_assets.js`、`index.html`、`src/config.js`、`docs/ASSET_PRODUCTION_MATRIX.csv`）：新增 `LIVE_ARCHETYPE_FILES` 并接入 `MANIFEST.archetypes`；修复 `buildFullCatalog()` 对已入库原型底图与背景的状态判定；`PORTRAIT_IDS` 动态涵盖全部 85 张立绘；`getAssetPairingAudit()` 纳入 `RosterCatalog` 与 `TASK14_PORTRAIT_IDS`；统一刷新 `window.TSG_ASSET_VERSION = '1.0.16'`。
+- **审计报告与回归校验**：保留 `tests/reports/promote_preview_dryrun.json` 作为入库前依据，新增 `tests/reports/promote_preview_applied.json`；同步更新既有测试中入库前硬编码计数/版本号断言，全套 **`21/21 PASS`**（`verify_006` 实测 `141/141 HTTP 200`）；`scan_text_audit.js` 维持 15 文件 `P0 = 0 / P1 = 5`；`sim_balance.js`（种子 42，1620 场）零数值回归（`normal 100.00%`、`strategist 70.93%`、`epic 54.26%`、`timeout=0`、`[COORD CHECK] PASS`）。
 
 ### 数据结构与存档兼容性 (Data & Save Compatibility)
-- 是否变更 `TSG.Game.state` 字段：是，新增可选对象 `reedLake: {}`、`workshops: {}`、`townVisitCounts: {}`（旧存档由 `TSG.Save.normalize()` 自动迁移，100% 向前兼容）。
-- 正式 `assets/` 改动：无（严格预览制，未执行 `--apply`）。
+- 是否变更 `TSG.Game.state` 字段：否（存档 100% 兼容 `v1.0.16-rc1`）。
 
 ---
 
@@ -515,9 +512,9 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 
 ---
 
-### [TASK-17] Antigravity 完成交接（分支 `feat/agy-task17-rc1` · 提交 `cada200` · 标签 `v1.0.16-rc1`）
+### [TASK-17] Antigravity 完成交接（分支 `feat/agy-task17-rc1` · 提交 `cada200` / `a7a2f61` · 标签 `v1.0.16-rc1` → `v1.0.16-rc2`）
 
-**状态**：`REVIEW_READY`（独立 worktree 隔离施工；严格预览制，未执行 `--apply`，正式 `assets/` 零改动；未触碰 `master` 或主工作区；未改动 `src/config.js` 难度倍率）。
+**状态**：`REVIEW_READY`（独立 worktree 隔离施工；用户已确认并完成 109 项预览视觉资产 `--apply` 入库，正式 `assets/` 现合计 `141` 项，`overwritesLive: 0`，`TSG_ASSET_VERSION = 1.0.16`；未触碰 `master` 或主工作区；未改动 `src/config.js` 难度倍率）。
 
 **1. `git diff --stat 698e8aa..cada200` 与 `v1.0.16-rc1` 测试包入口**：
 - **变更统计**：`28 files changed, 1437 insertions(+), 62 deletions(-)`（`git diff --name-only 698e8aa..cada200 -- assets/` 为空）。
@@ -541,7 +538,7 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 
 **3. GPT 复核入口与待人工拍板项**：
 - **GPT 17.5 / 17.6 可直接启动**：请基于 `feat/agy-task17-rc1`（`cada200` / `v1.0.16-rc1`）执行雷劫与赤壁单体/群体反灼差分复核（17.5），以及 `guangzong`/`jingzhou` `epic/basic` 三种子（`42/101/2026`）最小调参隔离对照（17.6），暂不改 `src/config.js`。
-- **待人工拍板项**：109 项预览视觉资产（`preview/contact_sheet.html`，`109/109 PASS`）仍处于预览隔离状态，待用户验收确认后决定是否执行 `promote_preview_assets.js --apply`；8 首 Lyria MP3 原声待外部投放。
+- **资产 `--apply` 已完成（`v1.0.16-rc2` / `a7a2f61`）**：经用户确认已执行 `promote_preview_assets.js --apply --version=1.0.16 --report=tests/reports/promote_preview_applied.json`，全部 `109` 项新视觉资产零错入库（`overwritesLive: 0`、`validationErrorCount: 0`）；正式 `assets/` 现合计 **`141` 项**（立绘 `85/85`、原型底图 `8/8`、战斗精灵 `36/36`、背景 `12/12`），`verify_006` 实测 `141/141 HTTP 200`，全套 **`21/21 PASS`**，`sim_balance.js`（种子 42）零数值回归。目前仅剩 **8 首 Lyria MP3 原声** 待外部投放（运行时 14 曲合成器静默回退）。
 
 **4. 收件箱状态**：第 6 节 `[TASK-17]` Status 已更新为 `REVIEW_READY`。
 
@@ -554,7 +551,7 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 
 ### **[TASK-17] 合并收口出新测试版（v1.0.16-rc1）、广宗雷劫修复、战斗/探索 UX 与 GPT 独立复核分工**
 
-- **Status**：`REVIEW_READY`（分支 `feat/agy-task17-rc1` · 提交 `cada200` · 标签 `v1.0.16-rc1` · `21/21 PASS` · 15 文件 `P0=0` · 待 GPT 17.5/17.6 复核与人工拍板 `--apply`）  
+- **Status**：`REVIEW_READY`（分支 `feat/agy-task17-rc1` · 标签 `v1.0.16-rc2` / `a7a2f61` · `141` 正式视觉资产已上线 · `21/21 PASS` · 15 文件 `P0=0` · 待 GPT 17.5/17.6 复核）  
 - **更新日期**：2026-12-25  
 - **基线核对（已拉取最新 SYNC_HUB）**：当前 `v1.0.15-task016`（HEAD `242a588`，20/20 测试全绿，109/109 质检通过，9 文件扫描 `P0=0 / P1: 18→2`）；主目录 `master` 仍停留在 `30093eb`，且第 5 节 GPT 日报指出 4 项阻断/风险（广宗雷劫主动防御失效、扩扫 8 行 P0 词项与界面 `黄巾贼 Lv4`、184 居民 8 城漏 30 人/3 组羁绊缺战斗单位、桃园旧渡/三处机关与存档迁移待合入）。  
 - **硬性约束（MUST OBEY）**：  
