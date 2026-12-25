@@ -276,9 +276,9 @@ assert.strictEqual(TSG.FivePassesSlice.WUCHAO_EVENT.playable, false);
 
 // 1d. Asset pairing & zero-404 manifest audit against actual disk
 const pairingAudit = TSG.Assets.getAssetPairingAudit();
-assert.strictEqual(pairingAudit.bgTotal, 7, 'All 7 P0 backgrounds must be in MANIFEST');
-assert.strictEqual(pairingAudit.portraitManifestCount, 19, 'All 19 existing portrait JPGs must be in MANIFEST');
-assert.strictEqual(pairingAudit.portraitPendingCount, 5, '5 pending portraits must be explicitly tracked');
+assert.strictEqual(pairingAudit.bgTotal, 12, 'All 12 backgrounds must be in MANIFEST');
+assert.strictEqual(pairingAudit.portraitManifestCount, 85, 'All 85 live portrait JPGs must be in MANIFEST');
+assert.strictEqual(pairingAudit.portraitPendingCount, 0, '0 pending portraits after --apply');
 assert.strictEqual(pairingAudit.orphanedPortraits.length, 0, `Orphaned portraits found: ${pairingAudit.orphanedPortraits}`);
 assert.strictEqual(pairingAudit.zero404ManifestDriven, true);
 assert.ok(TSG.Assets.resolveSpeaker('庞统'), 'pangtong must resolve via resolveSpeaker');
@@ -292,6 +292,12 @@ for (const [k, rel] of Object.entries(TSG.Assets.MANIFEST.bg)) {
 }
 for (const [k, rel] of Object.entries(TSG.Assets.MANIFEST.portraits)) {
   assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing portrait file on disk: ${rel}`);
+}
+for (const [k, rel] of Object.entries(TSG.Assets.MANIFEST.archetypes || {})) {
+  assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing archetype file on disk: ${rel}`);
+}
+for (const [k, rel] of Object.entries(TSG.Assets.MANIFEST.battle || {})) {
+  assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing battle file on disk: ${rel}`);
 }
 // Unregistered battle/tile must NOT trigger speculative network/file request
 assert.strictEqual(TSG.Assets.get('battle', 'nonexistent_unit'), null);

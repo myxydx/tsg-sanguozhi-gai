@@ -346,6 +346,37 @@ function main() {
   assert.strictEqual(rivalAudit.campaignLiveCount, 6);
   assert.strictEqual(rivalAudit.reserveCount, 3);
 
+  // ── --apply 正式入库校验（141 项正式视觉资产，TSG_ASSET_VERSION=1.0.16） ──
+  const appliedPath = path.join(ROOT, 'tests', 'reports', 'promote_preview_applied.json');
+  assert.ok(fs.existsSync(appliedPath), 'promote_preview_applied.json must exist');
+  const applied = JSON.parse(fs.readFileSync(appliedPath, 'utf8'));
+  assert.strictEqual(applied.mode, 'APPLY');
+  assert.strictEqual(applied.totalCandidates, 109);
+  assert.strictEqual(applied.overwritesLive, 0);
+  assert.strictEqual(applied.validationErrorCount, 0);
+  assert.strictEqual(applied.versionBump, '1.0.16');
+  assert.strictEqual(TSG.Assets.getAssetVersion(), '1.0.16');
+  const cSum = TSG.Assets.getCatalogSummary();
+  assert.strictEqual(cSum.portraits.ready, 85);
+  assert.strictEqual(cSum.archetypes.ready, 8);
+  assert.strictEqual(cSum.battle.ready, 36);
+  assert.strictEqual(cSum.bg.ready, 12);
+  assert.strictEqual(cSum.audio.ready, 0);
+  const manGroups = [
+    TSG.Assets.MANIFEST.portraits,
+    TSG.Assets.MANIFEST.archetypes,
+    TSG.Assets.MANIFEST.battle,
+    TSG.Assets.MANIFEST.bg,
+  ];
+  let liveVisualCount = 0;
+  for (const grp of manGroups) {
+    for (const rel of Object.values(grp || {})) {
+      assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing live asset on disk: ${rel}`);
+      liveVisualCount++;
+    }
+  }
+  assert.strictEqual(liveVisualCount, 141, `Expected 141 live visual assets, got ${liveVisualCount}`);
+
   // 红线：零 fetch( / 零 getImageData(
   const scanFiles = [...walkFiles(path.join(ROOT, 'src')), ...walkFiles(path.join(ROOT, 'preview'))]
     .filter((f) => /\.(js|html|css)$/i.test(f));

@@ -66,39 +66,41 @@ function main() {
   const A = httpsEnv.TSG.Assets;
   const catSum = A.getCatalogSummary();
   assert.strictEqual(catSum.portraits.total, 85, `Expected 85 catalog portraits, got ${catSum.portraits.total}`);
-  assert.strictEqual(catSum.portraits.ready, 19);
-  assert.strictEqual(catSum.portraits.pendingP1, 5);
+  assert.strictEqual(catSum.portraits.ready, 85);
+  assert.strictEqual(catSum.portraits.pendingP1, 0);
   assert.strictEqual(catSum.archetypes.total, 8, `Expected 8 archetype bases, got ${catSum.archetypes.total}`);
+  assert.strictEqual(catSum.archetypes.ready, 8);
   assert.strictEqual(catSum.battle.total, 36, `Expected 36 catalog battle 2f sprites, got ${catSum.battle.total}`);
-  assert.strictEqual(catSum.battle.ready, 6);
+  assert.strictEqual(catSum.battle.ready, 36);
   assert.strictEqual(catSum.bg.total, 12, `Expected 12 catalog backgrounds, got ${catSum.bg.total}`);
-  assert.strictEqual(catSum.bg.ready, 7);
+  assert.strictEqual(catSum.bg.ready, 12);
   assert.strictEqual(catSum.audio.total, 8, `Expected 8 catalog BGM tracks, got ${catSum.audio.total}`);
+  assert.strictEqual(catSum.audio.ready, 0);
 
   for (const id of ['huangyueying', 'tianchou', 'menghuo', 'tianyu', 'lukang', 'wudang', 'qiangdi']) {
     const entry = A.getCatalogEntry('portraits', id);
-    assert.ok(entry, `CATALOG must pre-register ${id}`);
-    assert.strictEqual(entry.isReady, false, `${id} must stay non-ready until intake`);
+    assert.ok(entry, `CATALOG must register ${id}`);
+    assert.strictEqual(entry.isReady, true, `${id} must be ready after --apply`);
   }
 
-  // 2. 缺失/planned 资产严格零 404 + registerReadyAsset + 动态版本号
+  // 2. 未登记资产严格零 404 + registerReadyAsset + 动态版本号
   httpsEnv.__requested.length = 0;
-  assert.strictEqual(A.get('portraits', 'huangyueying'), null);
-  assert.strictEqual(A.get('battle', 'lvbu_2f'), null);
-  assert.strictEqual(A.get('bg', 'battle_hulao'), null);
-  assert.strictEqual(httpsEnv.__requested.length, 0, 'Planned/missing assets must send 0 Image requests');
+  assert.strictEqual(A.get('portraits', '__unregistered_portrait__'), null);
+  assert.strictEqual(A.get('battle', '__unregistered_2f__'), null);
+  assert.strictEqual(A.get('bg', '__unregistered_bg__'), null);
+  assert.strictEqual(httpsEnv.__requested.length, 0, 'Unregistered assets must send 0 Image requests');
 
-  assert.strictEqual(A.setAssetVersion('1.0.10'), '1.0.10');
-  assert.strictEqual(A.withVersion('assets/portraits/huangyueying.jpg'), 'assets/portraits/huangyueying.jpg?v=1.0.10');
+  assert.strictEqual(A.setAssetVersion('1.0.16'), '1.0.16');
+  assert.strictEqual(A.withVersion('assets/portraits/huangyueying.jpg'), 'assets/portraits/huangyueying.jpg?v=1.0.16');
   const fileEnv = makeSandbox('file:');
   ['src/config.js', 'src/engine/assets.js'].forEach((f) => loadInto(fileEnv, f));
-  fileEnv.TSG.Assets.setAssetVersion('1.0.10');
+  fileEnv.TSG.Assets.setAssetVersion('1.0.16');
   assert.strictEqual(fileEnv.TSG.Assets.withVersion('assets/portraits/huangyueying.jpg'), 'assets/portraits/huangyueying.jpg');
 
   // 热登记后状态切为 ready
   const prevRev = A._assetRevision;
-  assert.strictEqual(A.registerReadyAsset('portraits', 'huangyueying', 'assets/portraits/huangyueying.jpg'), true);
-  assert.strictEqual(A.getCatalogEntry('portraits', 'huangyueying').isReady, true);
+  assert.strictEqual(A.registerReadyAsset('portraits', '__unregistered_portrait__', 'assets/portraits/__unregistered_portrait__.jpg'), true);
+  assert.strictEqual(A.getCatalogEntry('portraits', '__unregistered_portrait__').isReady, true);
   assert.ok(A._assetRevision > prevRev);
 
   // 3. 8 首 BGM 通道与合成器回退

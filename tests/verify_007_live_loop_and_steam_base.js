@@ -226,7 +226,7 @@ function main() {
   const bStats = env.TSG.Assets.getDrawStats();
   assert.strictEqual(bStats.battleFallbacks, 0, `Core-6 battle sprites must have 0 fallbacks, got ${bStats.battleFallbacks}`);
   assert.strictEqual(bStats.battle2fDraws, 24, `Expected 24 *_2f drawImage calls, got ${bStats.battle2fDraws}`);
-  assert.ok(env.TSG.Assets.getLiveAssetSummary().includes('v1.0.9'), 'Live asset summary must show v1.0.9');
+  assert.ok(env.TSG.Assets.getLiveAssetSummary().includes('v1.0.16'), 'Live asset summary must show v1.0.16');
   assert.ok(env.TSG.Assets.getLiveAssetSummary().includes('2F:24'), 'Live asset summary must show 2F draw telemetry');
 
   // ═══════════════════════════════════════════════════════════════
@@ -351,7 +351,7 @@ function main() {
 
   // Repo hygiene & index.html
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes("window.TSG_ASSET_VERSION = '1.0.9'"), 'index.html must bump TSG_ASSET_VERSION to 1.0.9');
+  assert.ok(html.includes("window.TSG_ASSET_VERSION = '1.0.16'"), 'index.html must bump TSG_ASSET_VERSION to 1.0.16');
   assert.ok(html.includes('src/engine/storage_adapter.js'), 'index.html must load storage_adapter.js');
   assert.ok(html.includes('src/engine/gamepad.js'), 'index.html must load gamepad.js');
   assert.strictEqual(fs.existsSync(path.join(ROOT, 'package.json')), false, 'No Electron/NW.js package.json allowed');

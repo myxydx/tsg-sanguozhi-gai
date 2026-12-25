@@ -30,6 +30,20 @@
 
 ---
 
+## [v1.0.16-rc2] - 2026-12-25
+
+> 经用户明确确认执行 `promote_preview_assets.js --apply --version=1.0.16`（隔离分支 `feat/agy-task17-rc1`，基线 `adc340b`），将全部 109 项通过质检的预览视觉资产正式入库 `assets/`。
+
+### 变更与入库 (Changed & Applied)
+- **正式视觉资产全量上线（`141` 项，`overwritesLive: 0`）**：将 `preview/output/` 中全部 `109` 项新视觉资产复制入 `assets/`（`66` 立绘 + `8` 原型底图 + `30` 战斗 2 帧精灵 + `5` 标志性战役/结局背景），`validationErrorCount: 0`，`overwritesLive: 0`；正式 `assets/` 现合计 **`141` 项**（立绘 **`85/85`**、原型底图 **`8/8`**、战斗精灵 **`36/36`**、背景 **`12/12`**）。8 首 Lyria MP3 原声仍待外部投放（运行时由 14 曲 Web Audio 合成器静默回退）。
+- **注册表与版本刷新**（`src/engine/assets.js`、`tools/promote_preview_assets.js`、`index.html`、`src/config.js`、`docs/ASSET_PRODUCTION_MATRIX.csv`）：新增 `LIVE_ARCHETYPE_FILES` 并接入 `MANIFEST.archetypes`；修复 `buildFullCatalog()` 对已入库原型底图与背景的状态判定；`PORTRAIT_IDS` 动态涵盖全部 85 张立绘；`getAssetPairingAudit()` 纳入 `RosterCatalog` 与 `TASK14_PORTRAIT_IDS`；统一刷新 `window.TSG_ASSET_VERSION = '1.0.16'`。
+- **审计报告与回归校验**：保留 `tests/reports/promote_preview_dryrun.json` 作为入库前依据，新增 `tests/reports/promote_preview_applied.json`；同步更新既有测试中入库前硬编码计数/版本号断言，全套 **`21/21 PASS`**（`verify_006` 实测 `141/141 HTTP 200`）；`scan_text_audit.js` 维持 15 文件 `P0 = 0 / P1 = 5`；`sim_balance.js`（种子 42，1620 场）零数值回归（`normal 100.00%`、`strategist 70.93%`、`epic 54.26%`、`timeout=0`、`[COORD CHECK] PASS`）。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否（存档 100% 兼容 `v1.0.16-rc1`）。
+
+---
+
 ## [v1.0.16-rc1] - 2026-12-25
 
 > 执行 `SYNC_HUB [TASK-17] 合并收口出新测试版（v1.0.16-rc1）、广宗雷劫修复、战斗/探索 UX 与 GPT 独立复核分工`（隔离分支 `feat/agy-task17-rc1`，基线 `698e8aa`）。

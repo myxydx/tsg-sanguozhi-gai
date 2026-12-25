@@ -771,3 +771,5 @@
     return { atkPct: 0, defPct: 0, critBonus: 0, recruitBonus: 0, goldPct: 0, spMaxBonus: 0, hpPct: 0, magicPct: 0 };
   };
 })();
+
+window.TSG_ASSET_VERSION = '1.0.16';

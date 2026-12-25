@@ -226,18 +226,20 @@ function main() {
   for (const tid of required20) {
     const entry = A.getCatalogEntry('portraits', tid);
     assert.ok(entry, `CATALOG.portraits must register ${tid}`);
+    assert.strictEqual(entry.status, 'ready', `Promoted portrait ${tid} must be ready after --apply`);
     assert.ok(RC.getById(tid), `RosterCatalog must contain ${tid}`);
-    assert.strictEqual(A.get('portraits', tid), null, `Unstaged portrait ${tid} must fallback silently`);
   }
-  assert.strictEqual(A.getCatalogEntry('portraits', 'tianyu').status, 'pending_p1');
+  assert.strictEqual(A.getCatalogEntry('portraits', 'tianyu').status, 'ready');
   assert.strictEqual(A.getCatalogEntry('portraits', 'chen_gong').key, 'chengong');
   for (const ak of required8Arch) {
     const ae = A.getCatalogEntry('archetypes', ak);
     assert.ok(ae, `CATALOG.archetypes must register ${ak}`);
+    assert.strictEqual(ae.status, 'ready', `Promoted archetype ${ak} must be ready after --apply`);
     assert.ok(ae.path.startsWith('assets/portraits/archetypes/'), `Unexpected path ${ae.path}`);
-    assert.strictEqual(A.getArchetypeImage(ak), null, `Unstaged archetype ${ak} must fallback silently`);
   }
-  assert.strictEqual(env.__requested.length, 0, 'Missing/planned portraits & archetypes must trigger 0 Image requests');
+  assert.strictEqual(A.get('portraits', '__unregistered_portrait__'), null);
+  assert.strictEqual(A.getArchetypeImage('__unregistered_arch__'), null);
+  assert.strictEqual(env.__requested.length, 0, 'Unregistered portraits & archetypes must trigger 0 Image requests');
 
   const csvText = fs.readFileSync(path.join(ROOT, 'docs', 'ASSET_PRODUCTION_MATRIX.csv'), 'utf8');
   const csvLines = csvText.trim().split(/\r?\n/);

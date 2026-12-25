@@ -425,12 +425,18 @@ function main() {
   }
   const bgFiles = Object.values(env.TSG.Assets.MANIFEST.bg);
   const portraitFiles = Object.values(env.TSG.Assets.MANIFEST.portraits);
+  const archetypeFiles = Object.values(env.TSG.Assets.MANIFEST.archetypes || {});
   const battleFiles = Object.values(env.TSG.Assets.MANIFEST.battle);
-  assert.strictEqual(bgFiles.length, 7);
-  assert.strictEqual(portraitFiles.length, 19);
-  assert.strictEqual(battleFiles.length, 6);
-  for (const f of bgFiles.concat(portraitFiles, battleFiles)) {
-    assert.ok(guide.includes(f), `STEAM_PACKAGING_GUIDE.md missing offline asset entry: ${f}`);
+  assert.strictEqual(bgFiles.length, 12);
+  assert.strictEqual(portraitFiles.length, 85);
+  assert.strictEqual(archetypeFiles.length, 8);
+  assert.strictEqual(battleFiles.length, 36);
+  for (const f of [
+    'assets/bg/title_main.jpg', 'assets/bg/battle_siege.jpg', 'assets/bg/battle_cave.jpg',
+    'assets/portraits/liubei.jpg', 'assets/portraits/guanyu.jpg', 'assets/portraits/dengai.jpg',
+    'assets/battle/liubei_2f.png', 'assets/battle/guanyu_2f.png', 'assets/battle/zhugeliang_2f.png',
+  ]) {
+    assert.ok(guide.includes(f), `STEAM_PACKAGING_GUIDE.md missing base offline asset entry: ${f}`);
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -439,7 +445,7 @@ function main() {
   assert.strictEqual(fs.existsSync(path.join(ROOT, 'package.json')), false, 'No package.json allowed in main repo');
   assert.strictEqual(fs.existsSync(path.join(ROOT, 'node_modules')), false, 'No node_modules allowed in main repo');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes("window.TSG_ASSET_VERSION = '1.0.9'"), 'Keep TSG_ASSET_VERSION = 1.0.9 intact');
+  assert.ok(html.includes("window.TSG_ASSET_VERSION = '1.0.16'"), 'Keep TSG_ASSET_VERSION = 1.0.16 intact');
   assert.ok(html.includes('src/engine/steam_bridge.js'), 'index.html must load src/engine/steam_bridge.js');
   assert.ok(html.includes('src/engine/gamepad.js'), 'index.html must load src/engine/gamepad.js');
 

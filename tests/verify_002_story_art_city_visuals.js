@@ -184,7 +184,7 @@ assert.strictEqual(TSG.Sprites.battleCalls.length, 18, '2-frame idle/attack mini
 
 // Verify all 6 external 2-frame spritesheets exist as valid 96x48 PNGs & MANIFEST.battle entries
 const PNG_SIG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-assert.strictEqual(Object.keys(TSG.Assets.MANIFEST.battle || {}).length, 6, 'MANIFEST.battle must register 6 core 2-frame sheets');
+assert.strictEqual(Object.keys(TSG.Assets.MANIFEST.battle || {}).length, 36, 'MANIFEST.battle must register all 36 2-frame sheets');
 for (const cid of expectedCore6) {
   const entry = TSG.CharArtLoader.getEntry(cid);
   assert.ok(entry && typeof entry.spriteSheet === 'string' && entry.spriteSheet.endsWith('_2f.png'), `${cid} must declare *_2f.png spriteSheet`);

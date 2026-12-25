@@ -167,6 +167,10 @@ function bumpConfigVersion(newVer) {
   let aCode = fs.readFileSync(assetsPath, 'utf8');
   aCode = aCode.replace(/return '1\.\d+\.\d+';/, `return '${newVer}';`);
   fs.writeFileSync(assetsPath, aCode, 'utf8');
+  const htmlPath = path.join(ROOT, 'index.html');
+  let hCode = fs.readFileSync(htmlPath, 'utf8');
+  hCode = hCode.replace(/window\.TSG_ASSET_VERSION\s*=\s*'[^']*'/, `window.TSG_ASSET_VERSION = '${newVer}'`);
+  fs.writeFileSync(htmlPath, hCode, 'utf8');
   return newVer;
 }
 
@@ -255,6 +259,7 @@ function main() {
   const assetsPath = path.join(ROOT, 'src', 'engine', 'assets.js');
   let aCode = fs.readFileSync(assetsPath, 'utf8');
   aCode = insertEntriesIntoObject(aCode, 'PORTRAIT_FILES', grouped.portraits);
+  aCode = insertEntriesIntoObject(aCode, 'LIVE_ARCHETYPE_FILES', grouped.archetypes);
   aCode = insertEntriesIntoObject(aCode, 'CORE_BATTLE_FILES', grouped.battle);
   aCode = insertEntriesIntoObject(aCode, 'BG_FILES', grouped.bg);
   aCode = updatePendingPortraitIds(aCode, grouped.portraits.map((x) => x.key));

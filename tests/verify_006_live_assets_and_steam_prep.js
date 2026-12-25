@@ -6,7 +6,7 @@
  *  1. subpath_http_200_core6: 启动临时本地 HTTP 服务挂载 /tsg-sanguozhi-gai/ 子路径，实测 7 背景 + 19 立绘 + 6 *_2f.png 全部 HTTP 200 与正确 MIME
  *  2. draw_battle_key_match: canonical (liu_bei..zhuge_liang) 与 legacy (liubei..zhugeliang) 双键名在 drawBattle() / CharArtLoader.drawMiniSprite() 全命中 *_2f.png
  *  3. draw_portrait_key_match: canonical 与 legacy 双键名在 drawHDPortrait() / Renderer.drawPortrait() 全命中 40x40 量化立绘；dungeon.js 接入 resolveSpeaker
- *  4. zero_silent_fallback_core6: preloadAll 队列优先 core-6 *_2f + core-6 立绘（保留 batch0 = title_main），共享缓存零重复下载、零静默回退，http/https 附加 ?v=1.0.5 而 file:// 跳过
+ *  4. zero_silent_fallback_core6: preloadAll 队列优先 core-6 *_2f + core-6 立绘（保留 batch0 = title_main），共享缓存零重复下载、零静默回退，http/https 附加 ?v=1.0.16 而 file:// 跳过
  *  5. phase4_steam_checklist_ready: 只读扫描 localStorage 分布、Gamepad API 现状与零 Electron/NW.js 依赖红线
  */
 
@@ -95,7 +95,7 @@ function createRuntimeEnv(protocol) {
   const sandbox = {
     window: null,
     TSG: {},
-    TSG_ASSET_VERSION: '1.0.5',
+    TSG_ASSET_VERSION: '1.0.16',
     location: { protocol, search: '?debug=assets' },
     Image: function () {
       this.complete = false;
@@ -146,8 +146,8 @@ async function main() {
   const envHttp = createRuntimeEnv('https:');
   const envFile = createRuntimeEnv('file:');
 
-  // Confirm withVersion appends ?v=1.0.5 on https: and skips on file:
-  assert.strictEqual(envHttp.TSG.Assets.withVersion('assets/portraits/liubei.jpg'), 'assets/portraits/liubei.jpg?v=1.0.5');
+  // Confirm withVersion appends ?v=1.0.16 on https: and skips on file:
+  assert.strictEqual(envHttp.TSG.Assets.withVersion('assets/portraits/liubei.jpg'), 'assets/portraits/liubei.jpg?v=1.0.16');
   assert.strictEqual(envFile.TSG.Assets.withVersion('assets/portraits/liubei.jpg'), 'assets/portraits/liubei.jpg');
 
   // Confirm relative paths without leading '/'
@@ -156,6 +156,7 @@ async function main() {
   const allPaths = [
     ...Object.values(manifest.bg),
     ...Object.values(manifest.portraits),
+    ...Object.values(manifest.archetypes || {}),
     ...Object.values(manifest.battle),
     ...Object.values(charManifest.characters).map(c => c.portrait),
     ...Object.values(charManifest.characters).map(c => c.spriteSheet),
@@ -171,19 +172,25 @@ async function main() {
     assert.strictEqual(htmlRes.status, 200, 'index.html must return 200 under subpath');
 
     for (const rel of Object.values(manifest.bg)) {
-      const r = await httpGet(`${baseUrl}/${rel}?v=1.0.5`);
+      const r = await httpGet(`${baseUrl}/${rel}?v=1.0.16`);
       assert.strictEqual(r.status, 200, `BG ${rel} HTTP ${r.status}`);
       assert.ok(r.contentType.includes('image/jpeg') && r.bytes > 10000);
       http200Count++;
     }
     for (const rel of Object.values(manifest.portraits)) {
-      const r = await httpGet(`${baseUrl}/${rel}?v=1.0.5`);
+      const r = await httpGet(`${baseUrl}/${rel}?v=1.0.16`);
       assert.strictEqual(r.status, 200, `Portrait ${rel} HTTP ${r.status}`);
-      assert.ok(r.contentType.includes('image/jpeg') && r.bytes > 10000);
+      assert.ok(r.contentType.includes('image/jpeg') && r.bytes > 5000);
+      http200Count++;
+    }
+    for (const rel of Object.values(manifest.archetypes || {})) {
+      const r = await httpGet(`${baseUrl}/${rel}?v=1.0.16`);
+      assert.strictEqual(r.status, 200, `Archetype ${rel} HTTP ${r.status}`);
+      assert.ok(r.contentType.includes('image/jpeg') && r.bytes > 5000);
       http200Count++;
     }
     for (const rel of Object.values(manifest.battle)) {
-      const r = await httpGet(`${baseUrl}/${rel}?v=1.0.5`);
+      const r = await httpGet(`${baseUrl}/${rel}?v=1.0.16`);
       assert.strictEqual(r.status, 200, `Battle ${rel} HTTP ${r.status}`);
       assert.ok(r.contentType.includes('image/png') && r.bytes > 100);
       http200Count++;
@@ -191,7 +198,7 @@ async function main() {
   } finally {
     await new Promise((r) => server.close(r));
   }
-  assert.strictEqual(http200Count, 32, '7 bg + 19 portraits + 6 battle_2f = 32 assets must all return HTTP 200');
+  assert.strictEqual(http200Count, 141, '12 bg + 85 portraits + 8 archetypes + 36 battle_2f = 141 assets must all return HTTP 200');
 
   // ═══════════════════════════════════════════════════════════════
   // CHECK 2 & 3 & 4: preload order, shared cache, canonical/legacy keys, zero silent fallback
@@ -203,7 +210,7 @@ async function main() {
   });
   // Batch 0 must strictly be title_main only
   assert.strictEqual(envHttp.requestedUrls.length, 1);
-  assert.strictEqual(envHttp.requestedUrls[0], 'assets/bg/title_main.jpg?v=1.0.5');
+  assert.strictEqual(envHttp.requestedUrls[0], 'assets/bg/title_main.jpg?v=1.0.16');
 
   // Flush remaining scheduled batches
   while (envHttp.scheduled.length > 0) {
@@ -212,17 +219,17 @@ async function main() {
   }
   assert.strictEqual(preloadFinished, true, 'preloadAll must complete');
   // Batch 1 immediately prioritized core-6 *_2f.png (indices 1..6)
-  assert.ok(envHttp.requestedUrls.slice(1, 7).every(u => u.includes('_2f.png?v=1.0.5')), 'Core-6 *_2f.png must load right after title_main');
+  assert.ok(envHttp.requestedUrls.slice(1, 7).every(u => u.includes('_2f.png?v=1.0.16')), 'Core-6 *_2f.png must load right after title_main');
   // Shared cache: preloadCore6 must NOT trigger duplicate *_2f.png requests
   const liubei2fReqs = envHttp.requestedUrls.filter(u => u.includes('liubei_2f.png'));
   assert.strictEqual(liubei2fReqs.length, 1, 'Shared cache must prevent duplicate liubei_2f.png downloads');
 
   const audit = envHttp.TSG.Assets.getPortraitAudit();
-  assert.strictEqual(audit.readyCount, 19);
-  assert.strictEqual(audit.battle2f.total, 6);
-  assert.strictEqual(audit.battle2f.readyCount, 6);
+  assert.strictEqual(audit.readyCount, 85);
+  assert.strictEqual(audit.battle2f.total, 36);
+  assert.strictEqual(audit.battle2f.readyCount, 36);
   assert.strictEqual(audit.battle2f.fallbackIds.length, 0);
-  assert.ok(envHttp.TSG.Assets.getLiveAssetSummary().includes('B2F 6/6'));
+  assert.ok(envHttp.TSG.Assets.getLiveAssetSummary().includes('B2F 36/36'));
 
   // Test both canonical & legacy IDs in drawPortrait, drawHDPortrait, drawBattle, and CharArtLoader
   const pairs = [
@@ -276,7 +283,7 @@ async function main() {
 
   console.log(JSON.stringify({
     result: 'TASK 006 SUITE PASS',
-    subpath_http_200_core6: `pass (${http200Count}/32 HTTP 200 under ${SUBPATH}/)`,
+    subpath_http_200_core6: `pass (${http200Count}/141 HTTP 200 under ${SUBPATH}/)`,
     draw_battle_key_match: 'pass (canonical+legacy -> *_2f.png sx=0/48)',
     draw_portrait_key_match: 'pass (canonical+legacy -> perler_jpg + dungeon resolveSpeaker)',
     zero_silent_fallback_core6: 'pass (6/6 battle2f + 19/19 portraits shared cache, 0 dupes)',

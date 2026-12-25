@@ -4,45 +4,146 @@
   // 本地高清立绘与资产预加载器（兼容 file:// 双击，仅使用 Image + drawImage，严禁 fetch / getImageData）
   // Task 001：精确 MANIFEST 零 404 盲探 + 分批非阻塞预加载 + 全量配对审计
   var PORTRAIT_FILES = {
+    buzhi: 'assets/portraits/buzhi.jpg',
+    caimao: 'assets/portraits/caimao.jpg',
     caocao: 'assets/portraits/caocao.jpg',
+    caoren: 'assets/portraits/caoren.jpg',
+    chengong: 'assets/portraits/chengong.jpg',
+    chengpu: 'assets/portraits/chengpu.jpg',
+    chengyu: 'assets/portraits/chengyu.jpg',
+    chengyuanzhi: 'assets/portraits/chengyuanzhi.jpg',
+    cuiyan: 'assets/portraits/cuiyan.jpg',
     dengai: 'assets/portraits/dengai.jpg',
+    dengmao: 'assets/portraits/dengmao.jpg',
+    dongzhuo: 'assets/portraits/dongzhuo.jpg',
+    duji: 'assets/portraits/duji.jpg',
+    duyu: 'assets/portraits/duyu.jpg',
+    ganning: 'assets/portraits/ganning.jpg',
     guanyu: 'assets/portraits/guanyu.jpg',
     guohuai: 'assets/portraits/guohuai.jpg',
+    guojia: 'assets/portraits/guojia.jpg',
+    guyong: 'assets/portraits/guyong.jpg',
+    heqi: 'assets/portraits/heqi.jpg',
+    huanggai: 'assets/portraits/huanggai.jpg',
+    huangjin: 'assets/portraits/huangjin.jpg',
+    huangyueying: 'assets/portraits/huangyueying.jpg',
+    huangzhong: 'assets/portraits/huangzhong.jpg',
+    huaxiong: 'assets/portraits/huaxiong.jpg',
+    hubao: 'assets/portraits/hubao.jpg',
+    jiangwei: 'assets/portraits/jiangwei.jpg',
+    jianyon: 'assets/portraits/jianyon.jpg',
+    jinbing: 'assets/portraits/jinbing.jpg',
+    jingbing: 'assets/portraits/jingbing.jpg',
+    kebineng: 'assets/portraits/kebineng.jpg',
     liubei: 'assets/portraits/liubei.jpg',
+    lukang: 'assets/portraits/lukang.jpg',
     lumeng: 'assets/portraits/lumeng.jpg',
+    luoxian: 'assets/portraits/luoxian.jpg',
     luxun: 'assets/portraits/luxun.jpg',
+    lvbu: 'assets/portraits/lvbu.jpg',
+    lvkai: 'assets/portraits/lvkai.jpg',
+    machao: 'assets/portraits/machao.jpg',
+    manchong: 'assets/portraits/manchong.jpg',
+    mazhong: 'assets/portraits/mazhong.jpg',
+    menghuo: 'assets/portraits/menghuo.jpg',
     pangtong: 'assets/portraits/pangtong.jpg',
+    qiangdi: 'assets/portraits/qiangdi.jpg',
+    qiaozhou: 'assets/portraits/qiaozhou.jpg',
+    shanyue: 'assets/portraits/shanyue.jpg',
+    shanzei: 'assets/portraits/shanzei.jpg',
+    shuijun: 'assets/portraits/shuijun.jpg',
     simayan: 'assets/portraits/simayan.jpg',
     simayi: 'assets/portraits/simayi.jpg',
+    simazhao: 'assets/portraits/simazhao.jpg',
+    sunce: 'assets/portraits/sunce.jpg',
+    sunjian: 'assets/portraits/sunjian.jpg',
+    taishici: 'assets/portraits/taishici.jpg',
+    tianchou: 'assets/portraits/tianchou.jpg',
+    tianyu: 'assets/portraits/tianyu.jpg',
     weiyan: 'assets/portraits/weiyan.jpg',
+    wenchou: 'assets/portraits/wenchou.jpg',
+    wudang: 'assets/portraits/wudang.jpg',
     xiahouba: 'assets/portraits/xiahouba.jpg',
+    xiahoudun: 'assets/portraits/xiahoudun.jpg',
+    xiahouyuan: 'assets/portraits/xiahouyuan.jpg',
+    xiliang: 'assets/portraits/xiliang.jpg',
+    xuchu: 'assets/portraits/xuchu.jpg',
+    xunyou: 'assets/portraits/xunyou.jpg',
+    yanliang: 'assets/portraits/yanliang.jpg',
+    yongkai: 'assets/portraits/yongkai.jpg',
+    yuanshao: 'assets/portraits/yuanshao.jpg',
+    zhangbao: 'assets/portraits/zhangbao.jpg',
     zhangfei: 'assets/portraits/zhangfei.jpg',
+    zhanghe: 'assets/portraits/zhanghe.jpg',
     zhangjiao: 'assets/portraits/zhangjiao.jpg',
+    zhangliang: 'assets/portraits/zhangliang.jpg',
     zhangliao: 'assets/portraits/zhangliao.jpg',
+    zhanglu: 'assets/portraits/zhanglu.jpg',
+    zhangren: 'assets/portraits/zhangren.jpg',
+    zhangyi_ni: 'assets/portraits/zhangyi_ni.jpg',
+    zhangzhao: 'assets/portraits/zhangzhao.jpg',
     zhaoyun: 'assets/portraits/zhaoyun.jpg',
+    zhonghui: 'assets/portraits/zhonghui.jpg',
+    zhongyao: 'assets/portraits/zhongyao.jpg',
     zhouyu: 'assets/portraits/zhouyu.jpg',
     zhugejin: 'assets/portraits/zhugejin.jpg',
     zhugeliang: 'assets/portraits/zhugeliang.jpg',
+    zhuhuan: 'assets/portraits/zhuhuan.jpg',
   };
 
-  var PENDING_PORTRAIT_IDS = ['menghuo', 'tianyu', 'lukang', 'wudang', 'qiangdi'];
+  var PENDING_PORTRAIT_IDS = [];
 
   var BG_FILES = {
-    title_main: 'assets/bg/title_main.jpg',
-    battle_siege: 'assets/bg/battle_siege.jpg',
     battle_cave: 'assets/bg/battle_cave.jpg',
-    battle_plain: 'assets/bg/battle_plain.jpg',
+    battle_chibi: 'assets/bg/battle_chibi.jpg',
     battle_forest: 'assets/bg/battle_forest.jpg',
+    battle_hulao: 'assets/bg/battle_hulao.jpg',
+    battle_jianye: 'assets/bg/battle_jianye.jpg',
     battle_mountain: 'assets/bg/battle_mountain.jpg',
+    battle_plain: 'assets/bg/battle_plain.jpg',
+    battle_siege: 'assets/bg/battle_siege.jpg',
     battle_water: 'assets/bg/battle_water.jpg',
+    battle_wuzhang: 'assets/bg/battle_wuzhang.jpg',
+    ending_shuhan: 'assets/bg/ending_shuhan.jpg',
+    title_main: 'assets/bg/title_main.jpg',
   };
 
   var CORE_BATTLE_FILES = {
-    liubei_2f: 'assets/battle/liubei_2f.png',
-    guanyu_2f: 'assets/battle/guanyu_2f.png',
-    zhangfei_2f: 'assets/battle/zhangfei_2f.png',
-    zhaoyun_2f: 'assets/battle/zhaoyun_2f.png',
     caocao_2f: 'assets/battle/caocao_2f.png',
+    caoren_2f: 'assets/battle/caoren_2f.png',
+    dengai_2f: 'assets/battle/dengai_2f.png',
+    dongzhuo_2f: 'assets/battle/dongzhuo_2f.png',
+    ganning_2f: 'assets/battle/ganning_2f.png',
+    guanyu_2f: 'assets/battle/guanyu_2f.png',
+    guohuai_2f: 'assets/battle/guohuai_2f.png',
+    guojia_2f: 'assets/battle/guojia_2f.png',
+    huangzhong_2f: 'assets/battle/huangzhong_2f.png',
+    huaxiong_2f: 'assets/battle/huaxiong_2f.png',
+    jiangwei_2f: 'assets/battle/jiangwei_2f.png',
+    jianyon_2f: 'assets/battle/jianyon_2f.png',
+    liubei_2f: 'assets/battle/liubei_2f.png',
+    lumeng_2f: 'assets/battle/lumeng_2f.png',
+    luxun_2f: 'assets/battle/luxun_2f.png',
+    lvbu_2f: 'assets/battle/lvbu_2f.png',
+    machao_2f: 'assets/battle/machao_2f.png',
+    pangtong_2f: 'assets/battle/pangtong_2f.png',
+    simayan_2f: 'assets/battle/simayan_2f.png',
+    simayi_2f: 'assets/battle/simayi_2f.png',
+    simazhao_2f: 'assets/battle/simazhao_2f.png',
+    sunce_2f: 'assets/battle/sunce_2f.png',
+    taishici_2f: 'assets/battle/taishici_2f.png',
+    weiyan_2f: 'assets/battle/weiyan_2f.png',
+    xiahoudun_2f: 'assets/battle/xiahoudun_2f.png',
+    xiahouyuan_2f: 'assets/battle/xiahouyuan_2f.png',
+    xuchu_2f: 'assets/battle/xuchu_2f.png',
+    yuanshao_2f: 'assets/battle/yuanshao_2f.png',
+    zhangfei_2f: 'assets/battle/zhangfei_2f.png',
+    zhanghe_2f: 'assets/battle/zhanghe_2f.png',
+    zhangjiao_2f: 'assets/battle/zhangjiao_2f.png',
+    zhangliao_2f: 'assets/battle/zhangliao_2f.png',
+    zhaoyun_2f: 'assets/battle/zhaoyun_2f.png',
+    zhonghui_2f: 'assets/battle/zhonghui_2f.png',
+    zhouyu_2f: 'assets/battle/zhouyu_2f.png',
     zhugeliang_2f: 'assets/battle/zhugeliang_2f.png',
   };
 
@@ -79,6 +180,17 @@
     arch_commoner: 'assets/portraits/archetypes/arch_commoner.jpg',
   };
 
+  var LIVE_ARCHETYPE_FILES = {
+    arch_civil_official: 'assets/portraits/archetypes/arch_civil_official.jpg',
+    arch_commoner: 'assets/portraits/archetypes/arch_commoner.jpg',
+    arch_frontier: 'assets/portraits/archetypes/arch_frontier.jpg',
+    arch_general_heavy: 'assets/portraits/archetypes/arch_general_heavy.jpg',
+    arch_general_light: 'assets/portraits/archetypes/arch_general_light.jpg',
+    arch_general_old: 'assets/portraits/archetypes/arch_general_old.jpg',
+    arch_scribe: 'assets/portraits/archetypes/arch_scribe.jpg',
+    arch_strategist: 'assets/portraits/archetypes/arch_strategist.jpg',
+  };
+
   // Task 16.5 · 5 大标志性战役/结局背景与 6 大地形兜底路由（缺图零 404 静默回退）
   var LANDMARK_BG_ROUTES = {
     hulao:         { bgKey: 'battle_hulao',  fallbackMode: 'siege',  weatherHint: 'clear', particlePreset: 'embers',      label: '虎牢关烽烟' },
@@ -112,7 +224,7 @@
     if (typeof window !== 'undefined' && window.TSG_ASSET_VERSION) {
       return String(window.TSG_ASSET_VERSION);
     }
-    return '1.0.9';
+    return '1.0.16';
   }
 
   function setAssetVersion(ver) {
@@ -212,7 +324,7 @@
       archetypes[akKey] = {
         path: ARCHETYPE_FILES[akKey],
         tier: 'T2',
-        status: 'planned',
+        status: Object.prototype.hasOwnProperty.call(LIVE_ARCHETYPE_FILES, akKey) ? 'ready' : 'planned',
       };
     });
 
@@ -233,7 +345,11 @@
       bg[bk] = { path: BG_FILES[bk], tier: 'T1', status: 'ready' };
     });
     Object.keys(PLANNED_BG_FILES).forEach(function (bk2) {
-      bg[bk2] = { path: PLANNED_BG_FILES[bk2], tier: 'T2', status: 'planned' };
+      bg[bk2] = {
+        path: PLANNED_BG_FILES[bk2],
+        tier: 'T2',
+        status: Object.prototype.hasOwnProperty.call(BG_FILES, bk2) ? 'ready' : 'planned',
+      };
     });
 
     var audio = {};
@@ -257,6 +373,26 @@
 
   var CATALOG = buildFullCatalog();
 
+  function buildPortraitIds() {
+    var base = [
+      'liubei', 'guanyu', 'zhangfei', 'zhaoyun',
+      'zhugeliang', 'pangtong', 'weiyan', 'zhangjiao',
+      'caocao', 'zhouyu', 'simayi', 'simayan',
+      'zhangliao', 'zhugejin', 'luxun', 'lumeng',
+      'xiahouba', 'guohuai', 'menghuo', 'tianyu',
+      'dengai', 'lukang', 'wudang', 'qiangdi',
+    ];
+    var out = [];
+    var seen = {};
+    base.forEach(function (id) {
+      if (id && !seen[id]) { seen[id] = true; out.push(id); }
+    });
+    Object.keys(PORTRAIT_FILES).sort().forEach(function (id) {
+      if (id && !seen[id]) { seen[id] = true; out.push(id); }
+    });
+    return out;
+  }
+
   // 仅在 http:/https: 协议下附加缓存穿透版本号，file:// 与无 protocol 无头环境严格跳过
   function withVersion(relPath) {
     if (!relPath || typeof relPath !== 'string') return relPath;
@@ -268,15 +404,7 @@
   }
 
   TSG.Assets = {
-    PORTRAIT_IDS: [
-      'liubei', 'guanyu', 'zhangfei', 'zhaoyun',
-      'zhugeliang', 'pangtong', 'weiyan', 'zhangjiao',
-      'caocao', 'zhouyu', 'simayi', 'simayan',
-      // P3-2 · 支线与后期新增 12 组角色 ID（未落盘项不盲探 404，自动静默降级至 24×24 像素头像）
-      'zhangliao', 'zhugejin', 'luxun', 'lumeng',
-      'xiahouba', 'guohuai', 'menghuo', 'tianyu',
-      'dengai', 'lukang', 'wudang', 'qiangdi',
-    ],
+    PORTRAIT_IDS: buildPortraitIds(),
     PENDING_PORTRAIT_IDS: PENDING_PORTRAIT_IDS,
     TASK14_PORTRAIT_IDS: TASK14_PORTRAIT_IDS,
     ARCHETYPE_FILES: ARCHETYPE_FILES,
@@ -293,7 +421,7 @@
       bg: BG_FILES,
       portraits: PORTRAIT_FILES,
       pendingPortraits: PENDING_PORTRAIT_IDS,
-      archetypes: {},
+      archetypes: LIVE_ARCHETYPE_FILES,
       battle: CORE_BATTLE_FILES,
       tiles: {},
     },
@@ -933,7 +1061,9 @@
       var ext = TSG.ROSTER_EXT || {};
       for (var i = 0; i < manifestPortraitKeys.length; i++) {
         var pid = manifestPortraitKeys[i];
-        if (core[pid] || ext[pid]) {
+        var inCatalog = !!(TSG.RosterCatalog && typeof TSG.RosterCatalog.getById === 'function' && TSG.RosterCatalog.getById(pid));
+        var inTask14 = TASK14_PORTRAIT_IDS.some(function (t) { return resolveAssetId(t) === pid; });
+        if (core[pid] || ext[pid] || inCatalog || inTask14) {
           pairedPortraits.push(pid);
         } else {
           orphanedPortraits.push(pid);

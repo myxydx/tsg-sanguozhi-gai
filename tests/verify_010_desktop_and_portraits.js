@@ -184,7 +184,7 @@ function main() {
   try {
     execFileSync(process.execPath, [path.join(ROOT, 'tools', 'build_desktop.js'), '--target=all', '--out=' + tmpOut], { encoding: 'utf8' });
     const manifest = JSON.parse(fs.readFileSync(path.join(tmpOut, 'build_manifest.json'), 'utf8'));
-    assert.strictEqual(manifest.assetVersion, '1.0.9');
+    assert.strictEqual(manifest.assetVersion, '1.0.16');
     assert.strictEqual(manifest.requiredAssetsCount, 32);
     const eHtml = fs.readFileSync(path.join(tmpOut, 'electron', 'app', 'index.html'), 'utf8');
     assert.ok(eHtml.includes('steam_cloud_adapter.js'), 'Electron staged app/index.html must load steam_cloud_adapter.js');
@@ -219,11 +219,11 @@ function main() {
     dengai: 'BA48A596875C',
   };
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes("window.TSG_ASSET_VERSION = '1.0.9'"), 'index.html must be v1.0.9');
+  assert.ok(html.includes("window.TSG_ASSET_VERSION = '1.0.16'"), 'index.html must be v1.0.16');
 
   const httpsEnv = makeSandbox('https:');
   ['src/config.js', 'src/data/generals.js', 'src/data/roster_ext.js', 'src/engine/assets.js'].forEach((f) => loadInto(httpsEnv, f));
-  assert.strictEqual(httpsEnv.TSG.Assets.withVersion('assets/portraits/dengai.jpg'), 'assets/portraits/dengai.jpg?v=1.0.9');
+  assert.strictEqual(httpsEnv.TSG.Assets.withVersion('assets/portraits/dengai.jpg'), 'assets/portraits/dengai.jpg?v=1.0.16');
   assert.strictEqual(env.TSG.Assets.withVersion('assets/portraits/dengai.jpg'), 'assets/portraits/dengai.jpg');
 
   const dCtx = makeNoopCtx();

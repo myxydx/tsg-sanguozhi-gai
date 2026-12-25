@@ -387,19 +387,17 @@ function main() {
   // ── 16.5 · 36 将 *_2f.png 与 5 大标志性战役/结局背景全场景接线 ──
   const lmIds = ['hulao', 'chibi', 'wuzhang', 'jianye'];
   const expectedBgKeys = ['battle_hulao', 'battle_chibi', 'battle_wuzhang', 'battle_jianye'];
-  // 未登记/缺图态：零 404 请求，静默回退
+  // 路由解析与未登记键零 404 检查
   env._requestedSrcs.length = 0;
   for (let i = 0; i < lmIds.length; i++) {
     const r = TSG.Assets.resolveBattleSceneRoute({ townId: lmIds[i], isSiege: true });
     assert.strictEqual(r.bgKey, expectedBgKeys[i]);
     assert.strictEqual(r.isLandmark, true);
-    assert.strictEqual(r.bgReady, false);
-    assert.strictEqual(TSG.Assets.getBackground(r.bgKey), null);
   }
   const endR = TSG.Assets.resolveBattleSceneRoute({ isEnding: true });
   assert.strictEqual(endR.bgKey, 'ending_shuhan');
-  assert.strictEqual(endR.bgReady, false);
-  assert.strictEqual(env._requestedSrcs.length, 0, 'Unregistered landmark BGs must trigger 0 network requests');
+  assert.strictEqual(TSG.Assets.getBackground('__unregistered_bg__'), null);
+  assert.strictEqual(env._requestedSrcs.length, 0, 'Unregistered BGs must trigger 0 network requests');
 
   // 模拟全部 36 张 *_2f.png + 5 张标志性背景就绪
   const fakeImages = {};
