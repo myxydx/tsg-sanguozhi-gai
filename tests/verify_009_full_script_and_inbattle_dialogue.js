@@ -302,6 +302,24 @@ function main() {
   assert.strictEqual(fs.existsSync(path.join(ROOT, 'package.json')), false);
   assert.strictEqual(fs.existsSync(path.join(ROOT, 'node_modules')), false);
 
+  // Task 11.5 · 升级为全 6 文件文案去污名化扫描器（只读不改剧本）
+  const { scanAll } = require('../tools/scan_text_audit.js');
+  const auditReport = scanAll();
+  fs.mkdirSync(path.join(ROOT, 'tests/reports'), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, 'tests/reports/text_audit_latest.json'), JSON.stringify(auditReport, null, 2), 'utf8');
+  assert.strictEqual(auditReport.filesScanned.length, 6, 'Text audit must scan all 6 story files');
+  for (const actNum of [1, 2, 3, 4]) {
+    const actFile = `data/story/act${actNum}_events.json`;
+    assert.strictEqual(auditReport.summary.byFile[actFile].p0, 0, `${actFile} must keep 0 P0 findings`);
+  }
+  // 确认可检出 GPT 审计指出的已知 P0/P1 条目并正确分类
+  const storyP0Terms = new Set(auditReport.findings.filter((f) => f.file === 'src/data/story.js' && f.severity === 'P0').map((f) => f.term));
+  for (const expectedTerm of ['黄巾贼', '黄巾流寇', '妖法', '太平妖术', '妖阵', '乱世病根', '山贼', '毛贼', '贼人']) {
+    assert.ok(storyP0Terms.has(expectedTerm), `Text audit scanner must capture known P0 term "${expectedTerm}" in src/data/story.js`);
+  }
+  const hasCategories = ['player_dialogue', 'historical_quote'].every((c) => auditReport.summary.byCategory[c] > 0);
+  assert.ok(hasCategories, 'Text audit must distinguish player_dialogue and historical_quote');
+
   console.log(JSON.stringify({
     result: 'TASK 009 SUITE PASS',
     on_battle_open_hook_wired: `pass (${totalOpenBeats} hulao beats, render-before-box, locked input, confirm/click/gamepad A ok)`,
@@ -310,6 +328,7 @@ function main() {
     safe_area_390x844_no_overlap: `pass (${sa.checkedBeats} beats x ${sa.checkedViewports} viewports)`,
     zero_balance_regression: 'pass (54 rows, normal 100%, 0 timeout, 0 skip)',
     ux_simplifications: 'pass (no forge, no campBuffs, no siegeReward, legacy saves migrated)',
+    text_audit_6_files: `pass (${auditReport.summary.totalFindings} findings: P0=${auditReport.summary.p0Count}, P1=${auditReport.summary.p1Count}, act1..4 P0=0)`,
   }));
 }
 

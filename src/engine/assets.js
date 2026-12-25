@@ -74,6 +74,136 @@
     return '1.0.9';
   }
 
+  function setAssetVersion(ver) {
+    if (!ver) return getAssetVersion();
+    var v = String(ver);
+    if (typeof window !== 'undefined') {
+      window.TSG_ASSET_VERSION = v;
+    }
+    return v;
+  }
+
+  // Task 11.4 · 全量资产生产目录 CATALOG（仅声明式映射，未落盘项不发 404 请求）
+  var PLANNED_BG_FILES = {
+    battle_hulao: 'assets/bg/battle_hulao.jpg',
+    battle_chibi: 'assets/bg/battle_chibi.jpg',
+    battle_wuzhang: 'assets/bg/battle_wuzhang.jpg',
+    battle_jianye: 'assets/bg/battle_jianye.jpg',
+    ending_shuhan: 'assets/bg/ending_shuhan.jpg',
+  };
+
+  var AUDIO_CATALOG_FILES = {
+    bgm_title: { path: 'assets/audio/bgm_title.mp3', tier: 'T1', group: 'spec07' },
+    bgm_chronicle: { path: 'assets/audio/bgm_chronicle.mp3', tier: 'T1', group: 'spec07' },
+    bgm_world: { path: 'assets/audio/bgm_world.mp3', tier: 'T1', group: 'spec07' },
+    bgm_dungeon: { path: 'assets/audio/bgm_dungeon.mp3', tier: 'T1', group: 'spec07' },
+    bgm_battle: { path: 'assets/audio/bgm_battle.mp3', tier: 'T1', group: 'spec07' },
+    bgm_boss: { path: 'assets/audio/bgm_boss.mp3', tier: 'T1', group: 'spec07' },
+    bgm_ending_hist: { path: 'assets/audio/bgm_ending_hist.mp3', tier: 'T2', group: 'ending' },
+    bgm_epitaph: { path: 'assets/audio/bgm_epitaph.mp3', tier: 'T2', group: 'ending' },
+  };
+
+  var T1_IDS = [
+    'liubei', 'guanyu', 'zhangfei', 'zhaoyun', 'zhugeliang', 'caocao',
+    'huangzhong', 'machao', 'weiyan', 'jiangwei', 'pangtong',
+    'zhangjiao', 'lvbu', 'dongzhuo', 'yuanshao', 'zhouyu',
+    'simayi', 'simazhao', 'simayan', 'dengai', 'zhonghui',
+  ];
+
+  var T2_IDS = [
+    'zhangliao', 'zhugejin', 'luxun', 'lumeng', 'xiahouba', 'guohuai',
+    'menghuo', 'tianyu', 'lukang', 'wudang', 'qiangdi',
+    'jianyon', 'huaxiong', 'caoren', 'zhanghe', 'guojia',
+    'xiahoudun', 'xiahouyuan', 'xuchu', 'sunce', 'ganning', 'taishici',
+    'duyu', 'chengpu', 'huanggai', 'sunjian', 'chengong', 'caimao',
+    'yanliang', 'wenchou', 'zhangbao', 'zhangliang', 'huangyueying', 'tianchou',
+  ];
+
+  var BATTLE_2F_PLANNED_IDS = [
+    // 6 ready + 30 planned = 36 total
+    'liubei', 'guanyu', 'zhangfei', 'zhaoyun', 'caocao', 'zhugeliang',
+    'huangzhong', 'machao', 'weiyan', 'jiangwei', 'pangtong',
+    'zhangjiao', 'lvbu', 'dongzhuo', 'yuanshao', 'zhouyu',
+    'simayi', 'simazhao', 'simayan', 'dengai', 'zhonghui',
+    'zhangliao', 'huaxiong', 'caoren', 'zhanghe', 'jianyon',
+    'guojia', 'xiahoudun', 'xiahouyuan', 'xuchu', 'sunce',
+    'ganning', 'taishici', 'luxun', 'lumeng', 'guohuai',
+  ];
+
+  var EXTRA_SIDE_PORTRAITS = ['huangyueying', 'tianchou'];
+
+  function getTierForId(id) {
+    if (T1_IDS.indexOf(id) >= 0) return 'T1';
+    if (T2_IDS.indexOf(id) >= 0) return 'T2';
+    return 'T3';
+  }
+
+  function buildFullCatalog() {
+    var portraits = {};
+    var allIds = [];
+    var seen = {};
+    function addId(id) {
+      if (!id || seen[id]) return;
+      seen[id] = true;
+      allIds.push(id);
+    }
+    if (TSG.GENERALS) Object.keys(TSG.GENERALS).forEach(addId);
+    if (TSG.ROSTER_EXT) Object.keys(TSG.ROSTER_EXT).forEach(addId);
+    Object.keys(PORTRAIT_FILES).forEach(addId);
+    PENDING_PORTRAIT_IDS.forEach(addId);
+    EXTRA_SIDE_PORTRAITS.forEach(addId);
+
+    for (var i = 0; i < allIds.length; i++) {
+      var pid = allIds[i];
+      var isReady = Object.prototype.hasOwnProperty.call(PORTRAIT_FILES, pid);
+      var isP1 = PENDING_PORTRAIT_IDS.indexOf(pid) >= 0;
+      portraits[pid] = {
+        path: PORTRAIT_FILES[pid] || ('assets/portraits/' + pid + '.jpg'),
+        tier: getTierForId(pid),
+        status: isReady ? 'ready' : (isP1 ? 'pending_p1' : 'planned'),
+      };
+    }
+
+    var battle = {};
+    for (var bi = 0; bi < BATTLE_2F_PLANNED_IDS.length; bi++) {
+      var bid = BATTLE_2F_PLANNED_IDS[bi];
+      var bKey = bid + '_2f';
+      var bReady = Object.prototype.hasOwnProperty.call(CORE_BATTLE_FILES, bKey);
+      battle[bKey] = {
+        path: CORE_BATTLE_FILES[bKey] || ('assets/battle/' + bKey + '.png'),
+        tier: getTierForId(bid),
+        status: bReady ? 'ready' : 'planned',
+      };
+    }
+
+    var bg = {};
+    Object.keys(BG_FILES).forEach(function (bk) {
+      bg[bk] = { path: BG_FILES[bk], tier: 'T1', status: 'ready' };
+    });
+    Object.keys(PLANNED_BG_FILES).forEach(function (bk2) {
+      bg[bk2] = { path: PLANNED_BG_FILES[bk2], tier: 'T2', status: 'planned' };
+    });
+
+    var audio = {};
+    Object.keys(AUDIO_CATALOG_FILES).forEach(function (ak) {
+      audio[ak] = {
+        path: AUDIO_CATALOG_FILES[ak].path,
+        tier: AUDIO_CATALOG_FILES[ak].tier,
+        group: AUDIO_CATALOG_FILES[ak].group,
+        status: 'planned',
+      };
+    });
+
+    return {
+      portraits: portraits,
+      battle: battle,
+      bg: bg,
+      audio: audio,
+    };
+  }
+
+  var CATALOG = buildFullCatalog();
+
   // 仅在 http:/https: 协议下附加缓存穿透版本号，file:// 与无 protocol 无头环境严格跳过
   function withVersion(relPath) {
     if (!relPath || typeof relPath !== 'string') return relPath;
@@ -97,6 +227,11 @@
     PENDING_PORTRAIT_IDS: PENDING_PORTRAIT_IDS,
     ID_ALIASES: ID_ALIASES,
     BG_FILES: BG_FILES,
+    PLANNED_BG_FILES: PLANNED_BG_FILES,
+    AUDIO_CATALOG_FILES: AUDIO_CATALOG_FILES,
+    BATTLE_2F_PLANNED_IDS: BATTLE_2F_PLANNED_IDS,
+    EXTRA_SIDE_PORTRAITS: EXTRA_SIDE_PORTRAITS,
+    CATALOG: CATALOG,
     MANIFEST: {
       bg: BG_FILES,
       portraits: PORTRAIT_FILES,
@@ -151,6 +286,78 @@
 
     resolveAssetId: resolveAssetId,
     withVersion: withVersion,
+    getAssetVersion: getAssetVersion,
+    setAssetVersion: setAssetVersion,
+
+    getCatalogEntry: function (category, key) {
+      if (!category || !key || !this.CATALOG || !this.CATALOG[category]) return null;
+      var bucket = this.CATALOG[category];
+      var normKey = resolveAssetId(key);
+      var hitKey = Object.prototype.hasOwnProperty.call(bucket, key)
+        ? key
+        : (Object.prototype.hasOwnProperty.call(bucket, normKey)
+          ? normKey
+          : (category === 'battle' && Object.prototype.hasOwnProperty.call(bucket, normKey + '_2f') ? (normKey + '_2f') : null));
+      if (!hitKey) return null;
+      var entry = bucket[hitKey];
+      var manBucket = this.MANIFEST && this.MANIFEST[category];
+      var inManifest = !!(manBucket && Object.prototype.hasOwnProperty.call(manBucket, hitKey));
+      return {
+        key: hitKey,
+        path: entry.path,
+        tier: entry.tier,
+        status: entry.status,
+        isReady: entry.status === 'ready' || inManifest,
+      };
+    },
+
+    getCatalogSummary: function () {
+      var cat = this.CATALOG || {};
+      function countBucket(bucket) {
+        var ready = 0, pendingP1 = 0, planned = 0;
+        var keys = Object.keys(bucket || {});
+        for (var i = 0; i < keys.length; i++) {
+          var st = bucket[keys[i]].status;
+          if (st === 'ready') ready++;
+          else if (st === 'pending_p1') pendingP1++;
+          else planned++;
+        }
+        return { ready: ready, pendingP1: pendingP1, planned: planned, total: keys.length };
+      }
+      return {
+        portraits: countBucket(cat.portraits),
+        battle: countBucket(cat.battle),
+        bg: countBucket(cat.bg),
+        audio: countBucket(cat.audio),
+      };
+    },
+
+    // 将已通过人工预览验收的新素材热登记进运行时 MANIFEST（未登记前严禁盲探 404）
+    registerReadyAsset: function (category, key, relPath) {
+      if (!category || !key) return false;
+      var normKey = resolveAssetId(key);
+      var targetKey = (category === 'battle' && normKey.slice(-3) !== '_2f') ? (normKey + '_2f') : normKey;
+      if (!this.CATALOG[category]) this.CATALOG[category] = {};
+      var pathVal = relPath || (this.CATALOG[category][targetKey] && this.CATALOG[category][targetKey].path);
+      if (!pathVal) return false;
+      this.CATALOG[category][targetKey] = Object.assign({}, this.CATALOG[category][targetKey], {
+        path: pathVal,
+        tier: (this.CATALOG[category][targetKey] && this.CATALOG[category][targetKey].tier) || getTierForId(normKey),
+        status: 'ready',
+      });
+      if (this.MANIFEST[category]) {
+        this.MANIFEST[category][targetKey] = pathVal;
+      }
+      if (category === 'portraits') {
+        delete this.pixelCache[normKey];
+        if (Array.isArray(this.MANIFEST.pendingPortraits)) {
+          this.MANIFEST.pendingPortraits = this.MANIFEST.pendingPortraits.filter(function (x) { return x !== normKey; });
+        }
+        if (this.PORTRAIT_IDS.indexOf(normKey) < 0) this.PORTRAIT_IDS.push(normKey);
+      }
+      this._assetRevision++;
+      return true;
+    },
 
     // 统一按 MANIFEST 查询可选资产（未登记不发 404 请求，支持 canonical/legacy 别名与 *_2f 自动匹配）
     get: function (category, key) {

@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>季汉本纪 · 本地视听素材总览与一键验收墙</title>
+  <style>
+    :root {
+      --bg: #0E0D0C;
+      --panel: #171512;
+      --line: #8C6D32;
+      --gold: #C8A252;
+      --jade: #5A8F7B;
+      --red: #B83B2A;
+      --paper: #E6DEC8;
+      --dim: #9C927E;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px 20px 32px;
+      background: var(--bg);
+      color: var(--paper);
+      font-family: "Microsoft YaHei", "PingFang SC", "SimHei", monospace;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      color: var(--gold);
+      letter-spacing: 1px;
+    }
+    .sub {
+      font-size: 12px;
+      color: var(--dim);
+      margin-bottom: 14px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 14px;
+      padding: 10px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    button, select {
+      background: #100E0C;
+      color: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    button:hover { border-color: var(--gold); }
+    button.active { background: #2D2417; border-color: var(--gold); color: var(--gold); font-weight: bold; }
+    button.export { background: #1C2D27; border-color: var(--jade); }
+    .spacer { flex: 1; }
+    .summary-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+    .stat-card b { color: var(--gold); font-size: 14px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .grid.bg-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+    .grid.audio-grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+    .card {
+      background: var(--panel);
+      border: 1px solid #4A4030;
+      border-radius: 6px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card.missing { border-color: var(--red); background: #1A1110; }
+    .card.ready { border-color: var(--jade); }
+    .card.preview_ready { border-color: var(--gold); }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 3px;
+      border: 1px solid currentColor;
+      white-space: nowrap;
+    }
+    .b-ready { color: #7CC4A6; }
+    .b-preview { color: var(--gold); }
+    .b-missing { color: #F07B6B; font-weight: bold; }
+    .b-tier { color: var(--dim); border-color: #5C5240; }
+    .preview-pair {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      background: #0A0908;
+      border: 1px solid #2D271E;
+      border-radius: 4px;
+      padding: 8px;
+      min-height: 116px;
+    }
+    .pixel {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .bg-box {
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      background: #0A0908;
+      border: 1px solid #2D271E;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-size: 12px;
+      color: #F07B6B;
+    }
+    .bg-box img { width: 100%; height: 100%; object-fit: cover; }
+    .meta { font-size: 11px; color: var(--dim); word-break: break-all; }
+    .check-row { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+    audio { width: 100%; height: 32px; }
+    .modal-mask {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      align-items: center;
+      justify-content: center;
+      z-index: 99;
+    }
+    .modal-mask.show { display: flex; }
+    .modal {
+      width: min(680px, 92vw);
+      background: var(--panel);
+      border: 1px solid var(--gold);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .modal textarea {
+      width: 100%;
+      height: 260px;
+      background: #0B0A09;
+      color: var(--paper);
+      border: 1px solid #4A4030;
+      font-family: monospace;
+      font-size: 12px;
+      padding: 8px;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <h1>《季汉本纪》本地视听素材总览与一键验收墙</h1>
+  <div class="sub" id="subMeta">零依赖 file:// 直开 · 零 fetch / 零 getImageData · 严格缺失零 404</div>
+
+  <div class="summary-bar" id="summaryBar"></div>
+
+  <div class="toolbar">
+    <div class="tabs">
+      <button type="button" data-tab="portraits" class="active">立绘对比墙 (67)</button>
+      <button type="button" data-tab="battle2f">2帧精灵动态墙 (36)</button>
+      <button type="button" data-tab="backgrounds">标题与战场背景 (12)</button>
+      <button type="button" data-tab="audio">8首原声BGM试听</button>
+    </div>
+    <select id="tierFilter">
+      <option value="all">全部梯队</option>
+      <option value="T1">T1 主力/Boss</option>
+      <option value="T2">T2 剧情/支线</option>
+      <option value="T3">T3 其余核心将</option>
+    </select>
+    <select id="statusFilter">
+      <option value="all">全部状态</option>
+      <option value="ready">已入库</option>
+      <option value="preview_ready">预览待验收</option>
+      <option value="missing">缺失</option>
+    </select>
+    <span id="spriteControls" style="display:none; gap:6px; align-items:center;">
+      <button type="button" id="btnAnimToggle">暂停动画</button>
+      <button type="button" id="btnSpeedToggle">帧率: 1x</button>
+    </span>
+    <span class="spacer"></span>
+    <button type="button" id="btnSelectMissing">勾选缺失项</button>
+    <button type="button" class="export" id="btnExportJson">导出待入库清单 (JSON)</button>
+    <button type="button" class="export" id="btnExportCsv">导出 CSV</button>
+  </div>
+
+  <div id="contentGrid" class="grid"></div>
+
+  <div class="modal-mask" id="exportModal">
+    <div class="modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <b style="color:var(--gold);" id="modalTitle">导出清单</b>
+        <button type="button" id="btnCloseModal">关闭</button>
+      </div>
+      <textarea id="exportText" readonly></textarea>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" id="btnDownloadExport">下载文件</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../src/config.js"></script>
+  <script src="../src/data/generals.js"></script>
+  <script src="../src/data/roster_ext.js"></script>
+  <script src="../src/data/portraits.js"></script>
+  <script src="../src/engine/assets.js"></script>
+  <script src="../src/engine/audio.js"></script>
+  <script src="asset_review_data.js"></script>
+  <script>
+    (function () {
+      var DATA = window.TSG_ASSET_REVIEW_DATA || { portraits: [], battle2f: [], backgrounds: [], audio: [], summary: {} };
+      var activeTab = 'portraits';
+      var selected = {};
+      var animPlaying = true;
+      var animSpeed = 1;
+      var spriteCanvases = [];
+      var currentFrame = 0;
+      var lastSwap = Date.now();
+      var lastExport = { name: 'intake.json', mime: 'application/json', text: '' };
+
+      function statusBadge(st) {
+        if (st === 'ready') return '<span class="badge b-ready">已入库</span>';
+        if (st === 'preview_ready') return '<span class="badge b-preview">预览待验收</span>';
+        if (st === 'pending_p1') return '<span class="badge b-missing">缺失(P1暂缓)</span>';
+        return '<span class="badge b-missing">缺失</span>';
+      }
+
+      function renderSummary() {
+        var s = DATA.summary || {};
+        var p = s.portraits || { ready: 0, previewReady: 0, total: 0, missing: 0, pendingP1: 0 };
+        var b = s.battle2f || { ready: 0, previewReady: 0, total: 0, missing: 0 };
+        var bg = s.backgrounds || { ready: 0, previewReady: 0, total: 0, missing: 0 };
+        var au = s.audio || { ready: 0, previewReady: 0, total: 0, missing: 0 };
+        document.getElementById('subMeta').textContent =
+          '资产版本 v' + (DATA.assetVersion || '1.0.9') + ' · 生成时间 ' + (DATA.generatedAt || '') + ' · 零 fetch / 零 getImageData / 零 404';
+        document.getElementById('summaryBar').innerHTML =
+          '<div class="stat-card">立绘 (169×169 JPG)<br><b>' + p.ready + ' / ' + p.total + '</b> · 缺口 ' + (p.missing + p.pendingP1) + '（含 P1 暂缓 ' + p.pendingP1 + '）</div>' +
+          '<div class="stat-card">2帧精灵 (96×48 PNG)<br><b>' + b.ready + ' / ' + b.total + '</b> · 缺口 ' + b.missing + '</div>' +
+          '<div class="stat-card">背景图 (JPG)<br><b>' + bg.ready + ' / ' + bg.total + '</b> · 缺口 ' + bg.missing + '</div>' +
+          '<div class="stat-card">原声 BGM (MP3)<br><b>' + au.ready + ' / ' + au.total + '</b> · 缺口 ' + au.missing + '</div>';
+      }
+
+      function drawFallbackPortrait(canvas, id) {
+        var ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        ctx.fillStyle = '#181410';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        var pat = window.TSG && window.TSG.PORTRAITS && window.TSG.PORTRAITS[id];
+        if (!pat) {
+          ctx.fillStyle = '#8C6D32';
+          ctx.font = '12px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('NO PIX', canvas.width / 2, canvas.height / 2 + 4);
+          return;
+        }
+        var pal = pat.palette || {};
+        var grid = pat.grid || [];
+        var cell = Math.max(1, Math.floor(canvas.width / (grid[0] ? grid[0].length : 24)));
+        for (var y = 0; y < grid.length; y++) {
+          var row = grid[y];
+          for (var x = 0; x < row.length; x++) {
+            var ch = row[x];
+            if (!pal[ch]) continue;
+            ctx.fillStyle = pal[ch];
+            ctx.fillRect(x * cell, y * cell, cell, cell);
+          }
+        }
+      }
+
+      function getFilteredList(list) {
+        var tier = document.getElementById('tierFilter').value;
+        var st = document.getElementById('statusFilter').value;
+        return list.filter(function (item) {
+          if (tier !== 'all' && item.tier !== tier) return false;
+          if (st === 'missing') return item.status === 'missing' || item.status === 'pending_p1';
+          if (st !== 'all' && item.status !== st) return false;
+          return true;
+        });
+      }
+
+      function keyFor(cat, id) { return cat + ':' + id; }
+
+      function renderGrid() {
+        spriteCanvases = [];
+        var grid = document.getElementById('contentGrid');
+        var sc = document.getElementById('spriteControls');
+        sc.style.display = activeTab === 'battle2f' ? 'inline-flex' : 'none';
+        grid.className = 'grid' + (activeTab === 'backgrounds' ? ' bg-grid' : (activeTab === 'audio' ? ' audio-grid' : ''));
+        grid.innerHTML = '';
+
+        var list = getFilteredList(DATA[activeTab] || []);
+        list.forEach(function (item) {
+          var card = document.createElement('div');
+          var cls = item.status === 'pending_p1' ? 'missing' : item.status;
+          card.className = 'card ' + cls;
+          var k = keyFor(activeTab, item.id);
+          var checkedAttr = selected[k] ? ' checked' : '';
+
+          if (activeTab === 'portraits') {
+            var imgHtml = item.previewPath
+              ? '<img class="pixel" src="../' + item.previewPath + '" width="84" height="84" alt="' + item.id + '" />'
+              : '<div style="width:84px;height:84px;display:flex;align-items:center;justify-content:center;border:1px dashed #B83B2A;color:#F07B6B;font-size:11px;">缺失JPG</div>';
+            card.innerHTML =
+              '<div class="card-head"><b>' + item.name + ' <small style="color:var(--dim)">' + item.id + '</small></b><span><span class="badge b-tier">' + item.tier + '</span> ' + statusBadge(item.status) + '</span></div>' +
+              '<div class="preview-pair">' + imgHtml + '<canvas class="pixel" width="48" height="48" style="width:72px;height:72px;border:1px solid #3A3224;"></canvas></div>' +
+              '<div class="meta">' + item.targetPath + '</div>' +
+              '<label class="check-row"><input type="checkbox" data-key="' + k + '"' + checkedAttr + ' /> 加入待入库清单</label>';
+            var cv = card.querySelector('canvas');
+            drawFallbackPortrait(cv, item.id);
+          } else if (activeTab === 'battle2f') {
+            card.innerHTML =
+              '<div class="card-head"><b>' + item.name + ' <small style="color:var(--dim)">' + item.key + '</small></b><span><span class="badge b-tier">' + item.tier + '</span> ' + statusBadge(item.status) + '</span></div>' +
+              '<div class="preview-pair"><canvas class="pixel" width="48" height="48" style="width:96px;height:96px;"></canvas></div>' +
+              '<div class="meta">' + item.targetPath + '</div>' +
+              '<label class="check-row"><input type="checkbox" data-key="' + k + '"' + checkedAttr + ' /> 加入待入库清单</label>';
+            var scv = card.querySelector('canvas');
+            if (item.previewPath) {
+              var im = new Image();
+              im.onload = function () { spriteCanvases.push({ cv: scv, img: im, id: item.id }); };
+              im.src = '../' + item.previewPath;
+            } else {
+              var sctx = scv.getContext('2d');
+              sctx.fillStyle = '#1D1211';
+              sctx.fillRect(0, 0, 48, 48);
+              sctx.fillStyle = '#F07B6B';
+              sctx.font = '10px monospace';
+              sctx.textAlign = 'center';
+              sctx.fillText('MISSING', 24, 27);
+            }
+          } else if (activeTab === 'backgrounds') {
+            var bgHtml = item.previewPath
+              ? '<img class="pixel" src="../' + item.previewPath + '" alt="' + item.id + '" />'
+              : '<span>缺失背景 · 运行时程序化兜底</span>';
+            card.innerHTML =
+              '<div class="card-head"><b>' + item.name + ' <small style="color:var(--dim)">' + item.id + '</small></b><span><span class="badge b-tier">' + item.tier + '</span> ' + statusBadge(item.status) + '</span></div>' +
+              '<div class="bg-box">' + bgHtml + '</div>' +
+              '<div class="meta">' + item.targetPath + '</div>' +
+              '<label class="check-row"><input type="checkbox" data-key="' + k + '"' + checkedAttr + ' /> 加入待入库清单</label>';
+          } else {
+            var audioCtrl = item.previewPath
+              ? '<audio controls loop src="../' + item.previewPath + '"></audio><button type="button" data-loop-test="1">跳转末尾3秒测循环点</button>'
+              : '<div style="font-size:11px;color:var(--dim);">未落盘 MP3，当前由 Web Audio 合成器实时演奏</div>';
+            card.innerHTML =
+              '<div class="card-head"><b>' + item.name + ' <small style="color:var(--dim)">' + item.id + '</small></b>' + statusBadge(item.status) + '</div>' +
+              audioCtrl +
+              '<div style="display:flex;gap:6px;"><button type="button" data-synth="' + item.synthKey + '">合成器试听</button><button type="button" data-stop="1">停止</button></div>' +
+              '<div class="meta">' + item.targetPath + '</div>' +
+              '<label class="check-row"><input type="checkbox" data-key="' + k + '"' + checkedAttr + ' /> 加入待入库清单</label>';
+            var btnSynth = card.querySelector('[data-synth]');
+            if (btnSynth) btnSynth.addEventListener('click', function () {
+              if (window.TSG && window.TSG.Audio) {
+                window.TSG.Audio.audioMode = 'synth';
+                window.TSG.Audio.playBGM(item.synthKey, true);
+              }
+            });
+            var btnStop = card.querySelector('[data-stop]');
+            if (btnStop) btnStop.addEventListener('click', function () {
+              if (window.TSG && window.TSG.Audio) window.TSG.Audio.stopBGM();
+            });
+            var btnLoop = card.querySelector('[data-loop-test]');
+            if (btnLoop) btnLoop.addEventListener('click', function () {
+              var au = card.querySelector('audio');
+              if (au && isFinite(au.duration) && au.duration > 3) {
+                au.currentTime = au.duration - 3;
+                au.play();
+              }
+            });
+          }
+
+          var cb = card.querySelector('input[type="checkbox"]');
+          cb.addEventListener('change', function () {
+            if (cb.checked) selected[k] = item;
+            else delete selected[k];
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      function tickSprites() {
+        var now = Date.now();
+        var interval = animSpeed === 2 ? 220 : 440;
+        if (animPlaying && now - lastSwap >= interval) {
+          currentFrame = 1 - currentFrame;
+          lastSwap = now;
+        }
+        for (var i = 0; i < spriteCanvases.length; i++) {
+          var e = spriteCanvases[i];
+          var ctx = e.cv.getContext('2d');
+          ctx.clearRect(0, 0, 48, 48);
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(e.img, currentFrame * 48, 0, 48, 48, 0, 0, 48, 48);
+        }
+        requestAnimationFrame(tickSprites);
+      }
+
+      function openExportModal(title, name, mime, text) {
+        lastExport = { name: name, mime: mime, text: text };
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('exportText').value = text;
+        document.getElementById('exportModal').classList.add('show');
+      }
+
+      document.querySelectorAll('[data-tab]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('[data-tab]').forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          activeTab = btn.getAttribute('data-tab');
+          renderGrid();
+        });
+      });
+      document.getElementById('tierFilter').addEventListener('change', renderGrid);
+      document.getElementById('statusFilter').addEventListener('change', renderGrid);
+      document.getElementById('btnAnimToggle').addEventListener('click', function (ev) {
+        animPlaying = !animPlaying;
+        ev.target.textContent = animPlaying ? '暂停动画' : '播放动画';
+      });
+      document.getElementById('btnSpeedToggle').addEventListener('click', function (ev) {
+        animSpeed = animSpeed === 1 ? 2 : 1;
+        ev.target.textContent = '帧率: ' + animSpeed + 'x';
+      });
+      document.getElementById('btnSelectMissing').addEventListener('click', function () {
+        getFilteredList(DATA[activeTab] || []).forEach(function (item) {
+          if (item.status === 'missing' || item.status === 'pending_p1') {
+            selected[keyFor(activeTab, item.id)] = item;
+          }
+        });
+        renderGrid();
+      });
+      document.getElementById('btnExportJson').addEventListener('click', function () {
+        var items = Object.keys(selected).map(function (k) {
+          var p = k.split(':');
+          return { category: p[0], id: selected[k].id, name: selected[k].name, tier: selected[k].tier, status: selected[k].status, targetPath: selected[k].targetPath };
+        });
+        openExportModal('待入库清单 (JSON · ' + items.length + ' 项)', 'asset_intake_list.json', 'application/json', JSON.stringify({ exportedAt: new Date().toISOString(), count: items.length, items: items }, null, 2));
+      });
+      document.getElementById('btnExportCsv').addEventListener('click', function () {
+        var lines = ['category,id,name,tier,status,targetPath'];
+        Object.keys(selected).forEach(function (k) {
+          var p = k.split(':');
+          var it = selected[k];
+          lines.push([p[0], it.id, it.name, it.tier, it.status, it.targetPath].join(','));
+        });
+        openExportModal('待入库清单 (CSV)', 'asset_intake_list.csv', 'text/csv', lines.join('\n'));
+      });
+      document.getElementById('btnCloseModal').addEventListener('click', function () {
+        document.getElementById('exportModal').classList.remove('show');
+      });
+      document.getElementById('btnDownloadExport').addEventListener('click', function () {
+        var blob = new Blob([lastExport.text], { type: lastExport.mime });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = lastExport.name;
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      });
+
+      renderSummary();
+      renderGrid();
+      requestAnimationFrame(tickSprites);
+    })();
+  </script>
+</body>
+</html>

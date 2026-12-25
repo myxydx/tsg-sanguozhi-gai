@@ -30,6 +30,27 @@
 
 ---
 
+## [v1.0.10-task011] - 2026-12-25
+
+> 执行 `SYNC_HUB [TASK-11] 全量视听素材工程化管线、62将资产缺口审计、背景/BGM占位扩容与文案去污名化扫描器`（隔离分支 `feat/agy-task11-asset-pipeline`，基线 `a9c27bc`）。
+
+### 新增与完善 (Added & Changed)
+- **11.1 全量资产盘点与缺口矩阵导出**（`tools/export_asset_matrix.js`、`docs/ASSET_PRODUCTION_MATRIX.csv`、`preview/asset_review_data.js`）：
+  - 扫描全部 67 名武将（54 核心 + 11 外延独有 + `huangyueying`/`tianchou`）、36 张 2 帧精灵、12 张背景（7 基础 + 5 标志性战役）、8 首 BGM（6 SPEC_07 + 2 结局/挽歌），导出 87 行精确缺口 CSV 与零 `fetch()` 的 `file://` 预览数据包。
+- **11.2 离线批量洗图工具链**（`tools/process_portraits.js`、`tools/process_sprites_2f.js`、`raw_assets/`）：
+  - 零外部依赖 Node.js + PowerShell `.NET System.Drawing`，强制 `NearestNeighbor` 禁用抗锯齿模糊，默认输出至 `preview/output/`（绝不覆盖正式 `assets/`）；支持 `--self-test` 二进制头/透明度/尺寸校验全绿（`169×169` JPG & `96×48` RGBA PNG）。
+- **11.3 本地素材总览与一键验收墙**（`preview/asset_review.html`）：
+  - 零依赖 `file://` 直开、4 页签（立绘对比墙 / 2 帧精灵 `1x/2x` 动态播放墙 / 背景预览 / 8 首 BGM 试听与循环点检测 + 合成器兜底试听），标红缺失项并支持一键导出 JSON / CSV 待入库清单。
+- **11.4 全量资产目录扩容与动态版本号**（`src/engine/assets.js`、`src/engine/audio.js`、`tests/verify_011_asset_pipeline.js`）：
+  - 新增声明式 `TSG.Assets.CATALOG`（67 立绘 / 36 `*_2f` / 12 背景 / 8 BGM）与 `getAssetVersion()` / `setAssetVersion()` / `getCatalogEntry()` / `getCatalogSummary()` / `registerReadyAsset()`；保留 `MANIFEST` 严格零 404；`TSG.Audio` 扩容 2 条结局/挽歌 MP3 通道并支持合成器无报错回退，`getAudioAudit()` 输出全 8 通道。
+- **11.5 全 6 文件文案去污名化扫描器**（`tools/scan_text_audit.js`、`tests/reports/text_audit_latest.json`、`tests/verify_009_full_script_and_inbattle_dialogue.js`）：
+  - 严格只读扫描 `data/story/act1..4_events.json`、`src/data/story.js`、`src/data/story_assets.js`，按 `player_dialogue` / `code_comment` / `historical_quote` 三类精准标记行号与上下文，检出 34 条（P0=16 / P1=18，`act1..4_events.json` P0=0）。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否（严守文案红线，未修改任何 `act1..4_events.json` / `story.js` / `story_assets.js` 正文）。
+
+---
+
 ## [v1.0.9-task010] - 2026-12-25
 
 > 执行 `SYNC_HUB [TASK-10] 后期高难基建与全流程稳定性攻坚`（隔离分支 `feat/agy-task10-hardcore`，基线 `30093eb`）。

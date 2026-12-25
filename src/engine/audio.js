@@ -622,7 +622,9 @@
     council: 'assets/audio/bgm_chronicle.mp3',
     weiCourt: 'assets/audio/bgm_chronicle.mp3',
     wuCourt: 'assets/audio/bgm_chronicle.mp3',
-    epilogue: 'assets/audio/bgm_chronicle.mp3',
+    epilogue: 'assets/audio/bgm_ending_hist.mp3',
+    ending_if: 'assets/audio/bgm_ending_hist.mp3',
+    epitaph: 'assets/audio/bgm_epitaph.mp3',
     world: 'assets/audio/bgm_world.mp3',
     town: 'assets/audio/bgm_world.mp3',
     northExp: 'assets/audio/bgm_world.mp3',
@@ -631,6 +633,11 @@
     chibi: 'assets/audio/bgm_battle.mp3',
     boss: 'assets/audio/bgm_boss.mp3',
     finalBoss: 'assets/audio/bgm_boss.mp3',
+  };
+
+  var SYNTH_FALLBACK_ALIAS = {
+    ending_if: 'epilogue',
+    epitaph: 'chronicle',
   };
 
   var PREFS_KEY = 'tsg_audio_prefs';
@@ -2248,11 +2255,12 @@
         return;
       }
 
-      if (!TRACKS[name]) {
+      var synthName = TRACKS[name] ? name : (SYNTH_FALLBACK_ALIAS[name] || null);
+      if (!synthName || !TRACKS[synthName]) {
         this.stopBGM();
         return;
       }
-      this._startSynthTrack(name, true);
+      this._startSynthTrack(synthName, true);
     },
 
     stopBGM: function () {
@@ -2265,7 +2273,7 @@
       this._stopHdElement(0);
     },
 
-    // SPEC_07 · 只读音频巡检接口（供 QA 与验收核查）
+    // SPEC_07 / Task 11.4 · 只读音频巡检接口（6 核心 + 2 结局/挽歌 = 8 条 BGM 通道）
     getAudioAudit: function () {
       var coreFiles = [
         'assets/audio/bgm_title.mp3',
@@ -2275,9 +2283,14 @@
         'assets/audio/bgm_battle.mp3',
         'assets/audio/bgm_boss.mp3',
       ];
+      var extendedFiles = [
+        'assets/audio/bgm_ending_hist.mp3',
+        'assets/audio/bgm_epitaph.mp3',
+      ];
+      var allFiles = coreFiles.concat(extendedFiles);
       var hdTracks = {};
-      for (var i = 0; i < coreFiles.length; i++) {
-        var fp = coreFiles[i];
+      for (var i = 0; i < allFiles.length; i++) {
+        var fp = allFiles[i];
         hdTracks[fp] = (this._hdStatus && this._hdStatus[fp]) || 'untested';
       }
       return {
@@ -2297,6 +2310,9 @@
         },
         uiSfx: ['ui_scroll', 'ui_confirm', 'ui_seal'],
         weaponSfx: ['hit_spear', 'hit_blade', 'hit_sword', 'hit_bow', 'hit_fan'],
+        coreFiles: coreFiles,
+        extendedFiles: extendedFiles,
+        totalChannels: allFiles.length,
         hdTracks: hdTracks,
         activeBgm: this.bgmName || null,
         synthRunning: !!this.bgmTimer,
