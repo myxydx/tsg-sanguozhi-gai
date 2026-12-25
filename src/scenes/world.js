@@ -941,19 +941,20 @@
         ctx.restore();
       }
 
-      // 飘动的高空像素云影（单路径非重叠分层矩形，彻底消除半透明叠缝）
-      var clShift = Math.floor(time / 55) % (W + 280);
+      // Task 18.4 · 轻量化低饱和像素流云特效（取代生硬暗色云朵阴影，克制不遮主体）
+      var clShift = Math.floor(time / 95) % (W + 260);
       ctx.save();
-      ctx.fillStyle = 'rgba(10, 18, 36, 0.08)';
-      ctx.beginPath();
-      for (var ci = 0; ci < 3; ci++) {
-        var cpx = ((ci * 390 + clShift) % (W + 280)) - 150;
-        var cpy = 132 + ci * 162;
-        ctx.rect(cpx + 28, cpy - 16, 72, 16);
-        ctx.rect(cpx, cpy, 128, 22);
-        ctx.rect(cpx + 18, cpy + 22, 92, 12);
+      ctx.imageSmoothingEnabled = false;
+      for (var ci = 0; ci < 4; ci++) {
+        var cpx = ((ci * 305 + clShift) % (W + 260)) - 130;
+        var cpy = 76 + (ci % 2) * 18 + Math.floor(ci / 2) * 240;
+        var cw = 64 + (ci % 2) * 24;
+        ctx.fillStyle = 'rgba(230, 222, 200, 0.11)';
+        ctx.fillRect(cpx + 14, cpy, cw - 28, 4);
+        ctx.fillRect(cpx + 4, cpy + 4, cw - 8, 5);
+        ctx.fillStyle = 'rgba(196, 188, 170, 0.07)';
+        ctx.fillRect(cpx + 12, cpy + 9, cw - 20, 3);
       }
-      ctx.fill();
       ctx.restore();
 
       // 顶部状态条（墨底遮罩 + 安全内边距）
@@ -986,7 +987,10 @@
       ren.drawText(ctx, '城:' + owned + '/' + totalTowns, 720, 17, '#E6DEC8', 13);
       ren.drawText(ctx, '[X]菜单', W - 18, 17, C.dim, 12, 'right');
 
-      // Task 13.4 · 全局迷你缩略图已移除
+      // Task 18.10 · 仅显示当前任务邻近局部战区小地图（严禁全局透视缩略图）
+      if (this.mode === 'explore' && ren.drawLocalTaskMinimap) {
+        ren.drawLocalTaskMinimap(ctx, W - 158, 54, 146, 88, this.state);
+      }
 
       // 左下角地宫携带词条（克制单色纯文字）
       var wCave = (TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || [])).filter(function (e) { return e && e.battlesLeft > 0; });
@@ -1054,7 +1058,7 @@
         var wSyns = TSG.getActiveSynergies ? TSG.getActiveSynergies(this.state.party) : [];
         var wSynLine = wSyns.length > 0
           ? ('激活羁绊：' + wSyns.map(function (s) { return '「' + s.name + '」' + s.desc; }).join('  ·  '))
-          : '激活羁绊：暂无（可回城在编成所调整阵容与前/中/后阵位）';
+          : '激活羁绊：暂无（可回城在编成所调整出阵阵容）';
         ren.drawText(ctx, wSynLine.length > 68 ? (wSynLine.slice(0, 68) + '…') : wSynLine, W / 2, 96, wSyns.length > 0 ? '#fbbf24' : '#9aa4c8', 12, 'center', wSyns.length > 0);
         this.state.party.forEach(function (g, i) {
           TSG.syncLegacyEquipFields(g);
@@ -1064,18 +1068,15 @@
             return id && TSG.ITEMS[id] ? (TSG.ITEMS[id].name + (g.equipPlus[sl] ? '+' + g.equipPlus[sl] : '')) : '-';
           }).join(' / ');
           var rkTag = (g.rank && TSG.getRankMeta) ? (' [' + TSG.getRankMeta(g).name + ']') : '';
-          var rKey = TSG.getSlotRow ? TSG.getSlotRow(i) : (i <= 1 ? 'front' : (i === 2 ? 'mid' : 'back'));
-          var rMeta = (TSG.ROW_SLOTS && TSG.ROW_SLOTS[rKey]) || { name: '前锋', color: '#f59e0b' };
           var roleMeta = TSG.getGeneralRole ? TSG.getGeneralRole(g) : null;
           var passMeta = TSG.getGeneralPassive ? TSG.getGeneralPassive(g.id) : null;
           var tm = g.temper || { blade: 0, guard: 0, swift: 0, mind: 0 };
           var tmTxt = '磨炼:刃+' + tm.blade + '/骨+' + tm.guard + '/步+' + tm.swift + '/谋+' + tm.mind;
           if (ren.drawPortrait) ren.drawPortrait(ctx, 84, y, 60, g);
-          ren.drawText(ctx, '[' + rMeta.name + ']', 156, y, rMeta.color || '#f59e0b', 13, 'left', true);
-          ren.drawText(ctx, g.name + rkTag + (g.id === TSG.WorldScene.state.strategistId ? ' [军师]' : '') + (roleMeta ? ('  ' + roleMeta.name) : '') + '  Lv.' + g.lv, 212, y, C.gold, 14, 'left', true);
-          ren.drawText(ctx, '兵 ' + g.soldiers + '/' + g.maxSoldiers + '  攻' + TSG.getGeneralAtk(g) + ' 防' + TSG.getGeneralDef(g) + ' 智' + TSG.getGeneralInt(g) + ' 速' + TSG.getGeneralSpd(g), 156, y + 21, '#e2e8ff', 12);
-          ren.drawText(ctx, (passMeta ? ('被动【' + passMeta.name + '】' + passMeta.desc) : (roleMeta ? roleMeta.desc : '')), 156, y + 39, '#8ce8ff', 11);
-          ren.drawText(ctx, tmTxt + '  |  ' + eqSummary, 156, y + 56, '#9ae6b4', 10);
+          ren.drawText(ctx, g.name + rkTag + (g.id === TSG.WorldScene.state.strategistId ? ' [军师]' : '') + (roleMeta ? ('  ' + roleMeta.name) : '') + '  Lv.' + g.lv, 156, y, C.gold, 14, 'left', true);
+          ren.drawText(ctx, '兵 ' + g.soldiers + '/' + g.maxSoldiers + '  攻' + TSG.getGeneralAtk(g) + ' 防' + TSG.getGeneralDef(g) + ' 智' + TSG.getGeneralInt(g) + ' 速' + TSG.getGeneralSpd(g), 156, y + 21, '#E6DEC8', 12);
+          ren.drawText(ctx, (passMeta ? ('被动【' + passMeta.name + '】' + passMeta.desc) : (roleMeta ? roleMeta.desc : '')), 156, y + 39, '#5A8F7B', 11);
+          ren.drawText(ctx, tmTxt + '  |  ' + eqSummary, 156, y + 56, '#A89F8D', 10);
           ren.drawBar(ctx, 628, y + 4, 240, 9, g.soldiers / g.maxSoldiers, C.hpGreen);
         });
         ren.drawText(ctx, '按 X / Enter 返回', W / 2, H - 74, C.dim, 14, 'center');

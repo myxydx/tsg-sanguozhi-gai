@@ -355,8 +355,8 @@
               var b = this.state.party[pIdx];
               this.state.party[this.swapIdx] = b;
               this.state.party[pIdx] = a;
-              var rowA = TSG.ROW_SLOTS && TSG.getSlotRow ? TSG.ROW_SLOTS[TSG.getSlotRow(this.swapIdx)].name : '';
-              var rowB = TSG.ROW_SLOTS && TSG.getSlotRow ? TSG.ROW_SLOTS[TSG.getSlotRow(pIdx)].name : '';
+              var rowA = '第' + (this.swapIdx + 1) + '位';
+              var rowB = '第' + (pIdx + 1) + '位';
               this.swapIdx = null;
               TSG.Audio.playSFX('confirm');
               this.say('已交换阵位：' + a.name + '(' + rowB + ') ⇄ ' + b.name + '(' + rowA + ')！', 'formation');
@@ -718,11 +718,7 @@
           var isSt = self.state.strategistId === g.id;
           var roleObj = TSG.getGeneralRole ? TSG.getGeneralRole(g) : null;
           var rShort = roleObj ? roleObj.short : '';
-          var rowTag = '[备]';
-          if (pIdx >= 0) {
-            var rKey = TSG.getSlotRow ? TSG.getSlotRow(pIdx) : (pIdx <= 1 ? 'front' : (pIdx === 2 ? 'mid' : 'back'));
-            rowTag = '[' + ((TSG.ROW_SLOTS && TSG.ROW_SLOTS[rKey]) ? TSG.ROW_SLOTS[rKey].name : '阵') + ']';
-          }
+          var rowTag = pIdx >= 0 ? '[出阵]' : '[备]';
           var swapMark = (self.swapIdx !== null && pIdx === self.swapIdx) ? '★' : '';
           return swapMark + rowTag + (isSt ? '[师]' : '') + (g.wounded ? '[伤]' : '') + ' ' + g.name + (rShort ? '·' + rShort : '') + ' Lv' + g.lv + ' 武' + g.str + ' 智' + g.int + ' 速' + g.spd;
         });
@@ -753,10 +749,6 @@
         }
         if (curF) {
           var rowTxt = '';
-          if (curPIdx >= 0 && TSG.getSlotRow && TSG.ROW_SLOTS) {
-            var rm = TSG.ROW_SLOTS[TSG.getSlotRow(curPIdx)];
-            rowTxt = rm.name + '（' + rm.desc + '）  ';
-          }
           var stTrait = (curF && TSG.getStrategistTrait) ? TSG.getStrategistTrait(curF) : null;
           var pTxt = curPass ? ('被动【' + curPass.name + '】' + curPass.desc) : (curRole ? curRole.desc : '');
           if (stTrait && curF.id === this.state.strategistId) pTxt = '军师特质【' + stTrait.name + '】' + stTrait.desc;
@@ -866,16 +858,13 @@
           var wItem = g.weapon ? TSG.ITEMS[g.weapon] : null;
           var wName = wItem ? (self.getWeaponShortTag(wItem) + wItem.name + (g.weaponPlus ? '+' + g.weaponPlus : '')) : '无';
           var aName = g.armor ? (TSG.ITEMS[g.armor].name + (g.armorPlus ? '+' + g.armorPlus : '')) : '无';
-          var rKey = TSG.getSlotRow ? TSG.getSlotRow(i) : (i <= 1 ? 'front' : (i === 2 ? 'mid' : 'back'));
-          var rMeta = (TSG.ROW_SLOTS && TSG.ROW_SLOTS[rKey]) || { short: '前', color: '#f59e0b' };
           var roleMeta = TSG.getGeneralRole ? TSG.getGeneralRole(g) : null;
           if (ren.drawPortrait) ren.drawPortrait(ctx, rightX + 24, gy - 4, 48, g);
           var rkTag = (g.rank && TSG.getRankMeta) ? (' [' + TSG.getRankMeta(g).name + ']') : '';
-          ren.drawText(ctx, '[' + rMeta.short + ']', rightX + 82, gy + 1, rMeta.color || '#f59e0b', 12, 'left', true);
-          ren.drawText(ctx, g.name + (isSt ? '(师)' : '') + (g.wounded ? '[伤]' : '') + (roleMeta ? ('·' + roleMeta.short) : '') + rkTag, rightX + 108, gy, g.wounded ? '#B83B2A' : '#E6DEC8', 14, 'left', true);
-          ren.drawText(ctx, 'Lv' + g.lv + ' 武' + g.str + ' 智' + g.int + ' 速' + g.spd, rightX + 318, gy + 1, '#cbd6f5', 12);
-          ren.drawText(ctx, '武:' + wName + '  防:' + aName, rightX + 86, gy + 24, '#9ae6b4', 12);
-          ren.drawText(ctx, g.soldiers + '/' + g.maxSoldiers, rightX + rightW - 28, gy, '#9ae6b4', 14, 'right');
+          ren.drawText(ctx, g.name + (isSt ? '(师)' : '') + (g.wounded ? '[伤]' : '') + (roleMeta ? ('·' + roleMeta.short) : '') + rkTag, rightX + 84, gy, g.wounded ? '#B83B2A' : '#E6DEC8', 14, 'left', true);
+          ren.drawText(ctx, 'Lv' + g.lv + ' 武' + g.str + ' 智' + g.int + ' 速' + g.spd, rightX + 318, gy + 1, '#A89F8D', 12);
+          ren.drawText(ctx, '武:' + wName + '  防:' + aName, rightX + 84, gy + 24, '#5A8F7B', 12);
+          ren.drawText(ctx, g.soldiers + '/' + g.maxSoldiers, rightX + rightW - 28, gy, '#E6DEC8', 14, 'right');
           ren.drawBar(ctx, rightX + rightW - 188, gy + 24, 160, 8, g.soldiers / g.maxSoldiers, C.hpGreen);
         });
 

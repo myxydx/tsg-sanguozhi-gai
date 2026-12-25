@@ -104,7 +104,7 @@
         { x: 10, y: 12, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
       ],
       rosterSlots: [{ x: 8, y: 7 }, { x: 12, y: 7 }, { x: 8, y: 9 }],
-      landmark: { x: 10, y: 4 },
+      landmark: { x: 10, y: 6 },
       decos: [{ kind: 'lantern', x: 7, y: 11 }, { kind: 'lantern', x: 13, y: 11 }],
       map: [
         '####################',
@@ -190,7 +190,7 @@
         { x: 12, y: 12, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
       ],
       rosterSlots: [{ x: 4, y: 7 }, { x: 19, y: 7 }, { x: 8, y: 8 }],
-      landmark: { x: 12, y: 4 },
+      landmark: { x: 12, y: 8 },
       decos: [{ kind: 'lantern', x: 8, y: 12 }, { kind: 'well', x: 16, y: 12 }],
       map: [
         '########################',
@@ -232,7 +232,7 @@
         { x: 13, y: 12, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
       ],
       rosterSlots: [{ x: 5, y: 8 }, { x: 20, y: 8 }, { x: 12, y: 8 }],
-      landmark: { x: 13, y: 4 },
+      landmark: { x: 13, y: 6 },
       decos: [{ kind: 'lantern', x: 9, y: 8 }, { kind: 'well', x: 17, y: 8 }],
       map: [
         '##########################',
@@ -412,7 +412,7 @@
         }
       }
     }
-    if (speaker === '调查' || speaker === '发现私藏') return null;
+    if (speaker === '旁白' || speaker === '系统' || speaker === '调查' || speaker === '发现私藏') return null;
     var archMap = {
       '村中老者': 'arch_commoner',
       '渡口老渔翁': 'arch_commoner',
@@ -753,6 +753,14 @@
             return;
           }
           if (npc.kind === 'banter') {
+            // Task 18.12 · 低频《新三国》闲聊调剂彩蛋（仅限军帐/酒肆非严肃分支，绝不混入主线）
+            if (TSG.getTavernFlavorEgg && this.state) {
+              var eggLine = TSG.getTavernFlavorEgg(this.state, this.town && this.town.id);
+              if (eggLine) {
+                this.playDialog([eggLine]);
+                return;
+              }
+            }
             // P3-1 · 军帐夜话联动哀兵 / 骄心 / 常态休整（强制校验在队与时间线）
             if (TSG.CAMP_TALKS && TSG.getCampTalk) {
               var moodKey = (TSG.Buffs && TSG.Buffs.has && TSG.Buffs.has(this.state, 'aibing_bisheng'))
@@ -898,7 +906,7 @@
       var camPX = (this.moving ? this.fromX + (this.toX - this.fromX) * tCam : this.px) * T + T * 0.5;
       var camPY = (this.moving ? this.fromY + (this.toY - this.fromY) * tCam : this.py) * T + T * 0.5;
       var offX = mapW <= W ? Math.floor((W - mapW) / 2) : Math.max(W - mapW, Math.min(0, Math.round(W * 0.5 - camPX)));
-      var offY = mapH <= (H - 48) ? Math.floor((H - mapH) / 2) + 18 : Math.max(H - mapH, Math.min(48, Math.round(H * 0.5 - camPY)));
+      var offY = mapH <= (H - 52) ? Math.max(46, Math.floor((H - mapH) / 2) + 20) : Math.max(H - mapH, Math.min(48, Math.round(H * 0.5 - camPY)));
 
       ctx.fillStyle = bt.bg || ly.bg || '#0f1622';
       ctx.fillRect(0, 0, W, H);
@@ -945,34 +953,50 @@
             ctx.fillStyle = 'rgba(0,0,0,0.32)';
             ctx.fillRect(sx, sy + T - 3, T, 3);
           } else if (ch === 'W' || ch === '1' || ch === '2' || ch === '3' || ch === '4' || ch === '5') {
-            // 瓦檐屋脊 + 木柱阴影 + 店铺幡旗
-            ctx.fillStyle = bt.roofBase || ly.roofBase;
-            ctx.fillRect(sx, sy, T, T);
-            ctx.fillStyle = 'rgba(255,255,255,0.16)';
-            ctx.fillRect(sx, sy, T, 5);
-            ctx.fillStyle = 'rgba(0,0,0,0.22)';
-            for (var rx = 4; rx < T; rx += 6) ctx.fillRect(sx + rx, sy + 5, 2, T - 10);
-            ctx.fillStyle = bt.roofTrim || ly.roofTrim;
-            ctx.fillRect(sx, sy + T - 5, T, 5);
-            var lbl = { '1': '宿', '2': '店', '3': '铁', '4': '酒', '5': '府' }[ch];
+            // Task 18.4 · 严格对齐 32×32 网格的两行建筑（上排屋脊，下排檐壁+门牌，移除已废止的铁匠铺“铁”牌）
+            var isBuildingChar = function (c) { return c === 'W' || c === '1' || c === '2' || c === '3' || c === '4' || c === '5'; };
+            var hasBelow = (y + 1 < rows) && isBuildingChar(map[y + 1][x]);
+            var hasAbove = (y - 1 >= 0) && isBuildingChar(map[y - 1][x]);
+            if (hasBelow && !hasAbove) {
+              // 上排：整齐瓦顶与脊线
+              ctx.fillStyle = bt.roofBase || ly.roofBase;
+              ctx.fillRect(sx, sy, T, T);
+              ctx.fillStyle = bt.roofTrim || ly.roofTrim;
+              ctx.fillRect(sx, sy, T, 4);
+              ctx.fillStyle = 'rgba(230,222,200,0.14)';
+              ctx.fillRect(sx, sy + 4, T, 3);
+              ctx.fillStyle = 'rgba(0,0,0,0.22)';
+              for (var rx = 4; rx < T; rx += 6) ctx.fillRect(sx + rx, sy + 7, 2, T - 7);
+            } else {
+              // 下排：檐口阴影 + 墙体 + 居中招牌（严格不越界）
+              ctx.fillStyle = bt.roofTrim || ly.roofTrim;
+              ctx.fillRect(sx, sy, T, 5);
+              ctx.fillStyle = bt.wallBase || ly.wallBase;
+              ctx.fillRect(sx, sy + 5, T, T - 9);
+              ctx.fillStyle = 'rgba(0,0,0,0.28)';
+              ctx.fillRect(sx, sy + T - 4, T, 4);
+              ctx.fillStyle = 'rgba(230,222,200,0.10)';
+              ctx.fillRect(sx + 2, sy + 6, 2, T - 10);
+              ctx.fillRect(sx + T - 4, sy + 6, 2, T - 10);
+            }
+            var lbl = { '1': '宿', '2': '店', '4': '酒', '5': '府' }[ch];
             if (lbl) {
-              var bannerBg = { '1': '#2d6a4f', '2': '#3a5a98', '3': '#7c3228', '4': '#8f5a20', '5': '#5b3b8c' }[ch];
-              ctx.fillStyle = '#18141c';
-              ctx.fillRect(sx + 4, sy + 3, T - 8, T - 10);
+              var bannerBg = { '1': '#2C4A3A', '2': '#2B3E54', '4': '#5B4024', '5': '#4B2A26' }[ch];
+              ctx.fillStyle = '#0E0D0C';
+              ctx.fillRect(sx + 5, sy + 6, T - 10, T - 11);
               ctx.fillStyle = bannerBg;
-              ctx.fillRect(sx + 6, sy + 5, T - 12, T - 14);
-              ren.drawText(ctx, lbl, sx + 16, sy + 6, '#ffe885', 14, 'center', true);
-              // 军府屋顶轻轻飘动的小旗帜
+              ctx.fillRect(sx + 6, sy + 7, T - 12, T - 13);
+              ctx.strokeStyle = '#C8A252';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(sx + 5.5, sy + 6.5, T - 11, T - 12);
+              ren.drawText(ctx, lbl, sx + 16, sy + 9, '#E6DEC8', 13, 'center', true);
               if (ch === '5') {
-                var fw = Math.floor(time / 220) % 2;
-                ctx.fillStyle = '#241a13';
-                ctx.fillRect(sx + T - 5, sy - 10, 2, 13);
-                ctx.fillStyle = '#3fb950';
-                ctx.fillRect(sx + T - 3, sy - 10 + fw, 8, 5);
-                ctx.fillStyle = '#e84838';
-                ctx.fillRect(sx + T + 5, sy - 9 + fw, 2, 3);
-                ctx.fillStyle = '#ffd85a';
-                ctx.fillRect(sx + T - 1, sy - 9 + fw, 2, 2);
+                // 军府小旗严格收束在本格右上角
+                var fw = Math.floor(time / 260) % 2;
+                ctx.fillStyle = '#C8A252';
+                ctx.fillRect(sx + T - 6, sy + 1, 1, 8);
+                ctx.fillStyle = '#B83B2A';
+                ctx.fillRect(sx + T - 5, sy + 1 + fw, 4, 3);
               }
             }
           } else if (ch === 'T' || ch === '~' || ch === '^' || ch === '=') {
@@ -1011,49 +1035,45 @@
         }
       }
 
-      // 城池生态专属地标（按布局声明位置绘制，纯视觉不阻塞行走）
-      var lmTile = ly.landmark || { x: Math.floor(cols / 2), y: 4 };
+      // 城池生态专属地标（严格收束于自身 32×32 地砖内，零越界零遮门）
+      var lmTile = ly.landmark || { x: Math.floor(cols / 2), y: 6 };
       var lmX = offX + lmTile.x * T + 16;
       var lmY = offY + lmTile.y * T;
       if (this.biomeKey === 'jing_river') {
-        // 深青水岸木栈码头与系舟桩
         ctx.fillStyle = '#14333C';
-        ctx.fillRect(lmX - 24, lmY - 4, 48, 18);
+        ctx.fillRect(lmX - 15, lmY + 6, 30, 20);
         ctx.fillStyle = '#6E5034';
-        for (var pl = 0; pl < 6; pl++) ctx.fillRect(lmX - 20 + pl * 7, lmY - 2, 5, 14);
+        for (var pl = 0; pl < 4; pl++) ctx.fillRect(lmX - 13 + pl * 7, lmY + 8, 5, 16);
         ctx.fillStyle = '#9C7A52';
-        ctx.fillRect(lmX - 22, lmY - 6, 4, 16);
-        ctx.fillRect(lmX + 18, lmY - 6, 4, 16);
+        ctx.fillRect(lmX - 14, lmY + 4, 3, 22);
+        ctx.fillRect(lmX + 11, lmY + 4, 3, 22);
       } else if (this.biomeKey === 'shu_mountain') {
-        // 原木山门与苔石阶梯
         ctx.fillStyle = '#3E3328';
-        ctx.fillRect(lmX - 22, lmY - 10, 6, 24);
-        ctx.fillRect(lmX + 16, lmY - 10, 6, 24);
+        ctx.fillRect(lmX - 14, lmY + 6, 4, 22);
+        ctx.fillRect(lmX + 10, lmY + 6, 4, 22);
         ctx.fillStyle = '#6B5540';
-        ctx.fillRect(lmX - 26, lmY - 12, 52, 6);
+        ctx.fillRect(lmX - 16, lmY + 3, 32, 5);
         ctx.fillStyle = '#5A7852';
-        ctx.fillRect(lmX - 24, lmY - 14, 18, 3);
-        ctx.fillRect(lmX + 8, lmY - 14, 14, 3);
+        ctx.fillRect(lmX - 14, lmY + 1, 12, 2);
+        ctx.fillRect(lmX + 2, lmY + 1, 12, 2);
       } else if (this.biomeKey === 'nanzhong_mist') {
-        // 木栅雾寨旗杆与青翠图腾
         ctx.fillStyle = '#3D3022';
-        ctx.fillRect(lmX - 20, lmY - 8, 5, 22);
-        ctx.fillRect(lmX + 15, lmY - 8, 5, 22);
+        ctx.fillRect(lmX - 13, lmY + 6, 4, 22);
+        ctx.fillRect(lmX + 9, lmY + 6, 4, 22);
         ctx.fillStyle = '#5A8F7B';
-        ctx.fillRect(lmX - 18, lmY - 12, 36, 4);
+        ctx.fillRect(lmX - 14, lmY + 3, 28, 4);
         ctx.fillStyle = '#C8A252';
-        ctx.fillRect(lmX - 3, lmY - 6, 6, 18);
+        ctx.fillRect(lmX - 2, lmY + 8, 4, 18);
         ctx.fillStyle = '#B83B2A';
-        ctx.fillRect(lmX - 1, lmY - 2, 2, 8);
+        ctx.fillRect(lmX - 1, lmY + 11, 2, 7);
       } else {
-        // north_plains：幽燕沙赭铭碑
         ctx.fillStyle = '#4A3F32';
-        ctx.fillRect(lmX - 10, lmY + 6, 20, 8);
+        ctx.fillRect(lmX - 10, lmY + 21, 20, 7);
         ctx.fillStyle = '#8C7A62';
-        ctx.fillRect(lmX - 7, lmY - 10, 14, 18);
+        ctx.fillRect(lmX - 7, lmY + 4, 14, 18);
         ctx.fillStyle = '#C8A252';
-        ctx.fillRect(lmX - 4, lmY - 6, 8, 2);
-        ctx.fillRect(lmX - 4, lmY - 1, 8, 2);
+        ctx.fillRect(lmX - 4, lmY + 8, 8, 2);
+        ctx.fillRect(lmX - 4, lmY + 13, 8, 2);
       }
 
       // 广场纯装饰点缀（像素石灯笼与古井，不影响碰撞与寻路）

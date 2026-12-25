@@ -12,6 +12,7 @@
     rosterIdx: 0,
     rosterTierFilter: 'ALL',    // 'ALL' | 'L1' | 'L2' | 'L3' | 'L4'
     rosterFactionFilter: 'ALL', // 'ALL' | 'shu' | 'wei' | 'wu' | 'jin' | 'qun'
+    rosterDetailMode: 'bio',    // 'bio' | 'hist'
     storyCursor: 0,
     activeNote: null, // TSG.HIST_NOTES[id]
 
@@ -22,6 +23,7 @@
       this.rosterIdx = 0;
       this.rosterTierFilter = 'ALL';
       this.rosterFactionFilter = 'ALL';
+      this.rosterDetailMode = 'bio';
       this.storyCursor = 0;
       this.activeNote = null;
     },
@@ -500,8 +502,48 @@
             ctx.lineTo(rdx + rdw - 18, rdy + 112);
             ctx.stroke();
             var srcStr = srcLabelMap[curR.histSource] || '《三国志》';
-            ren.drawText(ctx, '正史简传（' + srcStr + (curR.origin ? (' · ' + curR.origin) : '') + '）：', rdx + 18, rdy + 124, '#C8A252', 13, 'left', true);
-            ren.drawWrappedText(ctx, curR.bioShort || curR.bio || '史册略载其名。', rdx + 18, rdy + 150, rdw - 36, 24, '#E6DEC8', 14, false);
+            var hQuote = (curR.sgzQuote || curR.hygzQuote || curR.peiNote)
+              ? curR
+              : ((TSG.RosterCatalog && TSG.RosterCatalog.getHistQuotes) ? TSG.RosterCatalog.getHistQuotes(curR.id) : null);
+            var hasHistQuotes = !!(hQuote && (hQuote.sgzQuote || hQuote.hygzQuote || hQuote.peiNote));
+            if (hasHistQuotes) {
+              var qbx = rdx + rdw - 134, qby = rdy + 120, qbw = 116, qbh = 22;
+              var qAct = this.rosterDetailMode === 'hist';
+              ctx.fillStyle = qAct ? 'rgba(200, 162, 82, 0.28)' : 'rgba(14, 13, 12, 0.85)';
+              ctx.fillRect(qbx, qby, qbw, qbh);
+              ctx.strokeStyle = '#C8A252';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(qbx + 0.5, qby + 0.5, qbw - 1, qbh - 1);
+              ren.drawText(ctx, qAct ? '[返回简传]' : '[正史定论·裴注]', qbx + qbw / 2, qby + 4, '#C8A252', 11, 'center', true);
+              if (TSG.UIHitbox) {
+                TSG.UIHitbox.register('chronicle_roster_hist_toggle', qbx, qby, qbw, qbh, function () {
+                  self.rosterDetailMode = (self.rosterDetailMode === 'hist') ? 'bio' : 'hist';
+                });
+              }
+            }
+            if (hasHistQuotes && this.rosterDetailMode === 'hist') {
+              var qy = rdy + 124;
+              var qTag = hQuote.quoteSource || curR.histSource || 'SGZ';
+              ren.drawText(ctx, '正史定论与裴注（' + qTag + '）：', rdx + 18, qy, '#C8A252', 13, 'left', true);
+              qy += 24;
+              if (hQuote.sgzQuote) {
+                var n1 = ren.drawWrappedText(ctx, '《三国志》评：' + hQuote.sgzQuote, rdx + 18, qy, rdw - 36, 20, '#E6DEC8', 12, false);
+                qy += Math.max(1, n1) * 20 + 6;
+              }
+              if (hQuote.hygzQuote) {
+                var n2 = ren.drawWrappedText(ctx, '《华阳国志》：' + hQuote.hygzQuote, rdx + 18, qy, rdw - 36, 20, '#5A8F7B', 12, false);
+                qy += Math.max(1, n2) * 20 + 6;
+              }
+              if (hQuote.peiNote) {
+                ren.drawWrappedText(ctx, '裴松之注：' + hQuote.peiNote, rdx + 18, qy, rdw - 36, 20, '#C8A252', 12, false);
+              }
+            } else {
+              ren.drawText(ctx, '正史简传（' + srcStr + (curR.origin ? (' · ' + curR.origin) : '') + '）：', rdx + 18, rdy + 124, '#C8A252', 13, 'left', true);
+              ren.drawWrappedText(ctx, curR.bioShort || curR.bio || '史册略载其名。', rdx + 18, rdy + 150, rdw - 36, 24, '#E6DEC8', 14, false);
+              if (hasHistQuotes) {
+                ren.drawText(ctx, '提示：按 Enter 或点击右上角查阅《三国志》定论与裴注', rdx + 18, rdy + rdh - 26, '#A89F8D', 11, 'left', false);
+              }
+            }
           } else {
             // Task 13.1 · 未收集武将简洁 FC 剪影占位框
             var silX = Math.round(rdx + rdw / 2 - 40);
@@ -688,6 +730,10 @@
           else if (action === 'down') { this.rosterIdx = (this.rosterIdx + 1) % rEntries.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
           else if (action === 'pageUp') { this.rosterIdx = (this.rosterIdx - 9 + rEntries.length) % rEntries.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
           else if (action === 'pageDown') { this.rosterIdx = (this.rosterIdx + 9) % rEntries.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
+          else if (action === 'confirm') {
+            this.rosterDetailMode = (this.rosterDetailMode === 'hist') ? 'bio' : 'hist';
+            if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
+          }
         }
       } else if (this.tab === 'story') {
         var stNorm = (state && state.storyState && TSG.StoryState && TSG.StoryState.normalize)

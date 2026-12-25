@@ -48,11 +48,41 @@
     return 'arch_civil_official';
   }
 
+  function resolveArchetypeForUnit(unit) {
+    if (!unit) return 'arch_commoner';
+    if (unit.archetype && VALID_ARCHETYPES.indexOf(unit.archetype) >= 0) return unit.archetype;
+    var id = String(unit.id || '').toLowerCase();
+    var name = String(unit.name || '');
+    var tt = unit.troopType || '';
+    var wt = unit.weaponType || '';
+    if (id === 'menghuo' || id === 'qiangdi' || id === 'kebineng' || id === 'wudang' || id === 'shanyue' || id === 'yongkai' || /羌|蛮|寨民|南中|山越/.test(name)) {
+      return 'arch_frontier';
+    }
+    if (id === 'huangjin' || id === 'shanzei' || id === 'dc_qf_2' || /农妇|流民|迁民|农户|民夫|老农|渔翁|村中|掌柜|乡勇/.test(name)) {
+      return 'arch_commoner';
+    }
+    if (id === 'huangzhong' || id === 'yanyan' || id === 'chengpu' || id === 'huanggai' || id === 'zhangzhao' || /老卒|老者|长老|宿将/.test(name)) {
+      return 'arch_general_old';
+    }
+    if (/学士|史官|主簿|书佐/.test(name)) return 'arch_scribe';
+    if (tt === 'str' || wt === 'fan' || (typeof unit.int === 'number' && unit.int >= 82 && (typeof unit.str !== 'number' || unit.int >= unit.str))) {
+      return 'arch_strategist';
+    }
+    if (tt === 'cav' || tt === 'arc' || wt === 'bow' || /校尉|守关|哨|骑|弓|斥候/.test(name)) {
+      return 'arch_general_light';
+    }
+    if (id === 'lvbu' || id === 'huaxiong' || id === 'dongzhuo' || id === 'zhangfei' || id === 'guanyu' || id === 'xuchu' || id === 'caoren' || id === 'chengyuanzhi' || id === 'dengmao' || (typeof unit.str === 'number' && unit.str >= 80)) {
+      return 'arch_general_heavy';
+    }
+    if (/将|军|都督|太守|尉/.test(name)) return 'arch_general_heavy';
+    return 'arch_civil_official';
+  }
+
   function getVariantRecipe(entry) {
     var e = entry || {};
     var id = String(e.id || e.name || 'anon');
-    var fac = FACTION_PALETTES[e.faction] ? e.faction : 'qun';
-    var arch = normalizeArchetype(e.archetype);
+    var fac = FACTION_PALETTES[e.faction] ? e.faction : (e.id === 'huangjin' || e.id === 'chengyuanzhi' || e.id === 'dengmao' || e.id === 'zhangjiao' || e.id === 'zhangbao' || e.id === 'zhangliang' ? 'yellow' : 'qun');
+    var arch = e.archetype ? normalizeArchetype(e.archetype) : resolveArchetypeForUnit(e);
     var vSeed = (typeof e.variantSeed === 'number' && isFinite(e.variantSeed)) ? Math.floor(Math.abs(e.variantSeed)) : 0;
     var h = computeHash(id, vSeed);
     return {
@@ -330,6 +360,7 @@
     FACTION_PALETTES: FACTION_PALETTES,
     VALID_ARCHETYPES: VALID_ARCHETYPES.slice(),
     computeHash: computeHash,
+    resolveArchetypeForUnit: resolveArchetypeForUnit,
     getVariantRecipe: getVariantRecipe,
     getVariantCanvas: getVariantCanvas,
 

@@ -2303,6 +2303,36 @@
       var atkShiftX = isFallbackAtk ? (flipX ? -Math.round(sc * 2) : Math.round(sc * 2)) : 0;
       var atkShiftY = isFallbackAtk ? -Math.round(sc * 0.5) : 0;
       blit(ctx, 'bt_' + key + (flash ? '_f' : ''), rows, pal, dx + atkShiftX, dy + atkShiftY, sc, !!flipX);
+      // Task 18.2 · 非 2f 预览兜底：叠加阵营肩甲/披风色带与主将冠缨，杜绝简陋素体 demo 感
+      if (!flash && unit) {
+        var fBandMap = {
+          shu: '#3A6B4A', wei: '#354F73', wu: '#7D322E', jin: '#544075',
+          yellow: '#8C6C26', dong: '#663455', yuan: '#7A6B38', qun: '#585249',
+        };
+        var uFac = unit.faction || (unit.id === 'huangjin' || unit.id === 'chengyuanzhi' || unit.id === 'dengmao' || unit.id === 'zhangjiao' ? 'yellow' : 'qun');
+        var bandCol = fBandMap[uFac] || '#585249';
+        var trimCol = '#C8A252';
+        var bxF = Math.round(dx + atkShiftX);
+        var byF = Math.round(dy + atkShiftY);
+        var sF = Math.max(1, Math.round(sc));
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        // 披风/肩甲色带
+        var capeX = flipX ? bxF + Math.round(16 * sc) : bxF + Math.round(4 * sc);
+        ctx.fillStyle = bandCol;
+        ctx.fillRect(capeX, byF + Math.round(10 * sc), Math.round(4 * sc), Math.round(9 * sc));
+        ctx.fillStyle = trimCol;
+        ctx.fillRect(bxF + Math.round(8 * sc), byF + Math.round(11 * sc), Math.round(8 * sc), sF);
+        // 名将/Boss 冠缨标识
+        if (unit.id && unit.id !== 'shanzei' && unit.id !== 'huangjin' && unit.id !== 'shuijun' && unit.id !== 'xiliang' && unit.id !== 'hubao' && unit.id !== 'jinbing' && unit.id !== 'jingbing') {
+          ctx.fillStyle = trimCol;
+          ctx.fillRect(bxF + Math.round(10 * sc), byF + Math.round(1 * sc), Math.round(4 * sc), Math.round(2 * sc));
+          var plumeX = flipX ? bxF + Math.round(14 * sc) : bxF + Math.round(8 * sc);
+          ctx.fillStyle = '#B83B2A';
+          ctx.fillRect(plumeX, byF, Math.round(2 * sc), Math.round(3 * sc));
+        }
+        ctx.restore();
+      }
       if (wType && WEAPON_OVERLAYS[wType]) {
         drawWeaponOverlay(ctx, wType, dx + atkShiftX, dy + atkShiftY, sc, frame, !!flipX, !!flash, effPose);
       }

@@ -2789,8 +2789,10 @@
       ctx.fillStyle = 'rgba(4, 6, 16, 0.35)';
       ctx.fillRect(0, H - 178, W, 178);
       ren.drawBox(ctx, 20, H - 160, W - 40, 142, C.gold);
-      var spGen = (TSG.Assets && TSG.Assets.resolveSpeaker) ? TSG.Assets.resolveSpeaker(line.speaker) : null;
-      if (!spGen && line.speaker && TSG.GENERALS) {
+      var spKey = line.portraitId || line.speaker;
+      var isNarrator = (!line.speaker || line.speaker === '旁白' || line.speaker === '系统');
+      var spGen = (!isNarrator && TSG.Assets && TSG.Assets.resolveSpeaker) ? TSG.Assets.resolveSpeaker(spKey) : null;
+      if (!isNarrator && !spGen && line.speaker && TSG.GENERALS) {
         if (TSG.GENERALS[line.speaker]) spGen = TSG.GENERALS[line.speaker];
         else {
           var gKeys = Object.keys(TSG.GENERALS);
@@ -2799,19 +2801,22 @@
           }
         }
       }
+      if (!isNarrator && !spGen) {
+        var spName = String(line.speaker || '');
+        var spArch = (TSG.PortraitVariants && TSG.PortraitVariants.resolveArchetypeForUnit)
+          ? TSG.PortraitVariants.resolveArchetypeForUnit({ name: spName })
+          : 'arch_commoner';
+        var spFac = /曹军|魏/.test(spName) ? 'wei' : (/黄巾/.test(spName) ? 'yellow' : (/巴蜀|成都|汉中|诸葛尚|黄崇|关中/.test(spName) ? 'shu' : 'qun'));
+        var spSeed = (TSG.PortraitVariants && TSG.PortraitVariants.computeHash)
+          ? (TSG.PortraitVariants.computeHash('ev_' + spName, 0) % 9973) + 1
+          : (spName.length * 37 + 11);
+        spGen = { id: 'ev_' + spName, name: spName, faction: spFac, archetype: spArch, variantSeed: spSeed, _useVariant: true };
+      }
       var textX = 44;
       var maxW = W - 108;
-      if (spGen) {
-        var hdOk = (TSG.Assets && TSG.Assets.drawHDPortrait)
-          ? TSG.Assets.drawHDPortrait(ctx, spGen.id, 36, H - 140, 102, 102, { radius: 6 })
-          : false;
-        if (!hdOk) {
-          if (ren.drawPortrait) ren.drawPortrait(ctx, 36, H - 140, 102, spGen);
-          else if (TSG.Sprites && TSG.Sprites.drawPortrait) TSG.Sprites.drawPortrait(ctx, spGen, 40, H - 136, 94 / 24);
-        }
-        ctx.strokeStyle = C.gold;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(35.5, H - 140.5, 103, 103);
+      if (spGen && ren.drawPortrait) {
+        // Task 18.3 · 统一单层 FC 框锐利渲染，消除双重描边与圆角裁切错位
+        ren.drawPortrait(ctx, 36, H - 140, 102, spGen, { breathAmp: 0 });
         textX = 156;
         maxW = W - 216;
       }

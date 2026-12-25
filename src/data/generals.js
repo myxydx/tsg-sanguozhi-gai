@@ -540,7 +540,10 @@
     var eq = TSG.getGeneralEquipBonuses(g);
     var rk = TSG.getRankMeta(g);
     var tm = (g.temper && g.temper.swift) ? g.temper.swift : 0;
-    return g.spd + rk.statBonus + eq.spdBonus + tm;
+    var wt = TSG.getUnitWeaponType ? TSG.getUnitWeaponType(g) : (g.weaponType || '');
+    var wDef = (TSG.WEAPON_TYPES && wt && TSG.WEAPON_TYPES[wt]) ? TSG.WEAPON_TYPES[wt] : null;
+    var wSpd = (wDef && wDef.spdBonus) ? wDef.spdBonus : 0;
+    return g.spd + rk.statBonus + eq.spdBonus + tm + wSpd;
   };
 
   TSG.getMaxSP = function (strategist, state) {

@@ -721,4 +721,37 @@
     liaohua: { name: '廖化', title: '字元俭 · 右车骑将军', bio: '襄阳人，历仕先主、武侯至姜维，乃季汉兴衰的活证人。' },
     duyu: { name: '杜预', title: '字元凯 · 镇南大将军', bio: '京兆杜陵人，号“杜武库”，太康元年力主伐吴，终结三国百年分裂。' },
   };
+
+  // Task 18.12 · 《新三国》克制调剂台词（仅限酒肆/军帐闲聊低频彩蛋，绝不混入主线与挽歌）
+  TSG.TAVERN_FLAVOR_EGGS = [
+    { id: 'egg_smile_tigers', speaker: '旁白', triggerIds: ['guojia', 'xunyu', 'simayi', 'lusu'], text: '（谋士相视寒暄）笑面相迎，算尽机锋；各自留手，方是老狐。' },
+    { id: 'egg_caocao',       speaker: '曹操', triggerIds: ['caocao'], text: '天下英雄，唯使君与操耳——只是这盘棋，孤执黑子惯了。' },
+    { id: 'egg_liubei',       speaker: '刘备', triggerIds: ['liubei'], text: '备本织席贩履之辈，承蒙诸君抬爱，才勉强撑起这面旗。' },
+    { id: 'egg_guanyu',       speaker: '关羽', triggerIds: ['guanyu'], text: '某生平不喜与无名之辈交手；报上名来，免得刀下留情时失了分寸。' },
+    { id: 'egg_zhangfei',     speaker: '张飞', triggerIds: ['zhangfei'], text: '营里闷得慌，酒也寡淡；若再不打，俺这嗓子都要生锈了。' },
+    { id: 'egg_zhugeliang',   speaker: '诸葛亮', triggerIds: ['zhugeliang'], text: '亮非不欲速战，奈何陇右风硬，先得把这几车麦饼算清。' },
+    { id: 'egg_simayi',       speaker: '司马懿', triggerIds: ['simayi'], text: '耗得起，才算赢；急着讨彩头，往往最先折在半道。' },
+  ];
+
+  TSG.getTavernFlavorEgg = function (state, townId) {
+    if (!state || !TSG.TAVERN_FLAVOR_EGGS || !TSG.TAVERN_FLAVOR_EGGS.length) return null;
+    // 低频节流：仅在特定回访节拍触发，避免冲淡严肃正史主调
+    var visits = (state.townVisitCounts && townId) ? (state.townVisitCounts[townId] || 0) : 0;
+    if (visits > 0 && visits % 3 !== 2) return null;
+    state.seenFlavorEggs = (state.seenFlavorEggs && typeof state.seenFlavorEggs === 'object') ? state.seenFlavorEggs : {};
+    var partyIds = {};
+    (state.party || []).concat(state.reserves || []).forEach(function (g) {
+      if (g && g.id) partyIds[g.id] = true;
+    });
+    for (var i = 0; i < TSG.TAVERN_FLAVOR_EGGS.length; i++) {
+      var e = TSG.TAVERN_FLAVOR_EGGS[i];
+      if (state.seenFlavorEggs[e.id]) continue;
+      var hit = (e.triggerIds || []).some(function (id) { return !!partyIds[id]; });
+      if (hit) {
+        state.seenFlavorEggs[e.id] = true;
+        return { speaker: e.speaker, text: e.text, _flavorEggId: e.id };
+      }
+    }
+    return null;
+  };
 })();
