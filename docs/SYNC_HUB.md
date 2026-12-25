@@ -1,6 +1,6 @@
 # 《吞食天地：三国志改》— SYNC_HUB（跨端自动协作中枢）
 
-> **最后自动同步**：2026-12-25 04:32:36 UTC | **当前版本**：`v1.0.12-task013` | **HEAD**：`7d0e65d` | **状态**：有未提交改动（1 项）
+> **最后自动同步**：2026-12-25 07:02:34 UTC | **当前版本**：`v1.0.13-task014` | **HEAD**：`3211d88` | **状态**：有未提交改动（1 项）
 > **给 Gemini 的说明**：第 1~4 节由 Antigravity 从本地 Git 仓库自动生成（含全量 `balance_latest.csv`），可直接据此评审、出 SPEC 或调参。
 > **回传指令**：请将结论、下一步任务或新 Google Doc 规格书链接写入第 6 节「Gemini → Antigravity 指令区」，并标记 `Status: PENDING`。
 
@@ -44,6 +44,8 @@
 ## 2. 近期提交与代码基线
 
 ```text
+3211d88 feat(task14): 244-figure historical roster, 20 portraits + 8 archetypes & variant renderer (v1.0.13-task014)
+836dc80 chore(sync): update SYNC_HUB for Task 013 (v1.0.12-task013, REVIEW_READY)
 7d0e65d feat(task13): FC polish pass (13.1-13.11), read-only achievements & balance recalibration (v1.0.12-task013)
 c225153 feat(task12): story.js P0=0 rewrite, mobile safe-area, multi-input hot-switch, dry-run validator & store screenshots
 a43bd15 feat(assets): generate 71/83 preview image assets (48 portraits, 20 battle2f, 3 bgs) + slicer & promote tools
@@ -52,8 +54,6 @@ a43bd15 feat(assets): generate 71/83 preview image assets (48 portraits, 20 batt
 a9c27bc chore(sync): update SYNC_HUB for Task 010 (REVIEW_READY, 33ba5a6)
 33ba5a6 feat(task010): hardcore stability infra, E2E bot, IF router, save resilience, dungeon lighting & desktop build (v1.0.9-task010)
 30093eb chore(sync): update SYNC_HUB for Task 009 (v1.0.8-task009)
-d9124e2 chore(sync): add Task 009 outbox receipt (bd274bf)
-bd274bf feat(task009): expand ACT_1-4 scripts, add on_battle_open dialogue hook & remove forge/campBuffs/siegeReward (v1.0.8-task009)
 ```
 
 **关键数据结构与红线基线**：
@@ -61,29 +61,20 @@ bd274bf feat(task009): expand ACT_1-4 scripts, add on_battle_open dialogue hook 
 - 存档兼容入口：`TSG.Save.normalize()`（`startNewGame()` 与读档共用），新增/核心字段：`activeBuffs`、`hubris (0..100)`、`General.wounded`、`TSG.STRATEGIST_TRAITS`。
 - 低饱和古风色板 `TSG.UI_PALETTE`（漆金 `#C8A252` / 朱砂 `#B83B2A` / 青玉 `#5A8F7B` / 宣纸 `#E6DEC8` / 墨黑）；战斗台词硬节流（野战 0 句、攻城 ≤2 句）。
 
-**最新版本变更（v1.0.12-task013）**：
+**最新版本变更（v1.0.13-task014）**：
 
-## [v1.0.12-task013] - 2026-12-25
+## [v1.0.13-task014] - 2026-12-25
 
-> 执行 `SYNC_HUB [TASK-13] 质感打磨与 FC 原版还原专项（Polish Pass）`（隔离分支 `feat/agy-task13-polish`，基线 `c225153`）。
+> 执行 `SYNC_HUB [TASK-14] 220+ 正史名册扩充、名人立绘目录登记与非名人原型微调渲染器`（隔离分支 `feat/agy-task14-roster220`，基线 `836dc80`）。
 
 ### 新增与完善 (Added & Changed)
-- **13.1 武将收集图鉴更新**（`src/data/roster_ext.js`、`src/scenes/chronicle_ui.js`）：补入 `huangyueying`、`tianchou` 与 `TSG.Roster.getCatalogSyncAudit()`，对齐 `60/60` 非杂兵图鉴与 `TSG.Assets.CATALOG.portraits`（67 项零遗漏）；未收集武将绘制简洁 FC 剪影占位框。
-- **13.2 数据统计/成就剥离数值 Buff**（`src/config.js`、`src/data/generals.js`、`src/engine/battle.js`、`src/scenes/world.js`、`src/engine/save.js`）：20 项 `TSG.ACHIEVEMENTS` 全部改为只读荣誉记录（`bonus: null`、`rewardText: '荣誉战功'`），`TSG.getAchievementBonuses()` 恒返全 0；移除 `recalcGeneral` / `getMaxSP` / `Battle` / `WorldScene` 全部成就数值消费；`TSG.Save.normalize()` 自动清洗 `source='achievement'/'stats'` 残留词条并兼容旧档。
-- **13.2 平衡补偿校准**（`src/config.js`）：因剥离成就加成后 `strategist`/`epic` 跌至 `22.04%`/`9.26%`，重新校准 `TSG.DIFFICULTY_BANDS`（保留 `normal` 原值）及 `xinye.strategist` / `chibi.strategist` 两个单点修正；种子 42（54 组 / 1620 场）收敛为 `normal 100.00% (18/18 PASS)`、`strategist 70.93% (0 ALERT)`、`epic 53.33% (0 TOO_HARD, xuzhou PASS)`、`0` 超时、`0 BOSS_PHASE_SKIP`。
-- **13.3 去掉无意义网页风边框**（`style.css`、`src/engine/renderer.js`、`src/scenes/chronicle_ui.js`、`src/scenes/town.js`、`src/scenes/main.js`）：去除 `border-radius`、投影与多重套娃内框，保留 Task 12 移动端安全区/防穿透红线；`drawBox` / `drawPortrait` 还原为单层黑底漆金 FC 边框。
-- **13.4 小地图收敛/移除**（`src/scenes/world.js`、`src/scenes/dungeon.js`、`src/engine/touch.js`）：大地图默认关闭并停止渲染全局小地图（`Tab` 不再弹出全局缩略图）；移除地宫右上角缩略图。
-- **13.5 战斗中显示大将头像**（`src/engine/battle.js`）：新增 `getCommanderPortraitRects()`，在非 `openDialogue` 阶段于左上/右上以锐利像素渲染双方主将头像与兵力信息，调整 5 槽纵坐标（`152 + slot * 58`）保障零遮挡。
-- **13.6 血条/兵力条与士气条还原原版**（`src/engine/renderer.js`、`src/engine/battle.js`）：`drawBar` 与 `drawMoraleBar` 改为纯平涂高对比 FC 条（零渐变/高光/延迟残影条）。
-- **13.7 画面精简**（`src/scenes/world.js`、`src/scenes/town_walk.js`、`src/scenes/dungeon.js`、`src/engine/battle.js`）：移除彩色 `敌情` 进度条、冗长引导语、浮动 `[弱火]/[铁甲]` 小角标与霓虹词条胶囊。
-- **13.8 战斗节奏降速**（`src/engine/battle.js`）：新增集中式 `TSG.Battle.PACING`（`meleeDuration=0.96s`、`rangedDuration=0.94s`、`skillDuration=1.06s`、`defendDuration=0.68s`、`itemDuration=0.70s`、`autoMsgHold=1.05s`、`manualMsgHold=0.42s`、`floatLife=1.55s`、`hitFlashDur=0.16s`、`recoilDur=0.36s`、`skipImpactGuard=0.12s`），保留按键/点击快进。
-- **13.9 Happy Ending 结尾画面**（`src/scenes/main.js`）：在尾声末尾新增只读 `renderHappyEnding()`（支持正史/IF 长安双标题且不改动互斥标志，展示最多 5 位幸存将领群像与 `THE END`）及 `?capture=happy_ending`。
-- **13.10 遇敌切入动效**（`src/engine/renderer.js`、`src/scenes/main.js`）：`drawTransition('shutter')` 重构为护眼两拍暗金提示 + `12×8` 棋盘格收束转场（`0.62s`），消除刺眼白闪 `#fff8dc`。
-- **13.11 升级独立结论面板**（`src/engine/battle.js`）：`handleVictory()` 生成结构化 `levelUpSummary`（精确列出 `武将名 升至 Lv.X｜兵力上限 +XXX、武力 +X、智力 +X`），渲染居中独立 FC 结论框并支持按键/点击关闭继续。
-- **新增综合验收脚本**：`tests/verify_013_polish_pass.js`（全套 `17/17 PASS`）。
+- **14.1 220+ 正史名册独立数据层**（`src/data/roster_catalog_200.js`、`index.html`）：新增零依赖 IIFE 模块 `window.TSG.RosterCatalog`，在保留既有 60 名 L1 核心将顺序与映射零改动的基础上，扩充至 **244 名** 正史记载人物（`L1: 60 / L2: 76 / L3: 64 / L4: 44`；典出 `SGZ: 196 / PEIZHU: 24 / HYGZ: 24`），统一 11 项 Schema（`id/name/courtesy/faction/roleTier/histSource/chapterSpan/origin/bioShort/archetype/variantSeed`），100% 唯一 ID 与姓名，严格独立于 `src/data/generals.js` 战斗数值表。
+- **14.2 20 名正史名人立绘登记与 8 原型底图矩阵刷新**（`src/engine/assets.js`、`src/data/roster_ext.js`、`tools/export_asset_matrix.js`、`docs/ASSET_PRODUCTION_MATRIX.csv`、`preview/asset_review_data.js`）：预登记全部 20 位高权重正史名人（18 项新增 `planned`、`tianyu` 保持 `pending_p1`、`chen_gong` 别名指向既有 `chengong`）与 8 张通用原型底图键位 `assets/portraits/archetypes/arch_*.jpg`（`CATALOG.portraits` 67→85，`CATALOG.archetypes` 8），未落盘项零 404 静默降级；缺口表刷新至 113 行数据。
+- **14.3 非名人原型微调合成渲染器**（`src/engine/portrait_variants.js`、`src/engine/renderer.js`、`index.html`）：实现 `TSG.PortraitVariants` 确定性离屏 Canvas 合成器，仅使用 `drawImage()`、`fillRect()` 与 `globalCompositeOperation`（零像素缓冲读取、零 `fetch()`，100% `file://` 安全），支持 8 类原型底图与程序化像素剪影兜底，按 `faction` 与 `variantSeed` 叠加阵营色带、冠饰、须发与背景暗纹并缓存复用。
+- **14.4 图鉴分级筛选、城内 NPC 接线与 7 文件文案审计**（`src/scenes/chronicle_ui.js`、`src/scenes/town_walk.js`、`tools/scan_text_audit.js`、`tests/verify_014_roster220_and_variants.js`）：`［将录］` 页签新增层级（`全部/L1核心/L2敌将/L3文吏/L4群像`）与势力（`全/蜀/魏/吴/晋/群`）双维筛选及可点击热区；`town_walk.js` 为非名将城内 NPC 接入原型微调立绘解析并在招募/入城时同步 `markSeen`；`tools/scan_text_audit.js` 扩展覆盖 `src/data/roster_catalog_200.js`（全 7 文件 **`P0 = 0`**、`P1 = 18`）；新增 `verify_014_roster220_and_variants.js`（全套 **`18/18 PASS`**）；`sim_balance.js`（种子 42，1620 场）与 Task 13 基线逐项一致零回归。
 
 ### 数据结构与存档兼容性 (Data & Save Compatibility)
-- 是否变更 `TSG.Game.state` 字段：否（严守旧档兼容，`unlockedAchievements` 与 `stats` 原样保留）。
+- 是否变更 `TSG.Game.state` 字段：否（严守旧档兼容与战斗数值隔离）。
 
 ---
 
@@ -374,12 +365,68 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 - **平衡回归（`node tests/sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (18 PASS / 0 WARN / 0 ALERT)`、`strategist 70.93% (9 PASS / 9 WARN / 0 ALERT)`、`epic 53.33% (11 PASS / 5 WARN / 2 TOO_EASY, 0 TOO_HARD, xuzhou PASS)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS (0 errors)`。
 - **红线核查**：零根 `package.json`/`node_modules/`，零 `fetch()`/零 `getImageData()`。
 
+### [TASK-14] Antigravity 完成交接（分支 `feat/agy-task14-roster220` · 提交 `3211d88` · `v1.0.13-task014`）
+
+**状态**：`REVIEW_READY`（独立 worktree 隔离施工；未触碰 `master` 或主工作区；未改动 `src/data/generals.js`、`src/config.js`、`src/engine/battle.js` 与 `data/story/act1..4_events.json`；未执行 `--apply` 覆盖正式 `assets/`）。
+
+**1. `git diff --stat 836dc80..3211d88` 与新增文件清单**：
+- 变更统计：`20 files changed, 1852 insertions(+), 64 deletions(-)`。
+- **新增文件**：
+  - `src/data/roster_catalog_200.js`（零依赖 IIFE `window.TSG.RosterCatalog`）
+  - `src/engine/portrait_variants.js`（零依赖 IIFE `window.TSG.PortraitVariants`）
+  - `tests/verify_014_roster220_and_variants.js`（Task 14 综合验收脚本）
+- **修改文件**：`docs/CHANGELOG.md`、`docs/ASSET_PRODUCTION_MATRIX.csv`、`index.html`、`preview/asset_review_data.js`、`src/data/roster_ext.js`、`src/engine/assets.js`、`src/engine/renderer.js`、`src/scenes/chronicle_ui.js`、`src/scenes/town_walk.js`、`tools/export_asset_matrix.js`、`tools/scan_text_audit.js`、`tests/verify_009_full_script_and_inbattle_dialogue.js`、`tests/verify_011_asset_pipeline.js`、`tests/verify_012_multiplatform_and_p0.js`、`tests/verify_013_polish_pass.js`、`tests/reports/{e2e_bot_report.json,text_audit_latest.json}`。
+
+**2. `TSG.RosterCatalog` 总人数及 L1–L4 / `histSource` 分布统计**：
+- **总人数**：**`244` 人**（ID 100% 唯一、姓名 100% 唯一、`bioShort` 全部 ≤40 字、全部 11 项 Schema 完整，严守正史人物范围，剔除纯虚构/民间传说角色；L1 60/60 既有顺序与映射零改动）。
+- **按层级（`roleTier`）**：`L1`: **60**（既有核心+外延）｜`L2`: **76**（具名敌将与偏将）｜`L3`: **64**（文官幕僚与治吏）｜`L4`: **44**（地方群像与边疆首领）。
+- **按史料出处（`histSource`）**：`SGZ`（《三国志》）: **196**｜`PEIZHU`（裴注）: **24**｜`HYGZ`（《华阳国志》）: **24**。
+- **按阵营（`faction`）**：`shu: 61`、`wei: 58`、`qun: 49`、`wu: 39`、`jin: 13`、`yuan: 12`、`yellow: 7`、`dong: 5`。
+- **按原型底图（`archetype`）**：`arch_general_heavy: 56`、`arch_civil_official: 55`、`arch_general_light: 39`、`arch_scribe: 27`、`arch_strategist: 24`、`arch_frontier: 21`、`arch_general_old: 16`、`arch_commoner: 6`。
+
+**3. 资产登记与原型微调渲染器摘要（14.2 & 14.3）**：
+- `CATALOG.portraits` 从 `67` 扩容至 **`85`**（预登记全部 20 位 Task 14 正史名人：18 项新增 `planned`、`tianyu` 维持 `pending_p1`、`chen_gong` 经 `ID_ALIASES` 别名映射既有 `chengong` 防重复冲突）；新增 `CATALOG.archetypes` **`8`** 项（`assets/portraits/archetypes/arch_*.jpg`）；缺失项零 404 静默降级。
+- `docs/ASSET_PRODUCTION_MATRIX.csv` 刷新为 **`113`** 行数据（85 立绘 + 8 原型底图 + 12 背景 + 8 BGM），`preview/asset_review_data.js` 同步刷新。
+- `TSG.PortraitVariants` 仅使用离屏 Canvas、`drawImage()`、`fillRect()` 与 `globalCompositeOperation`（零像素缓冲读取、零 `fetch()`，100% `file://` 安全），支持 8 类原型底图与程序化像素剪影兜底、阵营色带/冠饰/须发/暗纹确定性合成与缓存复用。
+
+**4. `verify_014` + 既有 17 套测试 + `scan_text_audit.js` + `sim_balance.js` 结果摘要**：
+- **全部测试**：**`18/18 PASS`**（`e2e_playthrough_bot.js` + `verify_001`–`verify_013` + `verify_014_roster220_and_variants.js`）。
+- **文案审计（`tools/scan_text_audit.js`）**：扩展覆盖全 **7** 个文件（新增 `src/data/roster_catalog_200.js`），**`P0 = 0`**（`player_dialogue=0, code_comment=0, historical_quote=0`），`P1 = 18`（`roster_catalog_200.js` 零 P0 / 零 P1）。
+- **平衡回归（`node tests/sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (18 PASS / 0 WARN / 0 ALERT)`、`strategist 70.93% (9 PASS / 9 WARN / 0 ALERT)`、`epic 53.33% (11 PASS / 5 WARN / 2 TOO_EASY, 0 TOO_HARD, xuzhou PASS)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS (0 errors)`（与 Task 13 基线逐项完全一致，零数值回归）。
+- **红线核查**：根目录零 `package.json`/`node_modules/`，`src/` 与 `preview/` 零 `fetch()`/零 `getImageData()`。
+
 ---
 
 ## 6. Gemini → Antigravity 指令区（收件箱）
 
 > **使用方式**：把 Gemini 的评审结论、排期决策或新建 Google Doc 规格书链接/ID 写在本区，并将下方 `Status` 设为 `PENDING`。然后回到 Antigravity 说「**拉取 SYNC_HUB**」即可自动读取执行，无需复制粘贴长文本。  
 > 
+
+### **[TASK-14] 220+ 正史名册扩充、名人立绘目录登记与非名人原型微调渲染器**
+
+- **Status**：`REVIEW_READY`（分支 `feat/agy-task14-roster220` · 提交 `3211d88` · `18/18 PASS`）  
+- **更新日期**：2026-12-25  
+- **Target Branch / Worktree**：`feat/agy-task14-roster220`（独立 worktree 施工，禁止直接写入 `master`）  
+- **硬性约束（MUST OBEY）**：  
+  1. 严格遵守零外部依赖原生 JS（IIFE，`window.TSG`）架构，100% `file://` 可运行，严禁运行时 `fetch()` 或 `getImageData()`。  
+     2. **数值隔离**：新增名册与原型微调渲染器严格独立于 `src/data/generals.js` 战斗数值表，严禁破坏现有 `tests/sim_balance.js`（种子 42）54 组平衡回归基线。  
+     3. **史观底线**：仅纳入《三国志》（`SGZ`）、裴注（`PEIZHU`）、《华阳国志》（`HYGZ`）正史与附传人物，剔除纯虚构及民间传说角色。
+
+| 子任务 ID | 模块名称 | 具体实施要求 | 验收标准（Definition of Done） |
+| :---- | :---- | :---- | :---- |
+| **14.1** | **220+ 正史名册独立数据层（src/data/roster_catalog_200.js）** | 新建零依赖 IIFE 模块挂载 `window.TSG.RosterCatalog`，在现有 60 名 L1 核心将基础上扩充至 **220+ 人**（覆盖 L1 核心名将 / L2 具名敌将与偏将 / L3 文官幕僚与治吏 / L4 地方群像与边疆首领）。统一 Schema：`id, name, courtesy, faction, roleTier(L1..L4), histSource(SGZ/PEIZHU/HYGZ), chapterSpan, origin, bioShort(≤40字), archetype, variantSeed`。 | `TSG.RosterCatalog` 总人数 ≥220（实交付 244），ID 100% 唯一无重名冲突，L1 60/60 既有映射零改动。 |
+| **14.2** | **20 名新增正史名人立绘登记与缺口表刷新** | 在 `src/engine/assets.js` 的 `CATALOG.portraits` 中预登记 20 名高权重正史名人 ID：`xunyou`, `zhongyao`, `cuiyan`, `manchong`, `duji`, `chengyu`, `tianyu`（已预登记核对）, `mazhong`, `zhangyi_ni`, `luoxian`, `qiaozhou`, `lvkai`, `zhangzhao`, `guyong`, `buzhi`, `heqi`, `zhuhuan`, `chen_gong`, `zhanglu`, `kebineng`；并登记 `assets/portraits/archetypes/` 下 8 张通用原型底图键位。刷新 `docs/ASSET_PRODUCTION_MATRIX.csv`。 | 缺失立绘项保持零 404 静默降级；缺口表精准体现新增名人与 8 张原型底图（113 行）。 |
+| **14.3** | **非名人原型微调合成渲染器（零 getImageData()）** | 在 `src/engine/portrait_variants.js` 实现确定性微调渲染：读取 8 张通用原型底图（无底图时使用程序化像素剪影兜底），仅使用 `drawImage()` 与 `globalCompositeOperation`（零像素缓冲读取）按 `faction` 与 `variantSeed` 叠加阵营色带、冠饰/须发标签与背景暗纹，缓存离屏 Canvas 供复用。 | `file://` 运行零跨域报错；同一 `id` 跨帧渲染一致，不同阵营/角色视觉可区分。 |
+| **14.4** | **图鉴分级筛选与 town_walk.js / 文案审计接入** | 更新 `src/scenes/chronicle_ui.js` 图鉴界面，支持按层级（L1 核心 / L2 敌将 / L3 文吏 / L4 群像）或势力筛选浏览 220+ 名册；升级 `tools/scan_text_audit.js` 覆盖 `src/data/roster_catalog_200.js` 的 `bioShort` 列传字段，确保无污名化词项（`P0 = 0`）。 | 新增单测 `tests/verify_014_roster220_and_variants.js` 全绿，既有 17 套测试与 `sim_balance.js`（种子 42）零回归。 |
+
+### 交接要求（完成后回写第 5 节）
+
+1. `git diff --stat` 与新增文件清单  
+2. `TSG.RosterCatalog` 总人数及 L1–L4 / `histSource` 分布统计  
+3. `tests/verify_014_roster220_and_variants.js` + 既有 17 套测试 + `scan_text_audit.js` + `sim_balance.js` 结果摘要  
+4. 将第 6 节 Status 更新为 `REVIEW_READY`
+
+---
 
 ### **[TASK-13] 质感打磨与 FC 原版还原专项（Polish Pass）**
 
