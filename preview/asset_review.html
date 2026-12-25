@@ -257,10 +257,10 @@
         document.getElementById('subMeta').textContent =
           '资产版本 v' + (DATA.assetVersion || '1.0.9') + ' · 生成时间 ' + (DATA.generatedAt || '') + ' · 零 fetch / 零 getImageData / 零 404';
         document.getElementById('summaryBar').innerHTML =
-          '<div class="stat-card">立绘 (169×169 JPG)<br><b>' + p.ready + ' / ' + p.total + '</b> · 缺口 ' + (p.missing + p.pendingP1) + '（含 P1 暂缓 ' + p.pendingP1 + '）</div>' +
-          '<div class="stat-card">2帧精灵 (96×48 PNG)<br><b>' + b.ready + ' / ' + b.total + '</b> · 缺口 ' + b.missing + '</div>' +
-          '<div class="stat-card">背景图 (JPG)<br><b>' + bg.ready + ' / ' + bg.total + '</b> · 缺口 ' + bg.missing + '</div>' +
-          '<div class="stat-card">原声 BGM (MP3)<br><b>' + au.ready + ' / ' + au.total + '</b> · 缺口 ' + au.missing + '</div>';
+          '<div class="stat-card">立绘 (169×169 JPG)<br><b>' + p.ready + ' / ' + p.total + '</b> · 待验收 ' + (p.previewReady || 0) + ' · 缺口 ' + (p.missing + p.pendingP1) + '（含 P1 暂缓 ' + p.pendingP1 + '）</div>' +
+          '<div class="stat-card">2帧精灵 (96×48 PNG)<br><b>' + b.ready + ' / ' + b.total + '</b> · 待验收 ' + (b.previewReady || 0) + ' · 缺口 ' + b.missing + '</div>' +
+          '<div class="stat-card">背景图 (JPG)<br><b>' + bg.ready + ' / ' + bg.total + '</b> · 待验收 ' + (bg.previewReady || 0) + ' · 缺口 ' + bg.missing + '</div>' +
+          '<div class="stat-card">原声 BGM (MP3)<br><b>' + au.ready + ' / ' + au.total + '</b> · 待验收 ' + (au.previewReady || 0) + ' · 缺口 ' + au.missing + '</div>';
       }
 
       function drawFallbackPortrait(canvas, id) {

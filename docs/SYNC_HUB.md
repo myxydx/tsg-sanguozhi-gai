@@ -312,6 +312,16 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 - **平衡回归（`node tests/sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (18 PASS / 0 WARN / 0 ALERT)`、`strategist 74.63% (12 PASS / 6 WARN / 0 ALERT)`、`epic 53.15% (9 PASS / 5 WARN / 4 TOO_EASY)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS (0 errors)`（与基线 `30093eb` / `a9c27bc` 逐项一致，无回归）。
 - **红线与隔离确认**：根目录无 `package.json`/`node_modules/`，`src/` 与 `preview/` 零 `fetch()`/零 `getImageData()`，未改写任何剧本正文，未触碰主工作区 Codex 未提交文件。
 
+**5. 缺口图批产预览进度（Batch 1 · `71/83` 已落盘 `preview/output/`）**：
+- **已产出并质检通过（71/83，严格落盘 `preview/output/`，未改正式 `assets/`）**：
+  - **像素立绘**：**`48/48` 全部补齐**（累计 `67/67`，缺口清零），精确 `1024×1024` 网格裁切 `169×169` 无框 sRGB JPG（零金边残留，与既有 `guanyu.jpg` 风格/边距一致）；
+  - **2 帧战斗精灵**：**`20/30` 补齐**（累计 `26/36`），`96×48` 透明 RGBA PNG（编译 C# `LockBits` 去背无粉边，双帧等高缩放防止攻击帧缩水）；
+  - **标志性战役背景**：**`3/5` 补齐**（累计 `10/12`：`battle_chibi` / `battle_wuzhang` / `battle_jianye`，`1440×960` 3:2 JPG）。
+- **受生图配额限制暂缺（12/83，待 `gemini-nano-banana-3` 429 配额恢复后补齐 4 次生图）**：
+  - 2 组 `5×2` 精灵表（10 人）：晋阵营 5 将（`simayi, simazhao, simayan, dengai, zhonghui`）与东吴 5 将（`sunce, taishici, ganning, lumeng, luxun`）；
+  - 2 张背景：`battle_hulao`、`ending_shuhan`。
+- **新增批产/入库工具**：`tools/slice_asset_sheets.js`、`tools/promote_preview_assets.js`（默认 dry-run，`--apply` 才拷入 `assets/`、更新 `MANIFEST` 并升级 `TSG_ASSET_VERSION`）；`preview/asset_review.html` 概览卡片补齐「待验收」计数；`15/15` 自动测试全绿（`overwritesLive: 0`）。
+
 ---
 
 ## 6. Gemini → Antigravity 指令区（收件箱）

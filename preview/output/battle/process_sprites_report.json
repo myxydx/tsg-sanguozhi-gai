@@ -1,0 +1,166 @@
+{
+  "processed": 20,
+  "mode": "uniform_pair_scale",
+  "sprites": [
+    {
+      "id": "huangzhong",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\huangzhong_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 5209
+    },
+    {
+      "id": "jiangwei",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\jiangwei_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 5518
+    },
+    {
+      "id": "machao",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\machao_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 5945
+    },
+    {
+      "id": "pangtong",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\pangtong_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 6216
+    },
+    {
+      "id": "weiyan",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\weiyan_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 5358
+    },
+    {
+      "id": "lvbu",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\lvbu_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 5939
+    },
+    {
+      "id": "dongzhuo",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\dongzhuo_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 5503
+    },
+    {
+      "id": "yuanshao",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\yuanshao_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 5395
+    },
+    {
+      "id": "zhangjiao",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\zhangjiao_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 6474
+    },
+    {
+      "id": "zhouyu",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\zhouyu_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 4876
+    },
+    {
+      "id": "xiahoudun",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\xiahoudun_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 5824
+    },
+    {
+      "id": "xiahouyuan",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\xiahouyuan_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 5151
+    },
+    {
+      "id": "caoren",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\caoren_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 6600
+    },
+    {
+      "id": "xuchu",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\xuchu_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 6628
+    },
+    {
+      "id": "zhangliao",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\zhangliao_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 6091
+    },
+    {
+      "id": "zhanghe",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\zhanghe_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 5863
+    },
+    {
+      "id": "guohuai",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\guohuai_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 4883
+    },
+    {
+      "id": "guojia",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\guojia_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 6376
+    },
+    {
+      "id": "huaxiong",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\huaxiong_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 6153
+    },
+    {
+      "id": "jianyon",
+      "out": "d:\\Antigravity\\Game\\.worktrees\\feat-agy-task11-asset-pipeline\\preview\\output\\battle\\jianyon_2f.png",
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "bytes": 5991
+    }
+  ]
+}
