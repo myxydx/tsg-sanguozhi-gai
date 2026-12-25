@@ -328,7 +328,7 @@ function main() {
   // 7-file text audit check (P0 = 0)
   const { scanAll } = require('../tools/scan_text_audit.js');
   const ta = scanAll();
-  assert.strictEqual(ta.filesScanned.length, 9);
+  assert.strictEqual(ta.filesScanned.length, 15);
   assert.strictEqual(ta.summary.byFile['src/data/roster_catalog_200.js'].p0, 0, 'roster_catalog_200.js must have 0 P0 findings');
   assert.strictEqual(ta.summary.p0Count, 0, 'All 7 files must have 0 P0 findings');
 

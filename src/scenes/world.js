@@ -466,6 +466,7 @@
           var avForms = fOrd.filter(function (fid) {
             var f = TSG.FORMATIONS && TSG.FORMATIONS[fid];
             if (!f) return false;
+            if (f.lakeBook && !(TSG.WorldScene.state.reedLake && TSG.WorldScene.state.reedLake.book)) return false;
             var lead = TSG.WorldScene.state.party[0];
             var st = TSG.WorldScene.getStrategist();
             return (!f.unlockLv || (lead && lead.lv >= f.unlockLv)) && (!f.minInt || (st && TSG.getGeneralInt(st) >= f.minInt));
@@ -741,6 +742,8 @@
             var nextForm = forms[0];
             for (var i = 1; i <= forms.length; i++) {
               var cand = forms[(curIdx + i) % forms.length];
+              if (!cand) continue;
+              if (cand.lakeBook && !(this.state.reedLake && this.state.reedLake.book)) continue;
               if (cand.unlockLv <= (st ? st.lv : 1) && cand.minInt <= (st ? st.int : 0)) {
                 nextForm = cand;
                 break;
@@ -1141,7 +1144,8 @@
         }
         ren.drawText(ctx, '敌阵：' + (garSummary || '未知'), 40, H - 114, C.text, 13);
         ren.drawText(ctx, '我阵：' + curFmObj.name + '  （[Q]/←→ 或点击右侧一键换阵）', 40, H - 84, C.hpGreen, 13);
-        ren.drawText(ctx, pt.desc, 40, H - 52, C.dim, 12);
+        var scFmPreview = (TSG.formatFormationPreview ? TSG.formatFormationPreview(curFmObj) : pt.desc);
+        ren.drawText(ctx, scFmPreview, 40, H - 52, C.dim, 12);
         ren.drawMenu(ctx, W - 328, scMenuY, 308, scMenuH, scItems, scHighlight, {
           lineH: 38, size: 14, hitboxPrefix: 'siege_confirm',
           onItemHover: function (i) {

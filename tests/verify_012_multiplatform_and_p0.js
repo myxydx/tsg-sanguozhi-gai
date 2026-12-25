@@ -106,7 +106,7 @@ function main() {
   // 12.1 · 全 9 文件 P0 归零校验（含 Task 14.4/16.4 新增名册与羁绊对白）
   const { scanAll } = require('../tools/scan_text_audit.js');
   const audit = scanAll();
-  assert.strictEqual(audit.filesScanned.length, 9);
+  assert.strictEqual(audit.filesScanned.length, 15);
   assert.strictEqual(audit.summary.byFile['src/data/story.js'].p0, 0, 'story.js P0 must be 0');
   assert.strictEqual(audit.summary.p0Count, 0, 'All 9 story/roster files must have P0=0');
 

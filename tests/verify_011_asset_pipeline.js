@@ -141,7 +141,7 @@ function main() {
   assert.ok(fs.existsSync(taPath), 'text_audit_latest.json must exist');
   const ta = JSON.parse(fs.readFileSync(taPath, 'utf8'));
   assert.strictEqual(ta.readOnly, true);
-  assert.strictEqual(ta.filesScanned.length, 9);
+  assert.strictEqual(ta.filesScanned.length, 15);
   assert.strictEqual(ta.summary.p0Count, 0, 'Must keep 0 P0 findings across all 7 files');
   assert.ok(ta.summary.p1Count > 0, 'Scanner must still report P1 context findings');
 

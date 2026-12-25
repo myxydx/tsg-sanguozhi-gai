@@ -29,6 +29,12 @@ const TARGET_FILES = [
   'src/data/roster_catalog_200.js',
   'src/data/town_roster_npcs.js',
   'src/data/battle_rival_dialogues.js',
+  'src/data/generals.js',
+  'src/config.js',
+  'src/data/maps.js',
+  'src/data/dungeons.js',
+  'src/scenes/reed_lake.js',
+  'src/scenes/workshop.js',
 ];
 
 const RULES = [
@@ -129,6 +135,10 @@ function scanAll() {
       const category = classifyLine(line, isJs, commentState);
       for (const rule of RULES) {
         if (!matchesRule(line, rule)) continue;
+        // 忽略结构字段名与代码注释中的工程术语（如 boss: [...] 或注释里的 Buff/Boss），但污名化 P0 词全量扫描
+        if (rule.group === 'system_jargon' && (category === 'code_comment' || /^\s*boss\s*:/.test(line))) {
+          continue;
+        }
         // JSON 字段名如 "basis": "history" 忽略，仅在非结构 key 文本或值命中时记录
         if (isJson && rule.term === 'SP' && !/"text"\s*:|"epitaph"\s*:|"farewell"\s*:|"premonition"\s*:/.test(line)) {
           continue;

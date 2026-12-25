@@ -362,6 +362,7 @@
       this.logOpen = false;
       this.cutin = null;
       this.cutinCooldownTurn = -1;
+      this.bossTelegraphTargetId = null;
       this.uiRects = [];
       this.autoRound = false;
       this.shieldTurns = (!TSG.Buffs && (this.caveEffects.startShield || this.caveEffects.tiebi)) ? 1 : 0;
@@ -1120,8 +1121,12 @@
       var st = this.getStrategist();
       var lv = st ? st.lv : 1;
       var unlocked = this.state.unlockedNodes || {};
+      var lakeBook = !!(this.state.reedLake && this.state.reedLake.book);
+      var workshops = this.state.workshops || {};
       return TSG.SKILL_ORDER.map(function (id) { return TSG.SKILLS[id]; }).filter(function (sk) {
         if (!sk) return false;
+        if (sk.lakeBook && !lakeBook) return false;
+        if (sk.workshop && !workshops[sk.workshop]) return false;
         if (sk.requireNode) return !!unlocked[sk.requireNode];
         return sk.unlockLv <= lv;
       });
@@ -1131,8 +1136,11 @@
       var st = this.getStrategist();
       var lv = st ? st.lv : 1;
       var intel = st ? TSG.getGeneralInt(st) : 0;
+      var lakeBook = !!(this.state.reedLake && this.state.reedLake.book);
       return TSG.FORMATION_ORDER.map(function (id) { return TSG.FORMATIONS[id]; }).filter(function (f) {
-        return f && f.unlockLv <= lv && f.minInt <= intel;
+        if (!f) return false;
+        if (f.lakeBook && !lakeBook) return false;
+        return f.unlockLv <= lv && f.minInt <= intel;
       });
     },
 
@@ -1196,7 +1204,12 @@
       return TSG.getTroopType ? TSG.getTroopType(unit) : 'inf';
     },
 
-    checkBossTurnEffects: function () {
+    thunderDue: function () {
+      return this.isSiege && (this.turnNum + 1) % 3 === 0 &&
+        this.enemies.some(function (e) { return e.id === 'zhangjiao' && e.soldiers > 0; });
+    },
+
+    checkBossTurnEffects: function (guarded) {
       if (!this.isSiege) return;
       var self = this;
       // 张角：黄天雷劫（每 3 回合释放全军雷击并震屏）
@@ -1217,7 +1230,7 @@
             var d = Math.max(40, Math.floor((al.maxSoldiers * 0.10 + zj.lv * 12) * resMult * mTaken));
             if (al.id === 'jiangwei') d = Math.floor(d * 0.85);
             if (self.shieldTurns > 0) d = Math.floor(d * 0.55);
-            if (al.defending) d = Math.floor(d * 0.55);
+            if (al.defending || (guarded && guarded.indexOf(al) !== -1)) d = Math.floor(d * 0.55);
             var aResZ = self.applyAllyDamage(al, d, { noIntercept: false });
             total += aResZ.dmg;
             var ap = self.getAllyPos(self.state.party.indexOf(aResZ.unit));
@@ -1770,6 +1783,7 @@
       var cost = skill.sp * (form.spMod || 1) * disc;
       // 诸葛亮被动：卧龙奇策（任军师时计策消耗 -20%，最低 1）
       if (st && st.id === 'zhugeliang') cost *= 0.80;
+      if (st && st.id === 'tianchou' && skill.fx === 'water') cost -= 2;
       cost *= (bModsCost.spCostMult || 1);
       return Math.max(1, Math.round(cost));
     },
@@ -2046,8 +2060,11 @@
                 }
                 if (en.id === 'zhouyu' && skill.fx === 'fire') {
                   d = Math.floor(d * 0.65);
+                  var stTraitFm2 = (st && TSG.getStrategistTrait) ? TSG.getStrategistTrait(st) : null;
                   var vgd2 = self.aliveAllies()[0];
-                  if (vgd2) {
+                  if (stTraitFm2 && stTraitFm2.id === 'firemaster') {
+                    bossExtra += ' 【火帅】免疫反灼！';
+                  } else if (vgd2) {
                     var zRef2 = self.applyAllyDamage(vgd2, 100, { noIntercept: false });
                     var vp2 = self.getAllyPos(self.state.party.indexOf(zRef2.unit));
                     if (!zRef2.decoyTriggered) self.spawnFloat(vp2.x, vp2.y - 26, '灼烧 -' + zRef2.dmg, '#B83B2A');
@@ -2058,7 +2075,14 @@
                 en.soldiers = Math.max(0, en.soldiers - d);
                 self.recordDamage(en, old - en.soldiers);
                 if (en.soldiers <= 0) self.onEnemyKilled(en);
-                else if (self.hasSynergy('wolong_chuan')) en.mDefBreak = 2;
+                else {
+                  if (self.hasSynergy('wolong_chuan')) en.mDefBreak = 2;
+                  if (skill.breakTurns) {
+                    var brkT = skill.breakTurns + (st && st.id === 'huangyueying' ? 1 : 0);
+                    en.armorBreak = Math.max(en.armorBreak || 0, brkT);
+                    bossExtra += ' [破甲' + brkT + 'T]';
+                  }
+                }
                 en.recoilTimer = 0.24; en.recoilDir = 1;
                 total += d;
                 self.spawnFloat(p.x, p.y - 26, (enWeak ? '弱点 -' : '-') + d, enWeak ? '#ffd85a' : '#8ce8ff');
@@ -2489,17 +2513,28 @@
         if (aggro[boss.id]) {
           this.enemyFormation = 'fengshi';
           this.triggerShake(6, 0.22);
+          var teleExtra = '';
+          if (boss.id === 'lvbu') {
+            var teleTarget = this.aliveAllies()[0];
+            this.bossTelegraphTargetId = teleTarget ? teleTarget.id : null;
+            if (teleTarget) teleExtra = ' 已锁定目标：' + teleTarget.name + '（防御可减伤）！';
+          }
           this.showCutIn(boss.id, boss.name, '锋矢突击·变阵', null, boss.faction, boss.color, { allowQuote: true });
-          this.pushMsg('【敌军变阵】' + boss.name + ' 改列「锋矢突击」！增攻、减防！', 'turnStep');
+          this.pushMsg('【敌军变阵】' + boss.name + ' 改列「锋矢突击」！增攻、减防！' + teleExtra, 'turnStep');
           return;
         } else if (tact[boss.id]) {
+          var wasBagua = (this.enemyFormation === 'bagua');
           this.enemyFormation = 'bagua';
           var rec = Math.floor(boss.maxSoldiers * 0.08);
           boss.soldiers = Math.min(boss.maxSoldiers, boss.soldiers + rec);
           var bp = this.getEnemyPos(0);
           this.spawnFloat(bp.x, bp.y - 28, '+' + rec, '#5A8F7B');
           this.showCutIn(boss.id, boss.name, '八卦阵·重整', null, boss.faction, boss.color, { allowQuote: true });
-          this.pushMsg('【敌军变阵】' + boss.name + ' 改列「八卦阵」！防御提升并重整兵力 +' + rec + '！', 'turnStep');
+          if (wasBagua) {
+            this.pushMsg('【敌军重整】' + boss.name + ' 稳固「八卦阵」并重整兵力 +' + rec + '！', 'turnStep');
+          } else {
+            this.pushMsg('【敌军变阵】' + boss.name + ' 改列「八卦阵」！防御提升并重整兵力 +' + rec + '！', 'turnStep');
+          }
           return;
         } else {
           this.enemyFormation = 'fangyuan';
@@ -2509,6 +2544,7 @@
         }
       }
       if (this.roundQueue.length === 0) {
+        var guarded = this.thunderDue() ? this.state.party.filter(function (al) { return al && al.defending; }) : null;
         if (this.shieldTurns > 0) this.shieldTurns--;
         if (this.enemyBlindTurns > 0) this.enemyBlindTurns--;
         if (TSG.Buffs && TSG.Buffs.trigger) {
@@ -2553,7 +2589,7 @@
         this.turnNum++;
         this.applyStartOfTurnPassives(false);
         this.checkBattleEvents();
-        this.checkBossTurnEffects();
+        this.checkBossTurnEffects(guarded);
         return;
       }
       var act = this.roundQueue.shift();
@@ -2590,7 +2626,14 @@
         if (isSmart && Math.random() < 0.32 && this.execEnemySkill(act.unit)) {
           return;
         }
-        var allyTarget = this.aliveAllies()[Math.floor(Math.random() * this.aliveAllies().length)];
+        var allyTarget = null;
+        if (act.unit.id === 'lvbu' && this.bossTelegraphTargetId) {
+          allyTarget = this.aliveAllies().find(function (u) { return u.id === this.bossTelegraphTargetId; }, this) || null;
+          this.bossTelegraphTargetId = null;
+        }
+        if (!allyTarget) {
+          allyTarget = this.aliveAllies()[Math.floor(Math.random() * this.aliveAllies().length)];
+        }
         this.execAttackAction(act.unit, allyTarget, 'enemy', this.enemies.indexOf(act.unit), this.state.party.indexOf(allyTarget));
       }
     },
@@ -3694,6 +3737,20 @@
           var eLeadX = cmdRects.enemy.x - 10;
           ren.drawText(ctx, '敌军主将 · ' + enemyLead.name, eLeadX, cmdRects.enemy.y + 8, '#B83B2A', 13, 'right', true);
           ren.drawText(ctx, 'Lv.' + enemyLead.lv + '  兵力 ' + enemyLead.soldiers + '/' + enemyLead.maxSoldiers, eLeadX, cmdRects.enemy.y + 30, '#E6DEC8', 12, 'right', false);
+          if (this.bossTelegraphTargetId && this.enemies[0] && this.enemies[0].soldiers > 0) {
+            var lockUnit = (this.state.party || []).find(function (u) { return u && u.id === self.bossTelegraphTargetId; });
+            if (lockUnit) {
+              ren.drawText(ctx, '[锁定:' + lockUnit.name + ']', eLeadX, cmdRects.enemy.y + 50, '#ffd85a', 11, 'right', true);
+            }
+          }
+        }
+        if (this.thunderDue()) {
+          ctx.fillStyle = '#0E0D0C';
+          ctx.fillRect(W / 2 - 150, 54, 300, 22);
+          ctx.strokeStyle = C.gold;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(W / 2 - 149.5, 54.5, 299, 21);
+          ren.drawText(ctx, '⚡ 雷云将聚！本回合防御可减雷伤', W / 2, 58, '#ffd85a', 12, 'center', true);
         }
       }
 
@@ -4011,9 +4068,11 @@
         ren.drawBox(ctx, rightX, boxY, rightW, boxH);
         var curFm = forms[this.subIdx];
         if (curFm) {
-          ren.drawText(ctx, curFm.name, rightX + 24, boxY + 22, C.gold, 18, 'left', true);
-          ren.drawText(ctx, curFm.desc, rightX + 24, boxY + 62, C.text, 16);
-          ren.drawText(ctx, '按 X / ESC 返回指令栏', rightX + 24, boxY + 104, C.dim, 13);
+          ren.drawText(ctx, curFm.name, rightX + 24, boxY + 18, C.gold, 18, 'left', true);
+          var fmPrev = TSG.formatFormationPreview ? TSG.formatFormationPreview(curFm) : '';
+          ren.drawText(ctx, fmPrev || curFm.desc, rightX + 24, boxY + 52, '#E6DEC8', 13);
+          ren.drawText(ctx, curFm.desc, rightX + 24, boxY + 80, C.text, 14);
+          ren.drawText(ctx, '按 X / ESC 返回指令栏', rightX + 24, boxY + 108, C.dim, 12);
         }
       } else if (this.phase === 'subItem') {
         var uItems = this.getUsableItems();

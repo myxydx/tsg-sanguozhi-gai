@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-25T11:55:23.878Z",
+  "startedAt": "2026-12-25T14:33:39.190Z",
   "softLocksFound": [],
   "brotherGate": {
     "partySize": 3,
@@ -31,91 +31,91 @@
     },
     {
       "townId": "hulao",
-      "steps": 104,
+      "steps": 205,
       "openDialogueBeats": 0,
       "chapterIdx": 2
     },
     {
       "townId": "luoyang",
-      "steps": 476,
+      "steps": 385,
       "openDialogueBeats": 7,
       "chapterIdx": 2
     },
     {
       "townId": "guandu",
-      "steps": 94,
+      "steps": 97,
       "openDialogueBeats": 0,
       "chapterIdx": 2
     },
     {
       "townId": "xuzhou",
-      "steps": 159,
+      "steps": 147,
       "openDialogueBeats": 0,
       "chapterIdx": 3
     },
     {
       "townId": "xinye",
-      "steps": 158,
+      "steps": 195,
       "openDialogueBeats": 6,
       "chapterIdx": 4
     },
     {
       "townId": "jiangxia",
-      "steps": 389,
+      "steps": 412,
       "openDialogueBeats": 6,
       "chapterIdx": 4
     },
     {
       "townId": "chibi",
-      "steps": 190,
+      "steps": 225,
       "openDialogueBeats": 7,
       "chapterIdx": 5
     },
     {
       "townId": "jingzhou",
-      "steps": 200,
+      "steps": 179,
       "openDialogueBeats": 0,
       "chapterIdx": 5
     },
     {
       "townId": "chengdu",
-      "steps": 382,
+      "steps": 367,
       "openDialogueBeats": 6,
       "chapterIdx": 6
     },
     {
       "townId": "hanzhong",
-      "steps": 302,
+      "steps": 313,
       "openDialogueBeats": 0,
       "chapterIdx": 6
     },
     {
       "townId": "qishan",
-      "steps": 691,
+      "steps": 681,
       "openDialogueBeats": 6,
       "chapterIdx": 7
     },
     {
       "townId": "wuzhang",
-      "steps": 432,
+      "steps": 519,
       "openDialogueBeats": 6,
       "chapterIdx": 7
     },
     {
       "townId": "changan",
-      "steps": 863,
+      "steps": 990,
       "openDialogueBeats": 6,
       "chapterIdx": 8
     },
     {
       "townId": "xuchang",
-      "steps": 980,
+      "steps": 1064,
       "openDialogueBeats": 6,
       "chapterIdx": 9
     },
     {
       "townId": "jianye",
-      "steps": 692,
+      "steps": 1119,
       "openDialogueBeats": 0,
       "chapterIdx": 9
     }

@@ -30,6 +30,23 @@
 
 ---
 
+## [v1.0.16-rc1] - 2026-12-25
+
+> 执行 `SYNC_HUB [TASK-17] 合并收口出新测试版（v1.0.16-rc1）、广宗雷劫修复、战斗/探索 UX 与 GPT 独立复核分工`（隔离分支 `feat/agy-task17-rc1`，基线 `698e8aa`）。
+
+### 新增与修复 (Added & Fixed)
+- **17.1 早期可验证支线收口合并**（`src/scenes/reed_lake.js`、`src/scenes/workshop.js`、`src/data/portraits.js`、`src/engine/save.js`、`src/scenes/town_walk.js`、`src/scenes/world.js`、`src/scenes/main.js`、`src/engine/battle.js`、`index.html`）：合入桃园旧渡与三处机关房支线（数组注册幂等化），补入 `huangyueying`/`tianchou` 24×24 像素头像，`Save.normalize()` 兼容初始化 `reedLake`/`workshops`/`townVisitCounts`（保留 `triggeredRivalDialogues`），补齐 `lakeBook`/`workshop` 技能与阵型门控、`tianchou` 水计 -2 SP、`huangyueying` 机弩计破甲 +1 回合。
+- **17.2 广宗雷劫防御修复**（`src/engine/battle.js`）：单独移植 `thunderDue()`、清除 `defending` 前的 `guarded` 快照与状态栏 `⚡ 雷云将聚！本回合防御可减雷伤` 预警，保持剩 1 回合护盾先到期、剩 2 回合仍减伤顺序。实测无防 `425` / 全防 `232`、单人防御（关羽）`134/79/147`、混乱跳过不减伤、1T 护盾 `425` / 2T 护盾 `232`、连续双雷与张角退场无雷伤全部准确。
+- **17.3 三将战斗/阵型预览与 15 文件扩扫称谓收口**（`src/engine/battle.js`、`src/config.js`、`src/scenes/world.js`、`src/data/generals.js`、`src/data/maps.js`、`src/data/dungeons.js`、`tools/scan_text_audit.js`）：统一周瑜单体/群体反灼 `firemaster` 豁免；虎牢关吕布半血转锋矢增加锁定目标预告与 `[锁定:武将名]` 提示（确定性 `aliveAllies()[0]`）；五丈原司马懿半血同阵改为 `敌军重整`；新增 `TSG.formatFormationPreview()` 区分 `物防` 与 `计耗` 并注明不减雷劫/计伤。清理 GPT 扩扫 8 行命中（保留 `huangjin`/`shanzei`/`dc_qf_2` 原 ID）及 3 处系统词，扫描范围扩至全 **15 文件**，**`P0 = 0`**、`P1 = 5`。
+- **17.4 探索提示、装备双维预览、山果选将与 184 群像全覆盖**（`src/data/dungeons.js`、`src/scenes/dungeon.js`、`src/scenes/reed_lake.js`、`src/engine/renderer.js`、`src/data/town_roster_npcs.js`、`src/data/battle_rival_dialogues.js`）：剑阁古栈道分路前与铁闸门补充方向提示；桃园旧渡石印错印改为原地重置重试；新增 `TSG.previewEquipStats()` 在换装界面并列预览 `普攻/计策/SP上限`；山果支持上下选择受益武将并预览速度增量；`getActiveTownNPCs()` 改为未见者优先 + `townVisitCounts` 轮换，达成 **`184/184` 全覆盖**；补齐 `getBattleRivalDialogueAudit()` 区分 6 组现役与 3 组预留（`pangtong`/`lusu`/`yanghu`）。
+- **验证与回归**（`tests/verify_017_rc1.js`）：全套 **`21/21 PASS`**；`promote_preview_assets.js --dry-run` 维持 `109/109` 零错误、`overwritesLive: 0`；`sim_balance.js`（种子 42，1620 场）：`normal 100.00% (18/18 PASS)`、`strategist 70.93% (0 ALERT)`、`epic 54.26% (0 TOO_HARD，hulao 40.00%→56.67% 因吕布半血锁定改为确定性前排预告)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS`。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：是，新增可选对象 `reedLake: {}`、`workshops: {}`、`townVisitCounts: {}`（旧存档由 `TSG.Save.normalize()` 自动迁移，100% 向前兼容）。
+- 正式 `assets/` 改动：无（严格预览制，未执行 `--apply`）。
+
+---
+
 ## [v1.0.15-task016] - 2026-12-25
 
 > 执行 `SYNC_HUB [TASK-16] 内容与素材丰满度专项（244 人入戏、羁绊对白、P1 叙事补强与 109 项资产实机接线）`（隔离分支 `feat/agy-task16-content-enrichment`，基线 `561062d`）。

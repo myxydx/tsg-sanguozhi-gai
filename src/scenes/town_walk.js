@@ -494,6 +494,13 @@
       this.moving = false;
       this.moveProgress = 0;
       this.mode = 'explore';
+      this.lake = null;
+      this.workshop = null;
+      if (!keepPos && gameState && town && town.id) {
+        gameState.townVisitCounts = (gameState.townVisitCounts && typeof gameState.townVisitCounts === 'object' && !Array.isArray(gameState.townVisitCounts))
+          ? gameState.townVisitCounts : {};
+        gameState.townVisitCounts[town.id] = (gameState.townVisitCounts[town.id] || 0) + 1;
+      }
       var self = this;
       this.npcs = this.layout.npcs.map(function (n) {
         var lines = null;
@@ -799,9 +806,13 @@
           return;
         }
       }
+      if (TSG.Workshop && TSG.Workshop.inspect(this, tx, ty)) return;
+      if (TSG.ReedLake) TSG.ReedLake.inspect(this, tx, ty);
     },
 
     update: function (dt, heldKeys) {
+      if (this.workshop) { TSG.Workshop.update(this, dt, heldKeys); return; }
+      if (this.lake) { TSG.ReedLake.update(this, dt, heldKeys); return; }
       if (this.mode !== 'explore') return;
       if (this.moving) {
         this.moveProgress += dt / this.moveDuration;
@@ -827,6 +838,8 @@
     },
 
     handleKey: function (action) {
+      if (this.workshop) { TSG.Workshop.input(this, action); return; }
+      if (this.lake) { TSG.ReedLake.input(this, action); return; }
       if (this.mode === 'service') {
         TSG.TownScene.handleKey(action);
         return;
@@ -853,6 +866,8 @@
     },
 
     render: function (ctx) {
+      if (this.workshop) { TSG.Workshop.render(this, ctx); return; }
+      if (this.lake) { TSG.ReedLake.render(this, ctx); return; }
       if (this.mode === 'service') {
         TSG.TownScene.render(ctx);
         return;

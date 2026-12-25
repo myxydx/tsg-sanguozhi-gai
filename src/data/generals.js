@@ -172,7 +172,7 @@
 
     // 野怪兵种
     huangjin: {
-      id: 'huangjin', name: '黄巾贼', faction: 'yellow', str: 56, int: 32, spd: 54,
+      id: 'huangjin', name: '黄巾道众', faction: 'yellow', str: 56, int: 32, spd: 54,
       baseSoldiers: 220, soldierGrowth: 56, color: '#cfa028', accent: '#48340c',
       recruitable: false, recruitRate: 0, weapon: null, armor: null, bio: '流窜黄巾兵',
     },
@@ -261,9 +261,9 @@
 
     // 新手村与前中期补全武将
     shanzei: {
-      id: 'shanzei', name: '山贼喽啰', faction: 'qun', str: 56, int: 24, spd: 50,
+      id: 'shanzei', name: '山寨流众', faction: 'qun', str: 56, int: 24, spd: 50,
       baseSoldiers: 300, soldierGrowth: 72, color: '#7a6855', accent: '#d8c29a',
-      recruitable: false, recruitRate: 0, weapon: null, armor: null, bio: '骚扰桃园村的普通山贼',
+      recruitable: false, recruitRate: 0, weapon: null, armor: null, bio: '盘踞燕山南麓的失田流众',
     },
     chengyuanzhi: {
       id: 'chengyuanzhi', name: '程远志', faction: 'yellow', str: 78, int: 42, spd: 62,
@@ -308,7 +308,7 @@
     var cur = (typeof g.rank === 'number') ? g.rank : 0;
     if (cur >= TSG.RANKS.length - 1) return { ok: false, msg: g.name + ' 已位至大将军，无可再升！' };
     var next = TSG.RANKS[cur + 1];
-    if (g.lv < next.reqLv) return { ok: false, msg: '晋升「' + next.name + '」需武将达到 Lv.' + next.reqLv + '！' };
+    if (g.lv < next.reqLv) return { ok: false, msg: '晋升「' + next.name + '」需武将达到 ' + next.reqLv + ' 级！' };
     if (state.gold < next.cost) return { ok: false, msg: '黄金不足！晋升「' + next.name + '」需要 ' + next.cost + ' 金。' };
     state.gold -= next.cost;
     g.rank = cur + 1;

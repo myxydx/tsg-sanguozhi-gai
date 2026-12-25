@@ -307,7 +307,7 @@ function main() {
   const auditReport = scanAll();
   fs.mkdirSync(path.join(ROOT, 'tests/reports'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'tests/reports/text_audit_latest.json'), JSON.stringify(auditReport, null, 2), 'utf8');
-  assert.strictEqual(auditReport.filesScanned.length, 9, 'Text audit must scan all 9 story/roster files');
+  assert.strictEqual(auditReport.filesScanned.length, 15, 'Text audit must scan all 15 story/roster/data files');
   for (const actNum of [1, 2, 3, 4]) {
     const actFile = `data/story/act${actNum}_events.json`;
     assert.strictEqual(auditReport.summary.byFile[actFile].p0, 0, `${actFile} must keep 0 P0 findings`);

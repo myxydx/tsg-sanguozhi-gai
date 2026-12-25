@@ -201,6 +201,9 @@
       }
       d.caveEffects = [];
       d.townHiddenFound = d.townHiddenFound || {};
+      d.reedLake = (d.reedLake && typeof d.reedLake === 'object' && !Array.isArray(d.reedLake)) ? d.reedLake : {};
+      d.workshops = (d.workshops && typeof d.workshops === 'object' && !Array.isArray(d.workshops)) ? d.workshops : {};
+      d.townVisitCounts = (d.townVisitCounts && typeof d.townVisitCounts === 'object' && !Array.isArray(d.townVisitCounts)) ? d.townVisitCounts : {};
       d.triggeredRivalDialogues = (d.triggeredRivalDialogues && typeof d.triggeredRivalDialogues === 'object') ? d.triggeredRivalDialogues : {};
       d.skillPoints = (typeof d.skillPoints === 'number') ? d.skillPoints : 1;
       d.unlockedNodes = d.unlockedNodes || {};

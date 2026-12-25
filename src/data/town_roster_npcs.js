@@ -283,16 +283,20 @@
       if (!full.length) return [];
       var chIdx = (state && typeof state.chapterIdx === 'number') ? state.chapterIdx : 0;
       var owner = (state && state.townOwners && state.townOwners[townId]) || null;
+      var seenMap = (state && state.rosterSeen) || {};
+      var visitCount = (state && state.townVisitCounts && state.townVisitCounts[townId]) || 0;
 
-      // 优先选择章节窗口匹配且与当前占领势力相符的人物，确保全部人物均能确定性轮换出现
+      // Task 17.4 · 未见者优先（确保全 24 城 184/184 均可相遇），再按章节窗口与占领势力排序
+      var hasUnseen = full.some(function (item) { return !seenMap[item.id]; });
       var scored = full.map(function (item, idx) {
+        var isSeen = !!seenMap[item.id];
         var inWindow = chIdx >= item.minChapter && chIdx <= item.maxChapter;
         var ownerMatch = owner && item.faction === owner;
         var dist = inWindow ? 0 : Math.min(Math.abs(chIdx - item.minChapter), Math.abs(chIdx - item.maxChapter));
         return {
           item: item,
           idx: idx,
-          rank: (inWindow ? 0 : 100) + dist * 10 + (ownerMatch ? 0 : 3),
+          rank: (isSeen ? 1000 : 0) + (inWindow ? 0 : 100) + dist * 10 + (ownerMatch ? 0 : 3),
         };
       });
       scored.sort(function (a, b) {
@@ -302,7 +306,10 @@
 
       var pickPool = scored.map(function (s) { return s.item; });
       if (pickPool.length <= limit) return pickPool;
-      var offset = (chIdx + (townId ? townId.length : 0)) % pickPool.length;
+      if (hasUnseen) {
+        return pickPool.slice(0, limit);
+      }
+      var offset = (chIdx + visitCount + (townId ? townId.length : 0)) % pickPool.length;
       var out = [];
       for (var i = 0; i < limit; i++) {
         out.push(pickPool[(offset + i) % pickPool.length]);

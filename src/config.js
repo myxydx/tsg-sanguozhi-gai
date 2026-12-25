@@ -58,6 +58,15 @@
     },
   };
 
+  // Task 17.3 · 阵型预览区分物防与计耗（明确标注不减雷劫/计伤）
+  TSG.formatFormationPreview = function (form) {
+    if (!form) return '';
+    var atk = (typeof form.atkMod === 'number' ? form.atkMod : 1).toFixed(2);
+    var def = (typeof form.defMod === 'number' ? form.defMod : 1).toFixed(2);
+    var sp = (typeof form.spMod === 'number' ? form.spMod : 1).toFixed(2);
+    return '物攻×' + atk + '  物防×' + def + '（不减雷劫/计伤）｜计策消耗×' + sp;
+  };
+
   // 五人前锋/中军/后军阵位契约（前2 / 中1 / 后2）
   TSG.ROW_SLOTS = {
     front: {
@@ -254,7 +263,7 @@
       name: '隆中幕府',
       short: '幕府',
       color: '#5A8F7B',
-      desc: '每回合初额外恢复 2 点 SP',
+      desc: '每回合初额外恢复 2 点策略点',
       check: function (ids) { return !!(ids.zhugeliang && ids.jianyon); },
     },
     {
@@ -486,7 +495,7 @@
       title: '桃园初试',
       recLv: 2,
       targets: ['qingfeng', 'guangzong'],
-      intro: '桃园村外山贼横行，黄巾暗涌。先赴清风寨剿匪练兵，再取广宗夺回「黄天残卷」！',
+      intro: '燕山南麓流众四起，太平道众暗涌。先赴清风寨平定关道练兵，再取广宗查明「黄天残卷」！',
       clearText: '黄天残卷落入我手！卷中竟记载着「三枚暗影龙玺乱世」的惊天秘密……',
     },
     {

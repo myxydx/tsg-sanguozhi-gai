@@ -543,7 +543,10 @@
         if (ch === 'R' && !this.usedNodes[key]) { this.openPerkStele(key); return true; }
         if (ch === 'M' && !this.usedNodes[key]) { this.triggerMystery(key); return true; }
         if (ch === 'L' && !this.switchOn) {
-          this.playDialog([{ speaker: '提示', text: '铁闸门紧紧锁着！先找到迷宫里的石板机关 [S] 才能开启。' }]);
+          var gateHint = (this.dungeon && this.dungeon.id === 'jiange_pass')
+            ? '铁闸门紧锁！退回南侧岔口向东行至哨台，踩下石板机关 [S] 即可开启。'
+            : '铁闸门紧紧锁着！先找到迷宫里的石板机关 [S] 才能开启。';
+          this.playDialog([{ speaker: '提示', text: gateHint }]);
           return true;
         }
         if (ch === 'E' && i === 0) {

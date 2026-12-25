@@ -134,7 +134,7 @@
       spawn: { x: 20, y: 25 },
       chests: {
         '5,9': { id: 'dc_qf_1', name: '山洞藏金箱', gold: 260, itemId: 'gejin' },
-        '33,14': { id: 'dc_qf_2', name: '山贼私藏宝匣', gold: 150, itemId: 'mudun' },
+        '33,14': { id: 'dc_qf_2', name: '寨众私藏宝匣', gold: 150, itemId: 'mudun' },
       },
     };
   }
@@ -384,11 +384,11 @@
       encounterPool: [['shanzei', 'shanzei'], ['shanzei', 'huangjin']],
       lvRange: [2, 3],
       introDialog: [
-        { speaker: '简雍', text: '（……若未曾进洞先听乡亲提过：山贼竟把暗哨与粮草藏在这山洞里。）' },
+        { speaker: '简雍', text: '（……若未曾进洞先听乡亲提过：寨众竟把暗哨与粮草藏在这山洞里。）' },
         { speaker: '张飞', text: '嘿嘿，踩开里头的石板机关就能打开铁闸门！待俺进去捣了他的老窝！' },
       ],
       bossDialog: [
-        { speaker: '山贼头目', text: '谁这么大胆，竟敢摸进清风山洞烧我粮草？弟兄们，上！' },
+        { speaker: '寨中头目', text: '谁这么大胆，竟敢摸进清风山洞烧我粮草？弟兄们，上！' },
       ],
       clearDialog: [
         { speaker: '关羽', text: '粮仓已毁，清风寨守军士气大挫。' },
@@ -511,7 +511,7 @@
       lvRange: [20, 22],
       introDialog: [
         { speaker: '黄忠', text: '嘿，蜀道难，这暗藏在绝壁里的古栈道更险。偏偏魏军把转运粮仓藏在了此处！' },
-        { speaker: '诸葛亮', text: '先踏石板机关开启铁闸，截断其栈道补给，汉中之战便可少流许多血。' },
+        { speaker: '诸葛亮', text: '依山势东行再折西上盘道，至中段岔口：北面为铁闸粮站 [L]，东面哨台藏石板机关 [S]。' },
       ],
       bossDialog: [
         { speaker: '张郃', text: '料到蜀军会走奇道！今日便叫你们见识老夫的巧变阵势！' },

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T11:58:56.130Z",
+  "generatedAt": "2026-12-25T14:36:19.674Z",
   "readOnly": true,
   "filesScanned": [
     "data/story/act1_events.json",
@@ -10,15 +10,21 @@
     "src/data/story_assets.js",
     "src/data/roster_catalog_200.js",
     "src/data/town_roster_npcs.js",
-    "src/data/battle_rival_dialogues.js"
+    "src/data/battle_rival_dialogues.js",
+    "src/data/generals.js",
+    "src/config.js",
+    "src/data/maps.js",
+    "src/data/dungeons.js",
+    "src/scenes/reed_lake.js",
+    "src/scenes/workshop.js"
   ],
   "summary": {
-    "totalFindings": 2,
+    "totalFindings": 5,
     "p0Count": 0,
     "p0DialogueCount": 0,
-    "p1Count": 2,
+    "p1Count": 5,
     "byCategory": {
-      "player_dialogue": 2,
+      "player_dialogue": 5,
       "code_comment": 0,
       "historical_quote": 0
     },
@@ -94,6 +100,54 @@
         "player_dialogue": 0,
         "code_comment": 0,
         "historical_quote": 0
+      },
+      "src/data/generals.js": {
+        "total": 1,
+        "p0": 0,
+        "p1": 1,
+        "player_dialogue": 1,
+        "code_comment": 0,
+        "historical_quote": 0
+      },
+      "src/config.js": {
+        "total": 0,
+        "p0": 0,
+        "p1": 0,
+        "player_dialogue": 0,
+        "code_comment": 0,
+        "historical_quote": 0
+      },
+      "src/data/maps.js": {
+        "total": 2,
+        "p0": 0,
+        "p1": 2,
+        "player_dialogue": 2,
+        "code_comment": 0,
+        "historical_quote": 0
+      },
+      "src/data/dungeons.js": {
+        "total": 0,
+        "p0": 0,
+        "p1": 0,
+        "player_dialogue": 0,
+        "code_comment": 0,
+        "historical_quote": 0
+      },
+      "src/scenes/reed_lake.js": {
+        "total": 0,
+        "p0": 0,
+        "p1": 0,
+        "player_dialogue": 0,
+        "code_comment": 0,
+        "historical_quote": 0
+      },
+      "src/scenes/workshop.js": {
+        "total": 0,
+        "p0": 0,
+        "p1": 0,
+        "player_dialogue": 0,
+        "code_comment": 0,
+        "historical_quote": 0
       }
     },
     "p0ByTerm": {}
@@ -116,6 +170,33 @@
       "category": "player_dialogue",
       "term": "汉贼",
       "snippet": "{ speaker: '周瑜', portraitId: 'zhouyu', side: 'left', text: '（按剑冷笑）子敬所见，正与瑜暗合。操虽托名汉相，其实汉贼也。诸人徒见檄书言水步八十万，何尝料其实？' },"
+    },
+    {
+      "file": "src/data/generals.js",
+      "line": 103,
+      "severity": "P1",
+      "group": "civilian_cost_check",
+      "category": "player_dialogue",
+      "term": "火攻",
+      "snippet": "recruitable: true, recruitRate: 42, weapon: 'duanjian', armor: 'suozijia', bio: '美周郎，赤壁火攻名帅',"
+    },
+    {
+      "file": "src/data/maps.js",
+      "line": 246,
+      "severity": "P1",
+      "group": "faction_bias",
+      "category": "player_dialogue",
+      "term": "恶贼",
+      "snippet": "{ speaker: '张飞', text: '好个仗势欺人的恶贼！俺老张这丈八蛇矛，专敲你这等不恤百姓的铁头！' },"
+    },
+    {
+      "file": "src/data/maps.js",
+      "line": 273,
+      "severity": "P1",
+      "group": "faction_bias",
+      "category": "player_dialogue",
+      "term": "老贼",
+      "snippet": "{ speaker: '张飞', text: '俺呸！看这老贼连祖宗牌位都烧光了，今日不锤扁这肥胖魔头，俺老张愧对涿郡乡亲！' },"
     }
   ]
 }

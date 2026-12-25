@@ -301,6 +301,47 @@
     },
   };
 
+  TSG.previewEquipStats = function (gen, slot, nextItemId, nextPlus, state) {
+    if (!gen || !slot) return null;
+    function cloneGenWith(itemId, plusVal) {
+      var eq = Object.assign({}, gen.equip || {});
+      var ep = Object.assign({}, gen.equipPlus || {});
+      eq[slot] = itemId || null;
+      ep[slot] = itemId ? (plusVal || 0) : 0;
+      var c = Object.assign({}, gen, { equip: eq, equipPlus: ep });
+      if (TSG.syncLegacyEquipFields) TSG.syncLegacyEquipFields(c);
+      return c;
+    }
+    function calcMetrics(g) {
+      var atk = TSG.getGeneralAtk ? TSG.getGeneralAtk(g) : (g.str || 0);
+      var intel = TSG.getGeneralInt ? TSG.getGeneralInt(g) : (g.int || 0);
+      var wId = g.equip && g.equip.weapon;
+      var wObj = (wId && TSG.ITEMS && TSG.ITEMS[wId]) || null;
+      var wType = (wObj && wObj.weaponType) || (TSG.getUnitWeaponType ? TSG.getUnitWeaponType(g) : 'sword');
+      // 羽扇普攻融合 55% 智力 + 45% 攻击，其他兵器按纯物攻预估
+      var physEst = wType === 'fan' ? Math.round(intel * 0.55 + atk * 0.45) : Math.round(atk);
+      var stratEst = Math.round(220 * (0.8 + intel / 95));
+      var spMax = TSG.getMaxSP ? TSG.getMaxSP(g, state) : Math.round(intel * 1.2);
+      return { atk: Math.round(atk), physEst: physEst, stratEst: stratEst, spMax: Math.round(spMax) };
+    }
+    var cur = calcMetrics(gen);
+    var nxt = calcMetrics(cloneGenWith(nextItemId, nextPlus));
+    return {
+      curAtk: cur.atk,
+      nextAtk: nxt.atk,
+      atkDelta: nxt.atk - cur.atk,
+      curPhysEst: cur.physEst,
+      nextPhysEst: nxt.physEst,
+      physDelta: nxt.physEst - cur.physEst,
+      curStratEst: cur.stratEst,
+      nextStratEst: nxt.stratEst,
+      stratDelta: nxt.stratEst - cur.stratEst,
+      curSpMax: cur.spMax,
+      nextSpMax: nxt.spMax,
+      spDelta: nxt.spMax - cur.spMax,
+    };
+  };
+
   TSG.Renderer = {
     drawBox: function (ctx, x, y, w, h, borderColor) {
       // Task 13.3 · 还原 FC 风格单层黑底漆金/白边框，去除嵌套内框、阴影、渐变与网页角标
@@ -764,8 +805,20 @@
       var infoText = ui.focus === 'bag' && matching[ui.bagIdx]
         ? ('备选: ' + matching[ui.bagIdx].item.name + ' — ' + matching[ui.bagIdx].item.desc)
         : (eqObj ? ('当前' + TSG.SLOT_NAMES[curSlot] + ': ' + eqObj.name + ' — ' + eqObj.desc) : ('当前' + TSG.SLOT_NAMES[curSlot] + ': 空'));
-      this.drawWrappedText(ctx, infoText, x + 144, botY + 54, w - 210, 22, '#eef2ff', 14);
-      this.drawText(ctx, '↑↓ 选择   Enter 进入/穿戴   X / ESC 返回上一栏或退出', x + 144, botY + 96, C.dim, 12);
+      this.drawWrappedText(ctx, infoText, x + 144, botY + 50, w - 210, 20, '#eef2ff', 13);
+      if (ui.focus === 'bag' && TSG.previewEquipStats) {
+        var candEntry = matching[ui.bagIdx] || null;
+        var pv = TSG.previewEquipStats(gen, curSlot, candEntry ? candEntry.entry.id : null, candEntry ? (candEntry.entry.plus || 0) : 0, state);
+        if (pv) {
+          var fmtDelta = function (n) { return n > 0 ? ('+' + n) : String(n); };
+          var pvLine = '普攻预估 ' + pv.curPhysEst + '→' + pv.nextPhysEst + ' (' + fmtDelta(pv.physDelta) + ')' +
+            '  ｜  计策预估 ' + pv.curStratEst + '→' + pv.nextStratEst + ' (' + fmtDelta(pv.stratDelta) + ')' +
+            '  ｜  SP上限 ' + pv.curSpMax + '→' + pv.nextSpMax;
+          var pvCol = (pv.physDelta > 0 || pv.stratDelta > 0) ? '#9be0c3' : ((pv.physDelta < 0 || pv.stratDelta < 0) ? '#ffd67a' : '#E6DEC8');
+          this.drawText(ctx, pvLine, x + 144, botY + 78, pvCol, 12, 'left', true);
+        }
+      }
+      this.drawText(ctx, '↑↓ 选择   Enter 进入/穿戴   X / ESC 返回上一栏或退出', x + 144, botY + 101, C.dim, 12);
     },
 
     drawBar: function (ctx, x, y, w, h, ratio, color, bg) {

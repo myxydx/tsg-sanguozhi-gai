@@ -780,6 +780,7 @@
           self.heldKeys[action] = true;
         }
         if (e.repeat && (action === 'confirm' || action === 'cancel')) return;
+        if (e.repeat && self.scene === 'town' && TSG.TownWalkScene && (TSG.TownWalkScene.lake || TSG.TownWalkScene.workshop)) return;
         if (e.repeat && self.scene === 'world' && TSG.WorldScene.mode === 'explore') return;
         self.handleKey(action);
       });
