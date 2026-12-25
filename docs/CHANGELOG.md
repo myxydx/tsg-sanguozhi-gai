@@ -30,6 +30,22 @@
 
 ---
 
+## [v1.0.14-task015] - 2026-12-25
+
+> 执行 `SYNC_HUB [TASK-15] 8 首 Lyria BGM 接入、Task 14 底图/名人立绘批产与 12 项缺口收尾`（隔离分支 `feat/agy-task15-assets-and-audio`，基线 `fb8cd2c`）。
+
+### 新增与完善 (Added & Changed)
+- **15.1 8 通道 Lyria MP3 双音源加固与验收墙升级**（`src/engine/audio.js`、`preview/asset_review.html`）：新增 `AUDIO_CHANNEL_SPECS`（`-14 LUFS` / `128kbps` / `30s` 循环 / `0.45s` Crossfade / 末尾 3 秒切点测试），`getAudioAudit()` 输出完整 8 通道与 `fallbackSynthTracks: 14`；修复 `epitaph`（→ `chronicle`）与 `ending_if`（→ `epilogue`）在 `hd` 模式缺 MP3 时未走 `_resolveSynthTrack()` 回退的问题，新增 `resetHdStatus()`；`preview/asset_review.html` 新增 `原型底图 (8)` 页签（联动 `TSG.PortraitVariants` 实时展示蜀/魏/吴微调预览）、第 5 张概览卡与响度规范栏。
+- **15.2 8 张通用原型底图批产与洗图**（`preview/output/portraits/archetypes/arch_*.jpg`）：补齐全部 8 张中性暗炭底 `169×169` sRGB JPG 原型底图（`arch_general_heavy`、`arch_general_light`、`arch_general_old`、`arch_strategist`、`arch_civil_official`、`arch_scribe`、`arch_frontier`、`arch_commoner`），零金边残留。
+- **15.3 20 名 Task 14 正史名人立绘齐备**（`preview/output/portraits/*.jpg`）：新增 `sheet_portraits_4` 无框 `4×4` 切片模式与单图洗图管线（`tools/slice_asset_sheets.js`），补齐 18 张新增名人立绘（`xunyou`、`zhongyao`、`cuiyan`、`manchong`、`duji`、`chengyu`、`mazhong`、`zhangyi_ni`、`luoxian`、`qiaozhou`、`lvkai`、`zhangzhao`、`guyong`、`buzhi`、`heqi`、`zhuhuan`、`zhanglu`、`kebineng`），连同既有 `tianyu`、`chengong` 全部 20 项 `169×169` sRGB JPG 就绪。
+- **15.4 原 12 项配额缺口清零与全量干跑校验**（`preview/output/battle/*_2f.png`、`preview/output/bg/*.jpg`、`tools/promote_preview_assets.js`、`tests/reports/promote_preview_dryrun.json`）：补齐晋 5 将（`simayi, simazhao, simayan, dengai, zhonghui`）+ 吴 5 将（`sunce, taishici, ganning, lumeng, luxun`）共 10 张 `96×48` RGBA PNG（纯品红 `#FF00FF` 净底去边）及 `battle_hulao`、`ending_shuhan` 2 张 `1440×960` 3:2 JPG；`promote_preview_assets.js --dry-run` 验证 **`109/109` 预览资产零错误、`overwritesLive: 0`、`quotaPendingCount: 0`、`task15PendingCount: 0`**（正式 `assets/` 零改动）。
+- **验证与回归**（`tests/verify_012_multiplatform_and_p0.js`、`tests/verify_015_audio_and_preview_assets.js`）：全套 **`19/19 PASS`**；`sim_balance.js`（种子 42，1620 场）与 Task 13/14 基线逐项一致零回归。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否（严格预览制，未执行 `--apply`，正式 `assets/` 未修改）。
+
+---
+
 ## [v1.0.13-task014] - 2026-12-25
 
 > 执行 `SYNC_HUB [TASK-14] 220+ 正史名册扩充、名人立绘目录登记与非名人原型微调渲染器`（隔离分支 `feat/agy-task14-roster220`，基线 `836dc80`）。

@@ -1,85 +1,40 @@
 {
   "mode": "DRY_RUN",
-  "totalCandidates": 71,
+  "totalCandidates": 109,
   "targetGapTotal": 83,
   "task15TargetTotal": 109,
-  "portraits": 48,
-  "archetypes": 0,
-  "battle2f": 20,
-  "bg": 3,
+  "portraits": 66,
+  "archetypes": 8,
+  "battle2f": 30,
+  "bg": 5,
   "overwritesLive": 0,
   "validationErrorCount": 0,
   "validationErrors": [],
-  "quotaPendingCount": 12,
+  "quotaPendingCount": 0,
   "quotaPending": {
-    "battle2f": [
-      "simayi",
-      "simazhao",
-      "simayan",
-      "dengai",
-      "zhonghui",
-      "sunce",
-      "taishici",
-      "ganning",
-      "lumeng",
-      "luxun"
-    ],
-    "bg": [
-      "battle_hulao",
-      "ending_shuhan"
-    ]
+    "battle2f": [],
+    "bg": []
   },
-  "task15PendingCount": 38,
+  "task15PendingCount": 0,
   "task15Pending": {
-    "portraits": [
-      "xunyou",
-      "zhongyao",
-      "cuiyan",
-      "manchong",
-      "duji",
-      "chengyu",
-      "mazhong",
-      "zhangyi_ni",
-      "luoxian",
-      "qiaozhou",
-      "lvkai",
-      "zhangzhao",
-      "guyong",
-      "buzhi",
-      "heqi",
-      "zhuhuan",
-      "zhanglu",
-      "kebineng"
-    ],
-    "archetypes": [
-      "arch_general_heavy",
-      "arch_general_light",
-      "arch_general_old",
-      "arch_strategist",
-      "arch_civil_official",
-      "arch_scribe",
-      "arch_frontier",
-      "arch_commoner"
-    ],
-    "battle2f": [
-      "simayi",
-      "simazhao",
-      "simayan",
-      "dengai",
-      "zhonghui",
-      "sunce",
-      "taishici",
-      "ganning",
-      "lumeng",
-      "luxun"
-    ],
-    "bg": [
-      "battle_hulao",
-      "ending_shuhan"
-    ]
+    "portraits": [],
+    "archetypes": [],
+    "battle2f": [],
+    "bg": []
   },
   "versionBump": null,
   "items": [
+    {
+      "relDst": "assets/portraits/buzhi.jpg",
+      "category": "portraits",
+      "id": "buzhi",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 7681
+    },
     {
       "relDst": "assets/portraits/caimao.jpg",
       "category": "portraits",
@@ -125,6 +80,17 @@
       "bytes": 12882
     },
     {
+      "relDst": "assets/portraits/chengyu.jpg",
+      "category": "portraits",
+      "id": "chengyu",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 7781
+    },
+    {
       "relDst": "assets/portraits/chengyuanzhi.jpg",
       "category": "portraits",
       "id": "chengyuanzhi",
@@ -134,6 +100,17 @@
       "height": 169,
       "format": "jpeg",
       "bytes": 14193
+    },
+    {
+      "relDst": "assets/portraits/cuiyan.jpg",
+      "category": "portraits",
+      "id": "cuiyan",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 7718
     },
     {
       "relDst": "assets/portraits/dengmao.jpg",
@@ -156,6 +133,17 @@
       "height": 169,
       "format": "jpeg",
       "bytes": 13165
+    },
+    {
+      "relDst": "assets/portraits/duji.jpg",
+      "category": "portraits",
+      "id": "duji",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 7278
     },
     {
       "relDst": "assets/portraits/duyu.jpg",
@@ -189,6 +177,28 @@
       "height": 169,
       "format": "jpeg",
       "bytes": 11477
+    },
+    {
+      "relDst": "assets/portraits/guyong.jpg",
+      "category": "portraits",
+      "id": "guyong",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 7700
+    },
+    {
+      "relDst": "assets/portraits/heqi.jpg",
+      "category": "portraits",
+      "id": "heqi",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 11570
     },
     {
       "relDst": "assets/portraits/huanggai.jpg",
@@ -301,6 +311,17 @@
       "bytes": 11752
     },
     {
+      "relDst": "assets/portraits/kebineng.jpg",
+      "category": "portraits",
+      "id": "kebineng",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 10717
+    },
+    {
       "relDst": "assets/portraits/lukang.jpg",
       "category": "portraits",
       "id": "lukang",
@@ -310,6 +331,17 @@
       "height": 169,
       "format": "jpeg",
       "bytes": 12407
+    },
+    {
+      "relDst": "assets/portraits/luoxian.jpg",
+      "category": "portraits",
+      "id": "luoxian",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 8893
     },
     {
       "relDst": "assets/portraits/lvbu.jpg",
@@ -323,6 +355,17 @@
       "bytes": 16357
     },
     {
+      "relDst": "assets/portraits/lvkai.jpg",
+      "category": "portraits",
+      "id": "lvkai",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 7807
+    },
+    {
       "relDst": "assets/portraits/machao.jpg",
       "category": "portraits",
       "id": "machao",
@@ -332,6 +375,28 @@
       "height": 169,
       "format": "jpeg",
       "bytes": 14956
+    },
+    {
+      "relDst": "assets/portraits/manchong.jpg",
+      "category": "portraits",
+      "id": "manchong",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 9560
+    },
+    {
+      "relDst": "assets/portraits/mazhong.jpg",
+      "category": "portraits",
+      "id": "mazhong",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 9943
     },
     {
       "relDst": "assets/portraits/menghuo.jpg",
@@ -354,6 +419,17 @@
       "height": 169,
       "format": "jpeg",
       "bytes": 13667
+    },
+    {
+      "relDst": "assets/portraits/qiaozhou.jpg",
+      "category": "portraits",
+      "id": "qiaozhou",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 8195
     },
     {
       "relDst": "assets/portraits/shanyue.jpg",
@@ -521,6 +597,17 @@
       "bytes": 14427
     },
     {
+      "relDst": "assets/portraits/xunyou.jpg",
+      "category": "portraits",
+      "id": "xunyou",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 7397
+    },
+    {
       "relDst": "assets/portraits/yanliang.jpg",
       "category": "portraits",
       "id": "yanliang",
@@ -587,6 +674,17 @@
       "bytes": 14699
     },
     {
+      "relDst": "assets/portraits/zhanglu.jpg",
+      "category": "portraits",
+      "id": "zhanglu",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 10387
+    },
+    {
       "relDst": "assets/portraits/zhangren.jpg",
       "category": "portraits",
       "id": "zhangren",
@@ -598,6 +696,28 @@
       "bytes": 13058
     },
     {
+      "relDst": "assets/portraits/zhangyi_ni.jpg",
+      "category": "portraits",
+      "id": "zhangyi_ni",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 9426
+    },
+    {
+      "relDst": "assets/portraits/zhangzhao.jpg",
+      "category": "portraits",
+      "id": "zhangzhao",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 9473
+    },
+    {
       "relDst": "assets/portraits/zhonghui.jpg",
       "category": "portraits",
       "id": "zhonghui",
@@ -607,6 +727,116 @@
       "height": 169,
       "format": "jpeg",
       "bytes": 11919
+    },
+    {
+      "relDst": "assets/portraits/zhongyao.jpg",
+      "category": "portraits",
+      "id": "zhongyao",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 7553
+    },
+    {
+      "relDst": "assets/portraits/zhuhuan.jpg",
+      "category": "portraits",
+      "id": "zhuhuan",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 9235
+    },
+    {
+      "relDst": "assets/portraits/archetypes/arch_civil_official.jpg",
+      "category": "archetypes",
+      "id": "arch_civil_official",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 9371
+    },
+    {
+      "relDst": "assets/portraits/archetypes/arch_commoner.jpg",
+      "category": "archetypes",
+      "id": "arch_commoner",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 10272
+    },
+    {
+      "relDst": "assets/portraits/archetypes/arch_frontier.jpg",
+      "category": "archetypes",
+      "id": "arch_frontier",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 12161
+    },
+    {
+      "relDst": "assets/portraits/archetypes/arch_general_heavy.jpg",
+      "category": "archetypes",
+      "id": "arch_general_heavy",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 12302
+    },
+    {
+      "relDst": "assets/portraits/archetypes/arch_general_light.jpg",
+      "category": "archetypes",
+      "id": "arch_general_light",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 10992
+    },
+    {
+      "relDst": "assets/portraits/archetypes/arch_general_old.jpg",
+      "category": "archetypes",
+      "id": "arch_general_old",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 11348
+    },
+    {
+      "relDst": "assets/portraits/archetypes/arch_scribe.jpg",
+      "category": "archetypes",
+      "id": "arch_scribe",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 9547
+    },
+    {
+      "relDst": "assets/portraits/archetypes/arch_strategist.jpg",
+      "category": "archetypes",
+      "id": "arch_strategist",
+      "existsInLive": false,
+      "ok": true,
+      "width": 169,
+      "height": 169,
+      "format": "jpeg",
+      "bytes": 8583
     },
     {
       "relDst": "assets/battle/caoren_2f.png",
@@ -621,6 +851,18 @@
       "bytes": 6600
     },
     {
+      "relDst": "assets/battle/dengai_2f.png",
+      "category": "battle",
+      "id": "dengai_2f",
+      "existsInLive": false,
+      "ok": true,
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "format": "png_rgba",
+      "bytes": 4969
+    },
+    {
       "relDst": "assets/battle/dongzhuo_2f.png",
       "category": "battle",
       "id": "dongzhuo_2f",
@@ -631,6 +873,18 @@
       "colorType": 6,
       "format": "png_rgba",
       "bytes": 5503
+    },
+    {
+      "relDst": "assets/battle/ganning_2f.png",
+      "category": "battle",
+      "id": "ganning_2f",
+      "existsInLive": false,
+      "ok": true,
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "format": "png_rgba",
+      "bytes": 5499
     },
     {
       "relDst": "assets/battle/guohuai_2f.png",
@@ -705,6 +959,30 @@
       "bytes": 5991
     },
     {
+      "relDst": "assets/battle/lumeng_2f.png",
+      "category": "battle",
+      "id": "lumeng_2f",
+      "existsInLive": false,
+      "ok": true,
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "format": "png_rgba",
+      "bytes": 5125
+    },
+    {
+      "relDst": "assets/battle/luxun_2f.png",
+      "category": "battle",
+      "id": "luxun_2f",
+      "existsInLive": false,
+      "ok": true,
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "format": "png_rgba",
+      "bytes": 4739
+    },
+    {
       "relDst": "assets/battle/lvbu_2f.png",
       "category": "battle",
       "id": "lvbu_2f",
@@ -739,6 +1017,66 @@
       "colorType": 6,
       "format": "png_rgba",
       "bytes": 6216
+    },
+    {
+      "relDst": "assets/battle/simayan_2f.png",
+      "category": "battle",
+      "id": "simayan_2f",
+      "existsInLive": false,
+      "ok": true,
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "format": "png_rgba",
+      "bytes": 5058
+    },
+    {
+      "relDst": "assets/battle/simayi_2f.png",
+      "category": "battle",
+      "id": "simayi_2f",
+      "existsInLive": false,
+      "ok": true,
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "format": "png_rgba",
+      "bytes": 5988
+    },
+    {
+      "relDst": "assets/battle/simazhao_2f.png",
+      "category": "battle",
+      "id": "simazhao_2f",
+      "existsInLive": false,
+      "ok": true,
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "format": "png_rgba",
+      "bytes": 6169
+    },
+    {
+      "relDst": "assets/battle/sunce_2f.png",
+      "category": "battle",
+      "id": "sunce_2f",
+      "existsInLive": false,
+      "ok": true,
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "format": "png_rgba",
+      "bytes": 3958
+    },
+    {
+      "relDst": "assets/battle/taishici_2f.png",
+      "category": "battle",
+      "id": "taishici_2f",
+      "existsInLive": false,
+      "ok": true,
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "format": "png_rgba",
+      "bytes": 3619
     },
     {
       "relDst": "assets/battle/weiyan_2f.png",
@@ -837,6 +1175,18 @@
       "bytes": 6091
     },
     {
+      "relDst": "assets/battle/zhonghui_2f.png",
+      "category": "battle",
+      "id": "zhonghui_2f",
+      "existsInLive": false,
+      "ok": true,
+      "width": 96,
+      "height": 48,
+      "colorType": 6,
+      "format": "png_rgba",
+      "bytes": 5213
+    },
+    {
       "relDst": "assets/battle/zhouyu_2f.png",
       "category": "battle",
       "id": "zhouyu_2f",
@@ -860,6 +1210,17 @@
       "bytes": 378167
     },
     {
+      "relDst": "assets/bg/battle_hulao.jpg",
+      "category": "bg",
+      "id": "battle_hulao",
+      "existsInLive": false,
+      "ok": true,
+      "width": 1440,
+      "height": 960,
+      "format": "jpeg",
+      "bytes": 279108
+    },
+    {
       "relDst": "assets/bg/battle_jianye.jpg",
       "category": "bg",
       "id": "battle_jianye",
@@ -880,6 +1241,17 @@
       "height": 960,
       "format": "jpeg",
       "bytes": 358242
+    },
+    {
+      "relDst": "assets/bg/ending_shuhan.jpg",
+      "category": "bg",
+      "id": "ending_shuhan",
+      "existsInLive": false,
+      "ok": true,
+      "width": 1440,
+      "height": 960,
+      "format": "jpeg",
+      "bytes": 345672
     }
   ]
 }

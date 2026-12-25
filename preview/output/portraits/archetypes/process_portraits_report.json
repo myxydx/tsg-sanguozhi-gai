@@ -1,0 +1,71 @@
+{
+  "processed": 8,
+  "size": 169,
+  "quality": 95,
+  "results": [
+    {
+      "id": "arch_civil_official",
+      "out": "D:\\Antigravity\\Game\\.worktrees\\feat-agy-task15-assets-and-audio\\preview\\output\\portraits\\archetypes\\arch_civil_official.jpg",
+      "width": 169,
+      "height": 169,
+      "bytes": 9371,
+      "sha256Prefix12": "B23C116D7583"
+    },
+    {
+      "id": "arch_commoner",
+      "out": "D:\\Antigravity\\Game\\.worktrees\\feat-agy-task15-assets-and-audio\\preview\\output\\portraits\\archetypes\\arch_commoner.jpg",
+      "width": 169,
+      "height": 169,
+      "bytes": 10272,
+      "sha256Prefix12": "A47FE77343ED"
+    },
+    {
+      "id": "arch_frontier",
+      "out": "D:\\Antigravity\\Game\\.worktrees\\feat-agy-task15-assets-and-audio\\preview\\output\\portraits\\archetypes\\arch_frontier.jpg",
+      "width": 169,
+      "height": 169,
+      "bytes": 12161,
+      "sha256Prefix12": "4A7450573CB7"
+    },
+    {
+      "id": "arch_general_heavy",
+      "out": "D:\\Antigravity\\Game\\.worktrees\\feat-agy-task15-assets-and-audio\\preview\\output\\portraits\\archetypes\\arch_general_heavy.jpg",
+      "width": 169,
+      "height": 169,
+      "bytes": 12302,
+      "sha256Prefix12": "12171297C123"
+    },
+    {
+      "id": "arch_general_light",
+      "out": "D:\\Antigravity\\Game\\.worktrees\\feat-agy-task15-assets-and-audio\\preview\\output\\portraits\\archetypes\\arch_general_light.jpg",
+      "width": 169,
+      "height": 169,
+      "bytes": 10992,
+      "sha256Prefix12": "D4C09E5814D1"
+    },
+    {
+      "id": "arch_general_old",
+      "out": "D:\\Antigravity\\Game\\.worktrees\\feat-agy-task15-assets-and-audio\\preview\\output\\portraits\\archetypes\\arch_general_old.jpg",
+      "width": 169,
+      "height": 169,
+      "bytes": 11348,
+      "sha256Prefix12": "092AEE3BDCA8"
+    },
+    {
+      "id": "arch_scribe",
+      "out": "D:\\Antigravity\\Game\\.worktrees\\feat-agy-task15-assets-and-audio\\preview\\output\\portraits\\archetypes\\arch_scribe.jpg",
+      "width": 169,
+      "height": 169,
+      "bytes": 9547,
+      "sha256Prefix12": "44BB391AF8A6"
+    },
+    {
+      "id": "arch_strategist",
+      "out": "D:\\Antigravity\\Game\\.worktrees\\feat-agy-task15-assets-and-audio\\preview\\output\\portraits\\archetypes\\arch_strategist.jpg",
+      "width": 169,
+      "height": 169,
+      "bytes": 8583,
+      "sha256Prefix12": "62BB964A16B7"
+    }
+  ]
+}

@@ -126,6 +126,60 @@ function main() {
   assert.strictEqual(/\bfetch\s*\(/.test(reviewHtml), false, 'asset_review.html must not contain fetch()');
   assert.strictEqual(/\bgetImageData\s*\(/.test(reviewHtml), false, 'asset_review.html must not contain pixel buffer read');
 
+  // 15.2 · 8 张原型底图 169×169 校验
+  const archIds = [
+    'arch_general_heavy', 'arch_general_light', 'arch_general_old', 'arch_strategist',
+    'arch_civil_official', 'arch_scribe', 'arch_frontier', 'arch_commoner',
+  ];
+  function getJpegDim(fp) {
+    const buf = fs.readFileSync(fp);
+    if (buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+    let i = 2;
+    while (i < buf.length - 8) {
+      if (buf[i] !== 0xff) { i++; continue; }
+      const m = buf[i + 1];
+      if (m === 0xc0 || m === 0xc1 || m === 0xc2) {
+        return { h: buf.readUInt16BE(i + 5), w: buf.readUInt16BE(i + 7) };
+      }
+      i += 2 + buf.readUInt16BE(i + 2);
+    }
+    return null;
+  }
+  for (const ak of archIds) {
+    const fp = path.join(ROOT, 'preview', 'output', 'portraits', 'archetypes', ak + '.jpg');
+    assert.ok(fs.existsSync(fp), `Missing archetype preview ${ak}.jpg`);
+    assert.deepStrictEqual(getJpegDim(fp), { w: 169, h: 169 }, `${ak}.jpg must be 169x169 JPEG`);
+  }
+
+  // 15.3 · 20 名 Task 14 名人立绘校验（18 新在 preview/output，tianyu 在 preview/output，chengong 在 preview/output）
+  const task14Named = [
+    'xunyou', 'zhongyao', 'cuiyan', 'manchong', 'duji',
+    'chengyu', 'tianyu', 'mazhong', 'zhangyi_ni', 'luoxian',
+    'qiaozhou', 'lvkai', 'zhangzhao', 'guyong', 'buzhi',
+    'heqi', 'zhuhuan', 'chengong', 'zhanglu', 'kebineng',
+  ];
+  for (const pid of task14Named) {
+    const fp = path.join(ROOT, 'preview', 'output', 'portraits', pid + '.jpg');
+    assert.ok(fs.existsSync(fp), `Missing Task 14 portrait preview ${pid}.jpg`);
+    assert.deepStrictEqual(getJpegDim(fp), { w: 169, h: 169 }, `${pid}.jpg must be 169x169 JPEG`);
+  }
+
+  // 15.4 · 原 12 项配额缺口校验（10 张 96×48 RGBA PNG + 2 张 1440×960 JPG）
+  const newSprites = ['simayi', 'simazhao', 'simayan', 'dengai', 'zhonghui', 'sunce', 'taishici', 'ganning', 'lumeng', 'luxun'];
+  for (const sid of newSprites) {
+    const fp = path.join(ROOT, 'preview', 'output', 'battle', sid + '_2f.png');
+    assert.ok(fs.existsSync(fp), `Missing sprite preview ${sid}_2f.png`);
+    const buf = fs.readFileSync(fp);
+    assert.strictEqual(buf.readUInt32BE(16), 96, `${sid}_2f.png width must be 96`);
+    assert.strictEqual(buf.readUInt32BE(20), 48, `${sid}_2f.png height must be 48`);
+    assert.strictEqual(buf[25], 6, `${sid}_2f.png must be RGBA (colorType=6)`);
+  }
+  for (const bid of ['battle_hulao', 'ending_shuhan']) {
+    const fp = path.join(ROOT, 'preview', 'output', 'bg', bid + '.jpg');
+    assert.ok(fs.existsSync(fp), `Missing bg preview ${bid}.jpg`);
+    assert.deepStrictEqual(getJpegDim(fp), { w: 1440, h: 960 }, `${bid}.jpg must be 1440x960 JPEG`);
+  }
+
   // 验证 promote_preview_dryrun.json 与正式 assets/ 保护
   const dryPath = path.join(ROOT, 'tests', 'reports', 'promote_preview_dryrun.json');
   assert.ok(fs.existsSync(dryPath), 'promote_preview_dryrun.json must exist');
@@ -134,7 +188,13 @@ function main() {
   assert.strictEqual(dry.overwritesLive, 0, 'Dry-run must never overwrite live assets');
   assert.strictEqual(dry.validationErrorCount, 0, 'Dry-run must have 0 validation errors');
   assert.strictEqual(dry.task15TargetTotal, 109);
-  assert.strictEqual(dry.totalCandidates + dry.task15PendingCount, dry.task15TargetTotal, 'Ready + pending must equal 109');
+  assert.strictEqual(dry.totalCandidates, 109, 'All 109 preview assets must be ready');
+  assert.strictEqual(dry.portraits, 66);
+  assert.strictEqual(dry.archetypes, 8);
+  assert.strictEqual(dry.battle2f, 30);
+  assert.strictEqual(dry.bg, 5);
+  assert.strictEqual(dry.quotaPendingCount, 0);
+  assert.strictEqual(dry.task15PendingCount, 0);
 
   console.log('verify_015_audio_and_preview_assets PASS', JSON.stringify({
     audio_channels: audit.totalChannels,
@@ -143,6 +203,9 @@ function main() {
     fallback_synth_tracks: audit.fallbackSynthTracks,
     epitaph_and_ending_if_fallback: 'PASS',
     review_wall_upgraded: 'PASS',
+    task14_portraits_20: 'PASS',
+    archetypes_8: 'PASS',
+    quota_12_closed: 'PASS',
     preview_dryrun: `${dry.totalCandidates}/${dry.task15TargetTotal} (pending=${dry.task15PendingCount}, overwritesLive=${dry.overwritesLive}, errors=${dry.validationErrorCount})`,
   }));
 }

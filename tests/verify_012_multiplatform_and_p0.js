@@ -171,18 +171,19 @@ function main() {
     assert.ok(info.offsetX >= 0 && info.offsetY >= 0);
   }
 
-  // 12.4 · 71/83 preview dry-run 报告验证
+  // 12.4 · 109/109 preview dry-run 报告验证（Task 15 已补齐全部 38 项缺口）
   const dryReportPath = path.join(ROOT, 'tests', 'reports', 'promote_preview_dryrun.json');
   assert.ok(fs.existsSync(dryReportPath), 'promote_preview_dryrun.json must exist');
   const dry = JSON.parse(fs.readFileSync(dryReportPath, 'utf8'));
   assert.strictEqual(dry.mode, 'DRY_RUN');
   assert.strictEqual(dry.validationErrorCount, 0);
   assert.strictEqual(dry.overwritesLive, 0);
-  assert.strictEqual(dry.totalCandidates, 71);
-  assert.strictEqual(dry.portraits, 48);
-  assert.strictEqual(dry.battle2f, 20);
-  assert.strictEqual(dry.bg, 3);
-  assert.strictEqual(dry.quotaPendingCount, 12);
+  assert.strictEqual(dry.totalCandidates, 109);
+  assert.strictEqual(dry.portraits, 66);
+  assert.strictEqual(dry.archetypes, 8);
+  assert.strictEqual(dry.battle2f, 30);
+  assert.strictEqual(dry.bg, 5);
+  assert.strictEqual(dry.quotaPendingCount, 0);
 
   // 12.5 · v1 -> v2 跨端存档导入/导出往返 + 剪贴板兜底 + 桌面暂存 + 截图脚本校验
   const v1Payload = {

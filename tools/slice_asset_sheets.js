@@ -46,6 +46,7 @@ const PORTRAIT_SHEETS = [
   },
   {
     file: 'sheet_portraits_4.png',
+    borderless: true,
     ids: [
       'xunyou', 'zhongyao', 'cuiyan', 'manchong',
       'duji', 'chengyu', 'mazhong', 'zhangyi_ni',
@@ -139,7 +140,7 @@ function slicePortraits(rawDir, outDir, insetRatio) {
       console.warn('SKIP missing portrait sheet:', sh.file);
       continue;
     }
-    jobs.push({ src, ids: sh.ids, stageDir, insetRatio });
+    jobs.push({ src, ids: sh.ids, stageDir, insetRatio, borderless: !!sh.borderless });
   }
   if (!jobs.length) return { sliced: 0 };
 
@@ -230,26 +231,50 @@ foreach ($j in $jobs) {
     $h = $srcImg.Height
     $scaleX = $w / 1024.0
     $scaleY = $h / 1024.0
-    Write-Output ("SHEET|" + [System.IO.Path]::GetFileName($j.src) + "|" + $w + "x" + $h + "|mode=exactLattice177")
-
-    $idx = 0
-    for ($r = 0; $r -lt 4; $r++) {
-      for ($c = 0; $c -lt 4; $c++) {
-        $id = $j.ids[$idx]
-        $bx = [int][Math]::Round($origins[$c] * $scaleX)
-        $by = [int][Math]::Round($origins[$r] * $scaleY)
-        $bw = [int][Math]::Round($tileSize * $scaleX)
-        $bh = [int][Math]::Round($tileSize * $scaleY)
-        $bs = [Math]::Min($bw, $bh)
-        $rect = New-Object System.Drawing.Rectangle($bx, $by, $bs, $bs)
-        $tile = $srcImg.Clone($rect, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
-        $dstPath = [System.IO.Path]::Combine($j.stageDir, ($id + '.png'))
-        $tile.Save($dstPath, [System.Drawing.Imaging.ImageFormat]::Png)
-        $tile.Dispose()
-        $idx++
+    if ($j.borderless) {
+      Write-Output ("SHEET|" + [System.IO.Path]::GetFileName($j.src) + "|" + $w + "x" + $h + "|mode=borderless4x4")
+      $cellW = $w / 4.0
+      $cellH = $h / 4.0
+      $idx = 0
+      for ($r = 0; $r -lt 4; $r++) {
+        for ($c = 0; $c -lt 4; $c++) {
+          $id = $j.ids[$idx]
+          $bx = [int][Math]::Round($c * $cellW)
+          $by = [int][Math]::Round($r * $cellH)
+          $bs = [int][Math]::Min([Math]::Floor($cellW), [Math]::Floor($cellH))
+          if ($bx + $bs -gt $w) { $bs = $w - $bx }
+          if ($by + $bs -gt $h) { $bs = $h - $by }
+          $rect = New-Object System.Drawing.Rectangle($bx, $by, $bs, $bs)
+          $tile = $srcImg.Clone($rect, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+          $dstPath = [System.IO.Path]::Combine($j.stageDir, ($id + '.png'))
+          $tile.Save($dstPath, [System.Drawing.Imaging.ImageFormat]::Png)
+          $tile.Dispose()
+          $idx++
+        }
       }
+      Write-Output ("TILES_OK|" + [System.IO.Path]::GetFileName($j.src) + "|16xborderless")
+    } else {
+      Write-Output ("SHEET|" + [System.IO.Path]::GetFileName($j.src) + "|" + $w + "x" + $h + "|mode=exactLattice177")
+
+      $idx = 0
+      for ($r = 0; $r -lt 4; $r++) {
+        for ($c = 0; $c -lt 4; $c++) {
+          $id = $j.ids[$idx]
+          $bx = [int][Math]::Round($origins[$c] * $scaleX)
+          $by = [int][Math]::Round($origins[$r] * $scaleY)
+          $bw = [int][Math]::Round($tileSize * $scaleX)
+          $bh = [int][Math]::Round($tileSize * $scaleY)
+          $bs = [Math]::Min($bw, $bh)
+          $rect = New-Object System.Drawing.Rectangle($bx, $by, $bs, $bs)
+          $tile = $srcImg.Clone($rect, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+          $dstPath = [System.IO.Path]::Combine($j.stageDir, ($id + '.png'))
+          $tile.Save($dstPath, [System.Drawing.Imaging.ImageFormat]::Png)
+          $tile.Dispose()
+          $idx++
+        }
+      }
+      Write-Output ("TILES_OK|" + [System.IO.Path]::GetFileName($j.src) + "|16x" + $tileSize)
     }
-    Write-Output ("TILES_OK|" + [System.IO.Path]::GetFileName($j.src) + "|16x" + $tileSize)
   } finally {
     $srcImg.Dispose()
   }
@@ -721,7 +746,7 @@ foreach ($j in $jobs) {
     for ($r = 0; $r -lt $j.rows; $r++) {
       for ($c = 0; $c -lt $j.cols; $c++) {
         $id = $j.ids[$idx]
-        $side = [int][Math]::Floor([Math]::Min($cw, $ch) * 0.92)
+        $side = [int][Math]::Floor([Math]::Min($cw, $ch))
         $cx = [int][Math]::Floor($c * $cw + ($cw - $side) / 2.0)
         $cy = [int][Math]::Floor($r * $ch + ($ch - $side) / 2.0)
         $rect = New-Object System.Drawing.Rectangle($cx, $cy, $side, $side)
