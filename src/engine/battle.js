@@ -62,6 +62,42 @@
     openDialogueMeta: null,
     _battleSceneRenderedBeforeOpenDialogue: false,
 
+    // Task 13.8 · FC 原版从容节奏参数（声明式集中管理，保留按键/点击快进）
+    PACING: {
+      meleeImpact: 0.48,
+      meleeDuration: 0.96,
+      rangedImpact: 0.52,
+      rangedDuration: 0.94,
+      skillImpact: 0.58,
+      skillDuration: 1.06,
+      defendImpact: 0.34,
+      defendDuration: 0.68,
+      itemImpact: 0.36,
+      itemDuration: 0.70,
+      autoMsgHold: 1.05,
+      manualMsgHold: 0.42,
+      pushMsgAutoHold: 0.55,
+      floatLife: 1.55,
+      floatRiseSpeed: 16,
+      fxSpeed: 1.25,
+      hitFlashDur: 0.16,
+      recoilDur: 0.36,
+      skipImpactGuard: 0.12,
+    },
+
+    getCommanderPortraitRects: function () {
+      var W = (TSG.CONFIG && TSG.CONFIG.WIDTH) || 960;
+      return {
+        ally: { x: 16, y: 56, size: 64 },
+        enemy: { x: W - 80, y: 56, size: 64 },
+      };
+    },
+
+    getActiveLevelUpSummary: function () {
+      if (this.phase !== 'message' || !this.msgQueue || !this.msgQueue[0]) return null;
+      return this.msgQueue[0].levelUpSummary || null;
+    },
+
     startOpenDialogue: function (beats, meta) {
       if (!Array.isArray(beats) || beats.length === 0) return false;
       this.openDialogueQueue = beats.map(function (b) {
@@ -105,7 +141,7 @@
       this.state = gameState;
       this.state.stats = this.state.stats || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0 };
       this.state.unlockedAchievements = this.state.unlockedAchievements || {};
-      var bonus = TSG.getAchievementBonuses ? TSG.getAchievementBonuses(this.state) : {};
+      var bonus = {};
 
       this.enemies = enemies.map(function (e) {
         e.confused = 0;
@@ -896,13 +932,13 @@
     getAllyPos: function (slot) {
       var row = TSG.getSlotRow ? TSG.getSlotRow(slot) : (slot <= 1 ? 'front' : (slot === 2 ? 'mid' : 'back'));
       var stagger = row === 'front' ? 18 : (row === 'back' ? -14 : 0);
-      return { x: 240 + this.getFormationOffsetX(slot) + stagger, y: 135 + slot * 62 };
+      return { x: 240 + this.getFormationOffsetX(slot) + stagger, y: 152 + slot * 58 };
     },
 
     getEnemyPos: function (slot) {
       var row = TSG.getSlotRow ? TSG.getSlotRow(slot) : (slot <= 1 ? 'front' : (slot === 2 ? 'mid' : 'back'));
       var stagger = row === 'front' ? -18 : (row === 'back' ? 14 : 0);
-      return { x: TSG.CONFIG.WIDTH - 240 + stagger, y: 135 + slot * 62 };
+      return { x: TSG.CONFIG.WIDTH - 240 + stagger, y: 152 + slot * 58 };
     },
 
     spawnFloat: function (x, y, text, color, opts) {
@@ -990,8 +1026,8 @@
         estH: estH,
         delay: delay,
         age: 0,
-        life: 1.05,
-        maxLife: 1.05,
+        life: (this.PACING && this.PACING.floatLife) || 1.55,
+        maxLife: (this.PACING && this.PACING.floatLife) || 1.55,
       });
       if (list.length > 18) list.shift();
     },
@@ -1079,11 +1115,15 @@
       });
     },
 
-    pushMsg: function (text, nextPhase, afterFn) {
+    pushMsg: function (text, nextPhase, afterFn, extra) {
       this.logEvent(text);
-      this.msgQueue.push({ text: text, nextPhase: nextPhase || null, afterFn: afterFn || null });
+      var item = { text: text, nextPhase: nextPhase || null, afterFn: afterFn || null };
+      if (extra && typeof extra === 'object') {
+        if (extra.levelUpSummary) item.levelUpSummary = extra.levelUpSummary;
+      }
+      this.msgQueue.push(item);
       this.phase = 'message';
-      this.msgTimer = this.autoRound ? 0.22 : 0.08;
+      this.msgTimer = this.autoRound ? ((this.PACING && this.PACING.pushMsgAutoHold) || 0.55) : 0.14;
     },
 
     aliveAllies: function () {
@@ -1173,7 +1213,7 @@
 
     calcPhysDamage: function (attacker, defender, side, attackerSlot, defenderSlot) {
       var form = TSG.FORMATIONS[this.state.formation] || TSG.FORMATIONS.san;
-      var bonus = TSG.getAchievementBonuses ? TSG.getAchievementBonuses(this.state) : { atkPct: 0, defPct: 0, critBonus: 0 };
+      var bonus = { atkPct: 0, defPct: 0, critBonus: 0 };
       var tree = TSG.getTreeBonuses ? TSG.getTreeBonuses(this.state) : {};
       var eqAtk = TSG.getGeneralEquipBonuses ? TSG.getGeneralEquipBonuses(attacker) : { critBonus: 0, armorPierce: 0 };
       var eqDef = TSG.getGeneralEquipBonuses ? TSG.getGeneralEquipBonuses(defender) : { dmgReduce: 0 };
@@ -1408,7 +1448,7 @@
       if (resTxt) {
         if (this.msgQueue.length > 0) this.msgQueue[0].text = resTxt;
         this.logEvent(resTxt);
-        if (this.autoRound) this.msgTimer = 0.55;
+        if (this.autoRound) this.msgTimer = (this.PACING && this.PACING.autoMsgHold) || 1.05;
       }
     },
 
@@ -1433,8 +1473,8 @@
         targetPos: targetPos,
         fxColor: aWDef.color || '#ffe89c',
         projType: isRanged ? (aWInfo.type === 'fan' ? 'orb' : 'arrow') : null,
-        impactTime: isRanged ? 0.36 : 0.34,
-        duration: isRanged ? 0.60 : 0.64,
+        impactTime: isRanged ? this.PACING.rangedImpact : this.PACING.meleeImpact,
+        duration: isRanged ? this.PACING.rangedDuration : this.PACING.meleeDuration,
         onImpact: function () {
           // B2 · 烟幕弹致盲效果：敌军物理攻击 40% 落空（弓系命中+10%可抵消10%）
           var blindMiss = Math.max(0, 0.40 - (aWDef.accBonus || 0));
@@ -1541,8 +1581,8 @@
           self.lungeUnit = attacker;
           self.flashUnit = actualTarget;
           if (actualTarget) {
-            actualTarget.hitFlashTimer = 0.08;
-            actualTarget.recoilTimer = 0.24;
+            actualTarget.hitFlashTimer = (self.PACING && self.PACING.hitFlashDur) || 0.16;
+            actualTarget.recoilTimer = (self.PACING && self.PACING.recoilDur) || 0.36;
             actualTarget.recoilDir = side === 'ally' ? 1 : -1;
           }
           var tp = side === 'ally' ? self.getEnemyPos(actualSlot) : self.getAllyPos(actualSlot);
@@ -1670,8 +1710,8 @@
         target: unit,
         targetPos: ap,
         fxColor: '#ffd85a',
-        impactTime: 0.22,
-        duration: 0.44,
+        impactTime: this.PACING.defendImpact,
+        duration: this.PACING.defendDuration,
         onImpact: function () {
           unit.defending = true;
           var treeDef = TSG.getTreeBonuses ? TSG.getTreeBonuses(self.state) : {};
@@ -1733,11 +1773,11 @@
         targetPos: targetPosSk,
         fxColor: fxColMap[skill.fx] || '#8ce8ff',
         projType: isAllyTargetSk ? null : 'orb',
-        impactTime: 0.42,
-        duration: 0.72,
+        impactTime: this.PACING.skillImpact,
+        duration: this.PACING.skillDuration,
         onImpact: function () {
           var tree = TSG.getTreeBonuses ? TSG.getTreeBonuses(self.state) : {};
-          var ach = TSG.getAchievementBonuses ? TSG.getAchievementBonuses(self.state) : {};
+          var ach = {};
           var intel = st ? TSG.getGeneralInt(st) : 60;
           var mDefScale = self.enemyDefMult && self.enemyDefMult > 1 ? (1 / self.enemyDefMult) : 1;
           var bModsMag = (TSG.Buffs && TSG.Buffs.getModifiers) ? TSG.Buffs.getModifiers(self.state) : { magicMult: 1 };
@@ -2083,7 +2123,7 @@
       if (!skill) return '';
       var st = this.getStrategist();
       var tree = TSG.getTreeBonuses ? TSG.getTreeBonuses(this.state) : {};
-      var ach = TSG.getAchievementBonuses ? TSG.getAchievementBonuses(this.state) : {};
+      var ach = {};
       var intel = st ? TSG.getGeneralInt(st) : 60;
       // 章节阶梯双防同样作用于我方计策伤害（SPEC_05 2.6）
       var efMRes = (this.enemyFormations && this.enemyFormations[this.enemyFormation] && this.enemyFormations[this.enemyFormation].mRes) || 0;
@@ -2270,8 +2310,8 @@
           targetPos: tp,
           fxColor: '#7dffab',
           projType: null,
-          impactTime: 0.42,
-          duration: 0.72,
+          impactTime: this.PACING.skillImpact,
+          duration: this.PACING.skillDuration,
           onImpact: function () {
             var heal = Math.floor(240 * mult);
             tgt.soldiers = Math.min(tgt.maxSoldiers, tgt.soldiers + heal);
@@ -2294,8 +2334,8 @@
           targetPos: { x: 240, y: 260 },
           fxColor: '#C8A252',
           projType: 'orb',
-          impactTime: 0.42,
-          duration: 0.72,
+          impactTime: this.PACING.skillImpact,
+          duration: this.PACING.skillDuration,
           onImpact: function () {
             var tot = 0;
             self.triggerShake(6, 0.22);
@@ -2335,8 +2375,8 @@
           targetPos: ap2,
           fxColor: '#c084fc',
           projType: 'orb',
-          impactTime: 0.42,
-          duration: 0.72,
+          impactTime: this.PACING.skillImpact,
+          duration: this.PACING.skillDuration,
           onImpact: function () {
             var eqConf = TSG.getGeneralEquipBonuses ? (TSG.getGeneralEquipBonuses(al).antiConfuse || 0) : 0;
             var wObjE = self.getWeatherObj();
@@ -2370,8 +2410,8 @@
           targetPos: ap3Init,
           fxColor: isFire ? '#ff8a24' : '#38bdf8',
           projType: 'orb',
-          impactTime: 0.42,
-          duration: 0.72,
+          impactTime: this.PACING.skillImpact,
+          duration: this.PACING.skillDuration,
           onImpact: function () {
             var eqAl2 = TSG.getGeneralEquipBonuses ? TSG.getGeneralEquipBonuses(al2) : { magicResist: 0 };
             var rkAl2 = TSG.getRankMeta ? TSG.getRankMeta(al2) : { magicResist: 0 };
@@ -2542,8 +2582,8 @@
         target: null,
         targetPos: tPos,
         fxColor: item.effect === 'armorBreak' ? '#C8A252' : '#7dffab',
-        impactTime: 0.22,
-        duration: 0.44,
+        impactTime: this.PACING.itemImpact,
+        duration: this.PACING.itemDuration,
         onImpact: function () {
           if (item.effect === 'heal') {
             var a = self.state.party[targetIdx];
@@ -2636,7 +2676,7 @@
         this.pushMsg('支线此战告捷！准备回流主线……', 'finishWin');
         return;
       }
-      var bonus = TSG.getAchievementBonuses ? TSG.getAchievementBonuses(this.state) : { goldPct: 0 };
+      var bonus = { goldPct: 0 };
       var expGain = 0;
       var goldGain = 0;
       var self = this;
@@ -2699,11 +2739,17 @@
 
       var leveled = [];
       var leveledEntries = [];
+      var levelUpSummaryEntries = [];
       var prevLeadLv = this.state.party[0] ? this.state.party[0].lv : 1;
+      var oldMaxSpLv = TSG.getMaxSP ? TSG.getMaxSP(this.getStrategist(), this.state) : 0;
       this.state.party.forEach(function (g, idx) {
         if (g.soldiers > 0) {
           g.exp += expGain;
+          var oldLv = g.lv;
           var oldMax = g.maxSoldiers;
+          var oldStr = g.str || 0;
+          var oldInt = g.int || 0;
+          var oldSpd = g.spd || 0;
           var didLv = false;
           while (g.lv < TSG.CONFIG.MAX_LEVEL && g.exp >= g.nextExp) {
             g.exp -= g.nextExp;
@@ -2715,8 +2761,25 @@
             g.soldiers = g.maxSoldiers;
             g.wounded = false;
             var hpGain = Math.max(0, g.maxSoldiers - oldMax);
+            var strGain = Math.max(0, (g.str || 0) - oldStr);
+            var intGain = Math.max(0, (g.int || 0) - oldInt);
+            var spdGain = Math.max(0, (g.spd || 0) - oldSpd);
             leveled.push(g.name + '(Lv' + g.lv + ')');
             leveledEntries.push({ unit: g, slot: idx, lv: g.lv, hpGain: hpGain });
+            levelUpSummaryEntries.push({
+              id: g.id,
+              name: g.name,
+              isReserve: false,
+              oldLv: oldLv,
+              newLv: g.lv,
+              oldMax: oldMax,
+              newMax: g.maxSoldiers,
+              hpGain: hpGain,
+              strGain: strGain,
+              intGain: intGain,
+              spdGain: spdGain,
+              line: g.name + ' 升至 Lv.' + g.lv + '｜兵力上限 +' + hpGain + '、武力 +' + strGain + '、智力 +' + intGain,
+            });
           }
         } else {
           // P2-5 · 战败倒地将领标记「负伤」，鼓励轮换替补或住宿屋休整
@@ -2729,6 +2792,11 @@
         if (!r) return;
         r.wounded = false;
         r.exp = (r.exp || 0) + reserveExp;
+        var rOldLv = r.lv;
+        var rOldMax = r.maxSoldiers;
+        var rOldStr = r.str || 0;
+        var rOldInt = r.int || 0;
+        var rOldSpd = r.spd || 0;
         var didRLv = false;
         while (r.lv < TSG.CONFIG.MAX_LEVEL && r.exp >= r.nextExp) {
           r.exp -= r.nextExp;
@@ -2738,7 +2806,25 @@
         }
         if (didRLv) {
           r.soldiers = r.maxSoldiers;
+          var rHpGain = Math.max(0, r.maxSoldiers - rOldMax);
+          var rStrGain = Math.max(0, (r.str || 0) - rOldStr);
+          var rIntGain = Math.max(0, (r.int || 0) - rOldInt);
+          var rSpdGain = Math.max(0, (r.spd || 0) - rOldSpd);
           leveled.push(r.name + '(备Lv' + r.lv + ')');
+          levelUpSummaryEntries.push({
+            id: r.id,
+            name: r.name,
+            isReserve: true,
+            oldLv: rOldLv,
+            newLv: r.lv,
+            oldMax: rOldMax,
+            newMax: r.maxSoldiers,
+            hpGain: rHpGain,
+            strGain: rStrGain,
+            intGain: rIntGain,
+            spdGain: rSpdGain,
+            line: r.name + '[备] 升至 Lv.' + r.lv + '｜兵力上限 +' + rHpGain + '、武力 +' + rStrGain + '、智力 +' + rIntGain,
+          });
         }
       });
       var spGainMsg = '';
@@ -2815,24 +2901,34 @@
         : '';
       var summary = '大胜！获得经验 ' + expGain + '、黄金 ' + goldGain + '！' + streakMsg + dropMsg + expHint;
       var levelMsg = null;
+      var levelUpSummary = null;
       if (leveled.length > 0) {
         if (TSG.Audio) TSG.Audio.playSFX('levelUp');
-        levelMsg = '【升级捷报】' + leveled.slice(0, 4).join('、') + '！' + (leveledEntries.length > 0 ? '全员兵力回满、策略+5' : '兵力已回满') + (spPts > 0 ? ('、军略点+' + spPts) : '');
+        var newMaxSpLv = TSG.getMaxSP ? TSG.getMaxSP(this.getStrategist(), this.state) : oldMaxSpLv;
+        var spMaxGain = Math.max(0, newMaxSpLv - oldMaxSpLv);
+        levelMsg = '【升级结算】' + leveled.slice(0, 4).join('、') + '！' + (leveledEntries.length > 0 ? '全员兵力回满、策略+5' : '兵力已回满') + (spPts > 0 ? ('、军略点+' + spPts) : '');
+        levelUpSummary = {
+          title: '升级结算',
+          entries: levelUpSummaryEntries,
+          spPts: spPts,
+          spMaxGain: spMaxGain,
+          fullHeal: leveledEntries.length > 0,
+        };
       }
       var newAch = TSG.checkAchievements ? TSG.checkAchievements(this.state) : [];
       var nextAfterWin = this.pendingRecruits.length > 0 ? 'recruit' : 'finishWin';
       if (levelMsg && newAch.length > 0) {
         if (TSG.Audio) TSG.Audio.playSFX('achievement');
         this.pushMsg(summary, null);
-        this.pushMsg(levelMsg, null);
-        this.pushMsg('成就达成「' + newAch.map(function (a) { return a.name + '(' + a.rewardText + ')'; }).join('、') + '」！', nextAfterWin);
+        this.pushMsg(levelMsg, null, null, { levelUpSummary: levelUpSummary });
+        this.pushMsg('成就达成「' + newAch.map(function (a) { return a.name; }).join('、') + '」！', nextAfterWin);
       } else if (levelMsg) {
         this.pushMsg(summary, null);
-        this.pushMsg(levelMsg, nextAfterWin);
+        this.pushMsg(levelMsg, nextAfterWin, null, { levelUpSummary: levelUpSummary });
       } else if (newAch.length > 0) {
         if (TSG.Audio) TSG.Audio.playSFX('achievement');
         this.pushMsg(summary, null);
-        this.pushMsg('成就达成「' + newAch.map(function (a) { return a.name + '(' + a.rewardText + ')'; }).join('、') + '」！', nextAfterWin);
+        this.pushMsg('成就达成「' + newAch.map(function (a) { return a.name; }).join('、') + '」！', nextAfterWin);
       } else {
         this.pushMsg(summary, nextAfterWin);
       }
@@ -3010,7 +3106,7 @@
       var spd = (TSG.CONFIG && TSG.CONFIG.BATTLE_SPEED) || 1;
       var sDt = dt * spd;
       if (this.fx) {
-        this.fx.progress += sDt * 1.9;
+        this.fx.progress += sDt * ((this.PACING && this.PACING.fxSpeed) || 1.25);
         if (this.fx.progress >= 1) this.fx = null;
       }
       if (this.actionAnim) {
@@ -3020,7 +3116,7 @@
         }
         if (this.actionAnim && this.actionAnim.t >= this.actionAnim.duration) {
           this.actionAnim = null;
-          this.msgTimer = this.autoRound ? 0.55 : 0.12;
+          this.msgTimer = this.autoRound ? ((this.PACING && this.PACING.autoMsgHold) || 1.05) : ((this.PACING && this.PACING.manualMsgHold) || 0.42);
         }
       }
       if (this.shakeTimer > 0) {
@@ -3050,7 +3146,7 @@
           continue;
         }
         ft.age = (ft.age || 0) + sDt;
-        ft.y -= sDt * 24;
+        ft.y -= sDt * ((this.PACING && this.PACING.floatRiseSpeed) || 16);
         ft.life -= sDt;
         if (ft.life <= 0) this.floatingTexts.splice(i, 1);
       }
@@ -3071,14 +3167,14 @@
         }
         this.fireActionImpact();
         this.actionAnim = null;
-      } else if (isUserInput && this.actionAnim && this.actionAnim.impactFired && this.actionAnim.t < this.actionAnim.impactTime + 0.22) {
+      } else if (isUserInput && this.actionAnim && this.actionAnim.impactFired && this.actionAnim.t < this.actionAnim.impactTime + ((this.PACING && this.PACING.skipImpactGuard) || 0.12)) {
         return;
       }
       this.actionAnim = null;
       if (this.msgQueue.length === 0) return;
       var msg = this.msgQueue.shift();
       if (msg.afterFn) msg.afterFn();
-      if (this.msgQueue.length > 0) { this.msgTimer = this.autoRound ? 0.55 : 0.08; return; }
+      if (this.msgQueue.length > 0) { this.msgTimer = this.autoRound ? ((this.PACING && this.PACING.autoMsgHold) || 1.05) : ((this.PACING && this.PACING.manualMsgHold) || 0.42); return; }
       if (msg.nextPhase === 'turnStep') this.stepTurn();
       else if (msg.nextPhase === 'finishWin') this.finishBattle(true);
       else if (msg.nextPhase === 'finishLose') this.finishBattle(false);
@@ -3494,123 +3590,79 @@
         ren.drawFormationAura(ctx, 240, 260, this.state.formation, time);
       }
 
-      // 顶部状态栏
-      ren.drawBox(ctx, 12, 10, W - 24, 52);
+      // 顶部状态栏（Task 13.3/13.7 · 简洁 FC 单层黑底栏）
+      ren.drawBox(ctx, 12, 8, W - 24, 42);
       var st = this.getStrategist();
       var maxSp = TSG.getMaxSP(st, this.state);
       var form = TSG.FORMATIONS[this.state.formation] || TSG.FORMATIONS.san;
       var wObj = this.getWeatherObj();
-      ren.drawText(ctx, '阵:' + form.name, 22, 18, C.gold, 14, 'left', true);
-      ren.drawText(ctx, '师:' + (st ? st.name : '无'), 132, 18, '#d8e6ff', 14);
-      ren.drawText(ctx, 'SP:' + this.state.sp + '/' + maxSp, 236, 18, C.spBlue, 14);
+      ren.drawText(ctx, '阵:' + form.name, 24, 21, C.gold, 13, 'left', true);
+      ren.drawText(ctx, '师:' + (st ? st.name : '无'), 128, 21, '#E6DEC8', 13);
+      ren.drawText(ctx, 'SP:' + this.state.sp + '/' + maxSp, 226, 21, '#E6DEC8', 13);
       var wTag = this.getWeatherShort() + (this.enemyBlindTurns > 0 ? ('·盲' + this.enemyBlindTurns) : '');
-      ren.drawText(ctx, '[' + wTag + ']', 326, 18, wObj.color || '#ffe89c', 13, 'left', true);
+      ren.drawText(ctx, '[' + wTag + ']', 320, 21, '#C8A252', 12, 'left', true);
 
-      // B1 · 全军士气条（优先调用 Renderer.drawMoraleBar，缺失则平滑回退）
+      // 简洁平涂士气条
       var mVal = typeof this.morale === 'number' ? this.morale : 50;
       if (ren.drawMoraleBar) {
-        ren.drawMoraleBar(ctx, 392, 18, 144, mVal);
+        ren.drawMoraleBar(ctx, 376, 21, 124, mVal, { h: 16 });
       } else {
-        var mColor = mVal >= 75 ? '#fbbf24' : (mVal <= 25 ? '#f87171' : '#38bdf8');
-        ren.drawText(ctx, '士气 ' + mVal, 394, 18, mColor, 12, 'left', true);
-        ren.drawBar(ctx, 394, 38, 138, 8, mVal / 100, mColor);
-      }
-
-      // 次行微状态提示（护盾 / 刚柔玺 / 骄心 / 哀兵必胜）
-      var subBadges = [];
-      if (this.shieldTurns > 0) subBadges.push('护盾:' + this.shieldTurns + 'T');
-      if (TSG.Hubris) {
-        var hValTop = TSG.Hubris.getValue(this.state);
-        var hTierTop = TSG.Hubris.getTier(hValTop);
-        if (hTierTop.id !== 'safe') subBadges.push('[' + hTierTop.label + ':' + hValTop + ']');
-      }
-      if (TSG.Buffs && TSG.Buffs.has(this.state, 'aibing_bisheng')) {
-        subBadges.push('[哀兵必胜]');
-      }
-      var hasSmy = this.enemies.some(function (en) { return en.id === 'simayan' && en.soldiers > 0; });
-      if (hasSmy) {
-        subBadges.push(this.turnNum % 2 === 0 ? '[刚玺:物-20%]' : '[柔玺:策-25%]');
-      }
-      if (subBadges.length > 0) {
-        ren.drawText(ctx, subBadges.join('  '), 22, 41, '#82f0ff', 11, 'left', true);
+        ren.drawText(ctx, '士气 ' + mVal, 376, 21, '#E6DEC8', 12, 'left', true);
       }
 
       var trLabel = this.terrain ? this.terrain.name : '平原';
-      var efLabel = (this.isSiege && this.enemyFormations && this.enemyFormations[this.enemyFormation]) ? (' · ' + this.enemyFormations[this.enemyFormation].name) : '';
-      var diffLbl = (this.difficulty && this.difficulty.id !== 'normal') ? (' [' + this.difficulty.name + ']') : '';
-      ren.drawText(ctx, (this.dungeonId ? '地宫' : (this.isSiege ? '攻城' : '野战')) + '[' + trLabel + ']' + efLabel + diffLbl, W - 22, 26, this.dungeonId ? '#c8a0ff' : (this.isSiege ? C.danger : '#b8e0b8'), 12, 'right', true);
+      var efLabel = (this.isSiege && this.enemyFormations && this.enemyFormations[this.enemyFormation]) ? ('·' + this.enemyFormations[this.enemyFormation].name) : '';
+      ren.drawText(ctx, (this.dungeonId ? '地宫' : (this.isSiege ? '攻城' : '野战')) + '[' + trLabel + ']' + efLabel, W - 24, 22, '#E6DEC8', 12, 'right', false);
 
-      var modePillX = 550;
-      var modePillW = 96;
+      var modePillX = 520;
+      var modePillW = 92;
       var manual = this.isManualMode();
-      ctx.fillStyle = manual ? 'rgba(63, 185, 80, 0.22)' : 'rgba(90, 130, 220, 0.22)';
-      ctx.fillRect(modePillX, 20, modePillW, 24);
-      ctx.strokeStyle = manual ? '#7dffab' : '#8ce8ff';
+      ctx.fillStyle = '#0E0D0C';
+      ctx.fillRect(modePillX, 17, modePillW, 24);
+      ctx.strokeStyle = '#8C6D32';
       ctx.lineWidth = 1;
-      ctx.strokeRect(modePillX + 0.5, 20.5, modePillW - 1, 23);
-      ren.drawText(ctx, manual ? '[Tab] 逐将' : '[Tab] 全军', modePillX + modePillW / 2, 25, manual ? '#7dffab' : '#8ce8ff', 12, 'center', true);
-      this.uiRects.push({ kind: 'toggleMode', x: modePillX, y: 20, w: modePillW, h: 24 });
+      ctx.strokeRect(modePillX + 0.5, 17.5, modePillW - 1, 23);
+      ren.drawText(ctx, manual ? '[Tab] 逐将' : '[Tab] 全军', modePillX + modePillW / 2, 22, '#E6DEC8', 11, 'center', false);
+      this.uiRects.push({ kind: 'toggleMode', x: modePillX, y: 17, w: modePillW, h: 24 });
 
-      var logPillX = 654;
-      var logPillW = 76;
-      ctx.fillStyle = this.logOpen ? 'rgba(255, 216, 90, 0.28)' : 'rgba(138, 152, 216, 0.20)';
-      ctx.fillRect(logPillX, 20, logPillW, 24);
-      ctx.strokeStyle = this.logOpen ? C.gold : '#8a98d8';
+      var logPillX = 620;
+      var logPillW = 74;
+      ctx.fillStyle = '#0E0D0C';
+      ctx.fillRect(logPillX, 17, logPillW, 24);
+      ctx.strokeStyle = this.logOpen ? C.gold : '#8C6D32';
       ctx.lineWidth = 1;
-      ctx.strokeRect(logPillX + 0.5, 20.5, logPillW - 1, 23);
-      ren.drawText(ctx, '[战报 L]', logPillX + logPillW / 2, 25, this.logOpen ? C.gold : '#dce6ff', 11, 'center', true);
-      this.uiRects.push({ kind: 'toggleLog', x: logPillX, y: 20, w: logPillW, h: 24 });
+      ctx.strokeRect(logPillX + 0.5, 17.5, logPillW - 1, 23);
+      ren.drawText(ctx, '[战报 L]', logPillX + logPillW / 2, 22, this.logOpen ? C.gold : '#E6DEC8', 11, 'center', false);
+      this.uiRects.push({ kind: 'toggleLog', x: logPillX, y: 17, w: logPillW, h: 24 });
 
-      // 携带的地宫词条与 G2 历史羁绊胶囊提示条（顶部栏下方，不遮挡武将）
-      var activeCave = (TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || [])).filter(function (e) { return e && e.battlesLeft > 0; });
-      var activeSyns = this.activeSynergies || [];
-      var allyCaveState = null;
-      if (activeCave.length > 0 || activeSyns.length > 0) {
-        var hasCurse = activeCave.some(function (e) {
-          var d = TSG.ROGUE_EFFECTS && TSG.ROGUE_EFFECTS[e.id];
-          return d && d.kind === 'debuff';
-        });
-        if (activeCave.length > 0) allyCaveState = hasCurse ? 'curse' : 'blessing';
-        ren.drawBox(ctx, 12, 65, W - 24, 24);
-        var cx = 22;
-        var approxW = function (s, sz) {
-          var w = 0;
-          for (var k = 0; k < s.length; k++) w += s.charCodeAt(k) > 127 ? sz : sz * 0.6;
-          return w;
-        };
-        if (activeSyns.length > 0) {
-          ren.drawText(ctx, '羁绊:', cx, 71, '#fbbf24', 11, 'left', true);
-          cx += 34;
-          activeSyns.forEach(function (sy) {
-            var sTxt = sy.short || sy.name;
-            var pw = Math.ceil(approxW(sTxt, 11) + 12);
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-            ctx.fillRect(cx, 68, pw, 17);
-            ctx.strokeStyle = sy.color || '#fbbf24';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(cx + 0.5, 68.5, pw - 1, 16);
-            ren.drawText(ctx, sTxt, cx + pw / 2, 71, sy.color || '#fbbf24', 11, 'center', true);
-            cx += pw + 5;
-          });
-          if (activeCave.length > 0) cx += 8;
+      // Task 13.5 · 还原 FC 原版双方大将头像显示（锐利像素化渲染、零遮挡；openDialogue 期间隐藏避免与对话立绘重复）
+      if (this.phase !== 'openDialogue') {
+        var cmdRects = this.getCommanderPortraitRects();
+        var allyLead = (this.state.party[0] && this.state.party[0].soldiers > 0)
+          ? this.state.party[0]
+          : (this.aliveAllies()[0] || this.state.party[0]);
+        var enemyLead = (this.enemies[0] && this.enemies[0].soldiers > 0)
+          ? this.enemies[0]
+          : (this.aliveEnemies()[0] || this.enemies[0]);
+        if (ctx.imageSmoothingEnabled !== undefined) ctx.imageSmoothingEnabled = false;
+        if (allyLead && ren.drawPortrait) {
+          ren.drawPortrait(ctx, cmdRects.ally.x, cmdRects.ally.y, cmdRects.ally.size, allyLead, { breathAmp: 0 });
+          var aLeadX = cmdRects.ally.x + cmdRects.ally.size + 10;
+          ren.drawText(ctx, '我军主将 · ' + allyLead.name, aLeadX, cmdRects.ally.y + 8, C.gold, 13, 'left', true);
+          ren.drawText(ctx, 'Lv.' + allyLead.lv + '  兵力 ' + allyLead.soldiers + '/' + allyLead.maxSoldiers, aLeadX, cmdRects.ally.y + 30, '#E6DEC8', 12, 'left', false);
+          if (this.shieldTurns > 0) {
+            ren.drawText(ctx, '[护盾:' + this.shieldTurns + 'T]', aLeadX + 168, cmdRects.ally.y + 8, '#C8A252', 11, 'left', true);
+          }
         }
-        if (activeCave.length > 0) {
-          ren.drawText(ctx, '词条:', cx, 71, C.gold, 11, 'left', true);
-          cx += 34;
-          activeCave.forEach(function (ef, idx) {
-            var def = TSG.ROGUE_EFFECTS && TSG.ROGUE_EFFECTS[ef.id];
-            if (!def) return;
-            var isCurse = def.kind === 'debuff';
-            var label = (isCurse ? '[咒]' : '') + def.name + '(' + ef.battlesLeft + '战)';
-            if (idx > 0) {
-              ren.drawText(ctx, ' · ', cx, 71, '#8a95bd', 11, 'left', false);
-              cx += approxW(' · ', 11);
-            }
-            ren.drawText(ctx, label, cx, 71, isCurse ? '#f080ff' : '#8ce8ff', 11, 'left', true);
-            cx += approxW(label, 11) + 4;
-          });
+        if (enemyLead && ren.drawPortrait) {
+          ren.drawPortrait(ctx, cmdRects.enemy.x, cmdRects.enemy.y, cmdRects.enemy.size, enemyLead, { breathAmp: 0, flipX: false });
+          var eLeadX = cmdRects.enemy.x - 10;
+          ren.drawText(ctx, '敌军主将 · ' + enemyLead.name, eLeadX, cmdRects.enemy.y + 8, '#B83B2A', 13, 'right', true);
+          ren.drawText(ctx, 'Lv.' + enemyLead.lv + '  兵力 ' + enemyLead.soldiers + '/' + enemyLead.maxSoldiers, eLeadX, cmdRects.enemy.y + 30, '#E6DEC8', 12, 'right', false);
         }
       }
+
+      var allyCaveState = null;
 
       // 我方与敌方动作插值计算（蓄力后撤 → 冲锋残影/远程弹道 → 击退回弹）
       var self = this;
@@ -3699,20 +3751,16 @@
         var hpColor = g.soldiers / g.maxSoldiers > 0.5 ? C.hpGreen : (g.soldiers / g.maxSoldiers > 0.25 ? C.hpYellow : C.hpRed);
         var rowId = TSG.getSlotRow ? TSG.getSlotRow(i) : (i <= 1 ? 'front' : (i === 2 ? 'mid' : 'back'));
         var rowMeta = (TSG.ROW_SLOTS && TSG.ROW_SLOTS[rowId]) || { short: '前', color: '#C8A252' };
-        var roleMeta = self.getUnitRole(g);
-        var statusTag = (g.defending ? ' [防]' : '') + (g.wounded ? ' [伤]' : '') + (g.armorBreak > 0 ? ' [减防]' : '') + (g.decoy ? ' [替]' : '');
-        ren.drawText(ctx, '[' + rowMeta.short + ']', 22, pos.y - 16, rowMeta.color || '#C8A252', 11, 'left', true);
-        ren.drawText(ctx, g.name + '  Lv' + g.lv + statusTag, 46, pos.y - 16, activeManualUnit === g ? C.gold : (g.soldiers > 0 ? C.text : '#777'), 13, 'left', true);
-        ren.drawText(ctx, roleMeta.short, 166, pos.y - 15, roleMeta.color || '#8ce8ff', 10, 'left', true);
-        ren.drawText(ctx, g.soldiers + '/' + g.maxSoldiers, 24, pos.y + 6, g.soldiers > 0 ? hpColor : '#666', 12);
-        var dispA = typeof g.displaySoldiers === 'number' ? g.displaySoldiers : g.soldiers;
-        if (dispA > g.soldiers) ren.drawBar(ctx, 110, pos.y + 8, 76, 8, dispA / g.maxSoldiers, '#B83B2A');
+        var statusTag = (g.defending ? '[防]' : '') + (g.wounded ? '[伤]' : '') + (g.armorBreak > 0 ? '[减防]' : '') + (g.decoy ? '[替]' : '');
+        ren.drawText(ctx, '[' + rowMeta.short + ']', 22, pos.y - 16, C.gold, 11, 'left', true);
+        ren.drawText(ctx, g.name + ' Lv' + g.lv + (statusTag ? (' ' + statusTag) : ''), 46, pos.y - 16, activeManualUnit === g ? C.gold : (g.soldiers > 0 ? C.text : '#777'), 13, 'left', true);
+        ren.drawText(ctx, g.soldiers + '/' + g.maxSoldiers, 24, pos.y + 6, g.soldiers > 0 ? '#E6DEC8' : '#666', 12);
         ren.drawBar(ctx, 110, pos.y + 8, 76, 8, g.soldiers / g.maxSoldiers, hpColor);
         if (self.phase === 'targetAlly' && self.targetIdx === i) ren.drawText(ctx, '▶', 8, pos.y - 6, C.gold, 17);
         self.uiRects.push({ kind: 'ally', idx: i, x: 16, y: pos.y - 26, w: 260, h: 52 });
       });
 
-      // 敌方武将
+      // 敌方武将（Task 13.6/13.7 · 单层简洁血条 + 去彩色弱点角标）
       this.enemies.forEach(function (e, i) {
         var pos = self.getEnemyPos(i);
         var tf = getAnimTransform(e, 'enemy', pos);
@@ -3723,26 +3771,9 @@
         }
         var hpColor = e.soldiers / e.maxSoldiers > 0.5 ? C.hpGreen : (e.soldiers / e.maxSoldiers > 0.25 ? C.hpYellow : C.hpRed);
         var abTag = (e.armorBreak > 0 || e.mDefBreak > 0) ? ('[减防' + Math.max(e.armorBreak || 0, e.mDefBreak || 0) + '] ') : '';
-        var stTag = e.ironStance > 0 ? '[物防↑] ' : '';
-        ren.drawText(ctx, abTag + stTag + e.name + '  Lv' + e.lv, W - 30, pos.y - 16, e.soldiers > 0 ? C.text : '#666', 13, 'right', true);
-        // 渲染敌军属性弱点/铁甲小徽章（一目了然鼓励用技能克制）
-        if (e.soldiers > 0 && TSG.getEnemyTraits) {
-          var trList = TSG.getEnemyTraits(e);
-          var badgeX = W - 190;
-          for (var bi = 0; bi < trList.length && bi < 2; bi++) {
-            var tr = trList[bi];
-            ctx.fillStyle = 'rgba(14, 13, 12, 0.85)';
-            ctx.fillRect(badgeX, pos.y - 31, 30, 13);
-            ctx.strokeStyle = tr.color;
-            ctx.lineWidth = 1;
-            ctx.strokeRect(badgeX + 0.5, pos.y - 30.5, 29, 12);
-            ren.drawText(ctx, tr.badge, badgeX + 15, pos.y - 30, tr.color, 9, 'center', true);
-            badgeX += 33;
-          }
-        }
-        ren.drawText(ctx, e.soldiers + '/' + e.maxSoldiers, W - 30, pos.y + 6, e.soldiers > 0 ? hpColor : '#666', 12, 'right');
-        var dispE = typeof e.displaySoldiers === 'number' ? e.displaySoldiers : e.soldiers;
-        if (dispE > e.soldiers) ren.drawBar(ctx, W - 190, pos.y + 8, 76, 8, dispE / e.maxSoldiers, '#B83B2A');
+        var stTag = e.ironStance > 0 ? '[固守] ' : '';
+        ren.drawText(ctx, abTag + stTag + e.name + ' Lv' + e.lv, W - 30, pos.y - 16, e.soldiers > 0 ? C.text : '#666', 13, 'right', true);
+        ren.drawText(ctx, e.soldiers + '/' + e.maxSoldiers, W - 30, pos.y + 6, e.soldiers > 0 ? '#E6DEC8' : '#666', 12, 'right');
         ren.drawBar(ctx, W - 190, pos.y + 8, 76, 8, e.soldiers / e.maxSoldiers, hpColor);
         if (self.phase === 'targetEnemy' && self.targetIdx === i) ren.drawText(ctx, '◀', W - 278, pos.y - 6, C.gold, 18);
         self.uiRects.push({ kind: 'enemy', idx: i, x: W - 290, y: pos.y - 26, w: 274, h: 52 });
@@ -3990,6 +4021,40 @@
 
       if (this.cutin && ren.drawCutInBanner) {
         ren.drawCutInBanner(ctx, this.cutin);
+      }
+
+      // Task 13.11 · 升级独立结论面板
+      var lvSum = this.getActiveLevelUpSummary();
+      if (lvSum && Array.isArray(lvSum.entries) && lvSum.entries.length > 0) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.fillRect(0, 0, W, H);
+        var lvRows = Math.min(6, lvSum.entries.length);
+        var lpX = 120;
+        var lpW = W - 240;
+        var lpH = Math.min(340, 140 + lvRows * 34);
+        var lpY = Math.round((H - lpH) / 2 - 20);
+        ren.drawBox(ctx, lpX, lpY, lpW, lpH, C.gold);
+        ren.drawText(ctx, '【' + (lvSum.title || '升级结算') + '】', W / 2, lpY + 20, C.gold, 22, 'center', true);
+        for (var lvi = 0; lvi < lvRows; lvi++) {
+          var lve = lvSum.entries[lvi];
+          ren.drawText(ctx, lve.line, lpX + 36, lpY + 66 + lvi * 34, '#E6DEC8', 15, 'left', false);
+        }
+        var footParts = [];
+        if (lvSum.fullHeal) footParts.push('兵力已回满');
+        if (lvSum.spMaxGain > 0) footParts.push('策略上限 +' + lvSum.spMaxGain);
+        if (lvSum.spPts > 0) footParts.push('军略点 +' + lvSum.spPts);
+        if (footParts.length > 0) {
+          ren.drawText(ctx, footParts.join('  ·  '), W / 2, lpY + lpH - 64, '#C8A252', 14, 'center', true);
+        }
+        ren.drawText(ctx, '[按 Enter / Z / 点击 确认继续]', W / 2, lpY + lpH - 34, C.dim, 13, 'center', false);
+        ctx.restore();
+        this.uiRects.push({ kind: 'message', x: 0, y: 0, w: W, h: H });
+        if (TSG.UIHitbox && TSG.UIHitbox.register) {
+          TSG.UIHitbox.register('level_up_panel_dismiss', 0, 0, W, H, function () {
+            self.advanceMessage(true);
+          });
+        }
       }
 
       // T2 · 战报日志浮层 [L]

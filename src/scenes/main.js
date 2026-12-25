@@ -530,6 +530,12 @@
           this.chronicleIdx = 0;
           return true;
         }
+        if (mode === 'happy_ending') {
+          var epB = (Array.isArray(TSG.EPILOGUE_SLIDES) ? TSG.EPILOGUE_SLIDES.length : 0);
+          this.scene = 'victory';
+          this.epilogueIdx = epB + (TSG.ChronicleUI ? 1 : 0);
+          return true;
+        }
       } catch (eCap) {
         this._lastRuntimeError = String((eCap && eCap.message) || eCap);
       }
@@ -1254,7 +1260,7 @@
         TSG.Battle.handleKey(action);
       } else if (this.scene === 'victory') {
         var baseSlides = (Array.isArray(TSG.EPILOGUE_SLIDES) && TSG.EPILOGUE_SLIDES.length > 0) ? TSG.EPILOGUE_SLIDES : [];
-        var totalSlides = baseSlides.length + (TSG.ChronicleUI ? 1 : 0);
+        var totalSlides = baseSlides.length + (TSG.ChronicleUI ? 1 : 0) + 1;
         if (action === 'confirm') {
           if (totalSlides > 0 && this.epilogueIdx < totalSlides - 1) {
             this.epilogueIdx++;
@@ -1921,7 +1927,7 @@
         TSG.Battle.start(self.state, enemies, opts, function (result) {
           self.onBattleFinish(result);
         });
-      }, 'shutter', 0.54);
+      }, 'shutter', 0.62);
     },
 
     onBattleFinish: function (result) {
@@ -2304,13 +2310,7 @@
         }
         var pX = 114, pW = W - 228;
         if (scGen) {
-          var hdDrawn = (TSG.Assets && TSG.Assets.drawHDPortrait)
-            ? TSG.Assets.drawHDPortrait(ctx, scGen.id, 114, 146, 98, 98, { radius: 6 })
-            : false;
-          if (!hdDrawn && ren.drawPortrait) ren.drawPortrait(ctx, 114, 146, 98, scGen);
-          ctx.strokeStyle = C.gold;
-          ctx.lineWidth = 1;
-          ctx.strokeRect(113.5, 145.5, 99, 99);
+          if (ren.drawPortrait) ren.drawPortrait(ctx, 114, 146, 98, scGen, { breathAmp: 0 });
           pX = 232;
           pW = W - 346;
         }
@@ -2331,8 +2331,11 @@
         ren.drawText(ctx, '↑/↓ 选择方略   Enter / Z / 点击 决断出师', W / 2, H - 96, C.dim, 14, 'center');
       } else if (this.scene === 'victory') {
         var epSlides = (Array.isArray(TSG.EPILOGUE_SLIDES) && TSG.EPILOGUE_SLIDES.length > 0) ? TSG.EPILOGUE_SLIDES : [];
-        var totalEp = epSlides.length + (TSG.ChronicleUI ? 1 : 0);
-        if (TSG.ChronicleUI && this.epilogueIdx >= epSlides.length) {
+        var happyIdx = epSlides.length + (TSG.ChronicleUI ? 1 : 0);
+        var totalEp = happyIdx + 1;
+        if (this.epilogueIdx >= happyIdx) {
+          this.renderHappyEnding(ctx, W, H, ren);
+        } else if (TSG.ChronicleUI && this.epilogueIdx >= epSlides.length) {
           // P3-1 · 通关《季汉列传》主力五虎页 + 纯程序化战史长卷图导出
           var top5Ep = TSG.ChronicleUI.getTop5Epilogue(this.state);
           var selfVic = this;
@@ -2400,11 +2403,10 @@
           var textW = W - 256;
           var textY = 258;
           if (epGen && ren.drawPortrait) {
-            ren.drawBox(ctx, 118, 240, 120, 120, '#8a98d8');
-            ren.drawPortrait(ctx, 130, 252, 96, epGen);
-            ren.drawText(ctx, '【' + epGen.name + '】', 178, 372, C.gold, 15, 'center', true);
-            textX = 272;
-            textW = W - 392;
+            ren.drawPortrait(ctx, 126, 248, 96, epGen, { breathAmp: 0 });
+            ren.drawText(ctx, '【' + epGen.name + '】', 174, 360, C.gold, 15, 'center', true);
+            textX = 256;
+            textW = W - 384;
             textY = 256;
           } else if (slide.speaker) {
             ren.drawText(ctx, '【' + slide.speaker + '】', textX, 232, C.gold, 17, 'left', true);
@@ -2482,6 +2484,116 @@
       } finally {
         this._inRender = false;
       }
+    },
+
+    // Task 13.9 · 只读 Happy Ending 数据摘要（严禁改动结局互斥标志）
+    getHappyEndingSummary: function (state) {
+      var st = state || this.state || {};
+      var route = null;
+      if (TSG.StoryFlow && typeof TSG.StoryFlow.resolveAct4EndingRoute === 'function' && st.storyState) {
+        try { route = TSG.StoryFlow.resolveAct4EndingRoute(st.storyState); } catch (e) { route = null; }
+      }
+      var isIf = !!(route && (route.route === 'if_changan' || route.activeEnding === 'A4_E05B_ENDING_IF_CHANGAN'));
+      var title = isIf ? '归田安澜 · 季汉长明' : '山河复安 · 故人长念';
+      var subtitle = isIf ? '关中归复 · 刀兵入库 · 百姓安居' : '百年战火终息 · 旧部归田安居';
+      var pool = (st.party || []).filter(Boolean);
+      if (pool.length === 0 && Array.isArray(st.reserves)) pool = st.reserves.filter(Boolean);
+      var alive = pool.filter(function (g) { return (g.soldiers || 0) > 0; });
+      var cast = (alive.length > 0 ? alive : pool).slice(0, 5);
+      var closingMap = {
+        liubei: '解甲归乡',
+        guanyu: '镇守太平',
+        zhangfei: '酣饮庆丰',
+        zhaoyun: '巡安四境',
+        zhugeliang: '著书卧龙',
+        huangzhong: '含饴弄孙',
+        machao: '牧马关陇',
+        weiyan: '戍边安民',
+        jiangwei: '薪火相传',
+        pangtong: '山野隐居',
+      };
+      var ownedCount = 0;
+      if (TSG.TOWNS && st.townOwners) {
+        ownedCount = Object.keys(TSG.TOWNS).filter(function (tid) { return st.townOwners[tid] === 'shu'; }).length;
+      }
+      return {
+        isIf: isIf,
+        title: title,
+        subtitle: subtitle,
+        cast: cast.map(function (g) {
+          return {
+            general: g,
+            name: g.name,
+            closing: closingMap[g.id] || '归田安居',
+          };
+        }),
+        ownedCount: ownedCount,
+        totalTowns: TSG.TOWNS ? Object.keys(TSG.TOWNS).length : 28,
+        rosterCount: ((st.party ? st.party.length : 0) + (st.reserves ? st.reserves.length : 0)),
+        battlesWon: (st.stats && st.stats.battlesWon) || 0,
+      };
+    },
+
+    // Task 13.9 · 温暖克制的 FC Happy Ending 收尾画面
+    renderHappyEnding: function (ctx, W, H, ren) {
+      var info = this.getHappyEndingSummary(this.state);
+      var now = Date.now();
+      // 分层平涂暖黄昏/黎明像素天空（克制无闪烁）
+      ctx.fillStyle = '#2B2220';
+      ctx.fillRect(0, 0, W, Math.floor(H * 0.24));
+      ctx.fillStyle = '#4A3429';
+      ctx.fillRect(0, Math.floor(H * 0.24), W, Math.floor(H * 0.22));
+      ctx.fillStyle = '#7C543A';
+      ctx.fillRect(0, Math.floor(H * 0.46), W, Math.floor(H * 0.20));
+      ctx.fillStyle = '#B88454';
+      ctx.fillRect(0, Math.floor(H * 0.66), W, Math.floor(H * 0.14));
+      ctx.fillStyle = '#1E2A22';
+      ctx.fillRect(0, Math.floor(H * 0.80), W, Math.ceil(H * 0.20));
+
+      // 远处宁静山影与村落剪影
+      ctx.fillStyle = '#181B18';
+      ctx.fillRect(0, Math.floor(H * 0.74), 220, 42);
+      ctx.fillRect(140, Math.floor(H * 0.70), 160, 68);
+      ctx.fillRect(660, Math.floor(H * 0.72), 200, 56);
+      ctx.fillRect(780, Math.floor(H * 0.68), 180, 78);
+
+      // 轻柔慢速桃花飘落
+      ctx.fillStyle = 'rgba(249, 198, 210, 0.55)';
+      for (var pi = 0; pi < 10; pi++) {
+        var pxp = ((pi * 97 + Math.floor(now / 55)) % (W + 20)) - 10;
+        var pyp = ((pi * 71 + Math.floor(now / 65)) % (H - 40)) + 20;
+        ctx.fillRect(pxp, pyp, 3, 2);
+      }
+
+      ren.drawBox(ctx, 76, 66, W - 152, H - 132, '#C8A252');
+      ren.drawText(ctx, info.title, W / 2, 102, '#C8A252', 36, 'center', true);
+      ren.drawText(ctx, info.subtitle, W / 2, 154, '#E6DEC8', 16, 'center', false);
+
+      // 幸存武将群像横向居中陈列
+      var cast = info.cast;
+      var pSize = 72;
+      var pGap = 28;
+      var rowW = cast.length * pSize + Math.max(0, cast.length - 1) * pGap;
+      var startX = Math.round(W / 2 - rowW / 2);
+      var pY = 224;
+      for (var ci = 0; ci < cast.length; ci++) {
+        var entry = cast[ci];
+        var cx = startX + ci * (pSize + pGap);
+        if (ren.drawPortrait) {
+          ren.drawPortrait(ctx, cx, pY, pSize, entry.general, { breathAmp: 0 });
+        }
+        ren.drawText(ctx, entry.name, cx + pSize / 2, pY + pSize + 12, '#C8A252', 14, 'center', true);
+        ren.drawText(ctx, entry.closing, cx + pSize / 2, pY + pSize + 34, '#E6DEC8', 12, 'center', false);
+      }
+
+      ren.drawText(
+        ctx,
+        '统一城池 ' + info.ownedCount + '/' + info.totalTowns + '   ·   麾下将领 ' + info.rosterCount + ' 名   ·   胜场 ' + info.battlesWon,
+        W / 2, 396, '#5A8F7B', 15, 'center', true
+      );
+      ren.drawText(ctx, '自中平元年（184）起，至海内复安之日——百姓重归阡陌，人间烟火常在。', W / 2, 434, '#E6DEC8', 14, 'center', false);
+      ren.drawText(ctx, '—  T H E   E N D  —', W / 2, 480, '#C8A252', 20, 'center', true);
+      ren.drawText(ctx, '按 Enter / Z / 点击 返回标题画面   ·   X / ESC 上一页', W / 2, 524, '#A89F8D', 12, 'center', false);
     },
 
     renderDualDialogCompat: function (ctx, W, H, ren, opts) {

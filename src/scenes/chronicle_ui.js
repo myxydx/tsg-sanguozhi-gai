@@ -112,13 +112,10 @@
       ctx.moveTo(bx + 10, by + bh - 88);
       ctx.lineTo(bx + bw - 10, by + bh - 88);
       ctx.stroke();
-      // 外框暗金边
+      // 外框单层暗金边（Task 13.3 去除嵌套内框）
       ctx.strokeStyle = '#C8A252';
       ctx.lineWidth = 2;
-      ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
-      ctx.strokeStyle = '#8C6D32';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(bx + 5.5, by + 5.5, bw - 11, bh - 11);
+      ctx.strokeRect(bx + 1, by + 1, bw - 2, bh - 2);
       // 右上朱砂红泥印鉴
       var sealX = bx + bw - 62, sealY = by + 18;
       ctx.fillStyle = '#B83B2A';
@@ -393,22 +390,35 @@
             var curFac = (TSG.FACTION_META && TSG.FACTION_META[curR.faction]) || { name: '群雄', color: '#8f9db5' };
             var ttMeta = (TSG.TROOP_TYPES && TSG.TROOP_TYPES[curR.troopType]) || { name: '步兵' };
             var wtMeta = (TSG.WEAPON_TYPES && TSG.WEAPON_TYPES[curR.weaponType]) || { name: '兵器' };
-            if (ren.drawPortrait) ren.drawPortrait(ctx, rdx + 18, rdy + 18, 64, curR);
-            ren.drawText(ctx, curR.name, rdx + 96, rdy + 18, '#C8A252', 20, 'left', true);
-            ren.drawText(ctx, (curR.isExt ? '［外延名册］' : '［主线武将］') + '  ·  ' + curFac.name, rdx + rdw - 18, rdy + 22, curR.isExt ? '#5A8F7B' : '#A89F8D', 12, 'right', true);
-            if (curR.courtesy) ren.drawText(ctx, curR.courtesy, rdx + 96, rdy + 46, '#E6DEC8', 12, 'left', false);
-            ren.drawText(ctx, '武 ' + curR.str + '   智 ' + curR.int + '   速 ' + curR.spd + '   |   ' + ttMeta.name + ' · ' + wtMeta.name, rdx + 96, rdy + 68, '#C8A252', 12, 'left', false);
+            var hasHdReady = !!(TSG.Assets && TSG.Assets.MANIFEST && TSG.Assets.MANIFEST.portraits && TSG.Assets.MANIFEST.portraits[curR.id]);
+            if (ren.drawPortrait) ren.drawPortrait(ctx, rdx + 18, rdy + 18, 80, curR, { breathAmp: 0 });
+            ren.drawText(ctx, curR.name, rdx + 114, rdy + 18, '#C8A252', 20, 'left', true);
+            ren.drawText(ctx, (curR.isExt ? '［外延名册］' : '［主线武将］') + ' · ' + curFac.name + ' · ' + (hasHdReady ? '高清立绘' : '像素头像'), rdx + rdw - 18, rdy + 22, curR.isExt ? '#5A8F7B' : '#A89F8D', 12, 'right', false);
+            if (curR.courtesy) ren.drawText(ctx, curR.courtesy, rdx + 114, rdy + 48, '#E6DEC8', 12, 'left', false);
+            ren.drawText(ctx, '武 ' + curR.str + '   智 ' + curR.int + '   速 ' + curR.spd + '   |   ' + ttMeta.name + ' · ' + wtMeta.name, rdx + 114, rdy + 74, '#C8A252', 12, 'left', false);
             ctx.strokeStyle = 'rgba(140, 109, 50, 0.45)';
             ctx.beginPath();
-            ctx.moveTo(rdx + 18, rdy + 100);
-            ctx.lineTo(rdx + rdw - 18, rdy + 100);
+            ctx.moveTo(rdx + 18, rdy + 112);
+            ctx.lineTo(rdx + rdw - 18, rdy + 112);
             ctx.stroke();
-            ren.drawText(ctx, '史传小记：', rdx + 18, rdy + 112, '#C8A252', 13, 'left', true);
-            ren.drawWrappedText(ctx, curR.bio, rdx + 18, rdy + 138, rdw - 36, 24, '#E6DEC8', 14, false);
+            ren.drawText(ctx, '史传小记：', rdx + 18, rdy + 124, '#C8A252', 13, 'left', true);
+            ren.drawWrappedText(ctx, curR.bio, rdx + 18, rdy + 150, rdw - 36, 24, '#E6DEC8', 14, false);
           } else {
-            ren.drawText(ctx, '［未 逢］', rdx + rdw / 2, rdy + 110, '#7D7666', 20, 'center', true);
-            ren.drawText(ctx, '尚未在征途或支线中得见此将。', rdx + rdw / 2, rdy + 150, '#A89F8D', 14, 'center', false);
-            ren.drawText(ctx, '交锋、招募、委任或完成对应短支线后自动录入。', rdx + rdw / 2, rdy + 180, '#7D7666', 12, 'center', false);
+            // Task 13.1 · 未收集武将简洁 FC 剪影占位框
+            var silX = Math.round(rdx + rdw / 2 - 40);
+            var silY = rdy + 44;
+            ctx.fillStyle = '#0E0D0C';
+            ctx.fillRect(silX, silY, 80, 80);
+            ctx.strokeStyle = '#8C6D32';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(silX + 1, silY + 1, 78, 78);
+            ctx.fillStyle = '#2A2622';
+            ctx.fillRect(silX + 26, silY + 18, 28, 26);
+            ctx.fillRect(silX + 14, silY + 46, 52, 30);
+            ren.drawText(ctx, '?', silX + 40, silY + 26, '#7D7666', 24, 'center', true);
+            ren.drawText(ctx, '［未 逢］', rdx + rdw / 2, silY + 96, '#7D7666', 20, 'center', true);
+            ren.drawText(ctx, '尚未在征途或支线中得见此将。', rdx + rdw / 2, silY + 134, '#A89F8D', 14, 'center', false);
+            ren.drawText(ctx, '交锋、招募、委任或完成对应短支线后自动录入。', rdx + rdw / 2, silY + 162, '#7D7666', 12, 'center', false);
           }
         }
         ren.drawText(ctx, '↑/↓ / 滚轮 浏览   ←/→ 切页签   H / Esc 收卷   已录 ' + rosterCounts.seen + '/' + rosterCounts.total, W / 2, by + bh - 34, '#B8B09A', 12, 'center');
@@ -577,6 +587,8 @@
         if (rEntries.length > 0) {
           if (action === 'up') { this.rosterIdx = (this.rosterIdx - 1 + rEntries.length) % rEntries.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
           else if (action === 'down') { this.rosterIdx = (this.rosterIdx + 1) % rEntries.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
+          else if (action === 'pageUp') { this.rosterIdx = (this.rosterIdx - 10 + rEntries.length) % rEntries.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
+          else if (action === 'pageDown') { this.rosterIdx = (this.rosterIdx + 10) % rEntries.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
         }
       } else if (this.tab === 'story') {
         var stNorm = (state && state.storyState && TSG.StoryState && TSG.StoryState.normalize)

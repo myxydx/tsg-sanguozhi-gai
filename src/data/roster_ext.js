@@ -92,6 +92,16 @@
       str: 48, int: 96, spd: 74, troopType: 'str', weaponType: 'fan', color: '#5A8F7B',
       bio: '襄阳人，号“凤雏”，与诸葛亮齐名。献策取益州，惜于围攻雒城时中流矢卒。', isExt: true,
     },
+    huangyueying: {
+      id: 'huangyueying', name: '黄月英', courtesy: '沔南奇女 · 机巧', faction: 'shu', era: '隆中/北伐',
+      str: 46, int: 94, spd: 72, troopType: 'str', weaponType: 'fan', color: '#5A8F7B',
+      bio: '黄承彦之女，诸葛亮之妻，精天文地理与木牛流马机巧之学。', isExt: true,
+    },
+    tianchou: {
+      id: 'tianchou', name: '田畴', courtesy: '字子泰 · 议郎', faction: 'qun', era: '幽燕/白狼山',
+      str: 74, int: 84, spd: 82, troopType: 'cav', weaponType: 'sword', color: '#8C6D32',
+      bio: '右北平无终人，率宗族耕守徐无山，拒封侯爵，以节义闻名北疆。', isExt: true,
+    },
   };
 
   TSG.Roster = {
@@ -198,6 +208,29 @@
         if (seenMap[all[i].id]) seenCount++;
       }
       return { seen: seenCount, total: all.length };
+    },
+
+    getCatalogSyncAudit: function () {
+      var all = this.getAllEntries();
+      var rosterIds = {};
+      all.forEach(function (e) { if (e && e.id) rosterIds[e.id] = true; });
+      var catPortraits = (TSG.Assets && TSG.Assets.CATALOG && TSG.Assets.CATALOG.portraits) || {};
+      var catKeys = Object.keys(catPortraits);
+      var nonGenericCat = catKeys.filter(function (id) { return !GENERIC_TROOP_IDS[id]; });
+      var missingInRoster = nonGenericCat.filter(function (id) { return !rosterIds[id]; });
+      var missingInCatalog = all.map(function (e) { return e.id; }).filter(function (id) { return !catPortraits[id]; });
+      var readyPortraitCount = 0;
+      nonGenericCat.forEach(function (id) {
+        if (catPortraits[id] && catPortraits[id].status === 'ready') readyPortraitCount++;
+      });
+      return {
+        rosterTotal: all.length,
+        catalogTotal: catKeys.length,
+        catalogNonGenericTotal: nonGenericCat.length,
+        missingInRoster: missingInRoster,
+        missingInCatalog: missingInCatalog,
+        readyPortraitCount: readyPortraitCount,
+      };
     },
   };
 })();

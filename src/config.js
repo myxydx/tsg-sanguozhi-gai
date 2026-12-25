@@ -334,25 +334,25 @@
   };
   TSG.DIFFICULTY_ORDER = ['normal', 'strategist', 'epic'];
 
-  // P3-4 · 声明式章节分段倍率（SPEC_10 4.1，经 sim_balance.js 54 组校准收敛）
+  // P3-4 / Task 13.2 · 声明式章节分段倍率（已补偿成就数值剥离，经 sim_balance.js 54 组校准收敛）
   TSG.DIFFICULTY_BANDS = [
     {
       minCh: 0, maxCh: 2,
       normal:     { enemyHp: 2.35, enemyAtk: 1.10, enemyDef: 1.00 },
-      strategist: { enemyHp: 3.10, enemyAtk: 1.38, enemyDef: 1.05 },
-      epic:       { enemyHp: 3.70, enemyAtk: 1.58, enemyDef: 1.08 },
+      strategist: { enemyHp: 3.00, enemyAtk: 1.34, enemyDef: 1.04 },
+      epic:       { enemyHp: 3.45, enemyAtk: 1.48, enemyDef: 1.05 },
     },
     {
       minCh: 3, maxCh: 5,
       normal:     { enemyHp: 3.30, enemyAtk: 1.45, enemyDef: 1.18 },
-      strategist: { enemyHp: 4.65, enemyAtk: 2.15, enemyDef: 1.28 },
-      epic:       { enemyHp: 5.15, enemyAtk: 2.55, enemyDef: 1.32 },
+      strategist: { enemyHp: 4.26, enemyAtk: 1.95, enemyDef: 1.23 },
+      epic:       { enemyHp: 4.66, enemyAtk: 2.28, enemyDef: 1.26 },
     },
     {
       minCh: 6, maxCh: 9,
       normal:     { enemyHp: 3.60, enemyAtk: 1.60, enemyDef: 1.30 },
-      strategist: { enemyHp: 5.10, enemyAtk: 2.45, enemyDef: 1.40 },
-      epic:       { enemyHp: 5.20, enemyAtk: 2.70, enemyDef: 1.42 },
+      strategist: { enemyHp: 4.48, enemyAtk: 2.08, enemyDef: 1.29 },
+      epic:       { enemyHp: 4.68, enemyAtk: 2.38, enemyDef: 1.32 },
     },
   ];
 
@@ -365,9 +365,9 @@
     luoyang:   { normal: { hpMult: 0.95 }, strategist: { hpMult: 0.92, atkMult: 0.95 }, epic: { hpMult: 0.86, atkMult: 0.88 } },
     xuzhou:    { normal: { hpMult: 1.45 }, strategist: { hpMult: 1.50, atkMult: 1.46 }, epic: { hpMult: 1.48, atkMult: 1.34, defMult: 1.04 } },
     guandu:    { all: { atkMult: 1.18 }, strategist: { hpMult: 1.15, atkMult: 1.10 }, epic: { hpMult: 0.98, atkMult: 0.98 } },
-    xinye:     { normal: { hpMult: 0.95 }, strategist: { hpMult: 1.02, atkMult: 1.12 }, epic: { hpMult: 0.90, atkMult: 1.11 } },
+    xinye:     { normal: { hpMult: 0.95 }, strategist: { hpMult: 1.12, atkMult: 1.22 }, epic: { hpMult: 0.90, atkMult: 1.11 } },
     jiangxia:  { normal: { hpMult: 1.18, atkMult: 1.22 }, strategist: { hpMult: 1.18, atkMult: 1.22 }, epic: { hpMult: 1.02, atkMult: 1.08 } },
-    chibi:     { normal: { hpMult: 1.18 }, strategist: { hpMult: 1.10, atkMult: 1.18 }, epic: { hpMult: 0.96, atkMult: 1.06 } },
+    chibi:     { normal: { hpMult: 1.18 }, strategist: { hpMult: 1.02, atkMult: 1.08 }, epic: { hpMult: 0.96, atkMult: 1.06 } },
     jingzhou:  { normal: { hpMult: 1.22, atkMult: 1.32 }, strategist: { hpMult: 1.38, atkMult: 1.62 }, epic: { hpMult: 1.22, atkMult: 1.32 } },
     chengdu:   { normal: { hpMult: 1.18, atkMult: 1.32 }, strategist: { hpMult: 1.34, atkMult: 1.54 }, epic: { hpMult: 1.24, atkMult: 1.38 } },
     hanzhong:  { normal: { hpMult: 1.20, atkMult: 1.30 }, strategist: { hpMult: 1.20, atkMult: 1.30 }, epic: { hpMult: 1.10, atkMult: 1.20 } },
@@ -572,117 +572,118 @@
     },
   ];
 
+  // Task 13.2 · 数据统计/成就剥离数值 Buff，仅保留只读荣誉记录与 Steam 成就映射
   TSG.ACHIEVEMENTS = [
     {
       id: 'kill_5k', name: '千人斩', desc: '累计歼敌兵力 5,000',
-      rewardText: '全军攻击 +5%',
+      rewardText: '荣誉战功',
       check: function (s) { return (s.stats.killsSoldiers || 0) >= 5000; },
-      bonus: { atkPct: 0.05 },
+      bonus: null,
     },
     {
       id: 'kill_25k', name: '万人敌', desc: '累计歼敌兵力 25,000',
-      rewardText: '全军攻击 +10%',
+      rewardText: '荣誉战功',
       check: function (s) { return (s.stats.killsSoldiers || 0) >= 25000; },
-      bonus: { atkPct: 0.10 },
+      bonus: null,
     },
     {
       id: 'kill_80k', name: '无双战神', desc: '累计歼敌兵力 80,000',
-      rewardText: '全军攻击 +15% · 暴击 +8%',
+      rewardText: '荣誉战功',
       check: function (s) { return (s.stats.killsSoldiers || 0) >= 80000; },
-      bonus: { atkPct: 0.15, critBonus: 0.08 },
+      bonus: null,
     },
     {
       id: 'gen_15', name: '名将克星', desc: '累计击败敌将 15 名',
-      rewardText: '全军防御 +8%',
+      rewardText: '荣誉战功',
       check: function (s) { return (s.stats.killsGenerals || 0) >= 15; },
-      bonus: { defPct: 0.08 },
+      bonus: null,
     },
     {
       id: 'roster_8', name: '乱世伯乐', desc: '麾下拥有武将达到 8 名',
-      rewardText: '战后劝降成功率 +10%',
+      rewardText: '荣誉战功',
       check: function (s) { return ((s.party ? s.party.length : 0) + (s.reserves ? s.reserves.length : 0)) >= 8; },
-      bonus: { recruitBonus: 10 },
+      bonus: null,
     },
     {
       id: 'chest_5', name: '寻宝达人', desc: '开启野外宝箱/秘宝 5 处',
-      rewardText: '战后黄金收益 +20%',
+      rewardText: '荣誉战功',
       check: function (s) { return (s.stats.treasuresFound || 0) >= 5; },
-      bonus: { goldPct: 0.20 },
+      bonus: null,
     },
     {
       id: 'win_15', name: '连战连捷', desc: '累计取得战斗胜利 15 场',
-      rewardText: '策略点上限 +15',
+      rewardText: '荣誉战功',
       check: function (s) { return (s.stats.battlesWon || 0) >= 15; },
-      bonus: { spMaxBonus: 15 },
+      bonus: null,
     },
     {
       id: 'win_40', name: '百战雄师', desc: '累计取得战斗胜利 40 场',
-      rewardText: '全军兵力上限 +12%',
+      rewardText: '荣誉战功',
       check: function (s) { return (s.stats.battlesWon || 0) >= 40; },
-      bonus: { hpPct: 0.12 },
+      bonus: null,
     },
     {
       id: 'dungeon_1', name: '初探地宫', desc: '通关 1 座地下迷宫/祭坛',
-      rewardText: '全军攻击 +5%',
+      rewardText: '荣誉战功',
       check: function (s) { return Object.keys(s.clearedDungeons || {}).length >= 1; },
-      bonus: { atkPct: 0.05 },
+      bonus: null,
     },
     {
       id: 'dungeon_3', name: '破阵奇兵', desc: '通关 3 座地下迷宫/祭坛',
-      rewardText: '全军计策威力 +15%',
+      rewardText: '荣誉战功',
       check: function (s) { return Object.keys(s.clearedDungeons || {}).length >= 3; },
-      bonus: { magicPct: 0.15 },
+      bonus: null,
     },
     {
       id: 'town_5', name: '割据一方', desc: '己方占领城池达到 5 座',
-      rewardText: '全军防御 +6%',
+      rewardText: '荣誉战功',
       check: function (s) {
         return Object.keys(s.townOwners || {}).filter(function (k) { return s.townOwners[k] === 'shu'; }).length >= 5;
       },
-      bonus: { defPct: 0.06 },
+      bonus: null,
     },
     {
       id: 'town_12', name: '中兴汉室', desc: '己方占领城池达到 12 座',
-      rewardText: '全军兵力上限 +10%',
+      rewardText: '荣誉战功',
       check: function (s) {
         return Object.keys(s.townOwners || {}).filter(function (k) { return s.townOwners[k] === 'shu'; }).length >= 12;
       },
-      bonus: { hpPct: 0.10 },
+      bonus: null,
     },
     {
       id: 'event_2', name: '名场面见证者', desc: '触发 2 次战中剧情事件',
-      rewardText: '战后黄金收益 +15%',
+      rewardText: '荣誉战功',
       check: function (s) { return (s.stats.eventsTriggered || 0) >= 2; },
-      bonus: { goldPct: 0.15 },
+      bonus: null,
     },
     {
       id: 'forge_5', name: '神兵锻造师', desc: '将任意装备强化至 +5',
-      rewardText: '全军暴击 +5%',
+      rewardText: '荣誉战功',
       check: function (s) { return (s.stats.maxForge || 0) >= 5; },
-      bonus: { critBonus: 0.05 },
+      bonus: null,
     },
     // 高难挑战成就
     {
       id: 'flawless_siege', name: '完胜破城', desc: '无一人阵亡攻克任意敌方城关',
-      rewardText: '全军攻击 +4%',
+      rewardText: '荣誉战功',
       check: function (s) { return (s.stats.flawlessSieges || 0) >= 1; },
-      bonus: { atkPct: 0.04 },
+      bonus: null,
     },
     {
       id: 'no_dungeon_boss', name: '孤军强袭', desc: '未破对应地宫直接攻克核心重镇',
-      rewardText: '全军防御 +5%',
+      rewardText: '荣誉战功',
       check: function (s) { return (s.stats.noDungeonBosses || 0) >= 1; },
-      bonus: { defPct: 0.05 },
+      bonus: null,
     },
     {
       id: 'underdog_win', name: '以弱胜强', desc: '主将低于推荐≥2级攻克城关',
-      rewardText: '全军暴击 +4%',
+      rewardText: '荣誉战功',
       check: function (s) { return (s.stats.underdogWins || 0) >= 1; },
-      bonus: { critBonus: 0.04 },
+      bonus: null,
     },
     {
       id: 'temper_master', name: '百战成钢', desc: '任意武将单项实战磨炼达到 +8',
-      rewardText: '全军兵力上限 +5%',
+      rewardText: '荣誉战功',
       check: function (s) {
         var all = (s.party || []).concat(s.reserves || []);
         return all.some(function (g) {
@@ -690,19 +691,19 @@
           return (g.temper.blade || 0) >= 8 || (g.temper.guard || 0) >= 8 || (g.temper.swift || 0) >= 8 || (g.temper.mind || 0) >= 8;
         });
       },
-      bonus: { hpPct: 0.05 },
+      bonus: null,
     },
     {
       id: 'event_6', name: '史诗亲历', desc: '累计触发 6 次战中剧情事件',
-      rewardText: '策略点上限 +10',
+      rewardText: '荣誉战功',
       check: function (s) { return (s.stats.eventsTriggered || 0) >= 6; },
-      bonus: { spMaxBonus: 10 },
+      bonus: null,
     },
     {
       id: 'flawless_jianye', name: '太平盛世', desc: '无一人阵亡通关终章建业',
-      rewardText: '全军攻防 +5%',
+      rewardText: '荣誉战功',
       check: function (s) { return (s.stats.flawlessJianye || 0) >= 1; },
-      bonus: { atkPct: 0.05, defPct: 0.05 },
+      bonus: null,
     },
   ];
 
@@ -751,24 +752,13 @@
         if (TSG.SteamBridge && typeof TSG.SteamBridge.unlockAchievement === 'function') {
           TSG.SteamBridge.unlockAchievement(a.id);
         }
-        if (a.bonus && a.bonus.hpPct && state.party) {
-          state.party.forEach(function (g) {
-            if (TSG.recalcGeneral) TSG.recalcGeneral(g, state);
-          });
-        }
       }
     }
     return newly;
   };
 
-  TSG.getAchievementBonuses = function (state) {
-    var b = { atkPct: 0, defPct: 0, critBonus: 0, recruitBonus: 0, goldPct: 0, spMaxBonus: 0, hpPct: 0, magicPct: 0 };
-    if (!state || !state.unlockedAchievements) return b;
-    TSG.ACHIEVEMENTS.forEach(function (a) {
-      if (state.unlockedAchievements[a.id] && a.bonus) {
-        Object.keys(a.bonus).forEach(function (k) { b[k] += a.bonus[k]; });
-      }
-    });
-    return b;
+  // Task 13.2 · 统计/成就系统不再向任何战斗公式注入数值加成
+  TSG.getAchievementBonuses = function () {
+    return { atkPct: 0, defPct: 0, critBonus: 0, recruitBonus: 0, goldPct: 0, spMaxBonus: 0, hpPct: 0, magicPct: 0 };
   };
 })();

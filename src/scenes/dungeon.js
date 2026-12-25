@@ -948,71 +948,22 @@
         ren.drawDungeonAtmosphere(ctx, biome, W, H, time);
       }
 
-      // 顶部栏
+      // 顶部栏（Task 13.4/13.7 · 移除右上全局缩略图与冗杂提示）
       ren.drawBox(ctx, 12, 8, W - 24, 38);
       var recShow = (this.dungeon.recLv || 1) + 2 * ((this.floor || 1) - 1);
-      var biomeLabel = this.dungeon.biomeName ? ('[' + this.dungeon.biomeName + '] ') : '';
-      ren.drawText(ctx, biomeLabel + this.dungeon.name + ' · 第' + (this.floor || 1) + '/' + this.maxFloors + '层' + (this.isRepeatRun ? ' (重探试炼)' : '  推荐Lv.' + recShow), 28, 18, C.gold, 14, 'left', true);
-      ren.drawText(ctx, '机关:' + (this.switchOn ? '已开' : '未开') + '   [X]出洞(词条保留)', W - 28, 18, '#dbe4ff', 13, 'right');
+      ren.drawText(ctx, this.dungeon.name + ' · 第' + (this.floor || 1) + '/' + this.maxFloors + '层' + (this.isRepeatRun ? ' (重探)' : '  Lv.' + recShow), 28, 18, C.gold, 14, 'left', true);
+      ren.drawText(ctx, '机关:' + (this.switchOn ? '已开' : '未开') + '   [X]出洞', W - 28, 18, '#E6DEC8', 13, 'right');
 
-      // 右上角地宫缩略图（展示异形洞窟已探索廊道与关键目标）
-      if (this.mode === 'explore') {
-        var mmX = W - 144, mmY = 54, mmW = 132, mmH = 98;
-        ctx.fillStyle = 'rgba(10, 9, 11, 0.82)';
-        ctx.fillRect(mmX, mmY, mmW, mmH);
-        ctx.strokeStyle = 'rgba(200, 162, 82, 0.65)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(mmX + 0.5, mmY + 0.5, mmW - 1, mmH - 1);
-        var cellPx = Math.max(2, Math.floor(Math.min((mmW - 10) / cols, (mmH - 10) / rows)));
-        var mOffX = Math.floor(mmX + (mmW - cols * cellPx) / 2);
-        var mOffY = Math.floor(mmY + (mmH - rows * cellPx) / 2);
-        for (var my = 0; my < rows; my++) {
-          for (var mx = 0; mx < cols; mx++) {
-            var mch = map[my][mx];
-            if (mch === ' ') continue;
-            if (!this.isDungeonTileExplored(mx, my)) continue;
-            var rx = mOffX + mx * cellPx;
-            var ry = mOffY + my * cellPx;
-            if (mch === '#') ctx.fillStyle = '#3a3542';
-            else if (mch === 'E') ctx.fillStyle = '#5A8F7B';
-            else if (mch === 'S') ctx.fillStyle = this.switchOn ? '#7dffab' : '#ffd85a';
-            else if (mch === 'L') ctx.fillStyle = this.switchOn ? '#5A8F7B' : '#9ca3af';
-            else if (mch === 'B' && !this.bossDefeatedThisRun) ctx.fillStyle = '#ef4444';
-            else if (mch === 'T') ctx.fillStyle = '#C8A252';
-            else ctx.fillStyle = '#6f6775';
-            ctx.fillRect(rx, ry, cellPx, cellPx);
-          }
-        }
-        var pmmX = mOffX + this.px * cellPx;
-        var pmmY = mOffY + this.py * cellPx;
-        ctx.fillStyle = (Math.floor(time / 240) % 2 === 0) ? '#62ff96' : '#ffe866';
-        ctx.fillRect(pmmX - 1, pmmY - 1, cellPx + 2, cellPx + 2);
-      }
-
-      // 底部已携带肉鸽词条栏（祝福与诅咒均带出山洞）
+      // 底部已携带肉鸽词条（克制单色纯文字）
       var caveList = (TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || [])).filter(function (e) { return e && e.battlesLeft > 0; });
       if (caveList.length > 0 && this.mode === 'explore') {
-        ren.drawBox(ctx, 20, H - 46, W - 40, 34);
-        var cx = 36;
-        ren.drawText(ctx, '携带词条：', cx, H - 36, C.gold, 13, 'left', true);
-        cx += 68;
-        var approxW = function (s, sz) {
-          var w = 0;
-          for (var i = 0; i < s.length; i++) w += s.charCodeAt(i) > 127 ? sz : sz * 0.6;
-          return w;
-        };
-        caveList.forEach(function (ef, idx) {
+        var cLabels = caveList.map(function (ef) {
           var def = TSG.ROGUE_EFFECTS && TSG.ROGUE_EFFECTS[ef.id];
-          if (!def) return;
-          var isCurse = def.kind === 'debuff';
-          var label = (isCurse ? '[咒]' : '') + def.name + '(' + ef.battlesLeft + '战)';
-          if (idx > 0) {
-            ren.drawText(ctx, ' · ', cx, H - 36, '#8a95bd', 13, 'left', false);
-            cx += approxW(' · ', 13);
-          }
-          ren.drawText(ctx, label, cx, H - 36, isCurse ? '#f080ff' : '#8ce8ff', 13, 'left', true);
-          cx += approxW(label, 13) + 4;
-        });
+          return def ? (def.name + '(' + ef.battlesLeft + ')') : '';
+        }).filter(Boolean);
+        if (cLabels.length > 0) {
+          ren.drawText(ctx, '词条：' + cLabels.join(' · '), 20, H - 26, '#C8A252', 12, 'left', true);
+        }
       }
 
       // 秘策三选一弹窗（明确列出收益与代价；若有诅咒则追加第 4 项「炼化诅咒」）

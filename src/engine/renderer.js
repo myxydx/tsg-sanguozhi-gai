@@ -303,12 +303,9 @@
 
   TSG.Renderer = {
     drawBox: function (ctx, x, y, w, h, borderColor) {
+      // Task 13.3 · 还原 FC 风格单层黑底漆金/白边框，去除嵌套内框、阴影、渐变与网页角标
       var opts = (borderColor && typeof borderColor === 'object') ? borderColor : { borderColor: borderColor };
-      var hasCustomBorder = !!(opts.borderColor || opts.border);
-      var goldBorder = opts.borderColor || opts.border || P.gold;
-      var innerBorder = P.goldDim;
-      var isWhiteDefault = (!hasCustomBorder);
-      var outerRim = '#1E1912';
+      var border = opts.borderColor || opts.border || P.gold;
       var rx = Math.round(x);
       var ry = Math.round(y);
       var rw = Math.round(w);
@@ -317,69 +314,11 @@
 
       ctx.save();
       if (typeof opts.alpha === 'number') ctx.globalAlpha *= opts.alpha;
-
-      // 1. 柔和墨影
-      if (opts.shadow !== false) {
-        ctx.fillStyle = 'rgba(10, 9, 8, 0.50)';
-        ctx.fillRect(rx + 2, ry + 3, rw, rh);
-      }
-
-      // 2. 半透明墨黑暗底遮罩（尊重显式 opts.fill）
-      if (opts.fill) {
-        ctx.fillStyle = opts.fill;
-      } else if (ctx.createLinearGradient) {
-        var bgGrad = ctx.createLinearGradient(rx, ry, rx, ry + rh);
-        bgGrad.addColorStop(0, P.inkTop);
-        bgGrad.addColorStop(0.5, P.inkBg);
-        bgGrad.addColorStop(1, P.inkBot);
-        ctx.fillStyle = bgGrad;
-      } else {
-        ctx.fillStyle = P.inkBg;
-      }
+      ctx.fillStyle = opts.fill || P.inkSolid;
       ctx.fillRect(rx, ry, rw, rh);
-
-      // 3. 漆金细边外框（1px 主边框 + 次边框衬线）
-      ctx.strokeStyle = outerRim;
+      ctx.strokeStyle = border;
       ctx.lineWidth = 2;
-      ctx.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1);
-
-      ctx.strokeStyle = goldBorder;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(rx + 1.5, ry + 1.5, rw - 3, rh - 3);
-
-      // 4. 内部细丝次边框（保证文字安全内边距层次）
-      if (rw >= 14 && rh >= 14) {
-        ctx.strokeStyle = isWhiteDefault ? 'rgba(140, 109, 50, 0.55)' : 'rgba(200, 162, 82, 0.35)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(rx + 4.5, ry + 4.5, rw - 9, rh - 9);
-      }
-
-      // 5. 四角暗金小回纹角标（克制不刺眼）
-      var accentCorner = hasCustomBorder ? goldBorder : P.gold;
-      if (rw >= 80 && rh >= 48 && !opts.noCorners) {
-        var arm = Math.min(10, Math.floor(Math.min(rw, rh) * 0.14));
-        ctx.fillStyle = innerBorder;
-        ctx.fillRect(rx + 2, ry + 2, arm, 2);
-        ctx.fillRect(rx + 2, ry + 2, 2, arm);
-        ctx.fillRect(rx + rw - arm - 2, ry + 2, arm, 2);
-        ctx.fillRect(rx + rw - 4, ry + 2, 2, arm);
-        ctx.fillRect(rx + 2, ry + rh - 4, arm, 2);
-        ctx.fillRect(rx + 2, ry + rh - arm - 2, 2, arm);
-        ctx.fillRect(rx + rw - arm - 2, ry + rh - 4, arm, 2);
-        ctx.fillRect(rx + rw - 4, ry + rh - arm - 2, 2, arm);
-        ctx.fillStyle = accentCorner;
-        ctx.fillRect(rx + 1, ry + 1, 3, 3);
-        ctx.fillRect(rx + rw - 4, ry + 1, 3, 3);
-        ctx.fillRect(rx + 1, ry + rh - 4, 3, 3);
-        ctx.fillRect(rx + rw - 4, ry + rh - 4, 3, 3);
-      } else {
-        ctx.fillStyle = accentCorner;
-        ctx.fillRect(rx + 1, ry + 1, 2, 2);
-        ctx.fillRect(rx + rw - 3, ry + 1, 2, 2);
-        ctx.fillRect(rx + 1, ry + rh - 3, 2, 2);
-        ctx.fillRect(rx + rw - 3, ry + rh - 3, 2, 2);
-      }
-
+      ctx.strokeRect(rx + 1, ry + 1, Math.max(0, rw - 2), Math.max(0, rh - 2));
       ctx.restore();
     },
 
@@ -408,6 +347,7 @@
     },
 
     drawMoraleBar: function (ctx, x, y, w, morale, opts) {
+      // Task 13.6 · 还原 FC 简洁平涂士气条，去除光晕脉冲与渐变高光
       opts = opts || {};
       var M = TSG.MORALE || { MIN: 0, MAX: 100, START: 50, HIGH: 75, LOW: 25 };
       var minV = typeof M.MIN === 'number' ? M.MIN : 0;
@@ -418,92 +358,26 @@
       var ratio = (maxV > minV) ? (val - minV) / (maxV - minV) : 0;
       var bx = Math.round(x);
       var by = Math.round(y);
-      var bw = Math.max(96, Math.round(w || 220));
-      var bh = Math.max(15, Math.min(20, Math.round(opts.h || 17)));
+      var bw = Math.max(88, Math.round(w || 160));
+      var bh = Math.max(14, Math.min(18, Math.round(opts.h || 16)));
       var isHigh = val >= highT;
       var isLow = val <= lowT;
-      var statusLabel = isHigh ? '士气高昂' : (isLow ? '军心动摇' : '军心平稳');
-      var statusCol = isHigh ? '#ffe680' : (isLow ? '#ff7b6b' : '#f2c86b');
-      var t = (opts.time != null) ? opts.time : Date.now();
-      var pulse = isHigh ? (0.55 + 0.45 * Math.sin(t / 220)) : 0;
+      var fillColor = isLow ? '#B83B2A' : (isHigh ? '#C8A252' : '#5A8F7B');
 
       ctx.save();
-      // 高昂士气外光晕脉冲
-      if (isHigh) {
-        ctx.fillStyle = 'rgba(255, 212, 88, ' + (0.14 + pulse * 0.16).toFixed(3) + ')';
-        ctx.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
-      }
-
-      // 漆器底槽
-      ctx.fillStyle = '#090c1a';
+      ctx.fillStyle = '#0E0D0C';
       ctx.fillRect(bx, by, bw, bh);
-      if (ctx.createLinearGradient) {
-        var trk = ctx.createLinearGradient(bx, by, bx, by + bh);
-        trk.addColorStop(0, '#14192e');
-        trk.addColorStop(1, '#070914');
-        ctx.fillStyle = trk;
-        ctx.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
-      }
-
-      // 猩红→琥珀→赤金渐变能量条
-      var fillW = Math.max(0, Math.round((bw - 4) * ratio));
+      var fillW = Math.max(0, Math.round((bw - 2) * ratio));
       if (fillW > 0) {
-        if (ctx.createLinearGradient) {
-          var fg = ctx.createLinearGradient(bx + 2, by, bx + bw - 2, by);
-          if (isLow) {
-            fg.addColorStop(0, '#7c1818');
-            fg.addColorStop(1, '#ef4444');
-          } else if (isHigh) {
-            fg.addColorStop(0, '#c83e1f');
-            fg.addColorStop(0.5, '#f59e0b');
-            fg.addColorStop(0.85, '#ffd85a');
-            fg.addColorStop(1, '#fff3b0');
-          } else {
-            fg.addColorStop(0, '#a6361c');
-            fg.addColorStop(0.55, '#d97706');
-            fg.addColorStop(1, '#f5c451');
-          }
-          ctx.fillStyle = fg;
-        } else {
-          ctx.fillStyle = isLow ? '#dc2626' : (isHigh ? '#ffd85a' : '#e59d2c');
-        }
-        ctx.fillRect(bx + 2, by + 2, fillW, bh - 4);
-        // 顶部绸缎高光
-        ctx.fillStyle = isHigh ? 'rgba(255, 252, 224, 0.42)' : 'rgba(255, 240, 196, 0.24)';
-        ctx.fillRect(bx + 2, by + 2, fillW, Math.max(2, Math.floor((bh - 4) * 0.36)));
+        ctx.fillStyle = fillColor;
+        ctx.fillRect(bx + 1, by + 1, fillW, bh - 2);
       }
-
-      // 25 与 75 士气阈值刻度线
-      var tickLowX = bx + 2 + Math.round((bw - 4) * ((lowT - minV) / (maxV - minV)));
-      var tickHighX = bx + 2 + Math.round((bw - 4) * ((highT - minV) / (maxV - minV)));
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-      ctx.fillRect(tickLowX, by + 1, 2, bh - 2);
-      ctx.fillRect(tickHighX, by + 1, 2, bh - 2);
-      ctx.fillStyle = 'rgba(255, 232, 168, 0.72)';
-      ctx.fillRect(tickLowX, by + 1, 1, 3);
-      ctx.fillRect(tickLowX, by + bh - 4, 1, 3);
-      ctx.fillRect(tickHighX, by + 1, 1, 3);
-      ctx.fillRect(tickHighX, by + bh - 4, 1, 3);
-
-      // 古金边框与端帽
-      ctx.strokeStyle = isHigh ? '#ffe680' : (isLow ? '#d9534f' : '#c9a350');
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#8C6D32';
+      ctx.lineWidth = 1;
       ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
-      ctx.fillStyle = '#fff3c4';
-      ctx.fillRect(bx, by, 2, 2);
-      ctx.fillRect(bx + bw - 2, by, 2, 2);
-      ctx.fillRect(bx, by + bh - 2, 2, 2);
-      ctx.fillRect(bx + bw - 2, by + bh - 2, 2, 2);
-
-      // 状态文案与数值
-      var fontSize = bh >= 17 ? 11 : 10;
+      var fontSize = 11;
       var textY = by + Math.max(1, Math.floor((bh - fontSize) / 2) - 1);
-      if (bw >= 150) {
-        this.drawText(ctx, statusLabel, bx + 8, textY, statusCol, fontSize, 'left', true);
-        this.drawText(ctx, Math.round(val) + '/' + maxV, bx + bw - 7, textY, '#fff8dc', fontSize, 'right', true);
-      } else {
-        this.drawText(ctx, statusLabel + ' ' + Math.round(val), bx + bw / 2, textY, statusCol, fontSize, 'center', true);
-      }
+      this.drawText(ctx, '士气 ' + Math.round(val), bx + bw / 2, textY, '#E6DEC8', fontSize, 'center', true);
       ctx.restore();
     },
 
@@ -895,20 +769,20 @@
     },
 
     drawBar: function (ctx, x, y, w, h, ratio, color, bg) {
+      // Task 13.6 · 还原 FC 简洁高对比平涂兵力/血条（无渐变与高光条）
       var r = Math.max(0, Math.min(1, ratio || 0));
+      var bx = Math.round(x), by = Math.round(y), bw = Math.max(2, Math.round(w)), bh = Math.max(2, Math.round(h));
       ctx.save();
-      ctx.fillStyle = bg || '#161b2e';
-      ctx.fillRect(x, y, w, h);
-      var fillW = Math.max(0, Math.round((w - 2) * r));
+      ctx.fillStyle = bg || '#0E0D0C';
+      ctx.fillRect(bx, by, bw, bh);
+      var fillW = Math.max(0, Math.round((bw - 2) * r));
       if (fillW > 0) {
         ctx.fillStyle = color || C.hpGreen;
-        ctx.fillRect(x + 1, y + 1, fillW, h - 2);
-        ctx.fillStyle = 'rgba(255,255,255,0.28)';
-        ctx.fillRect(x + 1, y + 1, fillW, Math.max(1, Math.floor((h - 2) * 0.35)));
+        ctx.fillRect(bx + 1, by + 1, fillW, Math.max(1, bh - 2));
       }
-      ctx.strokeStyle = '#6d78a6';
+      ctx.strokeStyle = '#E6DEC8';
       ctx.lineWidth = 1;
-      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
       ctx.restore();
     },
 
@@ -2672,38 +2546,23 @@
       var py = Math.round(y);
       var sz = Math.round(size);
 
-      // 漆器外投影
-      ctx.fillStyle = 'rgba(2, 4, 12, 0.56)';
-      ctx.fillRect(px + 2, py + 3, sz, sz);
-      // 玄靛漆器底盘
-      ctx.fillStyle = '#0d1226';
+      // Task 13.3 · 单层 FC 方框（无外阴影/三重嵌套框/四角铆钉）
+      ctx.fillStyle = '#0E0D0C';
       ctx.fillRect(px, py, sz, sz);
-      // 双层古金外框 + 阵营细丝内框 + 四角金珠铆钉
-      ctx.strokeStyle = '#3b2b12';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(px + 0.5, py + 0.5, sz - 1, sz - 1);
-      ctx.strokeStyle = '#e5be62';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(px + 1.5, py + 1.5, sz - 3, sz - 3);
-      ctx.strokeStyle = fMeta.color;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(px + 3.5, py + 3.5, sz - 7, sz - 7);
-      ctx.fillStyle = '#fff4c4';
-      ctx.fillRect(px, py, 3, 3);
-      ctx.fillRect(px + sz - 3, py, 3, 3);
-      ctx.fillRect(px, py + sz - 3, 3, 3);
-      ctx.fillRect(px + sz - 3, py + sz - 3, 3, 3);
+      ctx.strokeStyle = '#C8A252';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 1, py + 1, Math.max(0, sz - 2), Math.max(0, sz - 2));
 
-      var inner = Math.max(8, sz - 8);
-      var ix = px + 4;
-      var iy = py + 4;
+      var inner = Math.max(8, sz - 4);
+      var ix = px + 2;
+      var iy = py + 2;
       var drewHD = false;
       if (!o.pixelOnly && portraitId && TSG.Assets && typeof TSG.Assets.drawHDPortrait === 'function') {
         drewHD = TSG.Assets.drawHDPortrait(ctx, portraitId, ix, iy, inner, inner, {
           clip: true,
-          radius: Math.max(2, Math.floor(inner * 0.04)),
-          breath: o.breath !== undefined ? o.breath : (Date.now() * 0.0022),
-          breathAmp: o.breathAmp !== undefined ? o.breathAmp : 0.9,
+          radius: 0,
+          breath: o.breath !== undefined ? o.breath : 0,
+          breathAmp: o.breathAmp !== undefined ? o.breathAmp : 0,
           shakeX: o.shakeX || 0,
           flipX: !!o.flipX,
         });
@@ -3495,28 +3354,44 @@
       ctx.save();
       ctx.imageSmoothingEnabled = false;
 
-      if (tr.type === 'shutter') {
-        // 经典 FC/SFC 遇敌百叶窗横条切屏 + 峰值闪白
-        var barCount = 16;
-        var barH = Math.ceil(CH / barCount);
-        var fillH = Math.round(barH * Math.min(1, cover * 1.06));
-        for (var i = 0; i < barCount; i++) {
-          var by = i * barH;
-          if (fillH <= 0) continue;
-          var drawY = (i % 2 === 0) ? by : (by + barH - fillH);
-          ctx.fillStyle = col;
-          ctx.fillRect(0, drawY, CW, fillH);
-          if (fillH < barH && fillH > 2) {
-            ctx.fillStyle = '#ffd85a';
-            var edgeY = (i % 2 === 0) ? (drawY + fillH - 2) : drawY;
-            ctx.fillRect(0, edgeY, CW, 2);
-          }
-        }
-        if (cover > 0.88) {
-          var flashA = Math.min(0.65, (cover - 0.88) / 0.12 * 0.65);
-          ctx.globalAlpha = flashA;
-          ctx.fillStyle = '#fff8dc';
+      if (tr.type === 'shutter' || tr.type === 'encounter') {
+        // Task 13.10 · 克制护眼的 FC 棋盘格/百叶窗遇敌切入动效（去除刺眼白闪）
+        if (p < 0.22) {
+          var beat = Math.floor(p / 0.075) % 2;
+          ctx.fillStyle = beat === 0 ? 'rgba(14, 13, 12, 0.55)' : 'rgba(200, 162, 82, 0.22)';
           ctx.fillRect(0, 0, CW, CH);
+          ctx.strokeStyle = '#C8A252';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(2, 2, CW - 4, CH - 4);
+        } else {
+          var wp = p <= 0.5 ? (p - 0.22) / 0.28 : 1 - (p - 0.5) / 0.5;
+          wp = Math.max(0, Math.min(1, wp));
+          var cols = 12;
+          var rows = 8;
+          var cellW = Math.ceil(CW / cols);
+          var cellH = Math.ceil(CH / rows);
+          for (var r = 0; r < rows; r++) {
+            for (var c = 0; c < cols; c++) {
+              // 按四周向中心收敛，形成干脆的 FC 遇敌收束感
+              var distEdge = Math.min(c, cols - 1 - c, r, rows - 1 - r) / 4;
+              var localP = Math.max(0, Math.min(1, (wp * 1.45) - distEdge * 0.45));
+              if (localP <= 0) continue;
+              var fw = Math.ceil(cellW * localP);
+              var fh = Math.ceil(cellH * localP);
+              var cx = c * cellW + Math.floor((cellW - fw) / 2);
+              var cy = r * cellH + Math.floor((cellH - fh) / 2);
+              ctx.fillStyle = col === '#060810' ? '#0E0D0C' : col;
+              ctx.fillRect(cx, cy, fw, fh);
+              if (localP > 0.1 && localP < 0.92) {
+                ctx.fillStyle = '#C8A252';
+                ctx.fillRect(cx, cy, fw, 1);
+              }
+            }
+          }
+          if (Math.abs(p - 0.5) < 0.04) {
+            ctx.fillStyle = '#0E0D0C';
+            ctx.fillRect(0, 0, CW, CH);
+          }
         }
       } else {
         // 默认 'fade'：平滑黑幕/自定义色淡入淡出

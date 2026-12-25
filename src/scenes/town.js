@@ -664,9 +664,16 @@
         } else {
           ren.drawText(ctx, '出售军械库中的多余装备（半价回收，含强化折价）', 36, botY + 38, C.gold, 16, 'left', true);
         }
-        ren.drawBox(ctx, W - 156, botY + 20, 120, 34, C.gold);
+        ctx.fillStyle = '#181511';
+        ctx.fillRect(W - 156, botY + 20, 120, 34);
+        ctx.strokeStyle = C.gold;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(W - 155.5, botY + 20.5, 119, 33);
         ren.drawText(ctx, cur ? '确认购买' : '进入出售', W - 96, botY + 29, C.gold, 13, 'center', true);
-        ren.drawBox(ctx, W - 156, botY + 62, 120, 30, C.boxInner);
+        ctx.fillStyle = '#0E0D0C';
+        ctx.fillRect(W - 156, botY + 62, 120, 30);
+        ctx.strokeStyle = C.boxInner;
+        ctx.strokeRect(W - 155.5, botY + 62.5, 119, 29);
         ren.drawText(ctx, '返回', W - 96, botY + 70, C.text, 12, 'center', false);
         if (TSG.UIHitbox) {
           TSG.UIHitbox.register('shop_buy', W - 156, botY + 20, 120, 34, function () { self.handleKey('confirm'); });
@@ -690,7 +697,11 @@
         ren.drawBox(ctx, 16, botY, W - 32, botH);
         ren.drawText(ctx, 'Enter/双击 出售选中装备 | 右键/X 返回商店', 36, botY + 40, C.gold, 16, 'left', true);
         if (bList.length) {
-          ren.drawBox(ctx, W - 156, botY + 34, 120, 36, C.gold);
+          ctx.fillStyle = '#181511';
+          ctx.fillRect(W - 156, botY + 34, 120, 36);
+          ctx.strokeStyle = C.gold;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(W - 155.5, botY + 34.5, 119, 35);
           ren.drawText(ctx, '出售选中', W - 96, botY + 44, C.gold, 13, 'center', true);
           if (TSG.UIHitbox) {
             TSG.UIHitbox.register('sell_confirm', W - 156, botY + 34, 120, 36, function () { self.handleKey('confirm'); });
@@ -723,7 +734,11 @@
         ren.drawBox(ctx, 16, botY, W - 32, botH);
         var curF = all[this.subIdx];
         var curPIdx = curF ? this.state.party.findIndex(function (p) { return p.id === curF.id; }) : -1;
-        ren.drawBox(ctx, W - 156, botY + 14, 120, 30, C.gold);
+        ctx.fillStyle = '#181511';
+        ctx.fillRect(W - 156, botY + 14, 120, 30);
+        ctx.strokeStyle = C.gold;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(W - 155.5, botY + 14.5, 119, 29);
         ren.drawText(ctx, '任命军师', W - 96, botY + 22, C.gold, 12, 'center', true);
         if (TSG.UIHitbox) {
           TSG.UIHitbox.register('form_strategist', W - 156, botY + 14, 120, 30, function () { self.handleKey('right'); });

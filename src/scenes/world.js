@@ -36,7 +36,8 @@
     prevX: 0,
     prevY: 0,
     trail: [],
-    showMinimap: true,
+    // Task 13.4 · 默认关闭全局小地图，还原 FC 原版沉浸视野
+    showMinimap: false,
     eraBriefExpanded: false,
 
     enter: function (gameState) {
@@ -148,7 +149,7 @@
       this.mode = 'explore';
       if (!info || !this.state) return;
       var self = this;
-      var bonus = TSG.getAchievementBonuses ? TSG.getAchievementBonuses(this.state) : { goldPct: 0 };
+      var bonus = { goldPct: 0 };
       var expGain = 0;
       var goldGain = 0;
       var killsSoldiers = 0;
@@ -307,8 +308,8 @@
       if (newAch.length > 0) {
         TSG.Audio.playSFX('achievement');
         msgs.push({
-          speaker: '战功成就',
-          text: '成就解锁「' + newAch.map(function (a) { return a.name + '(' + a.rewardText + ')'; }).join('、') + '」！',
+          speaker: '战功荣誉',
+          text: '成就解锁「' + newAch.map(function (a) { return a.name; }).join('、') + '」！',
         });
       }
       this.playDialog(msgs);
@@ -574,8 +575,8 @@
 
       if (this.mode === 'explore') {
         if (action === 'minimap') {
-          this.showMinimap = !this.showMinimap;
-          if (TSG.Audio) TSG.Audio.playSFX('cursor');
+          // Task 13.4 · 全球小地图已收敛移除（需查天下大势请通过菜单进入「天下大势图」）
+          return;
         } else if (action === 'fastTravel') {
           this.openFastTravel();
         } else if (action === 'cancel') {
@@ -800,18 +801,18 @@
               cx: sx + T / 2,
               y: sy + T + 1,
               color: '#E6DEC8',
-              borderColor: owner === this.state.factionId ? 'rgba(90, 143, 123, 0.75)' : 'rgba(200, 162, 82, 0.55)',
+              borderColor: '#8C6D32',
             });
           }
           if (ch === 'D' && TSG.getDungeonAtWorld) {
             var dgLabel = TSG.getDungeonAtWorld(mx, my);
             if (dgLabel) {
               mapLabels.push({
-                text: '[地宫]' + dgLabel.name,
+                text: dgLabel.name,
                 cx: sx + T / 2,
                 y: sy + T + 1,
                 color: '#C8A252',
-                borderColor: 'rgba(200, 162, 82, 0.65)',
+                borderColor: '#8C6D32',
               });
             }
           }
@@ -974,93 +975,42 @@
         if (missB.length > 0) targetNames = '结识' + missB.join('/');
       }
       if (targetNames.length > 20) targetNames = targetNames.slice(0, 19) + '…';
+      // Task 13.7 · 顶部精简（去除彩色敌情条与冗杂按键提示）
       ren.drawText(ctx, '第' + ch.num + '章·' + ch.year + ' ' + ch.title, 18, 17, C.gold, 13, 'left', true);
-      ren.drawText(ctx, '目标:' + targetNames, 198, 17, C.danger, 12);
-      ren.drawText(ctx, '金:' + this.state.gold, 412, 17, C.gold, 13);
-      ren.drawText(ctx, 'SP:' + this.state.sp + '/' + TSG.getMaxSP(st, this.state), 494, 17, C.spBlue, 13);
-      ren.drawText(ctx, '城:' + owned + '/' + totalTowns, 588, 17, C.hpGreen, 13);
-      // P3-2 · 野外遇敌警戒条（青玉 → 暗金 → 朱砂）
-      var dRatio = Math.min(1, this.stepsSinceBattle / 28);
-      var dCol = dRatio >= 0.8 ? '#B83B2A' : (dRatio >= 0.5 ? '#C8A252' : '#5A8F7B');
-      ren.drawText(ctx, '敌情', 654, 18, C.dim, 11, 'left', false);
-      ctx.fillStyle = '#0E0D0C';
-      ctx.fillRect(682, 20, 52, 10);
-      ctx.strokeStyle = '#8C6D32';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(682.5, 20.5, 51, 9);
-      ctx.fillStyle = dCol;
-      ctx.fillRect(684, 22, Math.round(48 * dRatio), 6);
-      ren.drawText(ctx, '[T]驿 [Tab]图 [X]单', W - 16, 18, C.text, 12, 'right');
+      ren.drawText(ctx, '目标:' + targetNames, 214, 17, '#E6DEC8', 12);
+      ren.drawText(ctx, '金:' + this.state.gold, 496, 17, C.gold, 13);
+      ren.drawText(ctx, 'SP:' + this.state.sp + '/' + TSG.getMaxSP(st, this.state), 606, 17, '#E6DEC8', 13);
+      ren.drawText(ctx, '城:' + owned + '/' + totalTowns, 720, 17, '#E6DEC8', 13);
+      ren.drawText(ctx, '[X]菜单', W - 18, 17, C.dim, 12, 'right');
 
-      // 右上角可开关大地图迷你缩略图
-      if (this.mode === 'explore' && this.showMinimap && ren.drawMinimap) {
-        ren.drawMinimap(ctx, W - 180, 52, 168, 120, this.state);
-      }
+      // Task 13.4 · 全局迷你缩略图已移除
 
-      // 左上 [史期] 简报条已按玩家反馈移除，避免剧透并保持大地图视野清爽
-
-      // 左下角地宫携带词条紧凑提示条
+      // 左下角地宫携带词条（克制单色纯文字）
       var wCave = (TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || [])).filter(function (e) { return e && e.battlesLeft > 0; });
       if (wCave.length > 0 && this.mode === 'explore') {
-        var approxW = function (s, sz) {
-          var w = 0;
-          for (var k = 0; k < s.length; k++) w += s.charCodeAt(k) > 127 ? sz : sz * 0.6;
-          return w;
-        };
-        var totalW = 62;
-        var segs = [];
-        wCave.forEach(function (ef, idx) {
+        var caveNames = wCave.map(function (ef) {
           var def = TSG.ROGUE_EFFECTS && TSG.ROGUE_EFFECTS[ef.id];
-          if (!def) return;
-          var isCurse = def.kind === 'debuff';
-          var label = (isCurse ? '[咒]' : '') + def.name + '(' + ef.battlesLeft + '战)';
-          if (idx > 0) totalW += approxW(' · ', 12);
-          totalW += approxW(label, 12) + 4;
-          segs.push({ label: label, isCurse: isCurse });
-        });
-        var boxW = Math.min(W - 24, Math.ceil(totalW + 20));
-        ren.drawBox(ctx, 10, H - 36, boxW, 28);
-        var cx = 20;
-        ren.drawText(ctx, '词条：', cx, H - 28, C.gold, 12, 'left', true);
-        cx += 44;
-        segs.forEach(function (sg, idx) {
-          if (idx > 0) {
-            ren.drawText(ctx, ' · ', cx, H - 28, '#8a95bd', 12, 'left', false);
-            cx += approxW(' · ', 12);
-          }
-          ren.drawText(ctx, sg.label, cx, H - 28, sg.isCurse ? '#f080ff' : '#8ce8ff', 12, 'left', true);
-          cx += approxW(sg.label, 12) + 4;
-        });
+          return def ? (def.name + '(' + ef.battlesLeft + ')') : '';
+        }).filter(Boolean);
+        if (caveNames.length > 0) {
+          var cStr = '词条：' + caveNames.join(' · ');
+          ren.drawText(ctx, cStr, 14, H - 24, '#C8A252', 12, 'left', true);
+        }
       }
 
-      // 右下角常驻军令/风物补给/骄心/哀兵必胜紧凑角标（P2-1 / P2-3）
+      // 右下角仅在显著状态时显示克制文本（骄心 >= 40 或哀兵必胜）
       if (this.mode === 'explore') {
-        var brParts = [];
+        var brTexts = [];
         if (TSG.Hubris) {
           var hv = TSG.Hubris.getValue(this.state);
           var ht = TSG.Hubris.getTier(hv);
-          brParts.push({ text: '骄心:' + hv + (ht.id !== 'safe' ? '(' + ht.label + ')' : ''), color: ht.color });
+          if (hv >= 40) brTexts.push('骄心:' + hv + (ht.id !== 'safe' ? '(' + ht.label + ')' : ''));
         }
-        if (TSG.Buffs && TSG.BUFF_DEFS) {
-          if (TSG.Buffs.has(this.state, 'aibing_bisheng')) {
-            brParts.push({ text: '[哀兵必胜]', color: '#5A8F7B' });
-          }
+        if (TSG.Buffs && TSG.Buffs.has(this.state, 'aibing_bisheng')) {
+          brTexts.push('哀兵必胜');
         }
-        if (brParts.length > 0) {
-          var approxW2 = function (s, sz) {
-            var w = 0;
-            for (var k = 0; k < s.length; k++) w += s.charCodeAt(k) > 127 ? sz : sz * 0.6;
-            return w;
-          };
-          var fullStr = brParts.map(function (p) { return p.text; }).join(' ');
-          var bw = Math.min(540, Math.ceil(approxW2(fullStr, 12) + 26));
-          ren.drawBox(ctx, W - bw - 10, H - 36, bw, 28);
-          var rxCursor = W - 22;
-          for (var bi = brParts.length - 1; bi >= 0; bi--) {
-            var part = brParts[bi];
-            ren.drawText(ctx, part.text, rxCursor, H - 28, part.color, 12, 'right', true);
-            rxCursor -= approxW2(part.text, 12) + 10;
-          }
+        if (brTexts.length > 0) {
+          ren.drawText(ctx, brTexts.join(' · '), W - 14, H - 24, '#E6DEC8', 12, 'right', true);
         }
       }
 
@@ -1078,11 +1028,11 @@
         var ulk = this.state.unlockedAchievements || {};
         var achs = TSG.ACHIEVEMENTS || [];
         ren.drawBox(ctx, 40, 48, W - 80, H - 96);
-        ren.drawText(ctx, '战功成就与永久加成（共 ' + achs.length + ' 项）', W / 2, 66, C.gold, 20, 'center', true);
+        ren.drawText(ctx, '战功荣誉录（只读记录 · 共 ' + achs.length + ' 项）', W / 2, 66, C.gold, 20, 'center', true);
         ren.drawText(
           ctx,
           '歼敌: ' + (stats.killsSoldiers || 0) + '兵 / ' + (stats.killsGenerals || 0) + '将   胜场: ' + (stats.battlesWon || 0) + '   迷宫: ' + Object.keys(this.state.clearedDungeons || {}).length + '/7   事件: ' + (stats.eventsTriggered || 0),
-          W / 2, 92, '#9ae6b4', 12, 'center'
+          W / 2, 92, '#E6DEC8', 12, 'center'
         );
         var colW = Math.floor((W - 140) / 2);
         achs.forEach(function (a, i) {
@@ -1091,10 +1041,10 @@
           var ax = 64 + col * (colW + 16);
           var ay = 118 + row * 44;
           var ok = !!ulk[a.id];
-          ren.drawText(ctx, (ok ? '★ ' : '○ ') + a.name + '  (' + a.rewardText + ')', ax, ay, ok ? C.gold : '#8a95bd', 13, 'left', ok);
-          ren.drawText(ctx, a.desc + (ok ? ' [已生效]' : ''), ax + 16, ay + 18, ok ? '#7dffab' : '#687088', 11);
+          ren.drawText(ctx, (ok ? '★ ' : '○ ') + a.name + '  ' + (ok ? '[已达成]' : '[未达成]'), ax, ay, ok ? C.gold : '#8a95bd', 13, 'left', ok);
+          ren.drawText(ctx, a.desc, ax + 16, ay + 18, ok ? '#E6DEC8' : '#687088', 11);
         });
-        ren.drawText(ctx, '按 X / Enter 返回', W / 2, H - 68, C.dim, 14, 'center');
+        ren.drawText(ctx, '按 X / Enter 返回（仅荣誉记录，无属性加成）', W / 2, H - 68, C.dim, 13, 'center');
       } else if (this.mode === 'status') {
         ren.drawBox(ctx, 56, 52, W - 112, H - 104);
         ren.drawText(ctx, '出阵武将一览（阵型：' + TSG.FORMATIONS[this.state.formation].name + '   后备名将：' + (this.state.reserves ? this.state.reserves.length : 0) + '人）', W / 2, 70, C.gold, 18, 'center', true);

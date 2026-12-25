@@ -162,7 +162,8 @@
       d.activeBuffs = Array.isArray(d.activeBuffs)
         ? d.activeBuffs.filter(function (b) {
           return b && typeof b.id === 'string' && b.id &&
-            b.source !== 'camp' && b.stackGroup !== 'camp_edict' && b.stackGroup !== 'town_supply' &&
+            b.source !== 'camp' && b.source !== 'achievement' && b.source !== 'stats' &&
+            b.stackGroup !== 'camp_edict' && b.stackGroup !== 'town_supply' && b.stackGroup !== 'achievement' &&
             (b.battlesLeft === -1 || (typeof b.battlesLeft === 'number' && b.battlesLeft > 0));
         }).map(function (b) {
           return {
@@ -227,6 +228,9 @@
         if (typeof g.rank !== 'number' || g.rank < 0) g.rank = 0;
         g.wounded = !!g.wounded;
         if (TSG.syncLegacyEquipFields) TSG.syncLegacyEquipFields(g);
+        if (typeof g.maxSoldiers === 'number' && g.maxSoldiers > 0 && typeof g.soldiers === 'number' && g.soldiers > g.maxSoldiers) {
+          g.soldiers = g.maxSoldiers;
+        }
       }
       if (d.party) d.party.forEach(migrateGen);
       if (d.reserves) d.reserves.forEach(migrateGen);

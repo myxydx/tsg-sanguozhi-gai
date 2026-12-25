@@ -22,7 +22,7 @@
   var SHORTCUTS = [
     { id: 'chronicle', label: '[H] 史官', x: 868, y: 92, w: 84, h: 44 },
     { id: 'log',       label: '[L] 战报', x: 868, y: 140, w: 84, h: 44 },
-    { id: 'minimap',   label: '[Tab] 图', x: 868, y: 188, w: 84, h: 44 },
+    { id: 'minimap',   label: '[Tab] 切模', x: 868, y: 188, w: 84, h: 44 },
     { id: 'repeat',    label: '[R] 复读', x: 868, y: 236, w: 84, h: 44 },
   ];
   var MIN_HIT_SIZE = 44;

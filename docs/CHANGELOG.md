@@ -30,6 +30,30 @@
 
 ---
 
+## [v1.0.12-task013] - 2026-12-25
+
+> 执行 `SYNC_HUB [TASK-13] 质感打磨与 FC 原版还原专项（Polish Pass）`（隔离分支 `feat/agy-task13-polish`，基线 `c225153`）。
+
+### 新增与完善 (Added & Changed)
+- **13.1 武将收集图鉴更新**（`src/data/roster_ext.js`、`src/scenes/chronicle_ui.js`）：补入 `huangyueying`、`tianchou` 与 `TSG.Roster.getCatalogSyncAudit()`，对齐 `60/60` 非杂兵图鉴与 `TSG.Assets.CATALOG.portraits`（67 项零遗漏）；未收集武将绘制简洁 FC 剪影占位框。
+- **13.2 数据统计/成就剥离数值 Buff**（`src/config.js`、`src/data/generals.js`、`src/engine/battle.js`、`src/scenes/world.js`、`src/engine/save.js`）：20 项 `TSG.ACHIEVEMENTS` 全部改为只读荣誉记录（`bonus: null`、`rewardText: '荣誉战功'`），`TSG.getAchievementBonuses()` 恒返全 0；移除 `recalcGeneral` / `getMaxSP` / `Battle` / `WorldScene` 全部成就数值消费；`TSG.Save.normalize()` 自动清洗 `source='achievement'/'stats'` 残留词条并兼容旧档。
+- **13.2 平衡补偿校准**（`src/config.js`）：因剥离成就加成后 `strategist`/`epic` 跌至 `22.04%`/`9.26%`，重新校准 `TSG.DIFFICULTY_BANDS`（保留 `normal` 原值）及 `xinye.strategist` / `chibi.strategist` 两个单点修正；种子 42（54 组 / 1620 场）收敛为 `normal 100.00% (18/18 PASS)`、`strategist 70.93% (0 ALERT)`、`epic 53.33% (0 TOO_HARD, xuzhou PASS)`、`0` 超时、`0 BOSS_PHASE_SKIP`。
+- **13.3 去掉无意义网页风边框**（`style.css`、`src/engine/renderer.js`、`src/scenes/chronicle_ui.js`、`src/scenes/town.js`、`src/scenes/main.js`）：去除 `border-radius`、投影与多重套娃内框，保留 Task 12 移动端安全区/防穿透红线；`drawBox` / `drawPortrait` 还原为单层黑底漆金 FC 边框。
+- **13.4 小地图收敛/移除**（`src/scenes/world.js`、`src/scenes/dungeon.js`、`src/engine/touch.js`）：大地图默认关闭并停止渲染全局小地图（`Tab` 不再弹出全局缩略图）；移除地宫右上角缩略图。
+- **13.5 战斗中显示大将头像**（`src/engine/battle.js`）：新增 `getCommanderPortraitRects()`，在非 `openDialogue` 阶段于左上/右上以锐利像素渲染双方主将头像与兵力信息，调整 5 槽纵坐标（`152 + slot * 58`）保障零遮挡。
+- **13.6 血条/兵力条与士气条还原原版**（`src/engine/renderer.js`、`src/engine/battle.js`）：`drawBar` 与 `drawMoraleBar` 改为纯平涂高对比 FC 条（零渐变/高光/延迟残影条）。
+- **13.7 画面精简**（`src/scenes/world.js`、`src/scenes/town_walk.js`、`src/scenes/dungeon.js`、`src/engine/battle.js`）：移除彩色 `敌情` 进度条、冗长引导语、浮动 `[弱火]/[铁甲]` 小角标与霓虹词条胶囊。
+- **13.8 战斗节奏降速**（`src/engine/battle.js`）：新增集中式 `TSG.Battle.PACING`（`meleeDuration=0.96s`、`rangedDuration=0.94s`、`skillDuration=1.06s`、`defendDuration=0.68s`、`itemDuration=0.70s`、`autoMsgHold=1.05s`、`manualMsgHold=0.42s`、`floatLife=1.55s`、`hitFlashDur=0.16s`、`recoilDur=0.36s`、`skipImpactGuard=0.12s`），保留按键/点击快进。
+- **13.9 Happy Ending 结尾画面**（`src/scenes/main.js`）：在尾声末尾新增只读 `renderHappyEnding()`（支持正史/IF 长安双标题且不改动互斥标志，展示最多 5 位幸存将领群像与 `THE END`）及 `?capture=happy_ending`。
+- **13.10 遇敌切入动效**（`src/engine/renderer.js`、`src/scenes/main.js`）：`drawTransition('shutter')` 重构为护眼两拍暗金提示 + `12×8` 棋盘格收束转场（`0.62s`），消除刺眼白闪 `#fff8dc`。
+- **13.11 升级独立结论面板**（`src/engine/battle.js`）：`handleVictory()` 生成结构化 `levelUpSummary`（精确列出 `武将名 升至 Lv.X｜兵力上限 +XXX、武力 +X、智力 +X`），渲染居中独立 FC 结论框并支持按键/点击关闭继续。
+- **新增综合验收脚本**：`tests/verify_013_polish_pass.js`（全套 `17/17 PASS`）。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否（严守旧档兼容，`unlockedAchievements` 与 `stats` 原样保留）。
+
+---
+
 ## [v1.0.10-task011] - 2026-12-25
 
 > 执行 `SYNC_HUB [TASK-11] 全量视听素材工程化管线、62将资产缺口审计、背景/BGM占位扩容与文案去污名化扫描器`（隔离分支 `feat/agy-task11-asset-pipeline`，基线 `a9c27bc`）。

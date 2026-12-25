@@ -1011,10 +1011,10 @@
         }
       }
 
-      // 顶部提示
+      // 顶部提示（Task 13.7 · 简洁标题与基础信息）
       ren.drawBox(ctx, 12, 8, W - 24, 38);
-      ren.drawText(ctx, '【' + this.town.name + ' · ' + (bt.name || ly.label) + '】 走入门口进店 · 找「谈」闲聊 · 角落寻宝', 28, 18, bt.accent || C.gold, 13, 'left', true);
-      ren.drawText(ctx, '金:' + this.state.gold + '  [X]快捷菜单', W - 28, 18, '#dbe4ff', 14, 'right');
+      ren.drawText(ctx, '【' + this.town.name + '】', 28, 18, C.gold, 14, 'left', true);
+      ren.drawText(ctx, '金:' + this.state.gold + '  [X]菜单', W - 28, 18, '#E6DEC8', 13, 'right');
 
       if (this.mode === 'dialog' && this.dialogQueue.length > 0) {
         var line = this.dialogQueue[0];

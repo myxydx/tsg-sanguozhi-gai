@@ -500,9 +500,8 @@
     var oldMax = g.maxSoldiers || tpl.baseSoldiers;
     var eq = TSG.getGeneralEquipBonuses(g);
     var rk = TSG.getRankMeta(g);
-    var achHp = (state && TSG.getAchievementBonuses) ? (TSG.getAchievementBonuses(state).hpPct || 0) : 0;
     var treeHp = (state && TSG.getTreeBonuses) ? (TSG.getTreeBonuses(state).hpPct || 0) : 0;
-    g.maxSoldiers = Math.floor((TSG.calcMaxSoldiers(tpl.baseSoldiers, tpl.soldierGrowth, g.lv) + eq.hpBonus) * (1 + achHp + treeHp + (rk.hpPct || 0)));
+    g.maxSoldiers = Math.floor((TSG.calcMaxSoldiers(tpl.baseSoldiers, tpl.soldierGrowth, g.lv) + eq.hpBonus) * (1 + treeHp + (rk.hpPct || 0)));
     if (g.maxSoldiers > oldMax && g.soldiers > 0) {
       g.soldiers = Math.min(g.maxSoldiers, g.soldiers + (g.maxSoldiers - oldMax));
     }
@@ -547,9 +546,8 @@
   TSG.getMaxSP = function (strategist, state) {
     var eqSp = strategist ? TSG.getGeneralEquipBonuses(strategist).spBonus : 0;
     var base = strategist ? Math.floor(TSG.getGeneralInt(strategist) * 0.5 + strategist.lv * 4 + 12 + eqSp) : 15;
-    var achBonus = (state && TSG.getAchievementBonuses) ? (TSG.getAchievementBonuses(state).spMaxBonus || 0) : 0;
     var treeBonus = (state && TSG.getTreeBonuses) ? (TSG.getTreeBonuses(state).spMaxBonus || 0) : 0;
-    return base + achBonus + treeBonus;
+    return base + treeBonus;
   };
 
   // 10 名核心武将战术被动（均衡战术特色，非割草）
