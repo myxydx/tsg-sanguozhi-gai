@@ -30,6 +30,47 @@
 
 ---
 
+## [v1.0.17] - 2026-12-26
+
+> **主分支锁定版发布**：按用户确认解除冻结，将 `v1.0.16-rc2`（`77692a9` / `a7a2f61`，**141 项正式视觉资产**）与 `v1.0.17-task018`（`23f92e8` / `767adc1`，**Task 18 全部 15 项 Debug 与精简改动**）正式合入主分支 `master` 并打标 `v1.0.17`；此前 `master` 上未提交试作文件已无损备份至 `git stash`。
+
+### 合并内容 (Merged)
+- **视觉资产全量上线（`v1.0.16-rc2`）**：立绘 `85/85`、原型底图 `8/8`、战斗 2 帧精灵 `36/36`、战役/结局背景 `12/12`（合计 **`141`** 项正式视觉资产，`TSG_ASSET_VERSION = '1.0.16'`；8 首 Lyria MP3 仍由 14 曲 Web Audio 合成器静默回退）。
+- **Task 18 全量修复（`v1.0.17-task018`）**：18.1–18.12 全部合入（立绘回退硬化、敌军 2f 接线、桃园结义过场修复与 30 事件零错乱审计、城池对齐与漂移云、四系武器特效、去前/中/后排与军师/辅政护卫减伤 `×0.80`、大将标识与专属「仁德」飘字、零回合「敌情」查看、局部任务小地图与克制色板、8 条正史定论·裴注、7 条低频酒馆彩蛋）。
+
+### 验收结果 (Verified)
+- **全量自动化测试**：**`22/22 PASS, 0 FAIL`**（`verify_006` 实测正式视觉资产 **`141/141 HTTP 200`**，`verify_018` 实测 18.1–18.12 全通）。
+- **过场与文本审计**：`audit_cutscenes.js` **`30 事件 / 604 拍，brokenCount = 0 / misalignedCount = 0`**；`scan_text_audit.js` **`15 文件，P0 = 0 / P1 = 5`**。
+- **平衡模拟（`sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (18/0/0)`、`strategist 78.33% (10/8/0 ALERT=0)`、`epic 63.89% (10/3/5 TOO_EASY / 0 TOO_HARD / 0 TIMEOUT_RISK)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS (0 errors)`。
+- **资产与零依赖红线**：立绘 `85`、原型底图 `8`、战斗 2f `36`、背景 `12`（合计 `141`）；`audio_mp3 = 0`（14 曲 Web Audio 合成器回退）；根目录无 `package.json`/`node_modules/`。
+
+---
+
+## [v1.0.17-task018] - 2026-12-25
+
+> 执行 `SYNC_HUB [TASK-18] 实机 Debug 15 项清单与视听/文案/战斗精简专项`（隔离分支 `feat/agy-task18-debug`，基线 `cada200` / `v1.0.16-rc1`，严格预览制，未触碰正式 `assets/`）。
+
+### 新增与完善 (Added & Changed)
+- **18.1–18.2 立绘回退与敌军 2 帧精灵接线**（`src/engine/portrait_variants.js`、`src/engine/renderer.js`、`src/engine/assets.js`、`src/engine/sprites.js`）：新增 `resolveArchetypeForUnit(unit)`，黄巾等敌将无正式 JPG 时统一经由 `PortraitVariants` 渲染（`chengyuanzhi` → `arch_general_heavy`），移除 `drawPortrait` 的 `roleTier !== "L1"` 限制并在 `drawCutInBanner`/`drawDualDialog` 补齐回退；新增只读 `getPortraitAndBattleMappingAudit()`；升级非 2f 战斗精灵兜底造型（阵营肩甲/金边/统帅羽冠）。
+- **18.3 桃园结义过场对齐与全 30 事件审计**（`src/scenes/town_walk.js`、`src/scenes/main.js`、`tools/audit_cutscenes.js`）：`resolveNpcPortrait` 对旁白/系统/调查/发现私藏返回 `null`，`renderBanterOverlay` 单框绘制并经 `resolveArchetypeForUnit` 确定性解析 15 名平民/武将头像；新增 `tools/audit_cutscenes.js` 全量审计 **30 事件 / 604 拍，`brokenCount = 0 / misalignedCount = 0`**（报告见 `tests/reports/cutscene_audit_latest.json`）。
+- **18.4 城池网格对齐与漂移像素云**（`src/scenes/town_walk.js`、`src/scenes/world.js`）：移除废弃 `"3": "铁"` 铁匠铺牌匾，按双排屋顶/檐墙对齐并限定 `"5"` 旗帜及 4 种地标绘制于 32×32 单元格内，迁开遮挡门口的地标坐标；大地图黑块云影替换为低饱和漂移像素轻云。
+- **18.5 音频审计（只读实测）**：实测 `assets/audio/` 仅含 `.keep`，**`0/8` 真实 Lyria MP3 在盘**，全部 8 个通道静默回退至 **`14` 首 Web Audio 合成音轨**（`-14 LUFS` / `0.45s` crossfade / `128 kbps` / `30s` loop 规格）。
+- **18.6 四系武器特效（仅我方触发）**（`src/config.js`、`src/data/generals.js`、`src/engine/battle.js`、`src/engine/renderer.js`）：剑先手（`spdBonus: 8`、`initBonus: 12`、`evadeBonus: 0.05`）、弓连射（`doubleChance: 0.22`、`doubleMult: 0.45`）、枪会心（`critBonus: 0.12`、`defIgnore: 0.08`）、刀防反（`counterChance: 0.18`、`counterDefBonus: 0.12`、`counterMult: 0.45`、`killMorale: 4`）；`critBonus`/`doubleChance`/`counterChance`/`defIgnore` 在 `battle.js` 限定仅我方生效；换装界面新增 `特性[剑/弓/枪/刀/扇]` 显示。
+- **18.7–18.9 去前/中/后排、大将显示与「敌情」检查**（`src/config.js`、`src/engine/battle.js`、`src/engine/actor_anim.js`、`src/scenes/town.js`、`src/scenes/world.js`）：中性化 `TSG.ROW_SLOTS` 并移除战斗/大地图/编成所 `[前]/[中]/[后]` 标签与阵位阶梯；新增与阵位序号无关的军师/辅政护卫减伤（有存活非军师/辅政队友时受物伤 `×0.80`）并将攻城地宫敌军系数微调至 `1.20`；统一 `我军大将`/`敌军大将` 与 `[大将]` 前缀、底座漆金细环及仅大将触发「仁德」飘字；战斗菜单索引 `6` 新增零回合消耗「敌情」查看面板。
+- **18.10–18.12 局部小地图、正史定论·裴注与低频酒馆彩蛋**（`src/engine/renderer.js`、`src/scenes/world.js`、`src/scenes/town.js`、`src/data/roster_catalog_200.js`、`src/scenes/chronicle_ui.js`、`src/data/story_assets.js`、`src/scenes/town_walk.js`）：新增 `24×14` 局部「当前战区」小地图（保持全国 `showMinimap = false`）并收敛信息面板霓虹色至 `TSG.UI_PALETTE`；收录 **8 条** 《三国志》/《华阳国志》/裴注引文并支持编年史名册 `[正史定论·裴注]` 切换；新增 **7 条** 低频酒馆《新三国》风味彩蛋（`visits % 3 === 2` 且每存档 `seenFlavorEggs` 仅一次，零渗入正剧事件 JSON）。
+
+### 验证与回归 (Verified)
+- **自动化测试**：全套 **`22/22 PASS, 0 FAIL`**（新增 `tests/verify_018_debug_and_polish.js`；同步更新 `tests/verify_013_polish_pass.js` 的 `我军大将/敌军大将` 断言）。
+- **过场与文本审计**：`audit_cutscenes.js` **`30 事件 / 604 拍，broken=0 / misaligned=0`**；`scan_text_audit.js` **`15 文件，P0 = 0 / P1 = 5`**。
+- **平衡模拟（`sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (18/0/0)`、`strategist 78.33% (10/8/0 ALERT=0)`、`epic 63.89% (10/3/5 TOO_EASY / 0 TOO_HARD / 0 TIMEOUT_RISK)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS (0 errors)`。相对 `v1.0.16-rc1`（`strategist 70.93%` / `epic 54.26%`）分别上浮 `+7.40%` / `+9.63%`，系 18.6 我方武器特效与 18.7 军师/辅政护卫减伤（`×0.80`）的预期结果。
+- **资产与零依赖红线**：`git diff --name-only cada200 -- assets/` 为空；无 `package.json`/`node_modules/`；变更 `src/` 零 `fetch(` / `getImageData(`。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：仅按需写入可选映射 `seenFlavorEggs: {}`（100% 向前兼容旧存档，缺省视为空对象）。
+- 正式 `assets/` 改动：无（严格预览制，未执行 `--apply`）。
+
+---
+
 ## [v1.0.16-rc2] - 2026-12-25
 
 > 经用户明确确认执行 `promote_preview_assets.js --apply --version=1.0.16`（隔离分支 `feat/agy-task17-rc1`，基线 `adc340b`），将全部 109 项通过质检的预览视觉资产正式入库 `assets/`。
@@ -43,7 +84,6 @@
 - 是否变更 `TSG.Game.state` 字段：否（存档 100% 兼容 `v1.0.16-rc1`）。
 
 ---
-
 ## [v1.0.16-rc1] - 2026-12-25
 
 > 执行 `SYNC_HUB [TASK-17] 合并收口出新测试版（v1.0.16-rc1）、广宗雷劫修复、战斗/探索 UX 与 GPT 独立复核分工`（隔离分支 `feat/agy-task17-rc1`，基线 `698e8aa`）。

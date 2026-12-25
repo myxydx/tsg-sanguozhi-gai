@@ -318,6 +318,59 @@
   var _cacheById = null;
   var _cacheByName = null;
 
+  // Task 18.11 · 首批 8 位核心将领《三国志》《华阳国志》正史定论与裴松之注（严格标注出处）
+  var ROSTER_HIST_QUOTES = {
+    liubei: {
+      quoteSource: 'SGZ',
+      sgzQuote: '先主弘毅宽厚，知人待士，盖有高祖之风，英雄之器焉。',
+      hygzQuote: '',
+      peiNote: '',
+    },
+    guanyu: {
+      quoteSource: 'SGZ',
+      sgzQuote: '关羽、张飞皆称万人之敌，为世虎臣。羽报效曹公，飞义释严颜，并有国士之风。',
+      hygzQuote: '',
+      peiNote: '',
+    },
+    zhangfei: {
+      quoteSource: 'PEIZHU',
+      sgzQuote: '',
+      hygzQuote: '',
+      peiNote: '羽善待卒伍而骄於士大夫，飞爱敬君子而不恤小人。',
+    },
+    zhugeliang: {
+      quoteSource: 'SGZ',
+      sgzQuote: '诸葛亮之为相国也，抚百姓，示仪轨，约官职，从权制，开诚心，布公道。',
+      hygzQuote: '',
+      peiNote: '',
+    },
+    jiangwei: {
+      quoteSource: 'SGZ/HYGZ',
+      sgzQuote: '维粗有文武，志立功名，而玩众黷武，固执兵端，蜀土所以疲弊。',
+      hygzQuote: '见《三国志·姜维传》评及《华阳国志》对北伐民力之记。',
+      peiNote: '',
+    },
+    caocao: {
+      quoteSource: 'SGZ',
+      sgzQuote: '汉末大乱，雄豪并起，而袁绍虎视四州，强盛莫敌。太祖运筹演谋，鞭挞宇内，揽申、商之法术，该韩、白之奇策。',
+      hygzQuote: '',
+      peiNote: '',
+    },
+    zhouyu: {
+      quoteSource: 'SGZ',
+      sgzQuote: '曹公败于赤壁，周瑜、程普为左右督；瑜性度恢廓，大率为得人。',
+      hygzQuote: '',
+      peiNote: '',
+    },
+    lukang: {
+      quoteSource: 'SGZ',
+      sgzQuote: '抗贞亮筹干，咸镇边疆，殊有祖风，而文武并能。',
+      hygzQuote: '',
+      peiNote: '',
+    },
+  };
+  TSG.ROSTER_HIST_QUOTES = ROSTER_HIST_QUOTES;
+
   function buildCatalog() {
     if (_cacheList) return _cacheList;
     var list = [];
@@ -360,6 +413,10 @@
         bio: e.bio || m[4],
         isExt: !!e.isExt,
         isCore: true,
+        sgzQuote: (ROSTER_HIST_QUOTES[e.id] && ROSTER_HIST_QUOTES[e.id].sgzQuote) || '',
+        hygzQuote: (ROSTER_HIST_QUOTES[e.id] && ROSTER_HIST_QUOTES[e.id].hygzQuote) || '',
+        peiNote: (ROSTER_HIST_QUOTES[e.id] && ROSTER_HIST_QUOTES[e.id].peiNote) || '',
+        quoteSource: (ROSTER_HIST_QUOTES[e.id] && ROSTER_HIST_QUOTES[e.id].quoteSource) || '',
       };
       list.push(obj);
       byId[obj.id] = obj;
@@ -432,6 +489,12 @@
       buildCatalog();
       if (!name) return null;
       return _cacheByName[String(name)] || null;
+    },
+
+    getHistQuotes: function (id) {
+      if (!id) return null;
+      var k = resolveId(id);
+      return ROSTER_HIST_QUOTES[k] ? Object.assign({}, ROSTER_HIST_QUOTES[k]) : null;
     },
 
     filter: function (opts) {

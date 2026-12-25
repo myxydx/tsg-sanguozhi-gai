@@ -305,8 +305,8 @@ function main() {
   const bCtx = makeTracingCtx();
   B.phase = 'command';
   B.render(bCtx);
-  assert.ok(bCtx._texts.some((t) => t.text.includes('我军主将')), 'Battle must show ally commander label');
-  assert.ok(bCtx._texts.some((t) => t.text.includes('敌军主将')), 'Battle must show enemy commander label');
+  assert.ok(bCtx._texts.some((t) => t.text.includes('我军大将')), 'Battle must show ally commander label');
+  assert.ok(bCtx._texts.some((t) => t.text.includes('敌军大将')), 'Battle must show enemy commander label');
   assert.ok(!bCtx._texts.some((t) => t.text === '弱火' || t.text === '铁甲'), 'Battle must remove tiny colored trait micro-badges');
 
   // 13.8 · 战斗节奏降速 + 快进保留

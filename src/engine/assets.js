@@ -497,6 +497,41 @@
       };
     },
 
+    getPortraitAndBattleMappingAudit: function () {
+      var cat = this.CATALOG || {};
+      var portraits = cat.portraits || {};
+      var battle = cat.battle || {};
+      var earlyEnemyIds = ['chengyuanzhi', 'dengmao', 'huangjin', 'shanzei', 'zhangjiao', 'zhangbao', 'zhangliang', 'huaxiong', 'lvbu', 'dongzhuo'];
+      var earlyStatus = earlyEnemyIds.map(function (id) {
+        var pe = portraits[id] || null;
+        var be = battle[id + '_2f'] || null;
+        return {
+          id: id,
+          portraitCataloged: !!pe,
+          portraitReady: !!(pe && pe.status === 'ready'),
+          previewFallback: 'PortraitVariants',
+          battle2fCataloged: !!be,
+          battle2fReady: !!(be && be.status === 'ready'),
+        };
+      });
+      var enemy2fIds = (this.BATTLE_2F_PLANNED_IDS || []).filter(function (id) {
+        return ['liubei', 'guanyu', 'zhangfei', 'zhaoyun', 'caocao', 'zhugeliang'].indexOf(id) < 0;
+      });
+      var enemy2fReady = enemy2fIds.filter(function (id) {
+        return !!(battle[id + '_2f'] && battle[id + '_2f'].status === 'ready');
+      });
+      return {
+        portraitCatalogTotal: Object.keys(portraits).length,
+        portraitLiveTotal: Object.keys(this.MANIFEST.portraits || {}).length,
+        archetypeCatalogTotal: Object.keys(cat.archetypes || {}).length,
+        battle2fCatalogTotal: Object.keys(battle).length,
+        battle2fLiveTotal: Object.keys(this.MANIFEST.battle || {}).length,
+        enemy2fPlannedCount: enemy2fIds.length,
+        enemy2fLiveCount: enemy2fReady.length,
+        earlyEnemies: earlyStatus,
+      };
+    },
+
     getCatalogSummary: function () {
       var cat = this.CATALOG || {};
       function countBucket(bucket) {

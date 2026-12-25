@@ -67,41 +67,11 @@
     return '物攻×' + atk + '  物防×' + def + '（不减雷劫/计伤）｜计策消耗×' + sp;
   };
 
-  // 五人前锋/中军/后军阵位契约（前2 / 中1 / 后2）
+  // Task 18.7 · 已移除前/中/后排位差异，保留中性兼容对象避免外部引用报错
   TSG.ROW_SLOTS = {
-    front: {
-      id: 'front',
-      name: '前锋',
-      short: '前',
-      color: '#f59e0b',
-      physTakenMult: 1.0,
-      physDealMult: 1.08,
-      guardsBack: true,
-      skillMult: 1.0,
-      desc: '物攻+8%，掩护后军减伤',
-    },
-    mid: {
-      id: 'mid',
-      name: '中军',
-      short: '中',
-      color: '#38bdf8',
-      physTakenMult: 0.95,
-      physDealMult: 1.0,
-      auraCritDef: 0.05,
-      skillMult: 1.0,
-      desc: '受伤害-5%，全军受暴击率-5%',
-    },
-    back: {
-      id: 'back',
-      name: '后军',
-      short: '后',
-      color: '#c084fc',
-      physTakenMult: 0.72,
-      physDealMult: 0.80,
-      rangedFull: true,
-      skillMult: 1.10,
-      desc: '前锋在时物伤-28%、计策+10%（近战-20%）',
-    },
+    front: { id: 'front', name: '出阵', short: '', color: '#C8A252', physTakenMult: 1.0, physDealMult: 1.0, guardsBack: false, skillMult: 1.0, desc: '全员平等出阵' },
+    mid:   { id: 'mid',   name: '出阵', short: '', color: '#C8A252', physTakenMult: 1.0, physDealMult: 1.0, auraCritDef: 0, skillMult: 1.0, desc: '全员平等出阵' },
+    back:  { id: 'back',  name: '出阵', short: '', color: '#C8A252', physTakenMult: 1.0, physDealMult: 1.0, rangedFull: true, skillMult: 1.0, desc: '全员平等出阵' },
   };
 
   TSG.getSlotRow = function (idx) {
@@ -216,8 +186,8 @@
       id: 'xiliang_tieqi',
       name: '西凉铁骑',
       short: '铁骑',
-      color: '#fb923c',
-      desc: '前排轻骑全员无视敌方前锋掩护直取后军',
+      color: '#C8A252',
+      desc: '轻骑突袭锋锐，奇袭破敌更易得手',
       check: function (ids) { return !!(ids.machao && (ids.weiyan || ids.zhaoyun)); },
     },
     {
@@ -255,7 +225,7 @@
       name: '定军奇兵',
       short: '定军',
       color: '#C8A252',
-      desc: '暴击伤害+15%，首回合对后军增攻+12%',
+      desc: '暴击伤害+15%，首回合出击增攻+12%',
       check: function (ids) { return !!(ids.huangzhong && ids.weiyan); },
     },
     {
@@ -279,7 +249,7 @@
       name: '魏武铁骑',
       short: '魏骑',
       color: '#5C7699',
-      desc: '前锋物理攻击额外减防+10%',
+      desc: '主力物理攻击额外破防+10%',
       check: function (ids) { return !!(ids.zhangliao && (ids.xiahoudun || ids.xiahouyuan)); },
     },
     {
@@ -306,12 +276,13 @@
   TSG.MORALE = { MIN: 0, MAX: 100, START: 50, HIGH: 75, LOW: 25 };
 
   // 五大武器系（克制差异化，非武将专属套装）
+  // Task 18.6 · 差异化四系武器特效（剑先手/弓连射/枪会心/刀防反）+ 羽扇策击
   TSG.WEAPON_TYPES = {
-    spear: { id: 'spear', name: '长枪', short: '枪', color: '#60a5fa', sfx: 'hit_spear', fx: 'thrust', defIgnore: 0.15, desc: '普攻无视15%防御' },
-    blade: { id: 'blade', name: '大刀', short: '刀', color: '#f97316', sfx: 'hit_blade', fx: 'slash', critDmgBonus: 0.20, killMorale: 4, desc: '暴击伤害+20%，斩敌额外士气+4' },
-    sword: { id: 'sword', name: '佩剑', short: '剑', color: '#e2e8f0', sfx: 'hit_sword', fx: 'slash', evadeBonus: 0.05, doubleChance: 0.22, doubleMult: 0.45, desc: '闪避+5%，22%概率二连轻斩' },
-    bow:   { id: 'bow',   name: '强弓', short: '弓', color: '#38bdf8', sfx: 'hit_bow', fx: 'thrust', ranged: true, accBonus: 0.10, desc: '远程无视后军衰减，命中+10%' },
-    fan:   { id: 'fan',   name: '羽扇', short: '扇', color: '#c084fc', sfx: 'hit_fan', fx: 'mind', ranged: true, skillBonus: 0.12, hitSpRegen: 2, desc: '计策威力+12%，普攻策击并回2SP' },
+    sword: { id: 'sword', name: '佩剑', short: '剑', color: '#E6DEC8', sfx: 'hit_sword', fx: 'slash', spdBonus: 8, initBonus: 12, evadeBonus: 0.05, desc: '先手速度+8，闪避+5%' },
+    bow:   { id: 'bow',   name: '强弓', short: '弓', color: '#C8A252', sfx: 'hit_bow',   fx: 'thrust', ranged: true, accBonus: 0.10, doubleChance: 0.22, doubleMult: 0.45, desc: '22%概率二连轻射，命中+10%' },
+    spear: { id: 'spear', name: '长枪', short: '枪', color: '#C8A252', sfx: 'hit_spear', fx: 'thrust', critBonus: 0.12, defIgnore: 0.08, desc: '会心率+12%，破防8%' },
+    blade: { id: 'blade', name: '大刀', short: '刀', color: '#C8A252', sfx: 'hit_blade', fx: 'slash', counterChance: 0.18, counterDefBonus: 0.12, counterMult: 0.45, killMorale: 4, desc: '18%防反（防御30%），斩敌士气+4' },
+    fan:   { id: 'fan',   name: '羽扇', short: '扇', color: '#5A8F7B', sfx: 'hit_fan',   fx: 'mind', ranged: true, skillBonus: 0.12, hitSpRegen: 2, desc: '计策威力+12%，普攻回2SP' },
   };
 
   // 三档难度（写入存档 state.difficulty，默认 normal）

@@ -818,6 +818,16 @@
           this.drawText(ctx, pvLine, x + 144, botY + 78, pvCol, 12, 'left', true);
         }
       }
+      if (curSlot === 'weapon') {
+        var wtInspectItem = (ui.focus === 'bag' && matching[ui.bagIdx]) ? matching[ui.bagIdx].item : eqObj;
+        var wtInspectType = (wtInspectItem && wtInspectItem.weaponType) || (TSG.getUnitWeaponType ? TSG.getUnitWeaponType(gen) : 'sword');
+        var wtMeta = TSG.WEAPON_TYPES && TSG.WEAPON_TYPES[wtInspectType];
+        if (wtMeta && ui.focus !== 'bag') {
+          this.drawText(ctx, '兵系特性[' + wtMeta.short + '·' + wtMeta.name + ']：' + wtMeta.desc, x + 144, botY + 78, '#C8A252', 12, 'left', false);
+        } else if (wtMeta && ui.focus === 'bag') {
+          this.drawText(ctx, '特性[' + wtMeta.short + ']：' + wtMeta.desc, x + w - 42, botY + 18, '#C8A252', 12, 'right', false);
+        }
+      }
       this.drawText(ctx, '↑↓ 选择   Enter 进入/穿戴   X / ESC 返回上一栏或退出', x + 144, botY + 101, C.dim, 12);
     },
 
@@ -2689,15 +2699,10 @@
         var rcMatch = (TSG.RosterCatalog && typeof TSG.RosterCatalog.getById === 'function' && portraitId)
           ? TSG.RosterCatalog.getById(portraitId)
           : null;
-        var inCoreOrExt = !!((TSG.GENERALS && portraitId && TSG.GENERALS[portraitId]) ||
-          (TSG.ROSTER_EXT && portraitId && TSG.ROSTER_EXT[portraitId]));
-        var useVariant = !!(o.forceVariant || g._useVariant ||
-          (rcMatch && rcMatch.roleTier !== 'L1') ||
-          (!inCoreOrExt && g.archetype));
-        if (useVariant) {
-          drewVariant = TSG.PortraitVariants.drawVariantPortrait(ctx, rcMatch || g, ix, iy, inner, inner, o);
-          ctx.imageSmoothingEnabled = false;
-        }
+        // Task 18.1 · 缺高清实图时统一走 PortraitVariants 原型微调（含 L1/L2 敌将如程远志），杜绝退回旧 demo 24×24 头像
+        var variantEntry = rcMatch ? Object.assign({}, rcMatch, { faction: g.faction || rcMatch.faction, id: g.id || rcMatch.id, name: g.name || rcMatch.name }) : g;
+        drewVariant = TSG.PortraitVariants.drawVariantPortrait(ctx, variantEntry, ix, iy, inner, inner, o);
+        ctx.imageSmoothingEnabled = false;
       }
       if (!drewHD && !drewVariant && TSG.Sprites && typeof TSG.Sprites.drawPortrait === 'function') {
         TSG.Sprites.drawPortrait(ctx, g, ix, iy, inner / 24, { pixelOnly: true });
@@ -2735,6 +2740,63 @@
         ctx.strokeRect(x - 42, y - 135, 92, 270);
       }
       ctx.restore();
+    },
+
+    // Task 18.10 · 右上角局部任务区域小地图（严禁全局缩略图，仅渲染当前任务邻近局部范围）
+    drawLocalTaskMinimap: function (ctx, x, y, w, h, state) {
+      if (!ctx || !state) return false;
+      var rx = Math.round(x), ry = Math.round(y), rw = Math.round(w), rh = Math.round(h);
+      var mapW = (TSG.MAP_WIDTH || 64);
+      var mapH = (TSG.MAP_HEIGHT || 44);
+      var winW = 24, winH = 14;
+      var px = typeof state.playerX === 'number' ? state.playerX : 10;
+      var py = typeof state.playerY === 'number' ? state.playerY : 10;
+      var x0 = Math.max(0, Math.min(mapW - winW, Math.round(px - winW / 2)));
+      var y0 = Math.max(0, Math.min(mapH - winH, Math.round(py - winH / 2)));
+      var headH = 18;
+      var innerX = rx + 4, innerY = ry + headH, innerW = rw - 8, innerH = rh - headH - 4;
+      var cw = innerW / winW, chH = innerH / winH;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(14, 13, 12, 0.88)';
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeStyle = '#8C6D32';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1);
+      this.drawText(ctx, '当前战区', rx + rw / 2, ry + 3, '#C8A252', 11, 'center', true);
+
+      for (var dy = 0; dy < winH; dy++) {
+        for (var dx = 0; dx < winW; dx++) {
+          var t = TSG.getTile ? TSG.getTile(x0 + dx, y0 + dy) : '.';
+          if (t === '~') ctx.fillStyle = '#22303B';
+          else if (t === '^') ctx.fillStyle = '#2F2C27';
+          else if (t === '=') ctx.fillStyle = '#5A5242';
+          else if (t === 'T') ctx.fillStyle = '#1D2920';
+          else ctx.fillStyle = '#151814';
+          ctx.fillRect(Math.floor(innerX + dx * cw), Math.floor(innerY + dy * chH), Math.ceil(cw), Math.ceil(chH));
+        }
+      }
+
+      var curCh = TSG.CHAPTERS && TSG.CHAPTERS[state.chapterIdx || 0];
+      var targets = (curCh && curCh.targets) || [];
+      for (var ti = 0; ti < targets.length; ti++) {
+        var tid = targets[ti];
+        var tw = TSG.TOWNS && TSG.TOWNS[tid];
+        if (!tw) continue;
+        if (state.townOwners && state.townOwners[tid] === state.factionId) continue;
+        var tx = tw.x - x0, ty = tw.y - y0;
+        if (tx >= 0 && tx < winW && ty >= 0 && ty < winH) {
+          ctx.fillStyle = '#B83B2A';
+          ctx.fillRect(Math.round(innerX + tx * cw) - 2, Math.round(innerY + ty * chH) - 2, 5, 5);
+        }
+      }
+
+      var pdx = Math.max(0, Math.min(winW - 1, px - x0));
+      var pdy = Math.max(0, Math.min(winH - 1, py - y0));
+      ctx.fillStyle = '#C8A252';
+      ctx.fillRect(Math.round(innerX + pdx * cw) - 2, Math.round(innerY + pdy * chH) - 2, 5, 5);
+      ctx.restore();
+      return true;
     },
 
     drawStrategicMap: function (ctx, x, y, w, h, state) {
@@ -3246,16 +3308,23 @@
         ctx.imageSmoothingEnabled = false;
       }
       if (!drewHD) {
-        var hasPortrait = TSG.Sprites && typeof TSG.Sprites.drawPortrait === 'function' && (
-          (TSG.Sprites.PORTRAITS && (TSG.Sprites.PORTRAITS[TSG.Sprites.getPortraitKey ? TSG.Sprites.getPortraitKey(portraitUnit) : portraitUnit.id] || TSG.Sprites.PORTRAITS.warrior)) ||
-          (TSG.Assets && TSG.Assets.get && TSG.Assets.get('portraits', portraitUnit.id))
-        );
-        if (hasPortrait) {
-          TSG.Sprites.drawPortrait(ctx, portraitUnit, portX, portY, 5, { pixelOnly: true });
-        } else {
-          ctx.fillStyle = accent;
-          ctx.fillRect(portX + 16, portY + 16, portSize - 32, portSize - 32);
-          this.drawText(ctx, (cutin.name || '?').slice(0, 1), portX + portSize / 2, portY + 38, '#ffffff', 42, 'center', true);
+        var cutinVar = false;
+        if (TSG.PortraitVariants && typeof TSG.PortraitVariants.drawVariantPortrait === 'function') {
+          cutinVar = TSG.PortraitVariants.drawVariantPortrait(ctx, portraitUnit, portX, portY, portSize, portSize, {});
+          ctx.imageSmoothingEnabled = false;
+        }
+        if (!cutinVar) {
+          var hasPortrait = TSG.Sprites && typeof TSG.Sprites.drawPortrait === 'function' && (
+            (TSG.Sprites.PORTRAITS && (TSG.Sprites.PORTRAITS[TSG.Sprites.getPortraitKey ? TSG.Sprites.getPortraitKey(portraitUnit) : portraitUnit.id] || TSG.Sprites.PORTRAITS.warrior)) ||
+            (TSG.Assets && TSG.Assets.get && TSG.Assets.get('portraits', portraitUnit.id))
+          );
+          if (hasPortrait) {
+            TSG.Sprites.drawPortrait(ctx, portraitUnit, portX, portY, 5, { pixelOnly: true });
+          } else {
+            ctx.fillStyle = accent;
+            ctx.fillRect(portX + 16, portY + 16, portSize - 32, portSize - 32);
+            this.drawText(ctx, (cutin.name || '?').slice(0, 1), portX + portSize / 2, portY + 38, '#E6DEC8', 42, 'center', true);
+          }
         }
       }
 
@@ -3408,20 +3477,26 @@
         if (!drewHD) {
           ctx.fillStyle = '#0c1020';
           ctx.fillRect(px, py, portSize, portSize);
-          if (TSG.Sprites && typeof TSG.Sprites.drawPortrait === 'function') {
-            var pScale = 6;
-            var pDrawSz = 24 * pScale;
-            var pOff = Math.floor((portSize - pDrawSz) / 2);
-            TSG.Sprites.drawPortrait(ctx, {
-              id: pid,
-              color: pal.accent,
-              accent: gold,
-              faction: fKey,
-            }, px + pOff, py + pOff, pScale, { pixelOnly: true });
-          } else {
-            ctx.fillStyle = pal.header;
-            ctx.fillRect(px + 24, py + 24, portSize - 48, portSize - 48);
-            self.drawText(ctx, String(pid).slice(0, 1).toUpperCase(), px + portSize / 2, py + 58, '#e8e2d0', 36, 'center', true);
+          var dualVar = false;
+          if (TSG.PortraitVariants && typeof TSG.PortraitVariants.drawVariantPortrait === 'function') {
+            dualVar = TSG.PortraitVariants.drawVariantPortrait(ctx, { id: normPid, faction: fKey }, px, py, portSize, portSize, {});
+          }
+          if (!dualVar) {
+            if (TSG.Sprites && typeof TSG.Sprites.drawPortrait === 'function') {
+              var pScale = 6;
+              var pDrawSz = 24 * pScale;
+              var pOff = Math.floor((portSize - pDrawSz) / 2);
+              TSG.Sprites.drawPortrait(ctx, {
+                id: pid,
+                color: pal.accent,
+                accent: gold,
+                faction: fKey,
+              }, px + pOff, py + pOff, pScale, { pixelOnly: true });
+            } else {
+              ctx.fillStyle = pal.header;
+              ctx.fillRect(px + 24, py + 24, portSize - 48, portSize - 48);
+              self.drawText(ctx, String(pid).slice(0, 1).toUpperCase(), px + portSize / 2, py + 58, '#E6DEC8', 36, 'center', true);
+            }
           }
           if (isDimmed) {
             ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';

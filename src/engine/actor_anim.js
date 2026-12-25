@@ -293,7 +293,7 @@
         return true;
       }
 
-      // 接地锚点影
+      // 接地锚点影 + Task 18.8 仅大将单位绘制克制漆金底座徽环
       if (!isGhost) {
         var shRx = Math.round(halfW * 0.82);
         if (TSG.Renderer && typeof TSG.Renderer.drawUnitShadow === 'function') {
@@ -301,6 +301,20 @@
         } else {
           ctx.fillStyle = PAL.shadow;
           ctx.fillRect(ux - shRx, footY - 3, shRx * 2, 7);
+        }
+        if (opts.isCommander) {
+          ctx.save();
+          ctx.strokeStyle = PAL.gold;
+          ctx.globalAlpha *= 0.68;
+          ctx.lineWidth = 1.5;
+          if (ctx.ellipse) {
+            ctx.beginPath();
+            ctx.ellipse(ux + poseOx, footY, shRx + 4, 9, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            ctx.strokeRect(ux + poseOx - shRx - 2, footY - 5, (shRx + 2) * 2, 10);
+          }
+          ctx.restore();
         }
       }
 
