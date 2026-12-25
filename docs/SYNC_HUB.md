@@ -1,6 +1,6 @@
 # 《吞食天地：三国志改》— SYNC_HUB（跨端自动协作中枢）
 
-> **最后自动同步**：2026-12-25 16:59:19 UTC | **当前版本**：`v1.0.19` | **HEAD**：`ff0e64b` | **状态**：工作区干净
+> **最后自动同步**：2026-12-25 17:22:09 UTC | **当前版本**：`v1.0.20` | **HEAD**：`2c6090f` | **状态**：工作区干净
 > **给 Gemini 的说明**：第 1~4 节由 Antigravity 从本地 Git 仓库自动生成（含全量 `balance_latest.csv`），可直接据此评审、出 SPEC 或调参。
 > **回传指令**：请将结论、下一步任务或新 Google Doc 规格书链接写入第 6 节「Gemini → Antigravity 指令区」，并标记 `Status: PENDING`。
 
@@ -44,6 +44,8 @@
 ## 2. 近期提交与代码基线
 
 ```text
+2c6090f fix(debug-part3): 1226-Debug items 20-33 (v1.0.20)
+5a0f1da docs(sync): record v1.0.19 (1226-Debug items 13-19) in SYNC_HUB
 ff0e64b fix(debug-part2): 1226-Debug items 13-19 (v1.0.19)
 7615d59 docs(sync): record 1226-Debug v1.0.18 release in SYNC_HUB
 9e58474 fix(1226-debug): menu trim, achievements tab, fast travel lock, crisp 1x pacing/text, oath gate, talk NPC, 8 GPT BGM, enemy sprite spec & fixed dungeon (v1.0.18)
@@ -52,8 +54,6 @@ ff0e64b fix(debug-part2): 1226-Debug items 13-19 (v1.0.19)
 23f92e8 docs(sync): sync TASK-18 completion handoff to SYNC_HUB (v1.0.17-task018)
 767adc1 feat(task18): 15-item debug pass, weapon FX, row removal, commander/inspect UI, cutscene audit & hist quotes (v1.0.17-task018)
 77692a9 chore(sync): update SYNC_HUB for v1.0.16-rc2 (--apply 141 live assets)
-a7a2f61 feat(assets): apply 109 approved preview assets to live assets/ (v1.0.16-rc2)
-adc340b chore(sync): update SYNC_HUB for Task 017 (v1.0.16-rc1, REVIEW_READY)
 ```
 
 **关键数据结构与红线基线**：
@@ -61,29 +61,36 @@ adc340b chore(sync): update SYNC_HUB for Task 017 (v1.0.16-rc1, REVIEW_READY)
 - 存档兼容入口：`TSG.Save.normalize()`（`startNewGame()` 与读档共用），新增/核心字段：`activeBuffs`、`hubris (0..100)`、`General.wounded`、`TSG.STRATEGIST_TRAITS`。
 - 低饱和古风色板 `TSG.UI_PALETTE`（漆金 `#C8A252` / 朱砂 `#B83B2A` / 青玉 `#5A8F7B` / 宣纸 `#E6DEC8` / 墨黑）；战斗台词硬节流（野战 0 句、攻城 ≤2 句）。
 
-**最新版本变更（v1.0.19）**：
+**最新版本变更（v1.0.20）**：
 
-## [v1.0.19] - 2026-12-26
+## [v1.0.20] - 2026-12-26
 
-> 执行 `1226-Debug 续补`（全部 7 项：编号 13、14、15、16、17、18、19），直接落地于 `master` 主分支。
+> 执行 `1226-Debug 续补`（全部 14 项：编号 20–33），直接落地于 `master` 主分支。
 
-### 新增与修复 (Added & Fixed)
-- **13. 将录恢复完整 244 人库与解锁门控**（`src/data/roster_ext.js`、`src/engine/save.js`、`src/scenes/chronicle_ui.js`、`src/engine/battle.js`、`src/scenes/town_walk.js`、`src/scenes/town.js`、`src/scenes/main.js`）：`TSG.Roster.getCounts()` 切换至完整 `TSG.RosterCatalog`（**244 人**）；新增 `state.rosterStatus`（与旧 `rosterSeen` 双向同步兼容），区分 **已登场 / 已交战 / 已招募** 三态并自动打标；`ChronicleUI` 移除未见剪影与 L2–L4 默认全暴露逻辑，未出场武将绝不在将录中暴露。
-- **14. 主地图与城内小人重构**（`src/engine/sprites.js`、`src/engine/actor_anim.js`、`src/engine/renderer.js`、`src/scenes/world.js`、`src/scenes/town_walk.js`）：统一 `OVERWORLD_SPEC`（`36×36` 绘制，脚底居中对齐 `32×32` 瓦片锚点 `(16, 30)`）；名将接入仓库既有 `assets/battle/*_2f.png` 高精像素图（含左右翻转与北行背披标识），无 `_2f` 角色与城内居民升级为全新 **24×24 四方向像素小人**（`OVERWORLD_HD_24`），替代旧 16×16 占位；大地图行军队列按 `y` 深度排序，城内 NPC 交互自动转向面向玩家并对齐 `36×42` 点击热区。
-- **15. 客栈休息防重复扣费**（`src/config.js`、`src/scenes/town_walk.js`、`src/scenes/town.js`）：新增 `TSG.needsInnRest()`；在扣款前统一校验全队/后备 HP、负伤、SP 与地宫诅咒状态，全满时直接拦截扣款并提示「您已经不需要休息了。」。
-- **16. 残兵战斗逻辑修正**（`src/engine/battle.js`）：新增 `getSoldierStrengthFactor()` 与 `checkResidualRout()`，消除旧版 `0.55` 高底线与固定保底伤害；残兵按比例与绝对兵力折损，极低兵力（`<=20` 兵）施加硬伤害上限（5 兵普攻上限 ≤7、会心 ≤10），极低兵力普通敌兵可触发军心溃散。
-- **17. 阵法人数门槛（满 5 人成阵）**（`src/config.js`、`src/engine/battle.js`、`src/scenes/world.js`、`src/scenes/town.js`、`src/engine/save.js`）：新增 `TSG.FORMATION_MIN_PARTY = 5`、`TSG.canUseFormation()`、`TSG.getEffectiveFormation()`；不足 5 人时强制中和为 `san`（散开阵）并禁止切换阵法，提示需集齐 5 人；编队调离降至 `<5` 人及旧档加载时自动恢复散开阵。
-- **18. 早期血量/兵力曲线回收**（`src/data/generals.js`、`src/config.js`、`src/engine/battle.js`）：下调前期敌兵模板基数（`shanzei 150/42`、`huangjin 140/40`、`chengyuanzhi 340/68`、`dengmao 300/62`），拆出 `DIFFICULTY_BANDS[0]`（Ch0 独立倍率）并收束 Lv.1–5 野外缩放，实测 `wildLv2=192`、`qingfeng=802`、`guangzong=1702`（普通难度）。
-- **19. 武器锁定规则**（`src/data/generals.js`、`src/engine/renderer.js`、`src/scenes/town.js`、`src/scenes/world.js`）：新增 `TSG.getNativeWeaponType()`、`TSG.getAllowedWeaponTypes()`、`TSG.canUnitEquipItem()`，按武将/兵种锁定武器类型（如关羽仅限装备 `[刀]` 类），防具/头盔/盾牌/坐骑/兵书一律不设限；对齐全库 `TSG.GENERALS` 默认初始武器；装备面板将不可用武器置灰标注 `[不可用]` 并显示具体原因。
+### 新增与变更 (Added & Changed)
+- **20. 史册精简**（`src/scenes/chronicle_ui.js`、`src/scenes/town.js`）：移除史册 `［史传］` 页签（精简为 4 页签：`chronicle`、`dispatches`、`roster`、`achievements`，旧 `'story'` 自动归一化至 `'chronicle'`）及城池内政中的 `storyFlow` 入口。
+- **21. 剧情线重构与防串场**（`src/engine/story_flow.js`）：新增 `EVENT_GATE_RULES` 与 `validateEventTrigger()`，拦截 `played_event_<id>` 复用并强校验章节区间/禁入城池/前置占城条件；移除 `afterSiege` 盲兜底，根治击破广宗张角后误触发 `A1_E06_FIVE_PASSES_SLICE`（千里走单骑）。
+- **22. 讨董阵营纠偏**（`src/data/maps.js`）：汜水关 `sishui.garrison` 移除混编黄巾兵，改为西凉系部队（`huaxiong + 3× xiliang`）。
+- **23. 阵型渐进解锁与首章降压**（`src/data/skills.js`、`src/config.js`、`src/data/generals.js`、`src/engine/battle.js`）：阵型按队伍等级分批开放（`san Lv1` / `heyi Lv4` / `yulin Lv8` / `fengshi Lv12` / `bagua Lv18`）；下调邓茂、程远志、张宝、张梁早期属性并校准 `SIEGE_BALANCE_OVERRIDES`。
+- **24. 策略系削弱**（`src/data/skills.js`、`src/engine/battle.js`）：下调火/水/落石威力与赤心/万复恢复上限，收紧计策倍率 `(0.65 + intel/125)`、`yixin` 混乱率/回合数（攻城 1 回合）及 `shieldTurns` 物理防御加成（`1.45×`）。
+- **25. 正史克制清洗与八卦专属**（`src/config.js`、`src/data/maps.js`、`src/data/story.js`、`src/data/skills.js`、`src/engine/buffs.js`、`src/engine/battle.js`）：清洗「暗影龙玺/龙玺魔军/黄天雷劫/七星续命灯/暗坛/星坛/妖术/炼化/黑气」等奇幻措辞（全量扫描 0 残留）；`thunderDue()` 保留防雷减伤机制并改名为「黄巾火矢齐射」；敌方原 `bagua` 替换为等数值 `yanzheng`（严整阵），「八卦阵」严格限定诸葛亮任军师专属。
+- **26. 战前对话内嵌**（`src/scenes/world.js`、`src/engine/battle.js`）：敌城撞入跳过大地图 `preDialog` 直接弹出 `siegeConfirm`（保留清风寨单骑提醒），并将 `preDialogBeats` 传入战斗开场 `openDialogue` 播放。
+- **27. 队伍调序与军师系统**（`src/scenes/world.js`、`src/scenes/town.js`、`src/engine/battle.js`）：大地图 `status` 支持交互式调序（`↑↓` 选人、`Enter` 换位、`1号位=大将`）、指定军师（`←→` / 按钮）、快捷换阵（`Q` / 按钮）；城池编成所标注 `[1·大将]`、新增 `[Q] 切换阵型` 按钮并展示军师特质与已解锁军师技；战斗顶栏展示 `师:名(特质)`。
+- **28. 战败回城锚点**（`src/scenes/main.js`、`src/scenes/town_walk.js`、`src/engine/save.js`）：持久化 `lastTownId`（仅己方城池更新），战败回城返回最近访问的己方城池而非固定回桃园村。
+- **29. 队伍经验制**（`src/data/generals.js`、`src/engine/save.js`、`src/engine/battle.js`、`src/scenes/world.js`、`src/scenes/town.js`、`src/scenes/town_walk.js`）：新增 `getTeamLevel`、`calcUnitMaxSoldiers`、`syncPartyToTeamLevel`、`grantTeamExp`；出阵与后备共享队伍等级（零换人重练惩罚），并兼容旧存档 `party[0].exp`；个人兵力上限由个人属性 × 队伍等级联动计算。
+- **30. 去除出戏提示**（`src/scenes/main.js`、`src/engine/battle.js`）：隐藏剧情过场 `banterTitle`、战斗 `openDialogueMeta.title` 及 `【剧情事件·xxx】` / `【白马剧情杀】` 角标前缀。
+- **31. 剧情前序动画**（`src/data/story.js`、`src/engine/battle.js`、`src/scenes/world.js`）：新增声明式 `TSG.BATTLE_PRELUDES` 与战斗 `prelude` 阶段（汜水关华雄连斩俞涉/潘凤后关羽请战、虎牢关、官渡），直接于战场背景上演出后切入战斗。
+- **32. 调试控制台**（`src/engine/debug_console.js`、`index.html`、`src/scenes/main.js`）：新增零依赖 DOM 控制台（`` ` `` / `F9` 开关，打开时拦截画布输入），提供快捷按钮与指令 `kill/killall/秒杀`、`lv <N>`、`goto <townId>`、`jump <ch|+1>`、`heal`、`gold <N>`、`recruit <id>`、`flag <k> [bool]`、`help`。
+- **33. 哀兵/骄兵循环图**（`src/engine/renderer.js`、`src/scenes/world.js`、`src/scenes/chronicle_ui.js`、`src/scenes/main.js`）：新增 `TSG.Renderer.drawHubrisCycleDiagram()`，可视化展示 `沉稳 (0–59)` → `轻敌 (60–89)` → `骄兵 (90–100)` → `哀兵必胜` 四节点、触发条件与精确 Buff/Debuff；可从大地图队伍面板（`[C]`/按钮）、右下角状态徽章与史册 `［本纪］` 打开。
 
 ### 验证与回归 (Verified)
-- **全量测试**：**`23/23 PASS, 0 FAIL`**（新增 `tests/verify_020_1226_debug_part2.js`；同步更新 `verify_013` / `verify_014` 对 Item 13 的预期断言）。
-- **平衡模拟（`sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (PASS=18 WARN=0 ALERT=0)`、`strategist 70.93% (PASS=16 WARN=2 ALERT=0)`、`epic 45.56% (PASS=10 WARN=8 ALERT=0)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS`。
-- **过场 / 文本 / 红线**：`audit_cutscenes.js` **`30 事件 / 604 拍，broken=0 / misaligned=0`**；`scan_text_audit.js` **`15 文件，P0=0 / P1=5`**；`FORBIDDEN_API: 0`；无 `package.json`/`node_modules/`。
+- **全量测试**：**`24/24 PASS, 0 FAIL`**（新增 `tests/verify_021_1226_debug_part3.js` 14/14；同步更新 `verify_007` / `verify_008` / `verify_017` / `verify_019` 对 Item 20 & 25 的预期断言）。
+- **平衡模拟（`sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (PASS=18 WARN=0 ALERT=0)`、`strategist 65.37% (PASS=15 WARN=3 ALERT=0)`、`epic 40.74% (PASS=9 WARN=9 ALERT=0)`、`[COORD CHECK] PASS (0 errors)`。
+- **过场 / 文本 / 红线**：`audit_cutscenes.js` **`30 事件 / 604 拍，broken=0 / misaligned=0`**；`scan_text_audit.js` **`15 文件，P0=0 / P1=6`**；奇幻词扫描 **`0`**；`FORBIDDEN_API: 0`；无 `package.json`/`node_modules/`。
 
 ### 数据结构与存档兼容性 (Data & Save Compatibility)
-- 是否变更 `TSG.Game.state` 字段：是（新增可选字段 `rosterStatus`，与旧 `rosterSeen` 双向同步）。
-- 旧存档兼容策略：`TSG.Save.normalize()` 自动归一化 `rosterStatus` 并同步 `party/reserves` 为 `recruited`，且在 `party.length < 5` 时自动将阵型重置为 `'san'`。
+- 是否变更 `TSG.Game.state` 字段：是（新增 `lastTownId`、`teamLv`、`teamExp`、`teamNextExp`）。
+- 旧存档兼容策略：`TSG.Save.normalize()` 自动归一化 `lastTownId`（校验属主否则回退 `taoyuan`）与队伍等级/经验并调用 `TSG.syncPartyToTeamLevel()`；`grantTeamExp()` 兼容读取旧 `party[0].exp`。
 
 ---
 
@@ -91,9 +98,9 @@ adc340b chore(sync): update SYNC_HUB for Task 017 (v1.0.16-rc1, REVIEW_READY)
 
 | 难度 | 平均胜率 | 平均回合 | PASS | WARN | ALERT | 超时数 |
 | --- | --- | --- | --- | --- | --- | --- |
-| normal | 100.00% | 5.66 | 18 | 0 | 0 | 0 |
-| strategist | 70.93% | 9.78 | 16 | 2 | 0 | 0 |
-| epic | 45.56% | 9.28 | 10 | 8 | 0 | 0 |
+| normal | 100.00% | 7.05 | 18 | 0 | 0 | 0 |
+| strategist | 65.37% | 11.27 | 15 | 3 | 0 | 0 |
+| epic | 40.74% | 10.07 | 9 | 9 | 0 | 0 |
 
 **Boss 变阵触发告警**：无（normal 难度 5 大 Boss 均为 100%）。
 
@@ -104,60 +111,60 @@ adc340b chore(sync): update SYNC_HUB for Task 017 (v1.0.16-rc1, REVIEW_READY)
 
 ```csv
 chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,maxTurns,avgSurvivingAllies,avgRemainingHpPct,avgSpUsed,bossPhaseShiftRatePct,timeoutCount,status
-0,qingfeng,清风寨,false,normal,basic,30,100.00,4.03,5,4.00,83.65,19.53,N/A,0,PASS
-0,qingfeng,清风寨,false,strategist,basic,30,83.33,8.03,14,2.90,55.14,38.97,N/A,0,PASS
-0,qingfeng,清风寨,false,epic,basic,30,40.00,8.57,14,1.37,23.05,40.37,N/A,0,PASS
-0,guangzong,广宗,true,normal,basic,30,100.00,4.37,6,4.97,80.45,24.23,100.00,0,PASS
-0,guangzong,广宗,true,strategist,basic,30,76.67,6.00,10,3.40,51.08,30.90,100.00,0,PASS
-0,guangzong,广宗,true,epic,basic,30,26.67,6.93,11,1.00,13.27,35.40,100.00,0,WARN
-1,sishui,汜水关,false,normal,basic,30,100.00,4.00,5,5.00,84.92,23.43,N/A,0,PASS
-1,sishui,汜水关,false,strategist,basic,30,80.00,6.83,9,3.07,44.68,37.17,N/A,0,PASS
-1,sishui,汜水关,false,epic,basic,30,30.00,6.73,10,1.07,16.12,33.20,N/A,0,WARN
-1,hulao,虎牢关,true,normal,basic,30,100.00,5.37,7,4.30,70.74,35.53,100.00,0,PASS
-1,hulao,虎牢关,true,strategist,basic,30,70.00,7.87,11,1.80,27.67,50.47,96.67,0,PASS
-1,hulao,虎牢关,true,epic,basic,30,53.33,7.30,12,1.53,24.67,46.53,93.33,0,WARN
-2,luoyang,洛阳,true,normal,basic,30,100.00,5.77,8,5.00,85.44,46.10,100.00,0,PASS
-2,luoyang,洛阳,true,strategist,basic,30,63.33,8.83,14,2.53,41.15,64.70,100.00,0,PASS
-2,luoyang,洛阳,true,epic,basic,30,13.33,8.30,14,0.40,5.56,52.53,100.00,0,WARN
-2,xuzhou,徐州,false,normal,basic,30,100.00,4.50,6,5.00,85.39,37.23,N/A,0,PASS
-2,xuzhou,徐州,false,strategist,basic,30,70.00,8.07,10,3.00,49.97,62.03,N/A,0,PASS
-2,xuzhou,徐州,false,epic,basic,30,50.00,8.53,13,2.10,33.38,62.73,N/A,0,PASS
-3,guandu,官渡,false,normal,basic,30,100.00,4.30,6,5.00,82.78,39.47,N/A,0,PASS
-3,guandu,官渡,false,strategist,basic,30,56.67,8.93,12,2.43,42.55,74.63,N/A,0,PASS
-3,guandu,官渡,false,epic,basic,30,53.33,8.90,18,2.13,35.71,70.13,N/A,0,PASS
-3,xinye,新野,false,normal,basic,30,100.00,5.10,7,5.00,85.27,48.07,N/A,0,PASS
-3,xinye,新野,false,strategist,basic,30,76.67,9.77,16,3.00,48.30,84.67,N/A,0,PASS
-3,xinye,新野,false,epic,basic,30,43.33,9.27,16,1.80,30.11,77.00,N/A,0,PASS
-4,jiangxia,江夏,false,normal,basic,30,100.00,4.97,7,5.00,84.40,38.97,N/A,0,PASS
-4,jiangxia,江夏,false,strategist,basic,30,60.00,7.87,15,2.83,47.41,55.40,N/A,0,PASS
-4,jiangxia,江夏,false,epic,basic,30,50.00,7.47,14,2.37,39.25,57.97,N/A,0,WARN
-4,chibi,赤壁水寨,true,normal,basic,30,100.00,5.03,7,5.00,84.06,39.27,100.00,0,PASS
-4,chibi,赤壁水寨,true,strategist,basic,30,86.67,8.13,14,4.07,67.46,61.30,90.00,0,WARN
-4,chibi,赤壁水寨,true,epic,basic,30,70.00,7.40,12,3.10,51.08,55.33,80.00,0,WARN
-5,jingzhou,荆州,false,normal,basic,30,100.00,4.70,6,5.00,85.40,38.03,N/A,0,PASS
-5,jingzhou,荆州,false,strategist,basic,30,60.00,10.00,18,2.60,44.26,75.07,N/A,0,PASS
-5,jingzhou,荆州,false,epic,basic,30,66.67,10.30,17,2.87,49.34,77.23,N/A,0,PASS
-5,chengdu,成都,false,normal,basic,30,100.00,4.77,6,5.00,91.65,36.83,N/A,0,PASS
-5,chengdu,成都,false,strategist,basic,30,86.67,9.67,15,4.23,70.96,66.97,N/A,0,WARN
-5,chengdu,成都,false,epic,basic,30,50.00,9.93,14,2.47,42.25,63.70,N/A,0,PASS
-6,hanzhong,汉中,false,normal,basic,30,100.00,6.70,9,5.00,84.74,40.27,N/A,0,PASS
-6,hanzhong,汉中,false,strategist,basic,30,66.67,11.60,27,2.97,48.66,65.30,N/A,0,PASS
-6,hanzhong,汉中,false,epic,basic,30,33.33,9.57,17,1.57,26.39,48.07,N/A,0,WARN
-6,qishan,祁山大营,false,normal,basic,30,100.00,7.33,9,5.00,85.92,42.83,N/A,0,PASS
-6,qishan,祁山大营,false,strategist,basic,30,73.33,10.87,19,3.43,57.82,59.30,N/A,0,PASS
-6,qishan,祁山大营,false,epic,basic,30,56.67,10.93,17,2.60,45.06,59.13,N/A,0,PASS
-7,wuzhang,五丈原,true,normal,basic,30,100.00,7.50,12,5.00,87.32,41.13,100.00,0,PASS
-7,wuzhang,五丈原,true,strategist,basic,30,63.33,13.77,21,2.73,46.11,77.07,100.00,0,PASS
-7,wuzhang,五丈原,true,epic,basic,30,36.67,11.37,17,1.53,25.60,61.87,100.00,0,PASS
-7,changan,长安,false,normal,basic,30,100.00,7.23,9,5.00,86.10,45.53,N/A,0,PASS
-7,changan,长安,false,strategist,basic,30,70.00,12.73,22,3.27,57.52,74.90,N/A,0,PASS
-7,changan,长安,false,epic,basic,30,63.33,12.83,20,2.83,48.90,73.30,N/A,0,PASS
-8,xuchang,许昌,true,normal,basic,30,100.00,7.27,10,5.00,91.46,44.93,100.00,0,PASS
-8,xuchang,许昌,true,strategist,basic,30,56.67,11.63,26,2.60,48.02,68.33,100.00,0,PASS
-8,xuchang,许昌,true,epic,basic,30,23.33,8.20,23,1.03,17.04,43.70,100.00,0,WARN
-9,jianye,建业·归晋行宫,true,normal,basic,30,100.00,8.97,12,5.00,91.29,58.00,100.00,0,PASS
-9,jianye,建业·归晋行宫,true,strategist,basic,30,76.67,15.50,21,3.83,70.71,88.07,86.67,0,PASS
-9,jianye,建业·归晋行宫,true,epic,basic,30,60.00,14.57,23,2.77,48.92,82.33,86.67,0,PASS
+0,qingfeng,清风寨,false,normal,basic,30,100.00,4.00,5,4.00,81.99,22.50,N/A,0,PASS
+0,qingfeng,清风寨,false,strategist,basic,30,53.33,8.47,15,1.77,32.98,43.33,N/A,0,PASS
+0,qingfeng,清风寨,false,epic,basic,30,56.67,8.50,16,1.77,28.84,44.23,N/A,0,PASS
+0,guangzong,广宗,true,normal,basic,30,100.00,4.33,6,5.00,80.00,26.40,100.00,0,PASS
+0,guangzong,广宗,true,strategist,basic,30,63.33,6.60,9,2.87,39.64,35.97,96.67,0,PASS
+0,guangzong,广宗,true,epic,basic,30,33.33,6.50,11,1.43,20.24,33.30,96.67,0,WARN
+1,sishui,汜水关,false,normal,basic,30,100.00,5.50,7,5.00,77.54,35.13,N/A,0,PASS
+1,sishui,汜水关,false,strategist,basic,30,53.33,8.50,17,2.13,27.94,44.50,N/A,0,PASS
+1,sishui,汜水关,false,epic,basic,30,26.67,7.73,11,0.97,12.57,45.17,N/A,0,WARN
+1,hulao,虎牢关,true,normal,basic,30,100.00,5.80,7,4.67,73.82,42.43,100.00,0,PASS
+1,hulao,虎牢关,true,strategist,basic,30,73.33,8.40,17,2.33,35.08,56.90,100.00,0,PASS
+1,hulao,虎牢关,true,epic,basic,30,43.33,7.83,12,1.17,18.01,57.23,93.33,0,WARN
+2,luoyang,洛阳,true,normal,basic,30,100.00,7.23,9,4.97,82.55,63.20,100.00,0,PASS
+2,luoyang,洛阳,true,strategist,basic,30,83.33,9.57,16,3.73,59.26,76.00,100.00,0,PASS
+2,luoyang,洛阳,true,epic,basic,30,33.33,9.37,13,1.43,23.85,72.13,100.00,0,WARN
+2,xuzhou,徐州,false,normal,basic,30,100.00,5.30,6,5.00,85.25,49.40,N/A,0,PASS
+2,xuzhou,徐州,false,strategist,basic,30,50.00,10.03,17,2.03,32.15,78.23,N/A,0,PASS
+2,xuzhou,徐州,false,epic,basic,30,56.67,9.90,14,2.13,34.52,80.93,N/A,0,PASS
+3,guandu,官渡,false,normal,basic,30,100.00,5.00,7,5.00,83.02,49.13,N/A,0,PASS
+3,guandu,官渡,false,strategist,basic,30,46.67,9.93,16,1.87,31.02,83.80,N/A,0,WARN
+3,guandu,官渡,false,epic,basic,30,33.33,8.60,14,1.37,22.16,70.20,N/A,0,WARN
+3,xinye,新野,false,normal,basic,30,100.00,5.97,7,5.00,82.91,61.23,N/A,0,PASS
+3,xinye,新野,false,strategist,basic,30,73.33,11.97,20,3.03,49.43,105.40,N/A,0,PASS
+3,xinye,新野,false,epic,basic,30,33.33,9.27,15,1.40,22.04,82.83,N/A,0,WARN
+4,jiangxia,江夏,false,normal,basic,30,100.00,6.90,11,5.00,80.31,58.33,N/A,0,PASS
+4,jiangxia,江夏,false,strategist,basic,30,76.67,10.63,16,3.60,58.13,80.13,N/A,0,PASS
+4,jiangxia,江夏,false,epic,basic,30,50.00,10.80,21,2.20,35.73,85.57,N/A,0,PASS
+4,chibi,赤壁水寨,true,normal,basic,30,100.00,6.43,9,5.00,81.44,55.20,100.00,0,PASS
+4,chibi,赤壁水寨,true,strategist,basic,30,76.67,9.77,16,3.53,58.17,80.63,76.67,0,PASS
+4,chibi,赤壁水寨,true,epic,basic,30,56.67,8.70,13,2.50,39.44,67.83,66.67,0,PASS
+5,jingzhou,荆州,false,normal,basic,30,100.00,6.10,7,5.00,84.66,50.40,N/A,0,PASS
+5,jingzhou,荆州,false,strategist,basic,30,73.33,11.50,16,3.33,54.50,87.20,N/A,0,PASS
+5,jingzhou,荆州,false,epic,basic,30,40.00,10.17,16,1.90,31.65,73.80,N/A,0,PASS
+5,chengdu,成都,false,normal,basic,30,100.00,5.87,7,5.00,90.71,51.20,N/A,0,PASS
+5,chengdu,成都,false,strategist,basic,30,70.00,12.33,24,3.30,54.01,85.10,N/A,0,PASS
+5,chengdu,成都,false,epic,basic,30,33.33,10.67,21,1.47,24.29,72.30,N/A,0,WARN
+6,hanzhong,汉中,false,normal,basic,30,100.00,8.67,11,5.00,83.41,57.57,N/A,0,PASS
+6,hanzhong,汉中,false,strategist,basic,30,46.67,11.67,18,2.27,39.14,68.57,N/A,0,WARN
+6,hanzhong,汉中,false,epic,basic,30,10.00,9.13,23,0.40,6.50,46.80,N/A,0,WARN
+6,qishan,祁山大营,false,normal,basic,30,100.00,9.27,12,5.00,83.51,57.73,N/A,0,PASS
+6,qishan,祁山大营,false,strategist,basic,30,56.67,10.93,17,2.70,45.01,64.10,N/A,0,PASS
+6,qishan,祁山大营,false,epic,basic,30,26.67,10.00,17,1.30,22.06,58.37,N/A,0,WARN
+7,wuzhang,五丈原,true,normal,basic,30,100.00,10.33,13,5.00,84.00,56.43,100.00,0,PASS
+7,wuzhang,五丈原,true,strategist,basic,30,66.67,15.43,26,2.87,46.33,87.53,100.00,0,PASS
+7,wuzhang,五丈原,true,epic,basic,30,53.33,12.30,19,2.33,37.97,69.03,100.00,0,PASS
+7,changan,长安,false,normal,basic,30,100.00,10.17,12,5.00,85.63,67.63,N/A,0,PASS
+7,changan,长安,false,strategist,basic,30,80.00,15.57,28,3.57,58.63,97.60,N/A,0,PASS
+7,changan,长安,false,epic,basic,30,50.00,13.60,27,2.27,37.83,84.80,N/A,0,PASS
+8,xuchang,许昌,true,normal,basic,30,100.00,8.97,12,5.00,92.81,61.23,100.00,0,PASS
+8,xuchang,许昌,true,strategist,basic,30,76.67,13.33,18,3.67,65.10,85.20,100.00,0,PASS
+8,xuchang,许昌,true,epic,basic,30,50.00,12.43,35,2.23,39.22,75.13,100.00,0,PASS
+9,jianye,建业·归晋行宫,true,normal,basic,30,100.00,11.07,14,5.00,92.80,80.23,100.00,0,PASS
+9,jianye,建业·归晋行宫,true,strategist,basic,30,56.67,18.17,30,2.63,47.43,110.97,70.00,0,WARN
+9,jianye,建业·归晋行宫,true,epic,basic,30,46.67,15.83,29,2.00,35.82,95.73,63.33,0,PASS
 ```
 
 ---
@@ -194,6 +201,34 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 <!-- SYNC_HUB_MANUAL_START -->
 
 ## 5. Antigravity → Gemini 汇报与待拍板事项
+
+### [v1.0.20] 1226-Debug 续补（第 20–33 项）正式落地 `master`（提交 `2c6090f` · 标签 `v1.0.20`）
+
+**状态**：`DONE`（主分支 `master` 已提交并打标 `v1.0.20`，`24/24 PASS`，`normal 100.00% 18/18 PASS`，三难度 `0 ALERT`，`P0=0`，`FORBIDDEN_API=0`）。
+
+| 编号 | 项 | 核心改动摘要 | 自测结果 |
+| :--- | :--- | :--- | :--- |
+| **20** | 史册精简 | 移除史册 `［史传］` 页签（4 页签：`chronicle/dispatches/roster/achievements`，旧 `'story'` 归一化）与城池内政 `storyFlow` | `verify_021` / `007` / `008` / `019` PASS |
+| **21** | 剧情线重构与防串场 | 新增 `EVENT_GATE_RULES` + `validateEventTrigger()`，阻止复用并强校验章节/城池/互斥；移除 `afterSiege` 盲兜底，根治广宗后误触发 `A1_E06_FIVE_PASSES_SLICE` | `verify_021` Item 21 PASS |
+| **22** | 讨董阵营纠偏 | 汜水关 `sishui.garrison` 移除混编黄巾兵，改为西凉系部队（`huaxiong + 3× xiliang`） | `verify_021` Item 22 PASS |
+| **23** | 阵型渐进解锁与首章降压 | 阵型按队伍等级开放（`san 1 / heyi 4 / yulin 8 / fengshi 12 / bagua 18`）；下调邓茂/程远志/张宝/张梁早期属性 | `verify_021` Item 23 PASS |
+| **24** | 策略系削弱 | 下调火/水/落石威力与赤心/万复恢复上限，收紧计策倍率 `(0.65 + intel/125)`、`yixin` 混乱率/时长及 `shieldTurns` 减伤 | `verify_021` Item 24 PASS |
+| **25** | 正史克制清洗与八卦专属 | 清洗全量奇幻措辞（扫描 0 残留）；`thunderDue()` 改名「黄巾火矢齐射」；敌方原 `bagua` → `yanzheng`（严整阵），八卦阵限诸葛亮专属 | `verify_021` Item 25 & `verify_017` PASS |
+| **26** | 战前对话内嵌 | 敌城撞入直接弹出 `siegeConfirm`（保留清风寨单骑提醒），`preDialogBeats` 传入战斗 `openDialogue` 播放 | `verify_021` Item 26 PASS |
+| **27** | 队伍调序与军师系统 | 大地图 `status` 支持调序（`1号位=大将`）、指定军师、快捷换阵；城池编成所标注 `[1·大将]`、新增 `[Q] 切换阵型` 与军师特质/技能摘要 | `verify_021` Item 27 PASS |
+| **28** | 战败回城锚点 | 持久化 `lastTownId`（仅己方城池更新），战败返回最近访问己方城池 | `verify_021` Item 28 PASS |
+| **29** | 队伍经验制 | 新增 `getTeamLevel/calcUnitMaxSoldiers/syncPartyToTeamLevel/grantTeamExp`，兼容旧 `party[0].exp`；个人兵力上限由属性×队伍等级计算 | `verify_021` Item 29 & `verify_013` PASS |
+| **30** | 去除出戏提示 | 隐藏 `banterTitle`、`openDialogueMeta.title` 及 `【剧情事件·xxx】`/`【白马剧情杀】` 角标 | `verify_021` Item 30 PASS |
+| **31** | 剧情前序动画 | 新增 `TSG.BATTLE_PRELUDES` 与战斗 `prelude` 阶段（汜水关俞涉/潘凤→关羽、虎牢关、官渡） | `verify_021` Item 31 PASS |
+| **32** | 调试控制台 | 新增 `src/engine/debug_console.js`（`` ` `` / `F9`），支持 `kill/lv/goto/jump/heal/gold/recruit/flag/help` 与快捷按钮 | `verify_021` Item 32 PASS |
+| **33** | 哀兵/骄兵循环图 | 新增 `TSG.Renderer.drawHubrisCycleDiagram()`，从大地图 `status`（`[C]`/按钮）、右下角徽章与史册 `［本纪］` 打开 | `verify_021` Item 33 PASS |
+
+**全量回归指标**：
+- **单测**：`24/24 PASS, 0 FAIL`（新增 `tests/verify_021_1226_debug_part3.js` 14/14）
+- **平衡回归（`sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (PASS=18 WARN=0 ALERT=0)`、`strategist 65.37% (PASS=15 WARN=3 ALERT=0)`、`epic 40.74% (PASS=9 WARN=9 ALERT=0)`、`[COORD CHECK] PASS (0 errors)`
+- **过场 / 文本 / 红线**：`audit_cutscenes.js` `30 事件 / 604 拍 (broken=0, misaligned=0)`；`scan_text_audit.js` `15 文件 P0=0 / P1=6`；奇幻词扫描 `0`；`FORBIDDEN_API=0`，无 `package.json`/`node_modules/`。
+
+---
 
 ### [v1.0.19] 1226-Debug 续补（第 13–19 项）正式落地 `master`（提交 `ff0e64b` · 标签 `v1.0.19`）
 
