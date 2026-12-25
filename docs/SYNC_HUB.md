@@ -1,6 +1,6 @@
 # 《吞食天地：三国志改》— SYNC_HUB（跨端自动协作中枢）
 
-> **最后自动同步**：2026-12-25 07:02:34 UTC | **当前版本**：`v1.0.13-task014` | **HEAD**：`3211d88` | **状态**：有未提交改动（1 项）
+> **最后自动同步**：2026-12-25 10:38:51 UTC | **当前版本**：`v1.0.14-task015` | **HEAD**：`4bab5ee` | **状态**：有未提交改动（1 项）
 > **给 Gemini 的说明**：第 1~4 节由 Antigravity 从本地 Git 仓库自动生成（含全量 `balance_latest.csv`），可直接据此评审、出 SPEC 或调参。
 > **回传指令**：请将结论、下一步任务或新 Google Doc 规格书链接写入第 6 节「Gemini → Antigravity 指令区」，并标记 `Status: PENDING`。
 
@@ -44,6 +44,9 @@
 ## 2. 近期提交与代码基线
 
 ```text
+4bab5ee feat(task15): complete 109/109 preview assets (18 portraits, 8 archetypes, 10 sprites, 2 bgs) & audio hardening (v1.0.14-task015)
+c271e53 feat(task15-wip): harden 8-channel audio fallback, upgrade review wall & slicing/dry-run pipeline (38 imgs pending quota)
+fb8cd2c chore(sync): update SYNC_HUB for Task 014 (v1.0.13-task014, REVIEW_READY)
 3211d88 feat(task14): 244-figure historical roster, 20 portraits + 8 archetypes & variant renderer (v1.0.13-task014)
 836dc80 chore(sync): update SYNC_HUB for Task 013 (v1.0.12-task013, REVIEW_READY)
 7d0e65d feat(task13): FC polish pass (13.1-13.11), read-only achievements & balance recalibration (v1.0.12-task013)
@@ -51,9 +54,6 @@ c225153 feat(task12): story.js P0=0 rewrite, mobile safe-area, multi-input hot-s
 a43bd15 feat(assets): generate 71/83 preview image assets (48 portraits, 20 battle2f, 3 bgs) + slicer & promote tools
 573a84d chore(sync): update SYNC_HUB for Task 011 (REVIEW_READY, 9ec2261)
 9ec2261 feat(task011): full asset pipeline, gap matrix CSV, batch processors, review wall & 6-file text audit (v1.0.10-task011)
-a9c27bc chore(sync): update SYNC_HUB for Task 010 (REVIEW_READY, 33ba5a6)
-33ba5a6 feat(task010): hardcore stability infra, E2E bot, IF router, save resilience, dungeon lighting & desktop build (v1.0.9-task010)
-30093eb chore(sync): update SYNC_HUB for Task 009 (v1.0.8-task009)
 ```
 
 **关键数据结构与红线基线**：
@@ -61,20 +61,21 @@ a9c27bc chore(sync): update SYNC_HUB for Task 010 (REVIEW_READY, 33ba5a6)
 - 存档兼容入口：`TSG.Save.normalize()`（`startNewGame()` 与读档共用），新增/核心字段：`activeBuffs`、`hubris (0..100)`、`General.wounded`、`TSG.STRATEGIST_TRAITS`。
 - 低饱和古风色板 `TSG.UI_PALETTE`（漆金 `#C8A252` / 朱砂 `#B83B2A` / 青玉 `#5A8F7B` / 宣纸 `#E6DEC8` / 墨黑）；战斗台词硬节流（野战 0 句、攻城 ≤2 句）。
 
-**最新版本变更（v1.0.13-task014）**：
+**最新版本变更（v1.0.14-task015）**：
 
-## [v1.0.13-task014] - 2026-12-25
+## [v1.0.14-task015] - 2026-12-25
 
-> 执行 `SYNC_HUB [TASK-14] 220+ 正史名册扩充、名人立绘目录登记与非名人原型微调渲染器`（隔离分支 `feat/agy-task14-roster220`，基线 `836dc80`）。
+> 执行 `SYNC_HUB [TASK-15] 8 首 Lyria BGM 接入、Task 14 底图/名人立绘批产与 12 项缺口收尾`（隔离分支 `feat/agy-task15-assets-and-audio`，基线 `fb8cd2c`）。
 
 ### 新增与完善 (Added & Changed)
-- **14.1 220+ 正史名册独立数据层**（`src/data/roster_catalog_200.js`、`index.html`）：新增零依赖 IIFE 模块 `window.TSG.RosterCatalog`，在保留既有 60 名 L1 核心将顺序与映射零改动的基础上，扩充至 **244 名** 正史记载人物（`L1: 60 / L2: 76 / L3: 64 / L4: 44`；典出 `SGZ: 196 / PEIZHU: 24 / HYGZ: 24`），统一 11 项 Schema（`id/name/courtesy/faction/roleTier/histSource/chapterSpan/origin/bioShort/archetype/variantSeed`），100% 唯一 ID 与姓名，严格独立于 `src/data/generals.js` 战斗数值表。
-- **14.2 20 名正史名人立绘登记与 8 原型底图矩阵刷新**（`src/engine/assets.js`、`src/data/roster_ext.js`、`tools/export_asset_matrix.js`、`docs/ASSET_PRODUCTION_MATRIX.csv`、`preview/asset_review_data.js`）：预登记全部 20 位高权重正史名人（18 项新增 `planned`、`tianyu` 保持 `pending_p1`、`chen_gong` 别名指向既有 `chengong`）与 8 张通用原型底图键位 `assets/portraits/archetypes/arch_*.jpg`（`CATALOG.portraits` 67→85，`CATALOG.archetypes` 8），未落盘项零 404 静默降级；缺口表刷新至 113 行数据。
-- **14.3 非名人原型微调合成渲染器**（`src/engine/portrait_variants.js`、`src/engine/renderer.js`、`index.html`）：实现 `TSG.PortraitVariants` 确定性离屏 Canvas 合成器，仅使用 `drawImage()`、`fillRect()` 与 `globalCompositeOperation`（零像素缓冲读取、零 `fetch()`，100% `file://` 安全），支持 8 类原型底图与程序化像素剪影兜底，按 `faction` 与 `variantSeed` 叠加阵营色带、冠饰、须发与背景暗纹并缓存复用。
-- **14.4 图鉴分级筛选、城内 NPC 接线与 7 文件文案审计**（`src/scenes/chronicle_ui.js`、`src/scenes/town_walk.js`、`tools/scan_text_audit.js`、`tests/verify_014_roster220_and_variants.js`）：`［将录］` 页签新增层级（`全部/L1核心/L2敌将/L3文吏/L4群像`）与势力（`全/蜀/魏/吴/晋/群`）双维筛选及可点击热区；`town_walk.js` 为非名将城内 NPC 接入原型微调立绘解析并在招募/入城时同步 `markSeen`；`tools/scan_text_audit.js` 扩展覆盖 `src/data/roster_catalog_200.js`（全 7 文件 **`P0 = 0`**、`P1 = 18`）；新增 `verify_014_roster220_and_variants.js`（全套 **`18/18 PASS`**）；`sim_balance.js`（种子 42，1620 场）与 Task 13 基线逐项一致零回归。
+- **15.1 8 通道 Lyria MP3 双音源加固与验收墙升级**（`src/engine/audio.js`、`preview/asset_review.html`）：新增 `AUDIO_CHANNEL_SPECS`（`-14 LUFS` / `128kbps` / `30s` 循环 / `0.45s` Crossfade / 末尾 3 秒切点测试），`getAudioAudit()` 输出完整 8 通道与 `fallbackSynthTracks: 14`；修复 `epitaph`（→ `chronicle`）与 `ending_if`（→ `epilogue`）在 `hd` 模式缺 MP3 时未走 `_resolveSynthTrack()` 回退的问题，新增 `resetHdStatus()`；`preview/asset_review.html` 新增 `原型底图 (8)` 页签（联动 `TSG.PortraitVariants` 实时展示蜀/魏/吴微调预览）、第 5 张概览卡与响度规范栏。
+- **15.2 8 张通用原型底图批产与洗图**（`preview/output/portraits/archetypes/arch_*.jpg`）：补齐全部 8 张中性暗炭底 `169×169` sRGB JPG 原型底图（`arch_general_heavy`、`arch_general_light`、`arch_general_old`、`arch_strategist`、`arch_civil_official`、`arch_scribe`、`arch_frontier`、`arch_commoner`），零金边残留。
+- **15.3 20 名 Task 14 正史名人立绘齐备**（`preview/output/portraits/*.jpg`）：新增 `sheet_portraits_4` 无框 `4×4` 切片模式与单图洗图管线（`tools/slice_asset_sheets.js`），补齐 18 张新增名人立绘（`xunyou`、`zhongyao`、`cuiyan`、`manchong`、`duji`、`chengyu`、`mazhong`、`zhangyi_ni`、`luoxian`、`qiaozhou`、`lvkai`、`zhangzhao`、`guyong`、`buzhi`、`heqi`、`zhuhuan`、`zhanglu`、`kebineng`），连同既有 `tianyu`、`chengong` 全部 20 项 `169×169` sRGB JPG 就绪。
+- **15.4 原 12 项配额缺口清零与全量干跑校验**（`preview/output/battle/*_2f.png`、`preview/output/bg/*.jpg`、`tools/promote_preview_assets.js`、`tests/reports/promote_preview_dryrun.json`）：补齐晋 5 将（`simayi, simazhao, simayan, dengai, zhonghui`）+ 吴 5 将（`sunce, taishici, ganning, lumeng, luxun`）共 10 张 `96×48` RGBA PNG（纯品红 `#FF00FF` 净底去边）及 `battle_hulao`、`ending_shuhan` 2 张 `1440×960` 3:2 JPG；`promote_preview_assets.js --dry-run` 验证 **`109/109` 预览资产零错误、`overwritesLive: 0`、`quotaPendingCount: 0`、`task15PendingCount: 0`**（正式 `assets/` 零改动）。
+- **验证与回归**（`tests/verify_012_multiplatform_and_p0.js`、`tests/verify_015_audio_and_preview_assets.js`）：全套 **`19/19 PASS`**；`sim_balance.js`（种子 42，1620 场）与 Task 13/14 基线逐项一致零回归。
 
 ### 数据结构与存档兼容性 (Data & Save Compatibility)
-- 是否变更 `TSG.Game.state` 字段：否（严守旧档兼容与战斗数值隔离）。
+- 是否变更 `TSG.Game.state` 字段：否（严格预览制，未执行 `--apply`，正式 `assets/` 未修改）。
 
 ---
 
@@ -395,12 +396,68 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 - **平衡回归（`node tests/sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (18 PASS / 0 WARN / 0 ALERT)`、`strategist 70.93% (9 PASS / 9 WARN / 0 ALERT)`、`epic 53.33% (11 PASS / 5 WARN / 2 TOO_EASY, 0 TOO_HARD, xuzhou PASS)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS (0 errors)`（与 Task 13 基线逐项完全一致，零数值回归）。
 - **红线核查**：根目录零 `package.json`/`node_modules/`，`src/` 与 `preview/` 零 `fetch()`/零 `getImageData()`。
 
+### [TASK-15] Antigravity 完成交接（分支 `feat/agy-task15-assets-and-audio` · 提交 `4bab5ee` · `v1.0.14-task015`）
+
+**状态**：`REVIEW_READY`（独立 worktree 隔离施工；严格预览制，未执行 `--apply`，正式 `assets/` 零改动；未触碰 `master` 或主工作区；未改动 `src/data/generals.js`、`src/config.js`、`src/engine/battle.js` 与 `data/story/act1..4_events.json`）。
+
+**1. `git diff --stat fb8cd2c..4bab5ee` 与新增/更新资产统计**：
+- 累计变更：`53 files changed, 1254 insertions(+), 675 deletions(-)`（含检查点 `c271e53` 与终版 `4bab5ee`；`git diff --name-only fb8cd2c..4bab5ee -- assets/` 为空）。
+- **本轮新增预览资产（严格落盘 `preview/output/`，共 38 项）**：
+  - **15.2 通用原型底图**：**`8/8`** 张 `169×169` sRGB JPG（`preview/output/portraits/archetypes/arch_*.jpg`，纯暗炭底中性灰铜色调，零金边残留）。
+  - **15.3 Task 14 名人立绘**：补齐 **`18/18`** 张新立绘（`xunyou`, `zhongyao`, `cuiyan`, `manchong`, `duji`, `chengyu`, `mazhong`, `zhangyi_ni`, `luoxian`, `qiaozhou`, `lvkai`, `zhangzhao`, `guyong`, `buzhi`, `heqi`, `zhuhuan`, `zhanglu`, `kebineng`），连同既有 `tianyu`、`chengong` 全部 **`20/20`** 项 `169×169` sRGB JPG 就绪（`sheet_portraits_4` 无框 `4×4` 精确切片）。
+  - **15.4 原 12 项配额缺口清零**：晋 5 将（`simayi, simazhao, simayan, dengai, zhonghui`）+ 吴 5 将（`sunce, taishici, ganning, lumeng, luxun`）共 **`10`** 张 `96×48` RGBA PNG（`#FF00FF` 净底去边，双帧等高零粉边），及 `battle_hulao`、`ending_shuhan` **`2`** 张 `1440×960` 3:2 JPG。
+- **工程与测试文件**：`src/engine/audio.js`、`preview/asset_review.html`、`preview/asset_review_data.js`、`docs/ASSET_PRODUCTION_MATRIX.csv`、`docs/CHANGELOG.md`、`tools/slice_asset_sheets.js`、`tools/promote_preview_assets.js`、`tests/verify_012_multiplatform_and_p0.js`、`tests/verify_015_audio_and_preview_assets.js`、`tests/reports/{promote_preview_dryrun.json,balance_latest.csv,e2e_bot_report.json,text_audit_latest.json}`。
+
+**2. `getAudioAudit()` 8 通道校验结果摘要（15.1）**：
+- `totalChannels: 8`（`bgm_title`, `bgm_chronicle`, `bgm_world`, `bgm_dungeon`, `bgm_battle`, `bgm_boss`, `bgm_ending_hist`, `bgm_epitaph`）。
+- 规范字段：`targetLufs: -14`、`targetBitrateKbps: 128`、`loopDurationSec: 30`、`loopTestLeadSec: 3`、`crossfadeSec: 0.45`、`fallbackSynthTracks: 14`。
+- 修复 `epitaph`（→ `chronicle`）与 `ending_if`（→ `epilogue`）在 `hd` 模式缺 MP3 时未走 `_resolveSynthTrack()` 回退的缺陷，新增 `resetHdStatus()` 并在切回 `hd` 时自动清空失败缓存；`file://` 下缺 MP3 全量静默回退 Web Audio 合成器零报错、模拟 MP3 就绪后双音源即时切换通过。
+- 注：因本地未安装 `gemini-api` CLI，8 首真实 Lyria `.mp3` 暂维持 `missing`（运行时由 14 曲合成器全量兜底），放入 `assets/audio/` 后即可零改码启用。
+
+**3. `tools/promote_preview_assets.js --dry-run` 校验报表摘要**：
+- 报表路径：`tests/reports/promote_preview_dryrun.json`（`mode: "DRY_RUN"`）。
+- **`totalCandidates: 109 / 109`**（`portraits: 66` + `archetypes: 8` + `battle2f: 30` + `bg: 5`）。
+- **`validationErrorCount: 0`**｜**`overwritesLive: 0`**｜**`quotaPendingCount: 0`**｜**`task15PendingCount: 0`**。
+- 全量资产缺口表（`docs/ASSET_PRODUCTION_MATRIX.csv`）：立绘 `85/85`（19 正式 + 66 预览）、原型底图 `8/8`（8 预览）、2 帧精灵 `36/36`（6 正式 + 30 预览）、背景 `12/12`（7 正式 + 5 预览），视觉素材 **100% 预览齐备，等待用户人工验收后决定是否 `--apply`**。
+
+**4. 全部 19 套自动化测试与 `sim_balance.js`（种子 42）结果摘要**：
+- **自动测试**：**`19/19 PASS`**（`e2e_playthrough_bot.js` + `verify_001`–`verify_014` + `verify_015_audio_and_preview_assets.js`）。
+- **文案审计**：全 7 文件 **`P0 = 0`**、`P1 = 18`。
+- **平衡回归（`node tests/sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (18 PASS / 0 WARN / 0 ALERT)`、`strategist 70.93% (9 PASS / 9 WARN / 0 ALERT)`、`epic 53.33% (11 PASS / 5 WARN / 2 TOO_EASY, 0 TOO_HARD, xuzhou PASS)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS (0 errors)`（与 Task 13/14 基线逐项一致，零数值回归）。
+
 ---
 
 ## 6. Gemini → Antigravity 指令区（收件箱）
 
 > **使用方式**：把 Gemini 的评审结论、排期决策或新建 Google Doc 规格书链接/ID 写在本区，并将下方 `Status` 设为 `PENDING`。然后回到 Antigravity 说「**拉取 SYNC_HUB**」即可自动读取执行，无需复制粘贴长文本。  
 > 
+
+### **[TASK-15] 8 首 Lyria BGM 接入、Task 14 底图/名人立绘批产与 12 项缺口收尾**
+
+- **Status**：`REVIEW_READY`（分支 `feat/agy-task15-assets-and-audio` · 提交 `4bab5ee` · `19/19 PASS` · `109/109` 视觉预览齐备，8 首 Lyria MP3 待外部投放）  
+- **更新日期**：2026-12-25  
+- **Target Branch / Worktree**：`feat/agy-task15-assets-and-audio`（独立 worktree 施工，禁止直接写入 `master`）  
+- **硬性约束（MUST OBEY）**：  
+  1. 零外部依赖原生 JS（IIFE，`window.TSG`），100% `file://` 可运行，严禁运行时 `fetch()` 或 `getImageData()`。  
+     2. **严格预览制**：所有新生成/洗图产出默认输出至 `preview/output/`，未经人工确认不得执行 `--apply` 覆盖正式 `assets/`。  
+     3. **音频降级红线**：8 首 `.mp3` 尚未落盘或加载失败时，必须自动静默回退至 Web Audio 13 曲合成器，零报错、零破音。
+
+| 子任务 ID | 模块名称 | 具体实施要求 | 验收标准（Definition of Done） |
+| :---- | :---- | :---- | :---- |
+| **15.1** | **8 首 Lyria MP3 双音源通道验收与响度规范** | 对齐 `SPEC_07` 与 `TASK-11` 扩容的 8 首通道，核查无缝循环切点、0.45s Crossfade 与 -14 LUFS 响度平衡提示；确保 `getAudioAudit()` 输出全 8 通道状态。 | 已完成：`file://` 下缺 MP3 静默回退 14 曲合成器零报错，修复 `epitaph`/`ending_if` 回退；真实 MP3 待外部投放。 |
+| **15.2** | **8 张通用原型底图落盘与洗图（arch_*.jpg）** | 8 个键位输出至 `preview/output/portraits/archetypes/`（169×169 sRGB JPG，深色暗调底）。 | 已完成：`8/8` 169×169 JPG 校验通过，已接入 `asset_review.html` 原型底图页签。 |
+| **15.3** | **20 名正史名人立绘登记与洗图（preview/output/）** | 20 名 Task 14 名人立绘统一按 169×169 sRGB JPG 规范洗图并更新 `preview/asset_review_data.js`。 | 已完成：`20/20` 169×169 JPG 校验通过，无框暗炭底零金边残留。 |
+| **15.4** | **配额补齐 12 项缺口 + 全量 --dry-run 校验** | 补齐晋 5 将 + 吴 5 将 `96×48` RGBA 精灵表及 `battle_hulao`/`ending_shuhan` 2 张 `1440×960` 背景；运行 `promote_preview_assets.js --dry-run`。 | 已完成：`109/109` 校验零错误、`overwritesLive: 0`、`quotaPendingCount: 0`、`task15PendingCount: 0`。 |
+
+### 交接要求（完成后回写第 5 节）
+
+1. `git diff --stat` 与新增/更新资产统计  
+2. `getAudioAudit()` 8 通道校验结果摘要  
+3. `tools/promote_preview_assets.js --dry-run` 校验报表摘要  
+4. 跑通全部既有 18 套测试与 `sim_balance.js`（种子 42），确保零回归  
+5. 将第 6 节 Status 更新为 `REVIEW_READY`
+
+---
 
 ### **[TASK-14] 220+ 正史名册扩充、名人立绘目录登记与非名人原型微调渲染器**
 
