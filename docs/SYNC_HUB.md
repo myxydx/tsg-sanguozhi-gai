@@ -1,6 +1,6 @@
 # 《吞食天地：三国志改》— SYNC_HUB（跨端自动协作中枢）
 
-> **最后自动同步**：2026-12-25 10:38:51 UTC | **当前版本**：`v1.0.14-task015` | **HEAD**：`4bab5ee` | **状态**：有未提交改动（1 项）
+> **最后自动同步**：2026-12-25 12:10:48 UTC | **当前版本**：`v1.0.15-task016` | **HEAD**：`242a588` | **状态**：有未提交改动（2 项）
 > **给 Gemini 的说明**：第 1~4 节由 Antigravity 从本地 Git 仓库自动生成（含全量 `balance_latest.csv`），可直接据此评审、出 SPEC 或调参。
 > **回传指令**：请将结论、下一步任务或新 Google Doc 规格书链接写入第 6 节「Gemini → Antigravity 指令区」，并标记 `Status: PENDING`。
 
@@ -44,6 +44,8 @@
 ## 2. 近期提交与代码基线
 
 ```text
+242a588 feat(task16): 109-asset QA contact sheet, 184 town roster NPCs, rival dialogues, P1 cleanup & full scene wiring (v1.0.15-task016)
+561062d chore(sync): update SYNC_HUB for Task 015 (v1.0.14-task015, REVIEW_READY)
 4bab5ee feat(task15): complete 109/109 preview assets (18 portraits, 8 archetypes, 10 sprites, 2 bgs) & audio hardening (v1.0.14-task015)
 c271e53 feat(task15-wip): harden 8-channel audio fallback, upgrade review wall & slicing/dry-run pipeline (38 imgs pending quota)
 fb8cd2c chore(sync): update SYNC_HUB for Task 014 (v1.0.13-task014, REVIEW_READY)
@@ -52,8 +54,6 @@ fb8cd2c chore(sync): update SYNC_HUB for Task 014 (v1.0.13-task014, REVIEW_READY
 7d0e65d feat(task13): FC polish pass (13.1-13.11), read-only achievements & balance recalibration (v1.0.12-task013)
 c225153 feat(task12): story.js P0=0 rewrite, mobile safe-area, multi-input hot-switch, dry-run validator & store screenshots
 a43bd15 feat(assets): generate 71/83 preview image assets (48 portraits, 20 battle2f, 3 bgs) + slicer & promote tools
-573a84d chore(sync): update SYNC_HUB for Task 011 (REVIEW_READY, 9ec2261)
-9ec2261 feat(task011): full asset pipeline, gap matrix CSV, batch processors, review wall & 6-file text audit (v1.0.10-task011)
 ```
 
 **关键数据结构与红线基线**：
@@ -61,21 +61,23 @@ a43bd15 feat(assets): generate 71/83 preview image assets (48 portraits, 20 batt
 - 存档兼容入口：`TSG.Save.normalize()`（`startNewGame()` 与读档共用），新增/核心字段：`activeBuffs`、`hubris (0..100)`、`General.wounded`、`TSG.STRATEGIST_TRAITS`。
 - 低饱和古风色板 `TSG.UI_PALETTE`（漆金 `#C8A252` / 朱砂 `#B83B2A` / 青玉 `#5A8F7B` / 宣纸 `#E6DEC8` / 墨黑）；战斗台词硬节流（野战 0 句、攻城 ≤2 句）。
 
-**最新版本变更（v1.0.14-task015）**：
+**最新版本变更（v1.0.15-task016）**：
 
-## [v1.0.14-task015] - 2026-12-25
+## [v1.0.15-task016] - 2026-12-25
 
-> 执行 `SYNC_HUB [TASK-15] 8 首 Lyria BGM 接入、Task 14 底图/名人立绘批产与 12 项缺口收尾`（隔离分支 `feat/agy-task15-assets-and-audio`，基线 `fb8cd2c`）。
+> 执行 `SYNC_HUB [TASK-16] 内容与素材丰满度专项（244 人入戏、羁绊对白、P1 叙事补强与 109 项资产实机接线）`（隔离分支 `feat/agy-task16-content-enrichment`，基线 `561062d`）。
 
 ### 新增与完善 (Added & Changed)
-- **15.1 8 通道 Lyria MP3 双音源加固与验收墙升级**（`src/engine/audio.js`、`preview/asset_review.html`）：新增 `AUDIO_CHANNEL_SPECS`（`-14 LUFS` / `128kbps` / `30s` 循环 / `0.45s` Crossfade / 末尾 3 秒切点测试），`getAudioAudit()` 输出完整 8 通道与 `fallbackSynthTracks: 14`；修复 `epitaph`（→ `chronicle`）与 `ending_if`（→ `epilogue`）在 `hd` 模式缺 MP3 时未走 `_resolveSynthTrack()` 回退的问题，新增 `resetHdStatus()`；`preview/asset_review.html` 新增 `原型底图 (8)` 页签（联动 `TSG.PortraitVariants` 实时展示蜀/魏/吴微调预览）、第 5 张概览卡与响度规范栏。
-- **15.2 8 张通用原型底图批产与洗图**（`preview/output/portraits/archetypes/arch_*.jpg`）：补齐全部 8 张中性暗炭底 `169×169` sRGB JPG 原型底图（`arch_general_heavy`、`arch_general_light`、`arch_general_old`、`arch_strategist`、`arch_civil_official`、`arch_scribe`、`arch_frontier`、`arch_commoner`），零金边残留。
-- **15.3 20 名 Task 14 正史名人立绘齐备**（`preview/output/portraits/*.jpg`）：新增 `sheet_portraits_4` 无框 `4×4` 切片模式与单图洗图管线（`tools/slice_asset_sheets.js`），补齐 18 张新增名人立绘（`xunyou`、`zhongyao`、`cuiyan`、`manchong`、`duji`、`chengyu`、`mazhong`、`zhangyi_ni`、`luoxian`、`qiaozhou`、`lvkai`、`zhangzhao`、`guyong`、`buzhi`、`heqi`、`zhuhuan`、`zhanglu`、`kebineng`），连同既有 `tianyu`、`chengong` 全部 20 项 `169×169` sRGB JPG 就绪。
-- **15.4 原 12 项配额缺口清零与全量干跑校验**（`preview/output/battle/*_2f.png`、`preview/output/bg/*.jpg`、`tools/promote_preview_assets.js`、`tests/reports/promote_preview_dryrun.json`）：补齐晋 5 将（`simayi, simazhao, simayan, dengai, zhonghui`）+ 吴 5 将（`sunce, taishici, ganning, lumeng, luxun`）共 10 张 `96×48` RGBA PNG（纯品红 `#FF00FF` 净底去边）及 `battle_hulao`、`ending_shuhan` 2 张 `1440×960` 3:2 JPG；`promote_preview_assets.js --dry-run` 验证 **`109/109` 预览资产零错误、`overwritesLive: 0`、`quotaPendingCount: 0`、`task15PendingCount: 0`**（正式 `assets/` 零改动）。
-- **验证与回归**（`tests/verify_012_multiplatform_and_p0.js`、`tests/verify_015_audio_and_preview_assets.js`）：全套 **`19/19 PASS`**；`sim_balance.js`（种子 42，1620 场）与 Task 13/14 基线逐项一致零回归。
+- **16.1 109 项预览资产全量像素质检与 Contact Sheet**（`tools/qa_preview_assets.js`、`tests/reports/preview_asset_qa.json`、`preview/contact_sheet.html`、`preview/contact_sheet_data.js`）：批量校验 `preview/output/` 全部 109 项（66 名人立绘 / 8 原型底图 / 30 2帧精灵 / 5 背景）分辨率、sRGB 色域、体积、品红残留（max=0）、双帧重心对齐（bottomDiff max=0）与暗炭底一致性（borderLuma 20.64–72.56），**`109/109 PASS`（`review=0 / error=0`）**。
+- **16.2 244 人正史名册全量入戏挂载**（`src/data/town_roster_npcs.js`、`src/scenes/town_walk.js`、`index.html`）：将 `TSG.RosterCatalog` 全部 **184 名 L2–L4**（`L2: 76 / L3: 64 / L4: 44`）映射至 24 座城池（每人一句 ≤25 字时代短句，反映赋税/粮役/战损/风物），在 6 套城池布局预置安全非阻塞 `rosterSlots` 并支持对话、`markSeen` 与 `TSG.PortraitVariants` 微调头像渲染。
+- **16.3 阵前旧识 / 宿敌 `on_battle_open` 羁绊对白池**（`src/data/battle_rival_dialogues.js`、`src/engine/battle.js`、`src/engine/save.js`、`index.html`）：新增 9 组（覆盖全部 7 对：张辽↔关羽、赵云↔姜维、魏延↔黄忠、庞统↔周瑜/鲁肃、司马懿↔诸葛亮/姜维、邓艾↔姜维、陆抗↔羊祜），严格 ≤2 句/场、存活单位双向门控、每存档仅触发一次，且不抢占主线 `on_battle_open`。
+- **16.4 18 条 P1 文案收口与底层/平民视角补强**（`src/data/story.js`、`src/data/story_assets.js`、`data/story/act1..4_events.json`、`src/data/act1..4_events.js`、`tools/scan_text_audit.js`）：清理 16 条 P1（仅保留 2 条正史原话引述），扫描范围扩至全 **9** 文件，**`P0 = 0`，`P1: 18 → 2`**；四幕补入黄巾农妇、幽州流民、荆州迁民、巴蜀农户、峡口老卒、南中寨民、运粮民夫、陇右被迁民、成都老农与关中老农直接发言，并收口 `A4_E05A` 出处（《三国志·姜维传》/裴注）与 `A4_E05B` 战后粮源（渭南屯田/郑白旧渠/汉中转运）。
+- **16.5 36 将 `*_2f.png` 与 12 张战役背景全场景接线**（`src/engine/assets.js`、`src/engine/battle.js`、`src/engine/renderer.js`、`src/scenes/main.js`）：新增 `LANDMARK_BG_ROUTES`、`TERRAIN_BG_ROUTES`、`resolveBattleSceneRoute()` 与 `drawLandmarkParticles()`，5 大标志性战役/结局背景（`battle_hulao`/`battle_chibi`/`battle_wuzhang`/`battle_jianye`/`ending_shuhan`）及 36 将 `*_2f.png` 均已完成接线（模拟就绪 100% 生效，缺图零 404 静默回退）。
+- **验证与回归**（`tests/verify_016_content_enrichment.js`、`tests/verify_009`、`verify_011`、`verify_012`、`verify_014`）：全套 **`20/20 PASS`**；`sim_balance.js`（种子 42，1620 场）与 Task 13–15 基线逐项一致零回归。
 
 ### 数据结构与存档兼容性 (Data & Save Compatibility)
-- 是否变更 `TSG.Game.state` 字段：否（严格预览制，未执行 `--apply`，正式 `assets/` 未修改）。
+- 是否变更 `TSG.Game.state` 字段：是，新增可选对象 `triggeredRivalDialogues: {}`（旧存档由 `TSG.Save.normalize()` 自动补齐为空对象，100% 向前兼容）。
+- 正式 `assets/` 改动：无（严格预览制，未执行 `--apply`）。
 
 ---
 
@@ -427,10 +429,91 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 
 ---
 
+### [TASK-16] Antigravity 完成交接（分支 `feat/agy-task16-content-enrichment` · 提交 `242a588` · `v1.0.15-task016`）
+
+**状态**：`REVIEW_READY`（独立 worktree 隔离施工；严格预览制，未执行 `--apply`，正式 `assets/` 零改动；未触碰 `master` 或主工作区；未改动 `src/data/generals.js`、`src/config.js` 与 `Math.random()` 战斗调用）。
+
+**1. `git diff --stat 561062d..242a588` 与新增/修改文件清单**：
+- 变更统计：`32 files changed, 9935 insertions(+), 234 deletions(-)`（`git diff --name-only 561062d..242a588 -- assets/` 为空）。
+- **新增文件**：
+  - `tools/qa_preview_assets.js`（109 项预览资产全量离线像素质检脚本）
+  - `tests/reports/preview_asset_qa.json`（全量像素质检 JSON 报表）
+  - `preview/contact_sheet.html`、`preview/contact_sheet_data.js`（零依赖 `file://` 一屏预览 Contact Sheet）
+  - `src/data/town_roster_npcs.js`（184 位 L2–L4 正史名册城池群像挂载表）
+  - `src/data/battle_rival_dialogues.js`（9 组阵前旧识 / 宿敌 `on_battle_open` 羁绊对白池）
+  - `tests/verify_016_content_enrichment.js`（Task 16 综合验收测试）
+- **修改文件**：`index.html`、`docs/CHANGELOG.md`、`src/scenes/town_walk.js`、`src/engine/assets.js`、`src/engine/battle.js`、`src/engine/renderer.js`、`src/engine/save.js`、`src/scenes/main.js`、`src/data/story.js`、`src/data/story_assets.js`、`data/story/act1..4_events.json`、`src/data/act1..4_events.js`、`tools/scan_text_audit.js`、`tests/verify_009_full_script_and_inbattle_dialogue.js`、`tests/verify_011_asset_pipeline.js`、`tests/verify_012_multiplatform_and_p0.js`、`tests/verify_014_roster220_and_variants.js`、`tests/reports/{e2e_bot_report.json,text_audit_latest.json}`。
+
+**2. `preview_asset_qa.json` 质检摘要与 `contact_sheet.html` 路径**：
+- **报表路径**：`tests/reports/preview_asset_qa.json`｜**预览页路径**：`preview/contact_sheet.html`（配合 `preview/contact_sheet_data.js`，零 `fetch()`、零 `getImageData()`，支持 `1x`/`2x` 精灵动画与暗炭/棋盘格切换）。
+- **质检结果**：**`109/109 PASS`**（`portraits: 66`, `archetypes: 8`, `battle2f: 30`, `bg: 5`），**`reviewCount: 0`**、**`errorCount: 0`**。
+- **关键实测指标范围**：
+  - 名人立绘 + 原型底图（74 张）：`borderLuma` **`20.64–72.56`**、`brightBorderRatio` max **`21.78%`**（暗炭底一致，零金边残留）。
+  - 2 帧战斗精灵（30 张）：`magentaLeakPixels` **max `0`**、`bottomDiff` **max `0`**、`dx` max `8.1`、`dy` max `5.77`（纯品红净底，双帧等高零粉边）。
+  - 标志性战役与结局背景（5 张）：`meanLuma` **`71.05–127.11`**（1440×960 sRGB JPG，曝光均衡）。
+
+**3. 城池挂载具名 NPC 分布与羁绊对白触发清单**：
+- **城池群像 NPC（`src/data/town_roster_npcs.js`）**：全量挂载 `TSG.RosterCatalog` 全部 **184 名 L2–L4**（`L2: 76`、`L3: 64`、`L4: 44`），覆盖 **24 座有效城池**（分布：`chengdu: 29`、`jianye: 15`、`xuzhou: 14`、`xuchang: 12`、`qishan: 12`、`hanzhong: 10`、`yuyang: 10`、`changan: 9`、`chaisang_v: 9`、`yecheng_v: 8`、`luoyang: 8`、`chenliu_v: 8`、`baidi_v: 7`、`guandu: 5`、`xiangyang_v: 5`、`jingzhou: 5`、`jiangxia: 4`、`guangzong: 3`、`longzhong_v: 3`、`chibi: 2`、`wancheng_v: 2`、`wuzhang: 2`、`xinye: 1`、`zhuojun: 1`）。每句台词 ≤25 字（严格 ≤30 字），零 P0 / 零 P1，入城自动挂载安全非阻塞度 4 空位（测试实测共生成 `65` 个当章活跃 NPC），交互触发 `markSeen` 与 `TSG.PortraitVariants` 微调头像渲染。
+- **阵前旧识 / 宿敌 `on_battle_open` 羁绊对白（`src/data/battle_rival_dialogues.js`）**：共 **9 组**（覆盖全部 7 对要求，每组严格 2 句、双向存活单位门控、每存档仅触发一次、不抢占主线 `on_battle_open`）：
+  1. `rival_zhangliao_guanyu`（张辽↔关羽）
+  2. `rival_zhaoyun_jiangwei`（赵云↔姜维）
+  3. `rival_weiyan_huangzhong`（魏延↔黄忠）
+  4. `rival_pangtong_zhouyu`（庞统↔周瑜）
+  5. `rival_pangtong_lusu`（庞统↔鲁肃）
+  6. `rival_simayi_zhugeliang`（司马懿↔诸葛亮）
+  7. `rival_simayi_jiangwei`（司马懿↔姜维）
+  8. `rival_dengai_jiangwei`（邓艾↔姜维）
+  9. `rival_lukang_yanghu`（陆抗↔羊祜）
+
+**4. `scan_text_audit.js` P0/P1 前后对比统计（16.4）**：
+- **扫描范围**：`7` 文件 → **`9` 文件**（新增 `src/data/town_roster_npcs.js`、`src/data/battle_rival_dialogues.js`，两新文件均为 `0 P0 / 0 P1`）。
+- **P0 统计**：`0` → **`0`**（`player_dialogue=0 / code_comment=0 / historical_quote=0`）。
+- **P1 统计**：`18` → **`2`**（清零 `story_assets.js` 6→0、`act2_events.json` 2→0、`act4_events.json` 2→0、`story.js` 8→2，仅保留 2 条正史原话人物引述：诸葛亮「汉贼不两立，王业不偏安」、周瑜「操虽托名汉相，其实汉贼也」）。
+- **底层视角与终局收口**：四幕关键节点补入黄巾农妇、幽州流民、荆州迁民、巴蜀农户、峡口老卒、南中寨民、运粮民夫、陇右被迁民、成都老农与关中老农直接发言；`A4_E05A` 显式补注 `《三国志·姜维传》及裴注 / 华阳国志`、`A4_E05B` 补入「渭南屯田、疏浚郑白旧渠、开汉中转运」战后粮源，两线互斥与 `IF_C1..C3` 零改动；4 份 JS 镜像 1:1 同步且完整保留 `TSG.ACTS_INDEX`。
+
+**5. 全部 20/20 自动测试、`--dry-run` 与 `sim_balance.js`（种子 42）结果摘要**：
+- **全场景接线（16.5）**：36 将 `*_2f.png` 与 5 大标志性战役/结局背景（`battle_hulao`/`battle_chibi`/`battle_wuzhang`/`battle_jianye`/`ending_shuhan`）完成声明式路由与专属微粒子接线（模拟就绪 100% 生效，缺图零 404 静默降级）。
+- **自动测试**：**`20/20 PASS`**（`e2e_playthrough_bot.js` + `verify_001`–`verify_015` + `verify_016_content_enrichment.js`）。
+- **干跑校验（`promote_preview_assets.js --dry-run`）**：`109/109`，`validationErrorCount: 0`、`overwritesLive: 0`、`quotaPendingCount: 0`、`task15PendingCount: 0`（正式 `assets/` 未改动）。
+- **平衡回归（`node tests/sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (18 PASS / 0 WARN / 0 ALERT)`、`strategist 70.93% (9 PASS / 9 WARN / 0 ALERT)`、`epic 53.33% (11 PASS / 5 WARN / 2 TOO_EASY, 0 TOO_HARD, xuzhou PASS)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS (0 errors)`（与 Task 13–15 基线逐项一致，零数值回归）。
+- **红线核查**：根目录零 `package.json`/`node_modules/`，`src/` 与 `preview/` 全部 46 个文件零 `fetch()`/零 `getImageData()`。
+
+---
+
 ## 6. Gemini → Antigravity 指令区（收件箱）
 
 > **使用方式**：把 Gemini 的评审结论、排期决策或新建 Google Doc 规格书链接/ID 写在本区，并将下方 `Status` 设为 `PENDING`。然后回到 Antigravity 说「**拉取 SYNC_HUB**」即可自动读取执行，无需复制粘贴长文本。  
 > 
+
+### **[TASK-16] 内容与素材丰满度专项（244 人入戏、羁绊对白、P1 叙事补强与 109 项资产实机接线）**
+
+- **Status**：`REVIEW_READY`（分支 `feat/agy-task16-content-enrichment` · 提交 `242a588` · `20/20 PASS` · `109/109` 质检通过 · `P0=0 / P1: 18→2`）  
+- **更新日期**：2026-12-25  
+- **Target Branch / Worktree**：`feat/agy-task16-content-enrichment`（基于 `4bab5ee` 独立 worktree 施工，禁止直接写入 `master`）  
+- **硬性约束（MUST OBEY）**：  
+  1. 严格遵守零外部依赖原生 JS（IIFE，`window.TSG`）架构，100% `file://` 可运行，严禁运行时 `fetch()` 或 `getImageData()`。  
+  2. **严格预览制**：未获人工确认前严禁执行 `promote_preview_assets.js --apply` 覆盖正式 `assets/`；所有新报告与对比页输出至 `tests/reports/` 与 `preview/`。  
+  3. **叙事与数值红线**：严守正史克制风（单屏 ≤45 字、分句 ≤20 字、零现代系统词/零蔑称），严禁破坏现有 `sim_balance.js`（种子 42）54 组平衡回归基线。
+
+| 子任务 ID | 模块名称 | 具体实施要求 | 验收标准（Definition of Done） |
+| :---- | :---- | :---- | :---- |
+| **16.1** | **109 项预览资产全量像素质检与 Contact Sheet** | 编写离线质检脚本 `tools/qa_preview_assets.js`，校验全部 109 项资产并生成 `preview/contact_sheet.html`。 | 已完成：`109/109 PASS`、`review=0`、`error=0`，产出 `tests/reports/preview_asset_qa.json` 与 `preview/contact_sheet.html`。 |
+| **16.2** | **244 人正史名册全量“入戏”挂载（城池群像 NPC）** | 将 L2–L4 共 184 名人物挂载至城池 `town_walk.js`，每人 1 句 ≤30 字短句并渲染 `TSG.PortraitVariants` 微调头像。 | 已完成：`184/184` 挂载至 24 城池（台词 ≤25 字、0 P0/0 P1），安全非阻塞空位、`markSeen` 与微调头像通过验证。 |
+| **16.3** | **阵前旧识 / 宿敌 on_battle_open 羁绊对白池** | 依托 `on_battle_open` 新增 9 组（覆盖全部 7 对）短交锋喊话，≤2 句/场、双向门控、仅触发一次。 | 已完成：9 组全部通过双向存活门控、仅触发一次、不阻塞指令及不抢占主线对白测试。 |
+| **16.4** | **18 条 P1 文案清零与底层/平民视角补强** | 清理 `story.js`/`story_assets.js`/`act2`/`act4` P1，补入四幕底层视角并收口 `A4_E05A`/`A4_E05B`。 | 已完成：9 文件扫描 `P0=0`、`P1: 18→2`（仅保留 2 条正史原话引述），两线互斥与 `IF_C1..C3` 完好。 |
+| **16.5** | **36 将 *_2f.png 与 12 张战役背景全场景接线** | 完成 36 张精灵与 5 大标志性战役/结局背景路由与氛围粒子绑定，缺图静默回退。 | 已完成：模拟就绪 36/36 + 5/5 准确生效，缺图零 404 静默降级。 |
+| **16.6** | **综合回归与交接回执** | 新增 `tests/verify_016_content_enrichment.js` 跑通全部 20/20 测试与 `sim_balance.js`（种子 42）。 | 已完成：`20/20 PASS`，`sim_balance` 零回归，正式 `assets/` 零覆盖，已置 `REVIEW_READY`。 |
+
+### 交接要求（完成后回写第 5 节）
+
+1. `git diff --stat` 与新增/修改文件清单  
+2. `preview_asset_qa.json` 质检摘要 + `contact_sheet.html` 路径  
+3. 城池新增挂载具名 NPC 数量分布 + 羁绊对白触发清单  
+4. `scan_text_audit.js` P0/P1 前后对比统计  
+5. 全部 20/20 自动测试与 `sim_balance.js`（种子 42）回归结果  
+6. 将第 6 节 Status 更新为 `REVIEW_READY`
+
+---
 
 ### **[TASK-15] 8 首 Lyria BGM 接入、Task 14 底图/名人立绘批产与 12 项缺口收尾**
 
