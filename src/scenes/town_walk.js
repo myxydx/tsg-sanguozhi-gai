@@ -25,6 +25,7 @@
         { x: 13, y: 5, name: '巡林乡勇', color: '#3fb950', kind: 'hint' },
         { x: 9, y: 9, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
       ],
+      rosterSlots: [{ x: 3, y: 5 }, { x: 14, y: 6 }, { x: 5, y: 9 }],
       landmark: { x: 9, y: 4 },
       decos: [{ kind: 'lantern', x: 7, y: 5 }, { kind: 'well', x: 11, y: 5 }],
       map: [
@@ -62,6 +63,7 @@
         { x: 16, y: 5, name: '巡城甲士', color: '#3fb950', kind: 'hint' },
         { x: 12, y: 11, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
       ],
+      rosterSlots: [{ x: 4, y: 6 }, { x: 19, y: 6 }, { x: 6, y: 7 }],
       landmark: { x: 12, y: 5 },
       decos: [{ kind: 'lantern', x: 9, y: 5 }, { kind: 'well', x: 15, y: 5 }],
       map: [
@@ -101,6 +103,7 @@
         { x: 10, y: 5, name: '哨兵队长', color: '#f59e0b', kind: 'hint' },
         { x: 10, y: 12, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
       ],
+      rosterSlots: [{ x: 8, y: 7 }, { x: 12, y: 7 }, { x: 8, y: 9 }],
       landmark: { x: 10, y: 4 },
       decos: [{ kind: 'lantern', x: 7, y: 11 }, { kind: 'lantern', x: 13, y: 11 }],
       map: [
@@ -142,6 +145,7 @@
         { x: 18, y: 5, name: '禁卫军官', color: '#f59e0b', kind: 'hint' },
         { x: 15, y: 12, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
       ],
+      rosterSlots: [{ x: 8, y: 8 }, { x: 22, y: 8 }, { x: 16, y: 9 }],
       landmark: { x: 15, y: 4 },
       decos: [{ kind: 'lantern', x: 11, y: 14 }, { kind: 'lantern', x: 20, y: 14 }, { kind: 'well', x: 8, y: 15 }],
       map: [
@@ -185,6 +189,7 @@
         { x: 12, y: 7, name: '哨兵队长', color: '#3fb950', kind: 'hint' },
         { x: 12, y: 12, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
       ],
+      rosterSlots: [{ x: 4, y: 7 }, { x: 19, y: 7 }, { x: 8, y: 8 }],
       landmark: { x: 12, y: 4 },
       decos: [{ kind: 'lantern', x: 8, y: 12 }, { kind: 'well', x: 16, y: 12 }],
       map: [
@@ -226,6 +231,7 @@
         { x: 13, y: 8, name: '水师哨卒', color: '#4c8dff', kind: 'hint' },
         { x: 13, y: 12, name: '随军幕僚', color: '#ffd85a', kind: 'banter' },
       ],
+      rosterSlots: [{ x: 5, y: 8 }, { x: 20, y: 8 }, { x: 12, y: 8 }],
       landmark: { x: 13, y: 4 },
       decos: [{ kind: 'lantern', x: 9, y: 8 }, { kind: 'well', x: 17, y: 8 }],
       map: [
@@ -379,6 +385,21 @@
 
   function resolveNpcPortrait(speaker, town, state) {
     if (!speaker) return null;
+    if (TSG.RosterCatalog && typeof TSG.RosterCatalog.getById === 'function') {
+      var rcById = TSG.RosterCatalog.getById(speaker);
+      var rcByName = (!rcById && TSG.RosterCatalog.getByName) ? TSG.RosterCatalog.getByName(speaker) : null;
+      var rcHit = rcById || rcByName;
+      if (rcHit && rcHit.roleTier !== 'L1') {
+        return {
+          id: rcHit.id,
+          name: rcHit.name,
+          faction: rcHit.faction || 'qun',
+          archetype: rcHit.archetype || 'arch_commoner',
+          variantSeed: rcHit.variantSeed || 1,
+          _useVariant: true,
+        };
+      }
+    }
     if (TSG.Assets && typeof TSG.Assets.resolveSpeaker === 'function') {
       var found = TSG.Assets.resolveSpeaker(speaker);
       if (found) return found;
@@ -519,6 +540,39 @@
             n.unit = p1;
           }
         });
+      }
+      // Task 16.2 · 挂载 244 人正史名册 L2–L4 本土人物至城池安全空位
+      if (TSG.TownRosterNPCs && typeof TSG.TownRosterNPCs.getActiveTownNPCs === 'function' && town && town.id) {
+        var rosterSlots = this.layout.rosterSlots || [];
+        var activeLocals = TSG.TownRosterNPCs.getActiveTownNPCs(town.id, gameState, rosterSlots.length || 3);
+        for (var rli = 0; rli < activeLocals.length; rli++) {
+          var loc = activeLocals[rli];
+          var chosenSlot = null;
+          for (var si = 0; si < rosterSlots.length; si++) {
+            var cand = rosterSlots[si];
+            if (!cand) continue;
+            if (cand.x === this.px && cand.y === this.py) continue;
+            var occ = this.npcs.some(function (en) { return en.x === cand.x && en.y === cand.y; });
+            if (occ) continue;
+            if (!this.isWalkable(cand.x, cand.y)) continue;
+            chosenSlot = cand;
+            break;
+          }
+          if (!chosenSlot) break;
+          this.npcs.push({
+            x: chosenSlot.x,
+            y: chosenSlot.y,
+            name: loc.name,
+            color: loc.color || '#C8A252',
+            kind: 'roster_local',
+            rosterId: loc.id,
+            roleLabel: loc.roleLabel || '本土名士',
+            faction: loc.faction || 'qun',
+            archetype: loc.archetype || 'arch_commoner',
+            variantSeed: loc.variantSeed || 1,
+            text: loc.line,
+          });
+        }
       }
       if (gameState && gameState.governors && town && gameState.governors[town.id] && TSG.Roster && TSG.Roster.markSeen) {
         TSG.Roster.markSeen(gameState, gameState.governors[town.id]);
@@ -720,6 +774,18 @@
                 return;
               }
             }
+          }
+          if (npc.kind === 'roster_local') {
+            if (TSG.Roster && typeof TSG.Roster.markSeen === 'function' && npc.rosterId) {
+              TSG.Roster.markSeen(this.state, npc.rosterId);
+            }
+            this.playDialog([{
+              speaker: npc.name,
+              portraitId: npc.rosterId,
+              roleLabel: npc.roleLabel || '',
+              text: npc.text,
+            }]);
+            return;
           }
           if (npc.kind === 'info') {
             this.playDialog(buildInfoDialog(this.town, npc.name, this.styleKey, this.state));
@@ -1069,7 +1135,7 @@
 
       if (this.mode === 'dialog' && this.dialogQueue.length > 0) {
         var line = this.dialogQueue[0];
-        var speakerGen = resolveNpcPortrait(line.speaker, this.town, this.state);
+        var speakerGen = resolveNpcPortrait(line.portraitId || line.speaker, this.town, this.state);
         ren.drawBox(ctx, 20, H - 154, W - 40, 134);
         var textX = 44;
         var maxW = W - 108;
@@ -1078,7 +1144,8 @@
           textX = 148;
           maxW = W - 208;
         }
-        ren.drawText(ctx, '【' + line.speaker + '】', textX, H - 136, C.gold, 16, 'left', true);
+        var headerLabel = line.roleLabel ? (line.speaker + ' · ' + line.roleLabel) : line.speaker;
+        ren.drawText(ctx, '【' + headerLabel + '】', textX, H - 136, C.gold, 16, 'left', true);
         ren.drawWrappedText(ctx, line.text, textX, H - 102, maxW, 25, C.text, 17, false);
         ren.drawText(ctx, '▼', W - 52, H - 48, C.gold, 15);
       }

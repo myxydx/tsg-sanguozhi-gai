@@ -27,6 +27,8 @@ const TARGET_FILES = [
   'src/data/story.js',
   'src/data/story_assets.js',
   'src/data/roster_catalog_200.js',
+  'src/data/town_roster_npcs.js',
+  'src/data/battle_rival_dialogues.js',
 ];
 
 const RULES = [

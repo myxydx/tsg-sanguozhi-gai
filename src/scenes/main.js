@@ -2534,35 +2534,42 @@
       };
     },
 
-    // Task 13.9 · 温暖克制的 FC Happy Ending 收尾画面
+    // Task 13.9 / 16.5 · 温暖克制的 FC Happy Ending 收尾画面（优先使用 ending_shuhan 背景，缺图静默回退）
     renderHappyEnding: function (ctx, W, H, ren) {
       var info = this.getHappyEndingSummary(this.state);
       var now = Date.now();
-      // 分层平涂暖黄昏/黎明像素天空（克制无闪烁）
-      ctx.fillStyle = '#2B2220';
-      ctx.fillRect(0, 0, W, Math.floor(H * 0.24));
-      ctx.fillStyle = '#4A3429';
-      ctx.fillRect(0, Math.floor(H * 0.24), W, Math.floor(H * 0.22));
-      ctx.fillStyle = '#7C543A';
-      ctx.fillRect(0, Math.floor(H * 0.46), W, Math.floor(H * 0.20));
-      ctx.fillStyle = '#B88454';
-      ctx.fillRect(0, Math.floor(H * 0.66), W, Math.floor(H * 0.14));
-      ctx.fillStyle = '#1E2A22';
-      ctx.fillRect(0, Math.floor(H * 0.80), W, Math.ceil(H * 0.20));
+      var usedEndingBg = !!(TSG.Assets && TSG.Assets.drawRetroBackground && TSG.Assets.drawRetroBackground(ctx, 'ending_shuhan', 0, 0, W, H, { scrimAlpha: 0.30 }));
+      if (!usedEndingBg) {
+        // 分层平涂暖黄昏/黎明像素天空（克制无闪烁）
+        ctx.fillStyle = '#2B2220';
+        ctx.fillRect(0, 0, W, Math.floor(H * 0.24));
+        ctx.fillStyle = '#4A3429';
+        ctx.fillRect(0, Math.floor(H * 0.24), W, Math.floor(H * 0.22));
+        ctx.fillStyle = '#7C543A';
+        ctx.fillRect(0, Math.floor(H * 0.46), W, Math.floor(H * 0.20));
+        ctx.fillStyle = '#B88454';
+        ctx.fillRect(0, Math.floor(H * 0.66), W, Math.floor(H * 0.14));
+        ctx.fillStyle = '#1E2A22';
+        ctx.fillRect(0, Math.floor(H * 0.80), W, Math.ceil(H * 0.20));
 
-      // 远处宁静山影与村落剪影
-      ctx.fillStyle = '#181B18';
-      ctx.fillRect(0, Math.floor(H * 0.74), 220, 42);
-      ctx.fillRect(140, Math.floor(H * 0.70), 160, 68);
-      ctx.fillRect(660, Math.floor(H * 0.72), 200, 56);
-      ctx.fillRect(780, Math.floor(H * 0.68), 180, 78);
+        // 远处宁静山影与村落剪影
+        ctx.fillStyle = '#181B18';
+        ctx.fillRect(0, Math.floor(H * 0.74), 220, 42);
+        ctx.fillRect(140, Math.floor(H * 0.70), 160, 68);
+        ctx.fillRect(660, Math.floor(H * 0.72), 200, 56);
+        ctx.fillRect(780, Math.floor(H * 0.68), 180, 78);
+      }
 
       // 轻柔慢速桃花飘落
-      ctx.fillStyle = 'rgba(249, 198, 210, 0.55)';
-      for (var pi = 0; pi < 10; pi++) {
-        var pxp = ((pi * 97 + Math.floor(now / 55)) % (W + 20)) - 10;
-        var pyp = ((pi * 71 + Math.floor(now / 65)) % (H - 40)) + 20;
-        ctx.fillRect(pxp, pyp, 3, 2);
+      if (ren && ren.drawLandmarkParticles) {
+        ren.drawLandmarkParticles(ctx, W, H, 'dawn_petals', now);
+      } else {
+        ctx.fillStyle = 'rgba(249, 198, 210, 0.55)';
+        for (var pi = 0; pi < 10; pi++) {
+          var pxp = ((pi * 97 + Math.floor(now / 55)) % (W + 20)) - 10;
+          var pyp = ((pi * 71 + Math.floor(now / 65)) % (H - 40)) + 20;
+          ctx.fillRect(pxp, pyp, 3, 2);
+        }
       }
 
       ren.drawBox(ctx, 76, 66, W - 152, H - 132, '#C8A252');

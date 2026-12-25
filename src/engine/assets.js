@@ -67,7 +67,7 @@
     'heqi', 'zhuhuan', 'chen_gong', 'zhanglu', 'kebineng',
   ];
 
-  // Task 14.2 · 8 张通用原型底图键位（未落盘前零 404，由 PortraitVariants 兜底渲染）
+      // Task 14.2 · 8 张通用原型底图键位（未落盘前零 404，由 PortraitVariants 兜底渲染）
   var ARCHETYPE_FILES = {
     arch_general_heavy: 'assets/portraits/archetypes/arch_general_heavy.jpg',
     arch_general_light: 'assets/portraits/archetypes/arch_general_light.jpg',
@@ -77,6 +77,26 @@
     arch_scribe: 'assets/portraits/archetypes/arch_scribe.jpg',
     arch_frontier: 'assets/portraits/archetypes/arch_frontier.jpg',
     arch_commoner: 'assets/portraits/archetypes/arch_commoner.jpg',
+  };
+
+  // Task 16.5 · 5 大标志性战役/结局背景与 6 大地形兜底路由（缺图零 404 静默回退）
+  var LANDMARK_BG_ROUTES = {
+    hulao:         { bgKey: 'battle_hulao',  fallbackMode: 'siege',  weatherHint: 'clear', particlePreset: 'embers',      label: '虎牢关烽烟' },
+    chibi:         { bgKey: 'battle_chibi',  fallbackMode: 'water',  weatherHint: 'wind',  particlePreset: 'fire_wind',   label: '赤壁东南风' },
+    wuzhang:       { bgKey: 'battle_wuzhang',fallbackMode: 'siege',  weatherHint: 'wind',  particlePreset: 'autumn_wind', label: '五丈原秋风' },
+    jianye:        { bgKey: 'battle_jianye', fallbackMode: 'siege',  weatherHint: 'rain',  particlePreset: 'rain_mist',   label: '建业江雨' },
+    ending_shuhan: { bgKey: 'ending_shuhan', fallbackMode: 'ending', weatherHint: 'clear', particlePreset: 'dawn_petals', label: '季汉长明' },
+  };
+
+  var TERRAIN_BG_ROUTES = {
+    siege:    'battle_siege',
+    cave:     'battle_cave',
+    dungeon:  'battle_cave',
+    plain:    'battle_plain',
+    field:    'battle_plain',
+    forest:   'battle_forest',
+    mountain: 'battle_mountain',
+    water:    'battle_water',
   };
 
   var optionalCache = {};
@@ -266,6 +286,8 @@
     AUDIO_CATALOG_FILES: AUDIO_CATALOG_FILES,
     BATTLE_2F_PLANNED_IDS: BATTLE_2F_PLANNED_IDS,
     EXTRA_SIDE_PORTRAITS: EXTRA_SIDE_PORTRAITS,
+    LANDMARK_BG_ROUTES: LANDMARK_BG_ROUTES,
+    TERRAIN_BG_ROUTES: TERRAIN_BG_ROUTES,
     CATALOG: CATALOG,
     MANIFEST: {
       bg: BG_FILES,
@@ -390,6 +412,11 @@
       if (this.MANIFEST[category]) {
         this.MANIFEST[category][targetKey] = pathVal;
       }
+      if (category === 'bg') {
+        delete optionalCache[pathVal];
+        this._runtimeBgKeys = this._runtimeBgKeys || {};
+        this._runtimeBgKeys[normKey] = true;
+      }
       if (category === 'portraits') {
         delete this.pixelCache[normKey];
         if (Array.isArray(this.MANIFEST.pendingPortraits)) {
@@ -399,6 +426,49 @@
       }
       this._assetRevision++;
       return true;
+    },
+
+    resolveBattleSceneRoute: function (opts) {
+      opts = opts || {};
+      if (opts.isEnding && LANDMARK_BG_ROUTES.ending_shuhan) {
+        var endR = LANDMARK_BG_ROUTES.ending_shuhan;
+        return {
+          bgKey: endR.bgKey,
+          fallbackBgKey: null,
+          fallbackMode: endR.fallbackMode,
+          particlePreset: endR.particlePreset,
+          weatherHint: endR.weatherHint,
+          label: endR.label,
+          isLandmark: true,
+          bgReady: !!this.getBackground(endR.bgKey),
+        };
+      }
+      var tid = opts.townId ? String(opts.townId) : '';
+      var lm = tid && LANDMARK_BG_ROUTES[tid] ? LANDMARK_BG_ROUTES[tid] : null;
+      var rawMode = opts.bgType || (opts.dungeonId ? 'cave' : (opts.isSiege ? 'siege' : 'plain'));
+      var fallbackBgKey = TERRAIN_BG_ROUTES[rawMode] || 'battle_plain';
+      if (lm) {
+        return {
+          bgKey: lm.bgKey,
+          fallbackBgKey: fallbackBgKey,
+          fallbackMode: lm.fallbackMode,
+          particlePreset: lm.particlePreset,
+          weatherHint: lm.weatherHint,
+          label: lm.label,
+          isLandmark: true,
+          bgReady: !!this.getBackground(lm.bgKey),
+        };
+      }
+      return {
+        bgKey: fallbackBgKey,
+        fallbackBgKey: fallbackBgKey,
+        fallbackMode: rawMode,
+        particlePreset: null,
+        weatherHint: null,
+        label: '',
+        isLandmark: false,
+        bgReady: !!this.getBackground(fallbackBgKey),
+      };
     },
 
     // 统一按 MANIFEST 查询可选资产（未登记不发 404 请求，支持 canonical/legacy 别名与 *_2f 自动匹配）
@@ -509,6 +579,12 @@
       Object.keys(PORTRAIT_FILES).forEach(function (pid) {
         if (!seenPortrait[pid]) queue.push({ kind: 'portrait', key: pid, src: PORTRAIT_FILES[pid] });
       });
+      if (this.MANIFEST && this.MANIFEST.archetypes) {
+        Object.keys(this.MANIFEST.archetypes).forEach(function (ak) {
+          var ap = self.MANIFEST.archetypes[ak];
+          if (ap) queue.push({ kind: 'archetype', key: ak, src: ap });
+        });
+      }
 
       // 未落盘的 pendingPortraits 不在启动时盲探（消除 404 控制台报错），标记为 null 供降级与审计
       for (var pi = 0; pi < PENDING_PORTRAIT_IDS.length; pi++) {
@@ -547,7 +623,7 @@
           return;
         }
         var img = new Image();
-        if (item.kind === 'battle') {
+        if (item.kind === 'battle' || item.kind === 'archetype') {
           optionalCache[item.src] = { status: 'loading', img: img };
         } else if (item.kind === 'portrait') {
           if (!loadingPortraits[item.key]) loadingPortraits[item.key] = [];
@@ -560,7 +636,7 @@
             var pcbs = loadingPortraits[item.key] || [];
             delete loadingPortraits[item.key];
             for (var c = 0; c < pcbs.length; c++) pcbs[c](true);
-          } else if (item.kind === 'battle') {
+          } else if (item.kind === 'battle' || item.kind === 'archetype') {
             optionalCache[item.src] = { status: 'ready', img: img };
           } else {
             self.backgrounds[item.key] = img;
@@ -576,7 +652,7 @@
             var ecbs = loadingPortraits[item.key] || [];
             delete loadingPortraits[item.key];
             for (var c2 = 0; c2 < ecbs.length; c2++) ecbs[c2](false);
-          } else if (item.kind === 'battle') {
+          } else if (item.kind === 'battle' || item.kind === 'archetype') {
             optionalCache[item.src] = { status: 'missing', img: img };
           } else {
             self.backgrounds[item.key] = null;
@@ -612,6 +688,29 @@
       if (!key) return null;
       var img = this.backgrounds && this.backgrounds[key];
       if (img && img.complete && img.naturalWidth > 0) return img;
+      // 仅对运行时经 registerReadyAsset('bg', ...) 动态登记的键位按需加载，不破坏启动零盲探
+      var isRuntimeBg = !!(this._runtimeBgKeys && this._runtimeBgKeys[key]);
+      var manPath = isRuntimeBg && this.MANIFEST && this.MANIFEST.bg && this.MANIFEST.bg[key];
+      if (!manPath || typeof Image === 'undefined') return null;
+      var self = this;
+      var entry = optionalCache[manPath];
+      if (!entry) {
+        entry = { status: 'loading', img: new Image() };
+        entry.img.onload = function () {
+          entry.status = 'ready';
+          self.backgrounds[key] = entry.img;
+          self._notifyAssetReady();
+        };
+        entry.img.onerror = function () {
+          entry.status = 'missing';
+          self._assetRevision++;
+        };
+        entry.img.src = withVersion(manPath);
+        optionalCache[manPath] = entry;
+      }
+      if (entry.status === 'ready' && entry.img && entry.img.complete && entry.img.naturalWidth > 0) {
+        return entry.img;
+      }
       return null;
     },
 

@@ -1,7 +1,7 @@
 (function () {
   window.TSG = window.TSG || {};
 
-  // Zero-fetch file:// mirror of data/story/acts.json & data/story/act1_events.json (Task 009 expanded multi-beat)
+  // Zero-fetch file:// mirror of data/story/acts.json & data/story/act1_events.json
   TSG.ACTS_INDEX = {
     "schema_version": 1,
     "acts": [
@@ -103,6 +103,14 @@
             "text": "既领乡勇，先安老幼，再图止戈。"
           },
           {
+            "speaker": "黄巾农妇",
+            "text": "旱了三年租税不减，不裹黄巾，娃连草根都啃不上。"
+          },
+          {
+            "speaker": "幽州流民",
+            "text": "官兵来征粮，道众来拉丁，咱只盼明春有种下地。"
+          },
+          {
             "speaker": "旁白",
             "text": "幽燕暮云低垂，兵戈之世自此始。"
           }
@@ -142,6 +150,16 @@
           {
             "speaker": "刘备",
             "text": "既领乡勇，先安老幼，再图止戈。",
+            "stage": "pre_battle_map"
+          },
+          {
+            "speaker": "黄巾农妇",
+            "text": "旱了三年租税不减，不裹黄巾，娃连草根都啃不上。",
+            "stage": "pre_battle_map"
+          },
+          {
+            "speaker": "幽州流民",
+            "text": "官兵来征粮，道众来拉丁，咱只盼明春有种下地。",
             "stage": "pre_battle_map"
           },
           {

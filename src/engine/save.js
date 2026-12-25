@@ -201,6 +201,7 @@
       }
       d.caveEffects = [];
       d.townHiddenFound = d.townHiddenFound || {};
+      d.triggeredRivalDialogues = (d.triggeredRivalDialogues && typeof d.triggeredRivalDialogues === 'object') ? d.triggeredRivalDialogues : {};
       d.skillPoints = (typeof d.skillPoints === 'number') ? d.skillPoints : 1;
       d.unlockedNodes = d.unlockedNodes || {};
       d.gearBag = d.gearBag || [];

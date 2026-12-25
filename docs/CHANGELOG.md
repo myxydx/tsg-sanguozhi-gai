@@ -30,6 +30,24 @@
 
 ---
 
+## [v1.0.15-task016] - 2026-12-25
+
+> 执行 `SYNC_HUB [TASK-16] 内容与素材丰满度专项（244 人入戏、羁绊对白、P1 叙事补强与 109 项资产实机接线）`（隔离分支 `feat/agy-task16-content-enrichment`，基线 `561062d`）。
+
+### 新增与完善 (Added & Changed)
+- **16.1 109 项预览资产全量像素质检与 Contact Sheet**（`tools/qa_preview_assets.js`、`tests/reports/preview_asset_qa.json`、`preview/contact_sheet.html`、`preview/contact_sheet_data.js`）：批量校验 `preview/output/` 全部 109 项（66 名人立绘 / 8 原型底图 / 30 2帧精灵 / 5 背景）分辨率、sRGB 色域、体积、品红残留（max=0）、双帧重心对齐（bottomDiff max=0）与暗炭底一致性（borderLuma 20.64–72.56），**`109/109 PASS`（`review=0 / error=0`）**。
+- **16.2 244 人正史名册全量入戏挂载**（`src/data/town_roster_npcs.js`、`src/scenes/town_walk.js`、`index.html`）：将 `TSG.RosterCatalog` 全部 **184 名 L2–L4**（`L2: 76 / L3: 64 / L4: 44`）映射至 24 座城池（每人一句 ≤25 字时代短句，反映赋税/粮役/战损/风物），在 6 套城池布局预置安全非阻塞 `rosterSlots` 并支持对话、`markSeen` 与 `TSG.PortraitVariants` 微调头像渲染。
+- **16.3 阵前旧识 / 宿敌 `on_battle_open` 羁绊对白池**（`src/data/battle_rival_dialogues.js`、`src/engine/battle.js`、`src/engine/save.js`、`index.html`）：新增 9 组（覆盖全部 7 对：张辽↔关羽、赵云↔姜维、魏延↔黄忠、庞统↔周瑜/鲁肃、司马懿↔诸葛亮/姜维、邓艾↔姜维、陆抗↔羊祜），严格 ≤2 句/场、存活单位双向门控、每存档仅触发一次，且不抢占主线 `on_battle_open`。
+- **16.4 18 条 P1 文案收口与底层/平民视角补强**（`src/data/story.js`、`src/data/story_assets.js`、`data/story/act1..4_events.json`、`src/data/act1..4_events.js`、`tools/scan_text_audit.js`）：清理 16 条 P1（仅保留 2 条正史原话引述），扫描范围扩至全 **9** 文件，**`P0 = 0`，`P1: 18 → 2`**；四幕补入黄巾农妇、幽州流民、荆州迁民、巴蜀农户、峡口老卒、南中寨民、运粮民夫、陇右被迁民、成都老农与关中老农直接发言，并收口 `A4_E05A` 出处（《三国志·姜维传》/裴注）与 `A4_E05B` 战后粮源（渭南屯田/郑白旧渠/汉中转运）。
+- **16.5 36 将 `*_2f.png` 与 12 张战役背景全场景接线**（`src/engine/assets.js`、`src/engine/battle.js`、`src/engine/renderer.js`、`src/scenes/main.js`）：新增 `LANDMARK_BG_ROUTES`、`TERRAIN_BG_ROUTES`、`resolveBattleSceneRoute()` 与 `drawLandmarkParticles()`，5 大标志性战役/结局背景（`battle_hulao`/`battle_chibi`/`battle_wuzhang`/`battle_jianye`/`ending_shuhan`）及 36 将 `*_2f.png` 均已完成接线（模拟就绪 100% 生效，缺图零 404 静默回退）。
+- **验证与回归**（`tests/verify_016_content_enrichment.js`、`tests/verify_009`、`verify_011`、`verify_012`、`verify_014`）：全套 **`20/20 PASS`**；`sim_balance.js`（种子 42，1620 场）与 Task 13–15 基线逐项一致零回归。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：是，新增可选对象 `triggeredRivalDialogues: {}`（旧存档由 `TSG.Save.normalize()` 自动补齐为空对象，100% 向前兼容）。
+- 正式 `assets/` 改动：无（严格预览制，未执行 `--apply`）。
+
+---
+
 ## [v1.0.14-task015] - 2026-12-25
 
 > 执行 `SYNC_HUB [TASK-15] 8 首 Lyria BGM 接入、Task 14 底图/名人立绘批产与 12 项缺口收尾`（隔离分支 `feat/agy-task15-assets-and-audio`，基线 `fb8cd2c`）。

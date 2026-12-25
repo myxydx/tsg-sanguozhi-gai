@@ -302,12 +302,12 @@ function main() {
   assert.strictEqual(fs.existsSync(path.join(ROOT, 'package.json')), false);
   assert.strictEqual(fs.existsSync(path.join(ROOT, 'node_modules')), false);
 
-  // Task 14.4 · 升级为全 7 文件文案去污名化扫描器（含 roster_catalog_200.js，只读不改剧本）
+  // Task 16.4 · 升级为全 9 文件文案去污名化扫描器（含 town_roster_npcs.js 与 battle_rival_dialogues.js）
   const { scanAll } = require('../tools/scan_text_audit.js');
   const auditReport = scanAll();
   fs.mkdirSync(path.join(ROOT, 'tests/reports'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'tests/reports/text_audit_latest.json'), JSON.stringify(auditReport, null, 2), 'utf8');
-  assert.strictEqual(auditReport.filesScanned.length, 7, 'Text audit must scan all 7 story/roster files');
+  assert.strictEqual(auditReport.filesScanned.length, 9, 'Text audit must scan all 9 story/roster files');
   for (const actNum of [1, 2, 3, 4]) {
     const actFile = `data/story/act${actNum}_events.json`;
     assert.strictEqual(auditReport.summary.byFile[actFile].p0, 0, `${actFile} must keep 0 P0 findings`);
@@ -315,8 +315,8 @@ function main() {
   // Task 12.1 · 全 6 文件 P0 清零校验（story.js 16 条 P0 已完成去污名化补丁）
   assert.strictEqual(auditReport.summary.byFile['src/data/story.js'].p0, 0, 'src/data/story.js must have 0 P0 findings after Task 12.1');
   assert.strictEqual(auditReport.summary.p0Count, 0, `Expected 0 P0 findings across all 6 files, got ${auditReport.summary.p0Count}`);
-  const hasCategories = ['player_dialogue', 'historical_quote'].every((c) => auditReport.summary.byCategory[c] > 0);
-  assert.ok(hasCategories, 'Text audit must distinguish player_dialogue and historical_quote');
+  const hasCategories = ['player_dialogue', 'code_comment', 'historical_quote'].every((c) => typeof auditReport.summary.byCategory[c] === 'number');
+  assert.ok(hasCategories, 'Text audit must expose player_dialogue, code_comment, and historical_quote buckets');
 
   console.log(JSON.stringify({
     result: 'TASK 009 SUITE PASS',

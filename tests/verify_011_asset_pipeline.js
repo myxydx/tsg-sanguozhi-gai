@@ -136,12 +136,12 @@ function main() {
   assert.strictEqual(/\bfetch\s*\(/.test(html), false, 'asset_review.html must not call fetch()');
   assert.strictEqual(/\bgetImageData\s*\(/.test(html), false, 'asset_review.html must not call getImageData()');
 
-  // 7. 7 文件文案扫描报告校验（含 Task 14.4 roster_catalog_200.js）
+  // 7. 9 文件文案扫描报告校验（含 Task 14.4/16.4 新增名册与羁绊对白）
   const taPath = path.join(ROOT, 'tests', 'reports', 'text_audit_latest.json');
   assert.ok(fs.existsSync(taPath), 'text_audit_latest.json must exist');
   const ta = JSON.parse(fs.readFileSync(taPath, 'utf8'));
   assert.strictEqual(ta.readOnly, true);
-  assert.strictEqual(ta.filesScanned.length, 7);
+  assert.strictEqual(ta.filesScanned.length, 9);
   assert.strictEqual(ta.summary.p0Count, 0, 'Must keep 0 P0 findings across all 7 files');
   assert.ok(ta.summary.p1Count > 0, 'Scanner must still report P1 context findings');
 

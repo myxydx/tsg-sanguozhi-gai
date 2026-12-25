@@ -111,6 +111,11 @@
       this.openDialogueIdx = 0;
       this.openDialogueMeta = meta || null;
       this._battleSceneRenderedBeforeOpenDialogue = false;
+      if (meta && meta.rivalId && this.state) {
+        this.state.triggeredRivalDialogues = (this.state.triggeredRivalDialogues && typeof this.state.triggeredRivalDialogues === 'object')
+          ? this.state.triggeredRivalDialogues : {};
+        this.state.triggeredRivalDialogues[meta.rivalId] = true;
+      }
       this.phase = 'openDialogue';
       return true;
     },
@@ -128,6 +133,11 @@
           var ss = TSG.StoryState.normalize(this.state.storyState);
           ss.setFlag(meta.seenFlagKey, true);
           this.state.storyState = ss.toPlain();
+        }
+        if (meta && meta.rivalId && this.state) {
+          this.state.triggeredRivalDialogues = (this.state.triggeredRivalDialogues && typeof this.state.triggeredRivalDialogues === 'object')
+            ? this.state.triggeredRivalDialogues : {};
+          this.state.triggeredRivalDialogues[meta.rivalId] = true;
         }
         this.phase = this.msgQueue.length > 0 ? 'message' : 'command';
         return false;
@@ -173,6 +183,17 @@
       } else {
         this.bgType = 'plain';
       }
+      // Task 16.5 · 声明式战役背景路由与专属氛围粒子（不改变任何 Math.random 调用次数）
+      this.battleSceneRoute = (TSG.Assets && typeof TSG.Assets.resolveBattleSceneRoute === 'function')
+        ? TSG.Assets.resolveBattleSceneRoute({
+            townId: this.townId,
+            bgType: this.bgType,
+            dungeonId: this.dungeonId,
+            isSiege: this.isSiege,
+          })
+        : null;
+      this.landmarkBgKey = (this.battleSceneRoute && this.battleSceneRoute.isLandmark) ? this.battleSceneRoute.bgKey : null;
+      this.ambientParticlePreset = (this.battleSceneRoute && this.battleSceneRoute.particlePreset) || null;
       // 战斗台词硬节流：野战/地宫小怪 0 次；攻城/Boss 战最多 2 次（开战 1 + 半血变阵 1）
       this.quoteCount = 0;
       this.maxQuotes = this.isSiege ? 2 : 0;
@@ -465,6 +486,17 @@
             eventId: openHit.eventId,
             title: openHit.title,
             seenFlagKey: openHit.seenFlagKey,
+          });
+        }
+      }
+      // Task 16.3 · 阵前旧识 / 宿敌羁绊对白（仅在主线 on_battle_open 为空时触发，最多 2 句，每存档一次）
+      if (this.openDialogueQueue.length === 0 && !opts.skipRivalDialogue && typeof TSG.findBattleRivalDialogue === 'function') {
+        var rivalHit = TSG.findBattleRivalDialogue(this.state && this.state.party, this.enemies, this.state);
+        if (rivalHit && Array.isArray(rivalHit.beats) && rivalHit.beats.length > 0) {
+          this.startOpenDialogue(rivalHit.beats, {
+            source: 'rival_dialogue',
+            rivalId: rivalHit.id,
+            title: rivalHit.title,
           });
         }
       }
@@ -3574,15 +3606,18 @@
         ctx.translate((Math.random() - 0.5) * this.shakeMag * 2, (Math.random() - 0.5) * this.shakeMag * 2);
       }
 
-      // 分层像素战场背景（强制绑定 this.bgType）
+      // 分层像素战场背景（优先 5 大标志性战役专属背景，缺图静默回退程序化背景）
       if (ren.drawBattleBackdrop) {
-        ren.drawBattleBackdrop(ctx, W, H, this.bgType || (this.dungeonId ? 'cave' : (this.isSiege ? 'siege' : 'plain')), time, this.bgType === 'cave');
+        ren.drawBattleBackdrop(ctx, W, H, this.bgType || (this.dungeonId ? 'cave' : (this.isSiege ? 'siege' : 'plain')), time, this.bgType === 'cave', this.landmarkBgKey);
       } else {
         ctx.fillStyle = '#1b3528';
         ctx.fillRect(0, 0, W, H);
       }
       if (ren.drawWeatherFX) {
         ren.drawWeatherFX(ctx, W, H, this.weather, time);
+      }
+      if (this.ambientParticlePreset && ren.drawLandmarkParticles) {
+        ren.drawLandmarkParticles(ctx, W, H, this.ambientParticlePreset, time);
       }
 
       // 阵型光环

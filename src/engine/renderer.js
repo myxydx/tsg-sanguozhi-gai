@@ -1509,17 +1509,80 @@
       ctx.restore();
     },
 
+    // Task 16.5 · 5 大标志性战役与结局专属像素微粒子（低饱和克制氛围）
+    drawLandmarkParticles: function (ctx, W, H, preset, time) {
+      if (!ctx || !preset) return false;
+      var cw = W || 960;
+      var ch = H || 640;
+      var t = (time == null) ? Date.now() : time;
+      ctx.save();
+      if (preset === 'embers') {
+        for (var ei = 0; ei < 14; ei++) {
+          var ex = ((ei * 79 + Math.sin(t / 700 + ei) * 18) % cw + cw) % cw;
+          var ey = ch - 160 - (((t * 0.045) + ei * 53) % Math.max(120, ch - 200));
+          ctx.globalAlpha = 0.28 + (ei % 3) * 0.14;
+          ctx.fillStyle = ei % 2 === 0 ? '#D48A45' : '#C8A252';
+          ctx.fillRect(Math.round(ex), Math.round(ey), ei % 3 === 0 ? 3 : 2, ei % 3 === 0 ? 3 : 2);
+        }
+      } else if (preset === 'fire_wind') {
+        for (var fi = 0; fi < 16; fi++) {
+          var fx = cw + 16 - (((t * 0.14) + fi * 97) % (cw + 32));
+          var fy = 70 + ((fi * 61 - t * 0.02 + Math.sin(t / 320 + fi) * 14) % Math.max(120, ch - 240) + Math.max(120, ch - 240)) % Math.max(120, ch - 240);
+          ctx.globalAlpha = 0.30 + (fi % 3) * 0.12;
+          ctx.fillStyle = fi % 3 === 0 ? '#C85A3A' : '#D49A50';
+          ctx.fillRect(Math.round(fx), Math.round(fy), 4, 2);
+        }
+      } else if (preset === 'autumn_wind') {
+        for (var ai = 0; ai < 14; ai++) {
+          var ax = cw + 12 - (((t * 0.09) + ai * 113) % (cw + 24));
+          var ay = 64 + ((ai * 57 + t * 0.03) % Math.max(140, ch - 230));
+          ctx.globalAlpha = 0.34 + (ai % 2) * 0.16;
+          ctx.fillStyle = ai % 3 === 0 ? '#C8A252' : '#A6804A';
+          ctx.fillRect(Math.round(ax), Math.round(ay), 3, 2);
+        }
+      } else if (preset === 'rain_mist') {
+        for (var mi = 0; mi < 8; mi++) {
+          var mx = ((mi * 149 + t * 0.025) % (cw + 200)) - 100;
+          var my = 120 + (mi % 4) * 76;
+          ctx.globalAlpha = 0.10;
+          ctx.fillStyle = '#B8CFD6';
+          ctx.fillRect(Math.round(mx), Math.round(my), 110, 12);
+        }
+      } else if (preset === 'dawn_petals') {
+        for (var pi = 0; pi < 12; pi++) {
+          var px = ((pi * 97 + Math.floor(t / 55)) % (cw + 20)) - 10;
+          var py = ((pi * 71 + Math.floor(t / 65)) % Math.max(120, ch - 40)) + 20;
+          ctx.globalAlpha = 0.48;
+          ctx.fillStyle = pi % 2 === 0 ? '#E8C6C8' : '#E6DEC8';
+          ctx.fillRect(Math.round(px), Math.round(py), 3, 2);
+        }
+      }
+      ctx.restore();
+      return true;
+    },
+
     drawBattleBackdrop: function (ctx, W, H, isSiege, time, isDungeon, theme) {
       var cw = W || 960;
       var ch = H || 640;
       var t = (time == null) ? Date.now() : time;
       var mode = 'plain';
       if (typeof isSiege === 'string') mode = isSiege;
-      else if (typeof theme === 'string') mode = theme;
+      else if (typeof theme === 'string' && theme.indexOf('battle_') !== 0) mode = theme;
       else if (isDungeon) mode = 'cave';
       else if (isSiege) mode = 'siege';
       if (mode === 'cave') mode = 'dungeon';
       if (mode === 'field') mode = 'plain';
+
+      // Task 16.5 · 优先绘制标志性战役专属背景图（未落盘/未登记零 404 静默回退程序化背景）
+      if (typeof theme === 'string' && theme.indexOf('battle_') === 0 && TSG.Assets && TSG.Assets.drawRetroBackground) {
+        if (TSG.Assets.drawRetroBackground(ctx, theme, 0, 0, cw, ch, { scrimAlpha: 0.24 })) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(14, 13, 12, 0.45)';
+          ctx.fillRect(0, Math.max(0, ch - 156), cw, 156);
+          ctx.restore();
+          return;
+        }
+      }
 
       // 使用纯程序化复古像素分层战场背景（禁用写实位图，呈现 FC/SFC 颗粒感）
       var horizonY = Math.round(Math.min(220, Math.max(176, ch * 0.31)));

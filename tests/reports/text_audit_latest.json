@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T09:30:47.571Z",
+  "generatedAt": "2026-12-25T11:58:56.130Z",
   "readOnly": true,
   "filesScanned": [
     "data/story/act1_events.json",
@@ -8,17 +8,19 @@
     "data/story/act4_events.json",
     "src/data/story.js",
     "src/data/story_assets.js",
-    "src/data/roster_catalog_200.js"
+    "src/data/roster_catalog_200.js",
+    "src/data/town_roster_npcs.js",
+    "src/data/battle_rival_dialogues.js"
   ],
   "summary": {
-    "totalFindings": 18,
+    "totalFindings": 2,
     "p0Count": 0,
     "p0DialogueCount": 0,
-    "p1Count": 18,
+    "p1Count": 2,
     "byCategory": {
-      "player_dialogue": 15,
+      "player_dialogue": 2,
       "code_comment": 0,
-      "historical_quote": 3
+      "historical_quote": 0
     },
     "byFile": {
       "data/story/act1_events.json": {
@@ -30,10 +32,10 @@
         "historical_quote": 0
       },
       "data/story/act2_events.json": {
-        "total": 2,
+        "total": 0,
         "p0": 0,
-        "p1": 2,
-        "player_dialogue": 2,
+        "p1": 0,
+        "player_dialogue": 0,
         "code_comment": 0,
         "historical_quote": 0
       },
@@ -46,30 +48,46 @@
         "historical_quote": 0
       },
       "data/story/act4_events.json": {
+        "total": 0,
+        "p0": 0,
+        "p1": 0,
+        "player_dialogue": 0,
+        "code_comment": 0,
+        "historical_quote": 0
+      },
+      "src/data/story.js": {
         "total": 2,
         "p0": 0,
         "p1": 2,
-        "player_dialogue": 1,
-        "code_comment": 0,
-        "historical_quote": 1
-      },
-      "src/data/story.js": {
-        "total": 8,
-        "p0": 0,
-        "p1": 8,
-        "player_dialogue": 8,
+        "player_dialogue": 2,
         "code_comment": 0,
         "historical_quote": 0
       },
       "src/data/story_assets.js": {
-        "total": 6,
+        "total": 0,
         "p0": 0,
-        "p1": 6,
-        "player_dialogue": 4,
+        "p1": 0,
+        "player_dialogue": 0,
         "code_comment": 0,
-        "historical_quote": 2
+        "historical_quote": 0
       },
       "src/data/roster_catalog_200.js": {
+        "total": 0,
+        "p0": 0,
+        "p1": 0,
+        "player_dialogue": 0,
+        "code_comment": 0,
+        "historical_quote": 0
+      },
+      "src/data/town_roster_npcs.js": {
+        "total": 0,
+        "p0": 0,
+        "p1": 0,
+        "player_dialogue": 0,
+        "code_comment": 0,
+        "historical_quote": 0
+      },
+      "src/data/battle_rival_dialogues.js": {
         "total": 0,
         "p0": 0,
         "p1": 0,
@@ -81,87 +99,6 @@
     "p0ByTerm": {}
   },
   "findings": [
-    {
-      "file": "data/story/act2_events.json",
-      "line": 1054,
-      "severity": "P1",
-      "group": "civilian_cost_check",
-      "category": "player_dialogue",
-      "term": "火攻",
-      "snippet": "\"text\": \"蜀军深入避暑山林，火攻可破。\""
-    },
-    {
-      "file": "data/story/act2_events.json",
-      "line": 1104,
-      "severity": "P1",
-      "group": "civilian_cost_check",
-      "category": "player_dialogue",
-      "term": "火攻",
-      "snippet": "\"text\": \"蜀军深入避暑山林，火攻可破。\","
-    },
-    {
-      "file": "data/story/act4_events.json",
-      "line": 104,
-      "severity": "P1",
-      "group": "narrator_framing",
-      "category": "historical_quote",
-      "term": "僭号",
-      "snippet": "\"epitaph\": \"景初二年，襄平陷落，公孙渊亡。\\n偏隅僭号难拒大势，一隅虽固终化烟尘。\\n与季汉孤军守义相映，史笔自辨其异。\","
-    },
-    {
-      "file": "data/story/act4_events.json",
-      "line": 107,
-      "severity": "P1",
-      "group": "narrator_framing",
-      "category": "player_dialogue",
-      "term": "僭号",
-      "snippet": "\"偏隅僭号难拒大势，一隅虽固终化烟尘。\","
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 51,
-      "severity": "P1",
-      "group": "faction_bias",
-      "category": "player_dialogue",
-      "term": "讨贼",
-      "snippet": "{ speaker: '关羽', text: '乱世之中，名义最廉价，利害最真实。昔年诸侯讨贼尚知同心，如今却各自爱惜羽毛，坐看董卓挟玺焚宫、驱民西迁。' },"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 428,
-      "severity": "P1",
-      "group": "faction_bias",
-      "category": "player_dialogue",
-      "term": "董胖子",
-      "snippet": "{ speaker: '张飞', text: '董胖子阵里有吕布和华雄两个刺头，董卓半血还会收拢「方圆阵」固守！千万别把血打散，先盯住华雄或外围骑兵拆掉，再集中火力收拾吕布和老贼。' },"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 428,
-      "severity": "P1",
-      "group": "faction_bias",
-      "category": "player_dialogue",
-      "term": "老贼",
-      "snippet": "{ speaker: '张飞', text: '董胖子阵里有吕布和华雄两个刺头，董卓半血还会收拢「方圆阵」固守！千万别把血打散，先盯住华雄或外围骑兵拆掉，再集中火力收拾吕布和老贼。' },"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 446,
-      "severity": "P1",
-      "group": "civilian_cost_check",
-      "category": "player_dialogue",
-      "term": "火攻",
-      "snippet": "{ speaker: '关羽', text: '此处乃城关地形，火计威力增一成半。昔年火烧新野便以奇火破敌，如今依样以火攻灼乱敌阵，正中其要害。' },"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 450,
-      "severity": "P1",
-      "group": "civilian_cost_check",
-      "category": "player_dialogue",
-      "term": "火攻",
-      "snippet": "{ speaker: '诸葛亮', text: '江夏北接汉沔、南扼大江，蔡瑁依水寨布下鹤翼阵。此地属「江水」地形，水计威力可增两成，切莫舍长就短强用火攻。' },"
-    },
     {
       "file": "src/data/story.js",
       "line": 571,
@@ -179,69 +116,6 @@
       "category": "player_dialogue",
       "term": "汉贼",
       "snippet": "{ speaker: '周瑜', portraitId: 'zhouyu', side: 'left', text: '（按剑冷笑）子敬所见，正与瑜暗合。操虽托名汉相，其实汉贼也。诸人徒见檄书言水步八十万，何尝料其实？' },"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 941,
-      "severity": "P1",
-      "group": "faction_bias",
-      "category": "player_dialogue",
-      "term": "北贼",
-      "snippet": "{ speaker: '孙权', portraitId: null, side: 'left', text: '孤尝思公瑾「雄烈」、子敬「明于事势」。今蜀军已据益州，汉中又起兵锋，我江东处二强之间，若轻启双线战端，反使北贼渔利。' },"
-    },
-    {
-      "file": "src/data/story_assets.js",
-      "line": 175,
-      "severity": "P1",
-      "group": "civilian_cost_check",
-      "category": "historical_quote",
-      "term": "火攻",
-      "snippet": "history: '《三国志·周瑜传》明载火攻乃黄盖献策、周瑜决断，适逢东南风急。诸葛亮此役核心功绩在出使促成孙刘联盟。',"
-    },
-    {
-      "file": "src/data/story_assets.js",
-      "line": 207,
-      "severity": "P1",
-      "group": "ethno_context",
-      "category": "player_dialogue",
-      "term": "蛮王",
-      "snippet": "romance: '南征多描绘七擒蛮王孟获之奇闻。',"
-    },
-    {
-      "file": "src/data/story_assets.js",
-      "line": 208,
-      "severity": "P1",
-      "group": "ethno_context",
-      "category": "historical_quote",
-      "term": "夷帅",
-      "snippet": "history: '诸葛亮南征实为平定汉人大姓（雍闿、朱褒）及其拉拢的夷帅孟获。战后不留重兵，收编精锐组建“无当飞军”，充实北伐军资。',"
-    },
-    {
-      "file": "src/data/story_assets.js",
-      "line": 630,
-      "severity": "P1",
-      "group": "ethno_context",
-      "category": "player_dialogue",
-      "term": "夷帅",
-      "snippet": "{ speaker: '诸葛亮', text: '南中大姓勾结夷帅反叛。后方不宁，何谈北伐？' },"
-    },
-    {
-      "file": "src/data/story_assets.js",
-      "line": 711,
-      "severity": "P1",
-      "group": "civilian_cost_check",
-      "category": "player_dialogue",
-      "term": "火攻",
-      "snippet": "zhouyu: { name: '周瑜', title: '字公瑾 · 大都督', bio: '庐江舒人，赤壁采黄盖火攻之策大破曹军，奠定三分格局，惜卒于巴丘。' },"
-    },
-    {
-      "file": "src/data/story_assets.js",
-      "line": 720,
-      "severity": "P1",
-      "group": "ethno_context",
-      "category": "player_dialogue",
-      "term": "夷帅",
-      "snippet": "menghuo: { name: '孟获', title: '南中夷帅 · 御史中丞', bio: '建宁豪强，随雍闿叛蜀，武侯攻心收服后自治南中，终蜀之世不复反。' },"
     }
   ]
 }
