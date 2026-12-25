@@ -216,8 +216,15 @@
       all.forEach(function (e) { if (e && e.id) rosterIds[e.id] = true; });
       var catPortraits = (TSG.Assets && TSG.Assets.CATALOG && TSG.Assets.CATALOG.portraits) || {};
       var catKeys = Object.keys(catPortraits);
+      var task14Extra = {};
+      if (TSG.Assets && Array.isArray(TSG.Assets.TASK14_PORTRAIT_IDS)) {
+        TSG.Assets.TASK14_PORTRAIT_IDS.forEach(function (tid) {
+          var norm = TSG.Assets.resolveAssetId ? TSG.Assets.resolveAssetId(tid) : tid;
+          if (norm && !rosterIds[norm]) task14Extra[norm] = true;
+        });
+      }
       var nonGenericCat = catKeys.filter(function (id) { return !GENERIC_TROOP_IDS[id]; });
-      var missingInRoster = nonGenericCat.filter(function (id) { return !rosterIds[id]; });
+      var missingInRoster = nonGenericCat.filter(function (id) { return !rosterIds[id] && !task14Extra[id]; });
       var missingInCatalog = all.map(function (e) { return e.id; }).filter(function (id) { return !catPortraits[id]; });
       var readyPortraitCount = 0;
       nonGenericCat.forEach(function (id) {
@@ -227,6 +234,8 @@
         rosterTotal: all.length,
         catalogTotal: catKeys.length,
         catalogNonGenericTotal: nonGenericCat.length,
+        catalogTask14ExtraCount: Object.keys(task14Extra).length,
+        rosterCatalogTotal: (TSG.RosterCatalog && TSG.RosterCatalog.getStats) ? TSG.RosterCatalog.getStats().total : all.length,
         missingInRoster: missingInRoster,
         missingInCatalog: missingInCatalog,
         readyPortraitCount: readyPortraitCount,

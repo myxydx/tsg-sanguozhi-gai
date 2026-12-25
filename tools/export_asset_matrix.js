@@ -41,6 +41,7 @@ function main() {
     'src/config.js',
     'src/data/generals.js',
     'src/data/roster_ext.js',
+    'src/data/roster_catalog_200.js',
     'src/engine/assets.js',
     'src/engine/audio.js',
   ].forEach((f) => loadInto(sandbox, f));
@@ -81,16 +82,33 @@ function main() {
     bgm_epitaph: { name: '挽歌铭文专曲', synthKey: 'epitaph' },
   };
 
+  const ARCHETYPE_NAMES = {
+    arch_general_heavy: '重甲武将原型底图',
+    arch_general_light: '轻骑锐将原型底图',
+    arch_general_old: '宿将老臣原型底图',
+    arch_strategist: '军师谋士原型底图',
+    arch_civil_official: '文官治吏原型底图',
+    arch_scribe: '学士史官原型底图',
+    arch_frontier: '边疆部帅原型底图',
+    arch_commoner: '乡野士民原型底图',
+  };
+
+  const task14Resolved = new Set(
+    (TSG.Assets.TASK14_PORTRAIT_IDS || []).map((tid) => TSG.Assets.resolveAssetId(tid))
+  );
+
   const rows = [];
   const reviewData = {
     generatedAt: new Date().toISOString(),
     assetVersion: TSG.Assets.getAssetVersion(),
     portraits: [],
+    archetypes: [],
     battle2f: [],
     backgrounds: [],
     audio: [],
     summary: {
       portraits: { total: 0, ready: 0, previewReady: 0, pendingP1: 0, missing: 0 },
+      archetypes: { total: 0, ready: 0, previewReady: 0, missing: 0 },
       battle2f: { total: 0, ready: 0, previewReady: 0, missing: 0 },
       backgrounds: { total: 0, ready: 0, previewReady: 0, missing: 0 },
       audio: { total: 0, ready: 0, previewReady: 0, missing: 0 },
@@ -108,11 +126,12 @@ function main() {
 
   for (const id of portraitKeys) {
     const pc = catalog.portraits[id];
-    const gMeta = gens[id] || ext[id] || SIDE_NAMES[id] || {};
+    const rcMeta = TSG.RosterCatalog && TSG.RosterCatalog.getById ? TSG.RosterCatalog.getById(id) : null;
+    const gMeta = gens[id] || ext[id] || SIDE_NAMES[id] || rcMeta || {};
     const name = gMeta.name || id;
     const faction = gMeta.faction || 'other';
     const sourcePool = gens[id] && ext[id] ? 'generals+roster_ext'
-      : (gens[id] ? 'generals' : (ext[id] ? 'roster_ext' : (SIDE_NAMES[id] ? SIDE_NAMES[id].source : 'catalog')));
+      : (gens[id] ? 'generals' : (ext[id] ? 'roster_ext' : (SIDE_NAMES[id] ? SIDE_NAMES[id].source : (rcMeta ? ('roster_catalog_' + rcMeta.roleTier) : 'catalog'))));
 
     const diskReady = existsRel(pc.path);
     const previewPath = 'preview/output/portraits/' + id + '.jpg';
@@ -153,12 +172,46 @@ function main() {
       });
     }
 
+    const noteParts = [];
+    if (pStatus === 'pending_p1') noteParts.push('P1暂缓清单');
+    if (SIDE_NAMES[id]) noteParts.push('支线预登记');
+    if (id === 'chengong') noteParts.push('Task14核对(别名chen_gong)');
+    else if (id === 'tianyu') noteParts.push('Task14核对');
+    else if (task14Resolved.has(id)) noteParts.push('Task14新增正史名人');
+
     rows.push([
       'portrait_and_sprite', pc.tier, id, name, faction, sourcePool,
       pStatus, pc.path,
       bNeeded ? 'yes' : 'no', bStatus, bNeeded ? bc.path : '',
       '', '',
-      pStatus === 'pending_p1' ? 'P1暂缓清单' : (SIDE_NAMES[id] ? '支线预登记' : ''),
+      noteParts.join(';'),
+    ]);
+  }
+
+  // 1b. 通用原型底图（8 张）
+  for (const ak of Object.keys(catalog.archetypes || {})) {
+    const aEntry = catalog.archetypes[ak];
+    const diskReady = existsRel(aEntry.path);
+    const previewPath = 'preview/output/portraits/archetypes/' + ak + '.jpg';
+    const previewReady = !diskReady && existsRel(previewPath);
+    const status = diskReady ? 'ready' : (previewReady ? 'preview_ready' : 'missing');
+
+    reviewData.summary.archetypes.total++;
+    if (status === 'ready') reviewData.summary.archetypes.ready++;
+    else if (status === 'preview_ready') reviewData.summary.archetypes.previewReady++;
+    else reviewData.summary.archetypes.missing++;
+
+    reviewData.archetypes.push({
+      id: ak, name: ARCHETYPE_NAMES[ak] || ak, tier: aEntry.tier,
+      status, targetPath: aEntry.path,
+      previewPath: previewReady ? previewPath : (diskReady ? aEntry.path : null),
+    });
+
+    rows.push([
+      'archetype_base', aEntry.tier, ak, ARCHETYPE_NAMES[ak] || ak, 'shared', 'task14_archetype',
+      '', '', 'no', 'not_required', '',
+      status, aEntry.path,
+      'Task14非名人原型微调底图',
     ]);
   }
 

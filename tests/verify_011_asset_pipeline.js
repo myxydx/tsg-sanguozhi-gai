@@ -60,14 +60,15 @@ function makeSandbox(protocol) {
 }
 
 function main() {
-  // 1. CATALOG 容量与预登记校验
+  // 1. CATALOG 容量与预登记校验（Task 14.2 扩展至 85 立绘 + 8 原型底图）
   const httpsEnv = makeSandbox('https:');
-  ['src/config.js', 'src/data/generals.js', 'src/data/roster_ext.js', 'src/engine/assets.js', 'src/engine/audio.js'].forEach((f) => loadInto(httpsEnv, f));
+  ['src/config.js', 'src/data/generals.js', 'src/data/roster_ext.js', 'src/data/roster_catalog_200.js', 'src/engine/assets.js', 'src/engine/audio.js'].forEach((f) => loadInto(httpsEnv, f));
   const A = httpsEnv.TSG.Assets;
   const catSum = A.getCatalogSummary();
-  assert.strictEqual(catSum.portraits.total, 67, `Expected 67 catalog portraits, got ${catSum.portraits.total}`);
+  assert.strictEqual(catSum.portraits.total, 85, `Expected 85 catalog portraits, got ${catSum.portraits.total}`);
   assert.strictEqual(catSum.portraits.ready, 19);
   assert.strictEqual(catSum.portraits.pendingP1, 5);
+  assert.strictEqual(catSum.archetypes.total, 8, `Expected 8 archetype bases, got ${catSum.archetypes.total}`);
   assert.strictEqual(catSum.battle.total, 36, `Expected 36 catalog battle 2f sprites, got ${catSum.battle.total}`);
   assert.strictEqual(catSum.battle.ready, 6);
   assert.strictEqual(catSum.bg.total, 12, `Expected 12 catalog backgrounds, got ${catSum.bg.total}`);
@@ -118,7 +119,7 @@ function main() {
   const csvPath = path.join(ROOT, 'docs', 'ASSET_PRODUCTION_MATRIX.csv');
   assert.ok(fs.existsSync(csvPath), 'ASSET_PRODUCTION_MATRIX.csv must exist');
   const csvLines = fs.readFileSync(csvPath, 'utf8').trim().split(/\r?\n/);
-  assert.strictEqual(csvLines.length, 1 + 67 + 12 + 8, `Expected 88 CSV lines (header+67+12+8), got ${csvLines.length}`);
+  assert.strictEqual(csvLines.length, 1 + 85 + 8 + 12 + 8, `Expected 114 CSV lines (header+85+8+12+8), got ${csvLines.length}`);
   assert.ok(fs.existsSync(path.join(ROOT, 'preview', 'asset_review_data.js')), 'preview/asset_review_data.js must exist');
 
   // 5. 离线洗图脚本自测
@@ -135,13 +136,13 @@ function main() {
   assert.strictEqual(/\bfetch\s*\(/.test(html), false, 'asset_review.html must not call fetch()');
   assert.strictEqual(/\bgetImageData\s*\(/.test(html), false, 'asset_review.html must not call getImageData()');
 
-  // 7. 6 文件文案扫描报告校验
+  // 7. 7 文件文案扫描报告校验（含 Task 14.4 roster_catalog_200.js）
   const taPath = path.join(ROOT, 'tests', 'reports', 'text_audit_latest.json');
   assert.ok(fs.existsSync(taPath), 'text_audit_latest.json must exist');
   const ta = JSON.parse(fs.readFileSync(taPath, 'utf8'));
   assert.strictEqual(ta.readOnly, true);
-  assert.strictEqual(ta.filesScanned.length, 6);
-  assert.strictEqual(ta.summary.p0Count, 0, 'Task 12.1 must keep 0 P0 findings across all 6 files');
+  assert.strictEqual(ta.filesScanned.length, 7);
+  assert.strictEqual(ta.summary.p0Count, 0, 'Must keep 0 P0 findings across all 7 files');
   assert.ok(ta.summary.p1Count > 0, 'Scanner must still report P1 context findings');
 
   console.log('verify_011_asset_pipeline PASS', JSON.stringify({

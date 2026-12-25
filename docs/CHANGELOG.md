@@ -30,6 +30,21 @@
 
 ---
 
+## [v1.0.13-task014] - 2026-12-25
+
+> 执行 `SYNC_HUB [TASK-14] 220+ 正史名册扩充、名人立绘目录登记与非名人原型微调渲染器`（隔离分支 `feat/agy-task14-roster220`，基线 `836dc80`）。
+
+### 新增与完善 (Added & Changed)
+- **14.1 220+ 正史名册独立数据层**（`src/data/roster_catalog_200.js`、`index.html`）：新增零依赖 IIFE 模块 `window.TSG.RosterCatalog`，在保留既有 60 名 L1 核心将顺序与映射零改动的基础上，扩充至 **244 名** 正史记载人物（`L1: 60 / L2: 76 / L3: 64 / L4: 44`；典出 `SGZ: 196 / PEIZHU: 24 / HYGZ: 24`），统一 11 项 Schema（`id/name/courtesy/faction/roleTier/histSource/chapterSpan/origin/bioShort/archetype/variantSeed`），100% 唯一 ID 与姓名，严格独立于 `src/data/generals.js` 战斗数值表。
+- **14.2 20 名正史名人立绘登记与 8 原型底图矩阵刷新**（`src/engine/assets.js`、`src/data/roster_ext.js`、`tools/export_asset_matrix.js`、`docs/ASSET_PRODUCTION_MATRIX.csv`、`preview/asset_review_data.js`）：预登记全部 20 位高权重正史名人（18 项新增 `planned`、`tianyu` 保持 `pending_p1`、`chen_gong` 别名指向既有 `chengong`）与 8 张通用原型底图键位 `assets/portraits/archetypes/arch_*.jpg`（`CATALOG.portraits` 67→85，`CATALOG.archetypes` 8），未落盘项零 404 静默降级；缺口表刷新至 113 行数据。
+- **14.3 非名人原型微调合成渲染器**（`src/engine/portrait_variants.js`、`src/engine/renderer.js`、`index.html`）：实现 `TSG.PortraitVariants` 确定性离屏 Canvas 合成器，仅使用 `drawImage()`、`fillRect()` 与 `globalCompositeOperation`（零像素缓冲读取、零 `fetch()`，100% `file://` 安全），支持 8 类原型底图与程序化像素剪影兜底，按 `faction` 与 `variantSeed` 叠加阵营色带、冠饰、须发与背景暗纹并缓存复用。
+- **14.4 图鉴分级筛选、城内 NPC 接线与 7 文件文案审计**（`src/scenes/chronicle_ui.js`、`src/scenes/town_walk.js`、`tools/scan_text_audit.js`、`tests/verify_014_roster220_and_variants.js`）：`［将录］` 页签新增层级（`全部/L1核心/L2敌将/L3文吏/L4群像`）与势力（`全/蜀/魏/吴/晋/群`）双维筛选及可点击热区；`town_walk.js` 为非名将城内 NPC 接入原型微调立绘解析并在招募/入城时同步 `markSeen`；`tools/scan_text_audit.js` 扩展覆盖 `src/data/roster_catalog_200.js`（全 7 文件 **`P0 = 0`**、`P1 = 18`）；新增 `verify_014_roster220_and_variants.js`（全套 **`18/18 PASS`**）；`sim_balance.js`（种子 42，1620 场）与 Task 13 基线逐项一致零回归。
+
+### 数据结构与存档兼容性 (Data & Save Compatibility)
+- 是否变更 `TSG.Game.state` 字段：否（严守旧档兼容与战斗数值隔离）。
+
+---
+
 ## [v1.0.12-task013] - 2026-12-25
 
 > 执行 `SYNC_HUB [TASK-13] 质感打磨与 FC 原版还原专项（Polish Pass）`（隔离分支 `feat/agy-task13-polish`，基线 `c225153`）。

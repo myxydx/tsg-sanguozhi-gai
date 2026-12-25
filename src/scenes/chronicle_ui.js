@@ -10,6 +10,8 @@
     verdictIdx: 0,
     dispatchIdx: 0,
     rosterIdx: 0,
+    rosterTierFilter: 'ALL',    // 'ALL' | 'L1' | 'L2' | 'L3' | 'L4'
+    rosterFactionFilter: 'ALL', // 'ALL' | 'shu' | 'wei' | 'wu' | 'jin' | 'qun'
     storyCursor: 0,
     activeNote: null, // TSG.HIST_NOTES[id]
 
@@ -18,8 +20,26 @@
       this.verdictIdx = 0;
       this.dispatchIdx = 0;
       this.rosterIdx = 0;
+      this.rosterTierFilter = 'ALL';
+      this.rosterFactionFilter = 'ALL';
       this.storyCursor = 0;
       this.activeNote = null;
+    },
+
+    setRosterFilter: function (tier, faction) {
+      if (tier !== undefined && tier !== null) this.rosterTierFilter = tier;
+      if (faction !== undefined && faction !== null) this.rosterFactionFilter = faction;
+      this.rosterIdx = 0;
+    },
+
+    getFilteredRosterEntries: function () {
+      if (TSG.RosterCatalog && typeof TSG.RosterCatalog.filter === 'function') {
+        return TSG.RosterCatalog.filter({
+          roleTier: this.rosterTierFilter || 'ALL',
+          faction: this.rosterFactionFilter || 'ALL',
+        });
+      }
+      return (TSG.Roster && TSG.Roster.getAllEntries) ? TSG.Roster.getAllEntries() : [];
     },
 
     getUnlockedHistNotes: function (state) {
@@ -155,10 +175,13 @@
       this.drawBambooSkin(ctx, bx, by, bw, bh);
       ren.drawText(ctx, '季 汉 本 纪 · 史 官 竹 简', W / 2, by + 16, '#C8A252', 23, 'center', true);
       var dispatches = this.getDispatchesList(state);
-      var rosterEntries = (TSG.Roster && TSG.Roster.getAllEntries) ? TSG.Roster.getAllEntries() : [];
+      var rosterEntries = this.getFilteredRosterEntries();
+      var rosterCatalogTotal = (TSG.RosterCatalog && TSG.RosterCatalog.getStats)
+        ? TSG.RosterCatalog.getStats().total
+        : rosterEntries.length;
       var rosterCounts = (TSG.Roster && TSG.Roster.getCounts) ? TSG.Roster.getCounts(state) : { seen: 0, total: rosterEntries.length };
       var seenMap = (state && state.rosterSeen) || {};
-      ren.drawText(ctx, '谥评：【' + ep.title + '】  |  直书 ' + ch.honest + ' · 润色 ' + ch.spin + '  |  密信 ' + dispatches.length + '  |  将录 ' + rosterCounts.seen + '/' + rosterCounts.total, W / 2, by + 48, '#E6DEC8', 13, 'center', false);
+      ren.drawText(ctx, '谥评：【' + ep.title + '】  |  直书 ' + ch.honest + ' · 润色 ' + ch.spin + '  |  密信 ' + dispatches.length + '  |  将录 ' + rosterCounts.seen + '/' + rosterCounts.total + ' · 史册 ' + rosterCatalogTotal, W / 2, by + 48, '#E6DEC8', 13, 'center', false);
 
       // 顶部页签：[本纪] / [密信] / [将录] / [史传]
       var storySt = (state.storyState && TSG.StoryState && TSG.StoryState.normalize)
@@ -345,30 +368,99 @@
         }
         ren.drawText(ctx, '↑/↓ 选信   ←/→ 切页签   H / Esc 收卷', W / 2, by + bh - 34, '#B8B09A', 12, 'center');
       } else if (this.tab === 'roster') {
-        // [将录] 群雄名册（含主线名将与外延名册）
+        // [将录] 220+ 正史名册分级筛选（L1 核心名将 / L2 敌将 / L3 文吏 / L4 群像 + 势力）
+        var tierPills = [
+          { id: 'ALL', label: '全部', w: 54 },
+          { id: 'L1', label: 'L1核心', w: 68 },
+          { id: 'L2', label: 'L2敌将', w: 68 },
+          { id: 'L3', label: 'L3文吏', w: 68 },
+          { id: 'L4', label: 'L4群像', w: 68 },
+        ];
+        var fpx = bx + 24, fpy = by + 106, fph = 22;
+        for (var tpi = 0; tpi < tierPills.length; tpi++) {
+          var tp = tierPills[tpi];
+          var tpAct = (this.rosterTierFilter || 'ALL') === tp.id;
+          ctx.fillStyle = tpAct ? 'rgba(200, 162, 82, 0.28)' : 'rgba(14, 13, 12, 0.78)';
+          ctx.fillRect(fpx, fpy, tp.w, fph);
+          ctx.strokeStyle = tpAct ? '#C8A252' : '#6A5B3A';
+          ctx.lineWidth = tpAct ? 1.5 : 1;
+          ctx.strokeRect(fpx + 0.5, fpy + 0.5, tp.w - 1, fph - 1);
+          ren.drawText(ctx, tp.label, fpx + tp.w / 2, fpy + 4, tpAct ? '#C8A252' : '#B8B09A', 11, 'center', tpAct);
+          if (TSG.UIHitbox) {
+            (function (tid) {
+              TSG.UIHitbox.register('chronicle_tier_' + tid, fpx, fpy, tp.w, fph, function () {
+                self.setRosterFilter(tid, undefined);
+              });
+            })(tp.id);
+          }
+          fpx += tp.w + 6;
+        }
+        var facPills = [
+          { id: 'ALL', label: '全' },
+          { id: 'shu', label: '蜀' },
+          { id: 'wei', label: '魏' },
+          { id: 'wu', label: '吴' },
+          { id: 'jin', label: '晋' },
+          { id: 'qun', label: '群' },
+        ];
+        var facStartX = bx + bw - 24 - (facPills.length * 42 + (facPills.length - 1) * 6);
+        for (var fpi = 0; fpi < facPills.length; fpi++) {
+          var fp = facPills[fpi];
+          var fbx = facStartX + fpi * 48;
+          var fpAct = (this.rosterFactionFilter || 'ALL') === fp.id;
+          ctx.fillStyle = fpAct ? 'rgba(90, 143, 123, 0.30)' : 'rgba(14, 13, 12, 0.78)';
+          ctx.fillRect(fbx, fpy, 42, fph);
+          ctx.strokeStyle = fpAct ? '#5A8F7B' : '#6A5B3A';
+          ctx.lineWidth = fpAct ? 1.5 : 1;
+          ctx.strokeRect(fbx + 0.5, fpy + 0.5, 41, fph - 1);
+          ren.drawText(ctx, fp.label, fbx + 21, fpy + 4, fpAct ? '#E6DEC8' : '#B8B09A', 11, 'center', fpAct);
+          if (TSG.UIHitbox) {
+            (function (fid) {
+              TSG.UIHitbox.register('chronicle_fac_' + fid, fbx, fpy, 42, fph, function () {
+                self.setRosterFilter(undefined, fid);
+              });
+            })(fp.id);
+          }
+        }
+
+        var tierLabelMap = { L1: 'L1核心', L2: 'L2敌将', L3: 'L3文吏', L4: 'L4群像' };
+        var srcLabelMap = { SGZ: '《三国志》', PEIZHU: '裴注', HYGZ: '《华阳国志》' };
+        var archLabelMap = {
+          arch_general_heavy: '重甲武将',
+          arch_general_light: '轻骑锐将',
+          arch_general_old: '宿将老臣',
+          arch_strategist: '军师谋士',
+          arch_civil_official: '文官治吏',
+          arch_scribe: '学士史官',
+          arch_frontier: '边疆部帅',
+          arch_commoner: '乡野士民',
+        };
+
         if (rosterEntries.length === 0) {
-          ren.drawText(ctx, '名册尚未收录武将数据。', W / 2, by + 250, '#B8B09A', 15, 'center');
+          ren.drawText(ctx, '当前筛选条件下无匹配名册人物。', W / 2, by + 260, '#B8B09A', 15, 'center');
         } else {
           if (this.rosterIdx >= rosterEntries.length) this.rosterIdx = 0;
           if (this.rosterIdx < 0) this.rosterIdx = rosterEntries.length - 1;
           var rListW = 248;
-          var rPage = 10;
+          var rPage = 9;
           var rStart = Math.max(0, Math.min(Math.max(0, rosterEntries.length - rPage), this.rosterIdx - 4));
           if (rosterEntries.length <= rPage) rStart = 0;
           var rSlice = rosterEntries.slice(rStart, rStart + rPage);
           for (var ri = 0; ri < rSlice.length; ri++) {
             var re = rSlice[ri];
             var absIdx = rStart + ri;
-            var rSeen = !!seenMap[re.id];
-            var ryRow = by + 114 + ri * 33;
+            var isL1Row = !re.roleTier || re.roleTier === 'L1';
+            var rSeen = isL1Row ? !!seenMap[re.id] : true;
+            var ryRow = by + 136 + ri * 33;
             var rSel = absIdx === this.rosterIdx;
             var facMeta = (TSG.FACTION_META && TSG.FACTION_META[re.faction]) || { name: '群', color: '#8f9db5' };
             ctx.fillStyle = rSel ? 'rgba(200, 162, 82, 0.22)' : 'rgba(230, 222, 200, 0.04)';
             ctx.fillRect(bx + 24, ryRow, rListW, 29);
             ctx.strokeStyle = rSel ? '#C8A252' : 'rgba(140, 109, 50, 0.35)';
             ctx.strokeRect(bx + 24.5, ryRow + 0.5, rListW - 1, 28);
+            var rowTag = isL1Row ? (re.isExt ? '·L1外延' : '') : ('·' + re.roleTier);
             var rowLabel = rSeen
-              ? ((rSel ? '▶ ' : '') + '[' + facMeta.name + '] ' + re.name + (re.isExt ? ' ·外延' : ''))
+              ? ((rSel ? '▶ ' : '') + '[' + facMeta.name + '] ' + re.name + rowTag)
               : ((rSel ? '▶ ' : '') + '？？？ · 未逢');
             ren.drawText(ctx, rowLabel, bx + 32, ryRow + 7, rSeen ? (rSel ? '#C8A252' : '#E6DEC8') : '#7D7666', 12, 'left', rSel);
             if (TSG.UIHitbox) {
@@ -380,29 +472,36 @@
             }
           }
           var curR = rosterEntries[this.rosterIdx];
-          var rSeenCur = !!seenMap[curR.id];
-          var rdx = bx + 286, rdy = by + 114, rdw = bw - 310, rdh = bh - 210;
+          var isCurL1 = !curR.roleTier || curR.roleTier === 'L1';
+          var rSeenCur = isCurL1 ? !!seenMap[curR.id] : true;
+          var rdx = bx + 286, rdy = by + 136, rdw = bw - 310, rdh = bh - 208;
           ctx.fillStyle = 'rgba(14, 13, 12, 0.85)';
           ctx.fillRect(rdx, rdy, rdw, rdh);
           ctx.strokeStyle = '#8C6D32';
           ctx.strokeRect(rdx + 0.5, rdy + 0.5, rdw - 1, rdh - 1);
           if (rSeenCur) {
             var curFac = (TSG.FACTION_META && TSG.FACTION_META[curR.faction]) || { name: '群雄', color: '#8f9db5' };
-            var ttMeta = (TSG.TROOP_TYPES && TSG.TROOP_TYPES[curR.troopType]) || { name: '步兵' };
-            var wtMeta = (TSG.WEAPON_TYPES && TSG.WEAPON_TYPES[curR.weaponType]) || { name: '兵器' };
             var hasHdReady = !!(TSG.Assets && TSG.Assets.MANIFEST && TSG.Assets.MANIFEST.portraits && TSG.Assets.MANIFEST.portraits[curR.id]);
+            var pTypeTag = hasHdReady ? '高清立绘' : (isCurL1 ? '像素头像' : ('原型·' + (archLabelMap[curR.archetype] || '群像')));
             if (ren.drawPortrait) ren.drawPortrait(ctx, rdx + 18, rdy + 18, 80, curR, { breathAmp: 0 });
             ren.drawText(ctx, curR.name, rdx + 114, rdy + 18, '#C8A252', 20, 'left', true);
-            ren.drawText(ctx, (curR.isExt ? '［外延名册］' : '［主线武将］') + ' · ' + curFac.name + ' · ' + (hasHdReady ? '高清立绘' : '像素头像'), rdx + rdw - 18, rdy + 22, curR.isExt ? '#5A8F7B' : '#A89F8D', 12, 'right', false);
+            ren.drawText(ctx, '［' + (tierLabelMap[curR.roleTier] || 'L1核心') + '］· ' + curFac.name + ' · ' + pTypeTag, rdx + rdw - 18, rdy + 22, isCurL1 ? '#5A8F7B' : '#A89F8D', 11, 'right', false);
             if (curR.courtesy) ren.drawText(ctx, curR.courtesy, rdx + 114, rdy + 48, '#E6DEC8', 12, 'left', false);
-            ren.drawText(ctx, '武 ' + curR.str + '   智 ' + curR.int + '   速 ' + curR.spd + '   |   ' + ttMeta.name + ' · ' + wtMeta.name, rdx + 114, rdy + 74, '#C8A252', 12, 'left', false);
+            if (isCurL1) {
+              var ttMeta = (TSG.TROOP_TYPES && TSG.TROOP_TYPES[curR.troopType]) || { name: '步兵' };
+              var wtMeta = (TSG.WEAPON_TYPES && TSG.WEAPON_TYPES[curR.weaponType]) || { name: '兵器' };
+              ren.drawText(ctx, '武 ' + curR.str + '   智 ' + curR.int + '   速 ' + curR.spd + '   |   ' + ttMeta.name + ' · ' + wtMeta.name, rdx + 114, rdy + 74, '#C8A252', 12, 'left', false);
+            } else {
+              ren.drawText(ctx, '典出 ' + (srcLabelMap[curR.histSource] || '《三国志》') + '   |   ' + (curR.chapterSpan || '') + '   |   ' + (curR.origin || ''), rdx + 114, rdy + 74, '#C8A252', 12, 'left', false);
+            }
             ctx.strokeStyle = 'rgba(140, 109, 50, 0.45)';
             ctx.beginPath();
             ctx.moveTo(rdx + 18, rdy + 112);
             ctx.lineTo(rdx + rdw - 18, rdy + 112);
             ctx.stroke();
-            ren.drawText(ctx, '史传小记：', rdx + 18, rdy + 124, '#C8A252', 13, 'left', true);
-            ren.drawWrappedText(ctx, curR.bio, rdx + 18, rdy + 150, rdw - 36, 24, '#E6DEC8', 14, false);
+            var srcStr = srcLabelMap[curR.histSource] || '《三国志》';
+            ren.drawText(ctx, '正史简传（' + srcStr + (curR.origin ? (' · ' + curR.origin) : '') + '）：', rdx + 18, rdy + 124, '#C8A252', 13, 'left', true);
+            ren.drawWrappedText(ctx, curR.bioShort || curR.bio || '史册略载其名。', rdx + 18, rdy + 150, rdw - 36, 24, '#E6DEC8', 14, false);
           } else {
             // Task 13.1 · 未收集武将简洁 FC 剪影占位框
             var silX = Math.round(rdx + rdw / 2 - 40);
@@ -421,7 +520,7 @@
             ren.drawText(ctx, '交锋、招募、委任或完成对应短支线后自动录入。', rdx + rdw / 2, silY + 162, '#7D7666', 12, 'center', false);
           }
         }
-        ren.drawText(ctx, '↑/↓ / 滚轮 浏览   ←/→ 切页签   H / Esc 收卷   已录 ' + rosterCounts.seen + '/' + rosterCounts.total, W / 2, by + bh - 34, '#B8B09A', 12, 'center');
+        ren.drawText(ctx, '↑/↓ / 滚轮 浏览   点击层级/势力筛选   ←/→ 切页签   H / Esc 收卷   当前 ' + rosterEntries.length + '/' + rosterCatalogTotal, W / 2, by + bh - 34, '#B8B09A', 12, 'center');
       } else if (this.tab === 'story') {
         var gateEval = (TSG.StoryFlow && TSG.StoryFlow.evaluateAct4IfGate)
           ? TSG.StoryFlow.evaluateAct4IfGate(storySt)
@@ -583,12 +682,12 @@
           else if (action === 'down') { this.dispatchIdx = (this.dispatchIdx + 1) % list.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
         }
       } else if (this.tab === 'roster') {
-        var rEntries = (TSG.Roster && TSG.Roster.getAllEntries) ? TSG.Roster.getAllEntries() : [];
+        var rEntries = this.getFilteredRosterEntries();
         if (rEntries.length > 0) {
           if (action === 'up') { this.rosterIdx = (this.rosterIdx - 1 + rEntries.length) % rEntries.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
           else if (action === 'down') { this.rosterIdx = (this.rosterIdx + 1) % rEntries.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
-          else if (action === 'pageUp') { this.rosterIdx = (this.rosterIdx - 10 + rEntries.length) % rEntries.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
-          else if (action === 'pageDown') { this.rosterIdx = (this.rosterIdx + 10) % rEntries.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
+          else if (action === 'pageUp') { this.rosterIdx = (this.rosterIdx - 9 + rEntries.length) % rEntries.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
+          else if (action === 'pageDown') { this.rosterIdx = (this.rosterIdx + 9) % rEntries.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
         }
       } else if (this.tab === 'story') {
         var stNorm = (state && state.storyState && TSG.StoryState && TSG.StoryState.normalize)

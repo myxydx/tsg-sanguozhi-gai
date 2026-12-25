@@ -133,6 +133,7 @@ function makeEnv() {
     'src/data/items.js',
     'src/data/generals.js',
     'src/data/roster_ext.js',
+    'src/data/roster_catalog_200.js',
     'src/data/dungeons.js',
     'src/data/maps.js',
     'src/data/story.js',
@@ -149,6 +150,7 @@ function makeEnv() {
     'src/engine/audio.js',
     'src/engine/save.js',
     'src/engine/assets.js',
+    'src/engine/portrait_variants.js',
     'src/engine/sprites.js',
     'src/engine/renderer.js',
     'src/engine/touch.js',
@@ -181,7 +183,7 @@ function main() {
   assert.strictEqual(audit.missingInRoster.length, 0, 'Missing in Roster: ' + audit.missingInRoster.join(','));
   assert.strictEqual(audit.missingInCatalog.length, 0, 'Missing in Catalog: ' + audit.missingInCatalog.join(','));
   assert.strictEqual(audit.rosterTotal, 60, 'Expected 60 named generals in Roster');
-  assert.strictEqual(audit.catalogTotal, 67, 'Expected 67 total portrait entries in CATALOG');
+  assert.strictEqual(audit.catalogTotal, 85, 'Expected 85 total portrait entries in CATALOG (67 + 18 Task 14)');
   const allRoster = TSG.Roster.getAllEntries();
   assert.ok(allRoster.some((e) => e.id === 'huangyueying'), 'huangyueying missing from Roster');
   assert.ok(allRoster.some((e) => e.id === 'tianchou'), 'tianchou missing from Roster');

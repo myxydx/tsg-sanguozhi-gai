@@ -103,12 +103,12 @@ function main() {
   const Pad = env.TSG.Gamepad;
   const Save = env.TSG.Save;
 
-  // 12.1 · 全 6 文件 P0 归零校验
+  // 12.1 · 全 7 文件 P0 归零校验（含 Task 14.4 roster_catalog_200.js）
   const { scanAll } = require('../tools/scan_text_audit.js');
   const audit = scanAll();
-  assert.strictEqual(audit.filesScanned.length, 6);
+  assert.strictEqual(audit.filesScanned.length, 7);
   assert.strictEqual(audit.summary.byFile['src/data/story.js'].p0, 0, 'story.js P0 must be 0');
-  assert.strictEqual(audit.summary.p0Count, 0, 'All 6 story files must have P0=0');
+  assert.strictEqual(audit.summary.p0Count, 0, 'All 7 story/roster files must have P0=0');
 
   // 12.2 · CSS 安全区/防滚动穿透 + 390x844 / 375x667 热区与对白零遮挡
   const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');

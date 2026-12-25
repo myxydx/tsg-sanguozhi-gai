@@ -56,6 +56,27 @@
     zhao_yun: 'zhaoyun',
     cao_cao: 'caocao',
     zhuge_liang: 'zhugeliang',
+    chen_gong: 'chengong',
+  };
+
+  // Task 14.2 · 20 名新增高权重正史名人立绘预登记清单（tianyu 已在 pending_p1，chen_gong 别名指向 chengong）
+  var TASK14_PORTRAIT_IDS = [
+    'xunyou', 'zhongyao', 'cuiyan', 'manchong', 'duji',
+    'chengyu', 'tianyu', 'mazhong', 'zhangyi_ni', 'luoxian',
+    'qiaozhou', 'lvkai', 'zhangzhao', 'guyong', 'buzhi',
+    'heqi', 'zhuhuan', 'chen_gong', 'zhanglu', 'kebineng',
+  ];
+
+  // Task 14.2 · 8 张通用原型底图键位（未落盘前零 404，由 PortraitVariants 兜底渲染）
+  var ARCHETYPE_FILES = {
+    arch_general_heavy: 'assets/portraits/archetypes/arch_general_heavy.jpg',
+    arch_general_light: 'assets/portraits/archetypes/arch_general_light.jpg',
+    arch_general_old: 'assets/portraits/archetypes/arch_general_old.jpg',
+    arch_strategist: 'assets/portraits/archetypes/arch_strategist.jpg',
+    arch_civil_official: 'assets/portraits/archetypes/arch_civil_official.jpg',
+    arch_scribe: 'assets/portraits/archetypes/arch_scribe.jpg',
+    arch_frontier: 'assets/portraits/archetypes/arch_frontier.jpg',
+    arch_commoner: 'assets/portraits/archetypes/arch_commoner.jpg',
   };
 
   var optionalCache = {};
@@ -152,17 +173,28 @@
     Object.keys(PORTRAIT_FILES).forEach(addId);
     PENDING_PORTRAIT_IDS.forEach(addId);
     EXTRA_SIDE_PORTRAITS.forEach(addId);
+    TASK14_PORTRAIT_IDS.forEach(function (tid) { addId(resolveAssetId(tid)); });
 
     for (var i = 0; i < allIds.length; i++) {
       var pid = allIds[i];
       var isReady = Object.prototype.hasOwnProperty.call(PORTRAIT_FILES, pid);
       var isP1 = PENDING_PORTRAIT_IDS.indexOf(pid) >= 0;
+      var isTask14 = TASK14_PORTRAIT_IDS.some(function (t) { return resolveAssetId(t) === pid; });
       portraits[pid] = {
         path: PORTRAIT_FILES[pid] || ('assets/portraits/' + pid + '.jpg'),
-        tier: getTierForId(pid),
+        tier: isTask14 && getTierForId(pid) === 'T3' ? 'T2' : getTierForId(pid),
         status: isReady ? 'ready' : (isP1 ? 'pending_p1' : 'planned'),
       };
     }
+
+    var archetypes = {};
+    Object.keys(ARCHETYPE_FILES).forEach(function (akKey) {
+      archetypes[akKey] = {
+        path: ARCHETYPE_FILES[akKey],
+        tier: 'T2',
+        status: 'planned',
+      };
+    });
 
     var battle = {};
     for (var bi = 0; bi < BATTLE_2F_PLANNED_IDS.length; bi++) {
@@ -196,6 +228,7 @@
 
     return {
       portraits: portraits,
+      archetypes: archetypes,
       battle: battle,
       bg: bg,
       audio: audio,
@@ -225,6 +258,8 @@
       'dengai', 'lukang', 'wudang', 'qiangdi',
     ],
     PENDING_PORTRAIT_IDS: PENDING_PORTRAIT_IDS,
+    TASK14_PORTRAIT_IDS: TASK14_PORTRAIT_IDS,
+    ARCHETYPE_FILES: ARCHETYPE_FILES,
     ID_ALIASES: ID_ALIASES,
     BG_FILES: BG_FILES,
     PLANNED_BG_FILES: PLANNED_BG_FILES,
@@ -236,6 +271,7 @@
       bg: BG_FILES,
       portraits: PORTRAIT_FILES,
       pendingPortraits: PENDING_PORTRAIT_IDS,
+      archetypes: {},
       battle: CORE_BATTLE_FILES,
       tiles: {},
     },
@@ -326,10 +362,16 @@
       }
       return {
         portraits: countBucket(cat.portraits),
+        archetypes: countBucket(cat.archetypes),
         battle: countBucket(cat.battle),
         bg: countBucket(cat.bg),
         audio: countBucket(cat.audio),
       };
+    },
+
+    getArchetypeImage: function (archKey) {
+      if (!archKey) return null;
+      return this.get('archetypes', archKey);
     },
 
     // 将已通过人工预览验收的新素材热登记进运行时 MANIFEST（未登记前严禁盲探 404）
@@ -636,6 +678,11 @@
           var item = pool2[ids[i]];
           if (item && (item.name === rawKey || item.name === key)) return item;
         }
+      }
+      if (TSG.RosterCatalog && typeof TSG.RosterCatalog.getById === 'function') {
+        var rcEntry = TSG.RosterCatalog.getById(key) || TSG.RosterCatalog.getById(rawKey) ||
+          (TSG.RosterCatalog.getByName ? TSG.RosterCatalog.getByName(rawKey) : null);
+        if (rcEntry) return rcEntry;
       }
       if (TSG.CharArtLoader && typeof TSG.CharArtLoader.getEntry === 'function') {
         var cMeta = TSG.CharArtLoader.getEntry(rawKey) || TSG.CharArtLoader.getEntry(key);

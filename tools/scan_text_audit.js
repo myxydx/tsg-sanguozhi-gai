@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Task 11.5 · 全 6 文件文案去污名化与叙事语境静态扫描器（严格只读，绝不修改任何剧本文件）
+ * Task 14.4 · 全 7 文件文案去污名化与叙事语境静态扫描器（严格只读，绝不修改任何剧本文件）
  * 覆盖文件：
  *  - data/story/act1_events.json
  *  - data/story/act2_events.json
@@ -9,6 +9,7 @@
  *  - data/story/act4_events.json
  *  - src/data/story.js
  *  - src/data/story_assets.js
+ *  - src/data/roster_catalog_200.js
  * 分类标签：player_dialogue / code_comment / historical_quote
  * 输出报告：tests/reports/text_audit_latest.json
  */
@@ -25,6 +26,7 @@ const TARGET_FILES = [
   'data/story/act4_events.json',
   'src/data/story.js',
   'src/data/story_assets.js',
+  'src/data/roster_catalog_200.js',
 ];
 
 const RULES = [

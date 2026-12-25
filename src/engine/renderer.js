@@ -2557,7 +2557,7 @@
       var ix = px + 2;
       var iy = py + 2;
       var drewHD = false;
-      if (!o.pixelOnly && portraitId && TSG.Assets && typeof TSG.Assets.drawHDPortrait === 'function') {
+      if (!o.pixelOnly && !o.forceVariant && portraitId && TSG.Assets && typeof TSG.Assets.drawHDPortrait === 'function') {
         drewHD = TSG.Assets.drawHDPortrait(ctx, portraitId, ix, iy, inner, inner, {
           clip: true,
           radius: 0,
@@ -2568,7 +2568,22 @@
         });
         ctx.imageSmoothingEnabled = false;
       }
-      if (!drewHD && TSG.Sprites && typeof TSG.Sprites.drawPortrait === 'function') {
+      var drewVariant = false;
+      if (!drewHD && !o.pixelOnly && TSG.PortraitVariants && typeof TSG.PortraitVariants.drawVariantPortrait === 'function') {
+        var rcMatch = (TSG.RosterCatalog && typeof TSG.RosterCatalog.getById === 'function' && portraitId)
+          ? TSG.RosterCatalog.getById(portraitId)
+          : null;
+        var inCoreOrExt = !!((TSG.GENERALS && portraitId && TSG.GENERALS[portraitId]) ||
+          (TSG.ROSTER_EXT && portraitId && TSG.ROSTER_EXT[portraitId]));
+        var useVariant = !!(o.forceVariant || g._useVariant ||
+          (rcMatch && rcMatch.roleTier !== 'L1') ||
+          (!inCoreOrExt && g.archetype));
+        if (useVariant) {
+          drewVariant = TSG.PortraitVariants.drawVariantPortrait(ctx, rcMatch || g, ix, iy, inner, inner, o);
+          ctx.imageSmoothingEnabled = false;
+        }
+      }
+      if (!drewHD && !drewVariant && TSG.Sprites && typeof TSG.Sprites.drawPortrait === 'function') {
         TSG.Sprites.drawPortrait(ctx, g, ix, iy, inner / 24, { pixelOnly: true });
       }
       ctx.restore();

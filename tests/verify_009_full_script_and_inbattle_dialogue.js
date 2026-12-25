@@ -302,12 +302,12 @@ function main() {
   assert.strictEqual(fs.existsSync(path.join(ROOT, 'package.json')), false);
   assert.strictEqual(fs.existsSync(path.join(ROOT, 'node_modules')), false);
 
-  // Task 11.5 · 升级为全 6 文件文案去污名化扫描器（只读不改剧本）
+  // Task 14.4 · 升级为全 7 文件文案去污名化扫描器（含 roster_catalog_200.js，只读不改剧本）
   const { scanAll } = require('../tools/scan_text_audit.js');
   const auditReport = scanAll();
   fs.mkdirSync(path.join(ROOT, 'tests/reports'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'tests/reports/text_audit_latest.json'), JSON.stringify(auditReport, null, 2), 'utf8');
-  assert.strictEqual(auditReport.filesScanned.length, 6, 'Text audit must scan all 6 story files');
+  assert.strictEqual(auditReport.filesScanned.length, 7, 'Text audit must scan all 7 story/roster files');
   for (const actNum of [1, 2, 3, 4]) {
     const actFile = `data/story/act${actNum}_events.json`;
     assert.strictEqual(auditReport.summary.byFile[actFile].p0, 0, `${actFile} must keep 0 P0 findings`);

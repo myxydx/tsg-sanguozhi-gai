@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T04:25:28.060Z",
+  "generatedAt": "2026-12-25T06:41:31.788Z",
   "readOnly": true,
   "filesScanned": [
     "data/story/act1_events.json",
@@ -7,7 +7,8 @@
     "data/story/act3_events.json",
     "data/story/act4_events.json",
     "src/data/story.js",
-    "src/data/story_assets.js"
+    "src/data/story_assets.js",
+    "src/data/roster_catalog_200.js"
   ],
   "summary": {
     "totalFindings": 18,
@@ -67,6 +68,14 @@
         "player_dialogue": 4,
         "code_comment": 0,
         "historical_quote": 2
+      },
+      "src/data/roster_catalog_200.js": {
+        "total": 0,
+        "p0": 0,
+        "p1": 0,
+        "player_dialogue": 0,
+        "code_comment": 0,
+        "historical_quote": 0
       }
     },
     "p0ByTerm": {}

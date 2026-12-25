@@ -377,7 +377,54 @@
     ];
   }
 
+  function resolveNpcPortrait(speaker, town, state) {
+    if (!speaker) return null;
+    if (TSG.Assets && typeof TSG.Assets.resolveSpeaker === 'function') {
+      var found = TSG.Assets.resolveSpeaker(speaker);
+      if (found) return found;
+    }
+    if (TSG.GENERALS) {
+      var gKeys = Object.keys(TSG.GENERALS);
+      for (var gi = 0; gi < gKeys.length; gi++) {
+        if (TSG.GENERALS[gKeys[gi]].name === speaker) {
+          return TSG.GENERALS[gKeys[gi]];
+        }
+      }
+    }
+    if (speaker === '调查' || speaker === '发现私藏') return null;
+    var archMap = {
+      '村中老者': 'arch_commoner',
+      '渡口老渔翁': 'arch_commoner',
+      '宿屋掌柜': 'arch_commoner',
+      '酒馆掌柜': 'arch_commoner',
+      '京都学士': 'arch_scribe',
+      '郡中长老': 'arch_civil_official',
+      '守关校尉': 'arch_general_light',
+      '巡城甲士': 'arch_general_light',
+      '哨兵队长': 'arch_general_light',
+      '巡林乡勇': 'arch_general_light',
+      '水师哨卒': 'arch_general_light',
+      '禁卫军官': 'arch_general_light',
+      '山寨老卒': 'arch_general_old',
+    };
+    var arch = archMap[speaker] || 'arch_commoner';
+    var tid = (town && town.id) || 'town';
+    var owner = (state && state.townOwners && state.townOwners[tid]) || 'qun';
+    var seed = (TSG.PortraitVariants && TSG.PortraitVariants.computeHash)
+      ? (TSG.PortraitVariants.computeHash(tid + '_' + speaker, 0) % 9973) + 1
+      : ((tid.length * 31 + speaker.length * 17) % 997) + 1;
+    return {
+      id: 'npc_' + tid + '_' + speaker,
+      name: speaker,
+      faction: owner,
+      archetype: arch,
+      variantSeed: seed,
+      _useVariant: true,
+    };
+  }
+
   TSG.TownWalkScene = {
+    resolveNpcPortrait: resolveNpcPortrait,
     state: null,
     town: null,
     styleKey: 'village',
@@ -472,6 +519,9 @@
             n.unit = p1;
           }
         });
+      }
+      if (gameState && gameState.governors && town && gameState.governors[town.id] && TSG.Roster && TSG.Roster.markSeen) {
+        TSG.Roster.markSeen(gameState, gameState.governors[town.id]);
       }
       if (TSG.Audio) TSG.Audio.playBGM('town');
     },
@@ -621,6 +671,7 @@
                 else { st.reserves = st.reserves || []; st.reserves.push(newGen); }
               }
               st.recruitedBrothers[gidRec] = true;
+              if (TSG.Roster && TSG.Roster.markSeen) TSG.Roster.markSeen(st, gidRec);
               selfRec.npcs = selfRec.npcs.filter(function (item) { return item !== npc; });
               if (TSG.Audio) TSG.Audio.playSFX('levelUp');
               if (TSG.Game && TSG.Game.toast) TSG.Game.toast('「' + (gidRec === 'zhangfei' ? '张飞' : '关羽') + '」加入了队伍！');
@@ -1018,16 +1069,7 @@
 
       if (this.mode === 'dialog' && this.dialogQueue.length > 0) {
         var line = this.dialogQueue[0];
-        var speakerGen = (TSG.Assets && TSG.Assets.resolveSpeaker) ? TSG.Assets.resolveSpeaker(line.speaker) : null;
-        if (!speakerGen && TSG.GENERALS) {
-          var gKeys = Object.keys(TSG.GENERALS);
-          for (var gi = 0; gi < gKeys.length; gi++) {
-            if (TSG.GENERALS[gKeys[gi]].name === line.speaker) {
-              speakerGen = TSG.GENERALS[gKeys[gi]];
-              break;
-            }
-          }
-        }
+        var speakerGen = resolveNpcPortrait(line.speaker, this.town, this.state);
         ren.drawBox(ctx, 20, H - 154, W - 40, 134);
         var textX = 44;
         var maxW = W - 108;
