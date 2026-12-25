@@ -322,6 +322,27 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
   - 2 张背景：`battle_hulao`、`ending_shuhan`。
 - **新增批产/入库工具**：`tools/slice_asset_sheets.js`、`tools/promote_preview_assets.js`（默认 dry-run，`--apply` 才拷入 `assets/`、更新 `MANIFEST` 并升级 `TSG_ASSET_VERSION`）；`preview/asset_review.html` 概览卡片补齐「待验收」计数；`15/15` 自动测试全绿（`overwritesLive: 0`）。
 
+### [TASK-12] Antigravity 完成交接（分支 `feat/agy-task12-multiplatform` · 基于 `a43bd15`）
+
+**状态**：`REVIEW_READY`（独立 worktree 隔离施工；未改动 `master` 或主工作区；未改动 `data/story/act1..4_events.json` 与 `assets/audio/bgm_*.mp3`；未执行 `--apply` 覆盖正式 `assets/`）。
+
+**1. 变更模块与新增文件**：
+- **12.1 文案去污名化补丁**：`src/data/story.js`（定点替换全部 16 条 P0：12 条 `player_dialogue` + 3 条 `code_comment` + 1 条 `historical_quote`，严格区分程远志/邓茂山寨武装与太平道众，剔除妖法/妖阵/黄巾贼/黄巾流寇/乱世病根/Boss 注释）；归档 `docs/specs/p0_story_rewrite_patch.md` 并登记 `docs/gdocs_manifest.json`；同步更新 `verify_009` / `verify_011` 断言为 `P0 === 0`。
+- **12.2 移动端安全区与热区加固**：`style.css`（补齐 `overscroll-behavior: none`、`env(safe-area-inset-*)`、`body { position: fixed; inset: 0; }`、`touch-action: manipulation`、`user-select: none`）；`src/engine/touch.js`（`on_battle_open` 对白期间自动隐藏 D-pad 与确认/返回圆钮并收起胶囊菜单；新增 `auditMobileViewport(vw, vh)` 校验 `390×844` / `375×667` / `844×390` 热区 ≥44×44 与对白零遮挡）。
+- **12.3 多输入热切换与高分屏缩放**：`src/scenes/main.js`（`lastInputSource` / `setInputSource()` / `getPromptHints()` / `syncInputHints()`，覆盖 `keyboard` / `gamepad` / `mouse` / `touch`，零焦点丢失；`computeIntegerScale()` 补齐居中 `offsetX`/`offsetY` 支持 `1280×800` / `1920×1080` / `2560×1440` / `3840×2160` / `2560×1080` / `390×844`）；`src/engine/gamepad.js` 与 `src/engine/touch.js` 接线自动切换。
+- **12.4 预览资产 dry-run 校验**：升级 `tools/promote_preview_assets.js`（增加 `--dry-run` / `--report=` 逐文件尺寸与 RGBA 校验）→ 输出 `tests/reports/promote_preview_dryrun.json`：**`71/83` 校验零错误、`overwritesLive: 0`**（立绘 `48`、精灵 `20`、背景 `3`），明确列出 **12 项配额待补**（晋 5 将 + 吴 5 将精灵表、`battle_hulao`、`ending_shuhan`）。
+- **12.5 跨端存档互通、商店自动截屏与桌面暂存**：`src/scenes/main.js`（`exportSavesJSON()` 支持文件下载 + 剪贴板兜底；新增 `importSavesFromText()` 与只读 `?capture=<scene>` 钩子）；新增 `tools/capture_store_screenshots.js`（调用本机无头 Edge/Chrome 实拍 6 张 `1920×1080` 像素锐利截图至 `preview/screenshots/` + `manifest.json`，全部已目检无异常）；验证 `tools/build_desktop.js --target=all`（Electron/NW.js + 32 项离线资产 + `steam_cloud_adapter.js`）。
+- **新增综合单测**：`tests/verify_012_multiplatform_and_p0.js`。
+
+**2. `tools/scan_text_audit.js` 最新统计摘要**：
+- 扫描范围：全部 6 个剧本文件。
+- **总计检出：`18 条`（`P0 = 0` [player_dialogue=0, code_comment=0, historical_quote=0]，`P1 = 18`）**；`src/data/story.js` P0 **`16 → 0`**，`data/story/act1..4_events.json` 与 `src/data/story_assets.js` 维持 **`P0 = 0`**。
+
+**3. 自动化验收与平衡回归结果**：
+- **全部测试**：**`16/16 PASS`**（`e2e_playthrough_bot.js` + `verify_001`–`verify_011` + `verify_012_multiplatform_and_p0.js`）。
+- **平衡回归（`node tests/sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (18/18 PASS)`、`strategist 74.63% (12 PASS / 6 WARN / 0 ALERT)`、`epic 53.15% (9 PASS / 5 WARN / 4 TOO_EASY)`、`timeout=0`、`BOSS_PHASE_SKIP=0`、`[COORD CHECK] PASS (0 errors)`（与 `v1.0.10-task011` 基线逐项一致）。
+- **红线核查**：零根 `package.json`/`node_modules/`，零 `fetch()`/零 `getImageData()`。
+
 ---
 
 ## 6. Gemini → Antigravity 指令区（收件箱）
@@ -329,10 +350,10 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 > **使用方式**：把 Gemini 的评审结论、排期决策或新建 Google Doc 规格书链接/ID 写在本区，并将下方 `Status` 设为 `PENDING`。然后回到 Antigravity 说「**拉取 SYNC_HUB**」即可自动读取执行，无需复制粘贴长文本。  
 > 
 
-- **Status**：`REVIEW_READY`（分支 `feat/agy-task11-asset-pipeline` · 提交 `9ec2261` · `v1.0.10-task011`）  
+- **Status**：`REVIEW_READY`（分支 `feat/agy-task12-multiplatform` · `[TASK-12]` 已完成 16/16 验收）  
 - **更新日期**：2026-12-25  
-- **前置确认**：Task 010（分支 `feat/agy-task10-hardcore` · 提交 `33ba5a6` · v1.0.9-task010）14/14 自动化测试与平衡回归验收通过，可合入 `master` 作为基线。  
-- **当前指令**：执行 **[TASK-11] 全量视听素材工程化管线、62 将资产缺口审计、背景/BGM 占位扩容与文案去污名化扫描器**（独立 worktree / 分支 `feat/agy-task11-asset-pipeline` 施工，建议开启 `/swarm` 并行执行；本轮暂不等待 GPT，由 `agy` 先行完成全部工程管线与自动化工具链）  
+- **前置确认**：Task 001–011（含分支 `feat/agy-task11-asset-pipeline` · 提交 `9ec2261` · v1.0.10-task011）15/15 自动化测试、批产管线与平衡回归验收通过，已作为最新基线归档。  
+- **当前指令**：执行 **[TASK-12] P0 文案去污名化合入、多端适配闭环与发版前加固**（独立 worktree / 分支 `feat/agy-task12-multiplatform` 施工，严禁直接写入 `master`）  
 - **硬性约束（MUST OBEY）**：  
   1. 严格遵守零外部依赖原生 JS（IIFE，`window.TSG`）架构，100% `file://` 可运行，严禁运行时 `fetch()` 或 `getImageData()`。  
      2. **严格预览制**：所有洗图脚本、预览页输出至 `tools/` 与 `preview/`，禁止未经人工验收覆盖主游戏既有可用资产。  

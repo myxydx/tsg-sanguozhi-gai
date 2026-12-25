@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T02:37:50.898Z",
+  "generatedAt": "2026-12-25T03:31:37.884Z",
   "readOnly": true,
   "filesScanned": [
     "data/story/act1_events.json",
@@ -10,14 +10,14 @@
     "src/data/story_assets.js"
   ],
   "summary": {
-    "totalFindings": 34,
-    "p0Count": 16,
-    "p0DialogueCount": 12,
+    "totalFindings": 18,
+    "p0Count": 0,
+    "p0DialogueCount": 0,
     "p1Count": 18,
     "byCategory": {
-      "player_dialogue": 27,
-      "code_comment": 3,
-      "historical_quote": 4
+      "player_dialogue": 15,
+      "code_comment": 0,
+      "historical_quote": 3
     },
     "byFile": {
       "data/story/act1_events.json": {
@@ -53,12 +53,12 @@
         "historical_quote": 1
       },
       "src/data/story.js": {
-        "total": 24,
-        "p0": 16,
+        "total": 8,
+        "p0": 0,
         "p1": 8,
-        "player_dialogue": 20,
-        "code_comment": 3,
-        "historical_quote": 1
+        "player_dialogue": 8,
+        "code_comment": 0,
+        "historical_quote": 0
       },
       "src/data/story_assets.js": {
         "total": 6,
@@ -69,19 +69,7 @@
         "historical_quote": 2
       }
     },
-    "p0ByTerm": {
-      "黄巾贼": 1,
-      "山贼": 4,
-      "毛贼": 1,
-      "贼人": 1,
-      "狗贼": 1,
-      "Boss": 3,
-      "妖法": 1,
-      "乱世病根": 1,
-      "太平妖术": 1,
-      "妖阵": 1,
-      "黄巾流寇": 1
-    }
+    "p0ByTerm": {}
   },
   "findings": [
     {
@@ -122,138 +110,12 @@
     },
     {
       "file": "src/data/story.js",
-      "line": 14,
-      "severity": "P0",
-      "group": "core_banned",
-      "category": "player_dialogue",
-      "term": "黄巾贼",
-      "snippet": "{ speaker: '张飞', text: '哼！朝廷那些宦官只知道卖官鬻爵，黄巾贼又四处烧杀抢掠，受苦的永远是咱们老百姓！' },"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 33,
-      "severity": "P0",
-      "group": "stigma_qingfeng",
-      "category": "player_dialogue",
-      "term": "山贼",
-      "snippet": "{ speaker: '张飞', text: '哈哈！有大哥和二哥在，前头清风寨那群山贼算个甚！' },"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 40,
-      "severity": "P0",
-      "group": "stigma_qingfeng",
-      "category": "player_dialogue",
-      "term": "毛贼",
-      "snippet": "{ speaker: '张飞', text: '大哥，咱们刚离了桃园村，囊里没几两碎银，甲叶还是涿郡铁匠铺赊来的旧货。不过只要俺们兄弟并肩，清风寨那群毛贼算个甚！' },"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 41,
-      "severity": "P0",
-      "group": "stigma_qingfeng",
-      "category": "player_dialogue",
-      "term": "贼人",
-      "snippet": "{ speaker: '关羽', text: '三弟且收住豪气。燕山南麓峭壁夹道，贼人虽非百战之师，却凭木栅据险。兵法有云：攻其无备，出其不意，切忌轻敌冒进。' },"
-    },
-    {
-      "file": "src/data/story.js",
       "line": 51,
       "severity": "P1",
       "group": "faction_bias",
       "category": "player_dialogue",
       "term": "讨贼",
       "snippet": "{ speaker: '关羽', text: '乱世之中，名义最廉价，利害最真实。昔年诸侯讨贼尚知同心，如今却各自爱惜羽毛，坐看董卓挟玺焚宫、驱民西迁。' },"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 54,
-      "severity": "P0",
-      "group": "core_banned",
-      "category": "player_dialogue",
-      "term": "狗贼",
-      "snippet": "{ speaker: '张飞', text: '对极了！俺老张这丈八蛇矛，不是为了欺负弱小，专敲那些仗势横行的狗贼！虎牢关再险，兄弟三人合战，还怕他吕布不成！' },"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 131,
-      "severity": "P0",
-      "group": "system_jargon",
-      "category": "code_comment",
-      "term": "Boss",
-      "snippet": "// 核心名将 Boss 专属机制战中喝令（5 大 Boss · 文言/半文言庄严气质）"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 136,
-      "severity": "P0",
-      "group": "stigma_zhangjiao",
-      "category": "player_dialogue",
-      "term": "妖法",
-      "snippet": "trigger: '雷云蓄势·妖法降劫',"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 171,
-      "severity": "P0",
-      "group": "system_jargon",
-      "category": "code_comment",
-      "term": "Boss",
-      "snippet": "// 必杀 / 特写切入台词（10 位核心蜀将 + 5 位核心 Boss · 10~18 字铿锵战吼）"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 214,
-      "severity": "P0",
-      "group": "system_jargon",
-      "category": "code_comment",
-      "term": "Boss",
-      "snippet": "// 5 位核心 Boss"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 377,
-      "severity": "P0",
-      "group": "stigma_yellow",
-      "category": "historical_quote",
-      "term": "乱世病根",
-      "snippet": "'《三国演义》开篇叹道：「天下大势，分久必合，合久必分。」中平元年旱荒连岁，涿郡舍旁桑树高五丈余、童童如车盖，贩履织席之子竟怀济世之志。正史里草创艰辛、黄巾犹未尽平；此番桃园结义先破清风、广宗，誓将乱世病根扼于萌芽。',"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 403,
-      "severity": "P0",
-      "group": "stigma_qingfeng",
-      "category": "player_dialogue",
-      "term": "山贼",
-      "snippet": "{ speaker: '张飞', text: '呸！程远志、邓茂这俩山贼凭着燕山陡坡扎起木栅，居高临下放冷箭，害得俺兄弟们吃了个暗亏！' },"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 405,
-      "severity": "P0",
-      "group": "stigma_qingfeng",
-      "category": "player_dialogue",
-      "term": "山贼",
-      "snippet": "{ speaker: '简雍', text: '我方才探得山贼把粮草暗哨藏在附近的「清风山洞」里。先入洞破其粮仓，清风寨守军士气大挫，攻城时敌军兵力便会削减一成五！' },"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 409,
-      "severity": "P0",
-      "group": "stigma_zhangjiao",
-      "category": "player_dialogue",
-      "term": "太平妖术",
-      "snippet": "{ speaker: '简雍', text: '昔年中郎将卢植围广宗久攻不下，皆因张角兄弟借「太平妖术」惑乱军心，更以鹤翼阵两翼包抄，令人防不胜防。' },"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 412,
-      "severity": "P0",
-      "group": "stigma_zhangjiao",
-      "category": "player_dialogue",
-      "term": "妖阵",
-      "snippet": "{ speaker: '刘备', text: '城关地形利于火计，火威可增一成半。先破地宫、饮灵泉净去摄魂迷雾与寒毒，再以烈火破其妖阵！' },"
     },
     {
       "file": "src/data/story.js",
@@ -275,15 +137,6 @@
     },
     {
       "file": "src/data/story.js",
-      "line": 432,
-      "severity": "P0",
-      "group": "stigma_yellow",
-      "category": "player_dialogue",
-      "term": "黄巾流寇",
-      "snippet": "{ speaker: '简雍', text: '徐州素为四战之地，陶谦曾言非玄德公不能安之。如今张辽沉勇、陈宫多智，以鹤翼阵守城，进退皆有章法，远非黄巾流寇可比。' },"
-    },
-    {
-      "file": "src/data/story.js",
       "line": 446,
       "severity": "P1",
       "group": "civilian_cost_check",
@@ -299,15 +152,6 @@
       "category": "player_dialogue",
       "term": "火攻",
       "snippet": "{ speaker: '诸葛亮', text: '江夏北接汉沔、南扼大江，蔡瑁依水寨布下鹤翼阵。此地属「江水」地形，水计威力可增两成，切莫舍长就短强用火攻。' },"
-    },
-    {
-      "file": "src/data/story.js",
-      "line": 524,
-      "severity": "P0",
-      "group": "stigma_qingfeng",
-      "category": "player_dialogue",
-      "term": "山贼",
-      "snippet": "qingfeng: '燕山南麓险峻隘口，两侧峭壁夹道，林深雾重，自古易守难攻。山贼乘黄巾之乱筑寨截道，与山腹暗洞互通粮道，令涿郡南下商旅苦不堪言。风过木栅如泣如诉，唯有胆识过人、善用山势奇策之师，方能劈开这道锁住幽州的铁门。',"
     },
     {
       "file": "src/data/story.js",

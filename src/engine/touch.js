@@ -172,14 +172,19 @@
       return !!(g.settingsOpen || g.chronicleOpen || g.transition || (g.banterQueue && g.banterQueue.length > 0));
     },
 
+    _isBattleOpenDialogue: function () {
+      var g = TSG.Game;
+      return !!(g && g.scene === 'battle' && TSG.Battle && TSG.Battle.active && TSG.Battle.phase === 'openDialogue');
+    },
+
     _shouldShowDpad: function (sceneName) {
-      if (!this.enabled || this._isModalOpen()) return false;
+      if (!this.enabled || this._isModalOpen() || this._isBattleOpenDialogue()) return false;
       if (sceneName !== 'world' && sceneName !== 'town' && sceneName !== 'dungeon') return false;
       return this._getSceneMode(sceneName) === 'explore';
     },
 
     _shouldShowActionBtns: function (sceneName) {
-      if (!this.enabled) return false;
+      if (!this.enabled || this._isBattleOpenDialogue()) return false;
       var g = TSG.Game;
       if (g && (g.settingsOpen || g.chronicleOpen || g.transition)) return false;
       if (sceneName !== 'world' && sceneName !== 'town' && sceneName !== 'dungeon') return false;
@@ -269,6 +274,9 @@
 
       // 桌面非触控模式下的 mouse PointerEvent
       if (isMouse && !this.enabled) {
+        if (type === 'pointerdown' && TSG.Game && typeof TSG.Game.setInputSource === 'function') {
+          TSG.Game.setInputSource('mouse');
+        }
         var mPt = this._touchToLogical(e);
         if (!mPt) return;
         if (type === 'pointermove') {
@@ -345,8 +353,9 @@
 
     handleTouchEvent: function (type, e) {
       if (!this.enabled) return;
-      if (type === 'touchstart' && TSG.Audio && typeof TSG.Audio.unlock === 'function') {
-        TSG.Audio.unlock();
+      if (type === 'touchstart') {
+        if (TSG.Game && typeof TSG.Game.setInputSource === 'function') TSG.Game.setInputSource('touch');
+        if (TSG.Audio && typeof TSG.Audio.unlock === 'function') TSG.Audio.unlock();
       }
       this._lastTouchTime = Date.now();
       if (e && typeof e.preventDefault === 'function') e.preventDefault();
@@ -641,9 +650,57 @@
         this._drawActionBtn(ctx, BTN_CONFIRM, true, confirmPressed);
         this._drawActionBtn(ctx, BTN_CANCEL, false, cancelPressed);
       }
+      if (this._isBattleOpenDialogue() && this.capsuleExpanded) {
+        this.capsuleExpanded = false;
+      }
       if (this._shouldShowCapsule(sceneName)) {
         this._drawCapsule(ctx);
       }
+    },
+
+    // Task 12.2 · 移动端视口热区与 on_battle_open 对白框零遮挡校验
+    auditMobileViewport: function (vw, vh) {
+      var W = (TSG.CONFIG && TSG.CONFIG.WIDTH) || 960;
+      var H = (TSG.CONFIG && TSG.CONFIG.HEIGHT) || 640;
+      var dlgBox = { x: 24, y: 470, w: 912, h: 156 };
+      var controls = [
+        { id: 'dpad', x: DPAD.cx - DPAD.r, y: DPAD.cy - DPAD.r, w: DPAD.r * 2, h: DPAD.r * 2, hiddenInOpenDialogue: true },
+        { id: 'confirm', x: BTN_CONFIRM.cx - BTN_CONFIRM.r, y: BTN_CONFIRM.cy - BTN_CONFIRM.r, w: BTN_CONFIRM.r * 2, h: BTN_CONFIRM.r * 2, hiddenInOpenDialogue: true },
+        { id: 'cancel', x: BTN_CANCEL.cx - BTN_CANCEL.r, y: BTN_CANCEL.cy - BTN_CANCEL.r, w: BTN_CANCEL.r * 2, h: BTN_CANCEL.r * 2, hiddenInOpenDialogue: true },
+        { id: 'capsule', x: CAPSULE.hitX, y: CAPSULE.hitY, w: CAPSULE.hitW, h: CAPSULE.hitH, hiddenInOpenDialogue: false },
+      ].concat(SHORTCUTS.map(function (s) {
+        return { id: 'sc_' + s.id, x: s.x, y: s.y, w: s.w, h: s.h, hiddenInOpenDialogue: true };
+      }));
+      var errors = [];
+      var overlaps = [];
+      for (var i = 0; i < controls.length; i++) {
+        var c = controls[i];
+        if (c.w < MIN_HIT_SIZE || c.h < MIN_HIT_SIZE) {
+          errors.push(c.id + ' hitbox below 44x44: ' + c.w + 'x' + c.h);
+        }
+        if (c.x < 0 || c.y < 0 || (c.x + c.w) > W || (c.y + c.h) > H) {
+          errors.push(c.id + ' out of logical bounds');
+        }
+        if (!c.hiddenInOpenDialogue) {
+          var hit = !(c.x + c.w <= dlgBox.x || c.x >= dlgBox.x + dlgBox.w || c.y + c.h <= dlgBox.y || c.y >= dlgBox.y + dlgBox.h);
+          if (hit) {
+            overlaps.push(c.id);
+            errors.push(c.id + ' overlaps on_battle_open dialogue box');
+          }
+        }
+      }
+      var scaleInfo = (TSG.Game && typeof TSG.Game.computeIntegerScale === 'function')
+        ? TSG.Game.computeIntegerScale(vw, vh, 2, W, H)
+        : null;
+      return {
+        ok: errors.length === 0,
+        viewport: { width: vw, height: vh },
+        isPortrait: vh > vw,
+        scaleInfo: scaleInfo,
+        hitboxes: controls,
+        overlaps: overlaps,
+        errors: errors,
+      };
     },
 
     LAYOUT: {

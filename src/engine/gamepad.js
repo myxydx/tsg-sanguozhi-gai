@@ -195,6 +195,10 @@
       var hasDt = typeof dt === 'number' && isFinite(dt) && dt > 0;
 
       // 菜单/对话/战斗/史册模式下按边沿触发离散方向键；传入正 dt 时支持长按连发
+      var anyDirActive = !!(dirs.up || dirs.down || dirs.left || dirs.right);
+      if (anyDirActive && TSG.Game && typeof TSG.Game.setInputSource === 'function') {
+        TSG.Game.setInputSource('gamepad');
+      }
       if (!isExploreContext(ctx)) {
         var dirKeys = ['up', 'down', 'left', 'right'];
         for (var d = 0; d < dirKeys.length; d++) {
@@ -224,6 +228,9 @@
         var idx = TRACKED_BUTTONS[bi];
         var pressed = isPressed(btns[idx]);
         if (pressed && !this._prevButtons[idx]) {
+          if (TSG.Game && typeof TSG.Game.setInputSource === 'function') {
+            TSG.Game.setInputSource('gamepad');
+          }
           var mapped = getContextAction(idx, ctx);
           if (mapped) dispatchAction(mapped);
         }

@@ -46,6 +46,42 @@
     _lastRuntimeError: null,
     _errorGuardsInstalled: false,
     _bootStartMs: 0,
+    lastInputSource: 'keyboard',
+
+    // Task 12.3 · 多输入源热切换（零焦点重置 + 底部提示同步）
+    setInputSource: function (source) {
+      if (source !== 'keyboard' && source !== 'gamepad' && source !== 'mouse' && source !== 'touch') return this.lastInputSource;
+      if (this.lastInputSource === source) return source;
+      this.lastInputSource = source;
+      this.syncInputHints();
+      return source;
+    },
+
+    getPromptHints: function (sceneName) {
+      var sc = sceneName || this.scene || 'title';
+      var src = this.lastInputSource || 'keyboard';
+      if (src === 'gamepad') {
+        if (sc === 'battle') return '[A] 确认  [B] 撤回  [X] 重复上回合  [Y] 战报  [RB] 变速  [Select] 史册  [Start] 设置';
+        return '[D-Pad/摇杆] 移动  [A] 确认  [B] 返回  [X] 驿站  [Y] 地图  [Select] 史册  [Start] 设置';
+      }
+      if (src === 'touch') {
+        if (sc === 'battle') return '点触选项确认  右上[捷]展开战报/复读  对白点按推进';
+        return '左下摇杆移动  右下[确认/返回]  右上[捷]快捷栏  横屏视野更佳';
+      }
+      if (src === 'mouse') {
+        if (sc === 'battle') return '左键选择指令/目标  右键撤回  滚轮翻页  [L] 战报  [V] 变速';
+        return '左键点选/对话  右键返回  滚轮翻页  [Tab] 地图  [H] 史册';
+      }
+      if (sc === 'battle') return '[方向键/WASD] 选择  [Enter/Z] 确认  [Esc/X] 撤回  [R] 重复  [L] 战报  [V] 变速';
+      return '[方向键/WASD] 移动  [Enter/Z] 确认  [Esc/X] 取消  [T] 驿站  [Tab] 地图  [H] 史册  [O] 设置';
+    },
+
+    syncInputHints: function () {
+      if (typeof document === 'undefined' || !document.querySelector) return;
+      var bar = document.querySelector('.controls-bar');
+      if (!bar) return;
+      bar.textContent = this.getPromptHints(this.scene);
+    },
 
     showFallbackEntry: function (msg) {
       if (typeof document === 'undefined' || !document.getElementById) return;
@@ -103,12 +139,18 @@
         var intScale = Math.floor(rawPhysScale);
         var physDrawW = lw * intScale;
         var physDrawH = lh * intScale;
+        var intCssW = Math.round((physDrawW / ratio) * 100) / 100;
+        var intCssH = Math.round((physDrawH / ratio) * 100) / 100;
         return {
           mode: 'integer',
           integerScale: intScale,
           dpr: ratio,
-          cssW: Math.round((physDrawW / ratio) * 100) / 100,
-          cssH: Math.round((physDrawH / ratio) * 100) / 100,
+          availW: aw,
+          availH: ah,
+          cssW: intCssW,
+          cssH: intCssH,
+          offsetX: Math.max(0, Math.round(((aw - intCssW) * 0.5) * 100) / 100),
+          offsetY: Math.max(0, Math.round(((ah - intCssH) * 0.5) * 100) / 100),
           physDrawW: physDrawW,
           physDrawH: physDrawH,
           aspectRatio: lw / lh,
@@ -121,8 +163,12 @@
         mode: 'fit',
         integerScale: 0,
         dpr: ratio,
+        availW: aw,
+        availH: ah,
         cssW: fitCssW,
         cssH: fitCssH,
+        offsetX: Math.max(0, Math.round(((aw - fitCssW) * 0.5) * 100) / 100),
+        offsetY: Math.max(0, Math.round(((ah - fitCssH) * 0.5) * 100) / 100),
         physDrawW: Math.round(fitCssW * ratio),
         physDrawH: Math.round(fitCssH * ratio),
         aspectRatio: lw / lh,
@@ -187,6 +233,8 @@
       this.bindInputs();
       this.bindUIButtons();
       this.syncTopBarButtons();
+      this.syncInputHints();
+      this._applyCaptureModeIfRequested();
 
       // P0 移动端首帧解耦：先完成首帧绘制与 RAF 循环启动，再异步分批预加载贴图资产
       var self = this;
@@ -371,22 +419,121 @@
     },
 
     exportSavesJSON: function () {
-      if (!TSG.Save || !TSG.Save.exportAllJSON) return;
+      if (!TSG.Save || !TSG.Save.exportAllJSON) return { ok: false, method: 'none', bytes: 0 };
+      var data = '';
       try {
-        var data = TSG.Save.exportAllJSON();
-        var blob = new Blob([data], { type: 'application/json;charset=utf-8' });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = 'tsg_saves_backup.json';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-        this.toast('已导出存档备份 tsg_saves_backup.json');
-      } catch (e) {
+        data = TSG.Save.exportAllJSON();
+      } catch (eRead) {
         this.toast('导出存档失败');
+        return { ok: false, method: 'none', bytes: 0 };
       }
+      try {
+        if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL && typeof document !== 'undefined' && document.createElement) {
+          var blob = new Blob([data], { type: 'application/json;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'tsg_saves_backup.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          this.toast('已导出存档备份 tsg_saves_backup.json');
+          return { ok: true, method: 'download', bytes: data.length, data: data };
+        }
+      } catch (eDl) {}
+      try {
+        if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(data);
+          this.toast('已复制存档备份 JSON 至剪贴板');
+          return { ok: true, method: 'clipboard', bytes: data.length, data: data };
+        }
+      } catch (eClip) {}
+      this.toast('当前环境暂不支持文件下载或剪贴板');
+      return { ok: false, method: 'fallback', bytes: data.length, data: data };
+    },
+
+    importSavesFromText: function (rawText) {
+      if (!TSG.Save || !TSG.Save.importAllJSON) return { ok: false, error: '存档模块不可用' };
+      var res = TSG.Save.importAllJSON(String(rawText || ''));
+      if (res && res.ok) {
+        this.applyLoadedSettings();
+        this.syncTopBarButtons();
+        var msg = '成功导入 ' + res.count + ' 个存档栏位！';
+        if (res.warning) msg += '（' + res.warning + '）';
+        this.toast(msg);
+      } else {
+        this.toast('导入失败：' + ((res && res.error) || '格式无效'));
+      }
+      return res;
+    },
+
+    // Task 12.5 · 只读商店截图定位钩子（仅显式 ?capture=<scene> 时触发）
+    _applyCaptureModeIfRequested: function () {
+      if (typeof location === 'undefined' || !location.search) return false;
+      var m = /[?&]capture=([a-z0-9_]+)/i.exec(location.search);
+      if (!m) return false;
+      var mode = String(m[1]).toLowerCase();
+      try {
+        if (mode === 'title') {
+          this.scene = 'title';
+          this.transition = null;
+          return true;
+        }
+        this.startNewGame();
+        this.transition = null;
+        this.chapterCardInfo = null;
+        this.banterQueue = [];
+        this.storyEpitaphQueue = [];
+        // 截屏演示场景补齐三兄弟便于展示完整队伍、立绘与 2 帧战斗精灵
+        if (this.state && TSG.createGeneral && this.state.party && this.state.party.length < 3) {
+          this.state.party = [
+            TSG.createGeneral('liubei', 6),
+            TSG.createGeneral('guanyu', 6),
+            TSG.createGeneral('zhangfei', 6),
+          ];
+        }
+        if (mode === 'world') {
+          this.scene = 'world';
+          if (TSG.WorldScene) {
+            if (typeof TSG.WorldScene.enter === 'function') TSG.WorldScene.enter(this.state);
+            TSG.WorldScene.mode = 'explore';
+          }
+          return true;
+        }
+        if (mode === 'town' && TSG.TownWalkScene && TSG.TOWNS && TSG.TOWNS.taoyuan) {
+          this.scene = 'town';
+          TSG.TownWalkScene.enter(this.state, TSG.TOWNS.taoyuan);
+          return true;
+        }
+        if (mode === 'battle_open' && TSG.Battle && TSG.createGeneral) {
+          var hulaoEnemies = [TSG.createGeneral('lvbu', 5)];
+          this.scene = 'battle';
+          TSG.Battle.start(this.state, hulaoEnemies, { isSiege: true, townId: 'hulao', bgType: 'siege' }, function () {});
+          this.transition = null;
+          this.scene = 'battle';
+          return true;
+        }
+        if (mode === 'battle' && TSG.Battle && TSG.createGeneral) {
+          var foes = [TSG.createGeneral('caocao', 6), TSG.createGeneral('chengyuanzhi', 4)];
+          this.scene = 'battle';
+          TSG.Battle.start(this.state, foes, { isSiege: false, bgType: 'plain' }, function () {});
+          this.transition = null;
+          this.scene = 'battle';
+          TSG.Battle.phase = 'cmd';
+          return true;
+        }
+        if (mode === 'chronicle') {
+          this.scene = 'world';
+          if (TSG.WorldScene && typeof TSG.WorldScene.enter === 'function') TSG.WorldScene.enter(this.state);
+          this.chronicleOpen = true;
+          this.chronicleIdx = 0;
+          return true;
+        }
+      } catch (eCap) {
+        this._lastRuntimeError = String((eCap && eCap.message) || eCap);
+      }
+      return false;
     },
 
     triggerImportSaves: function () {
@@ -594,6 +741,7 @@
         var action = self.mapKeyAction(e.code);
         if (!action) return;
         e.preventDefault();
+        self.setInputSource('keyboard');
         TSG.Audio.unlock();
         if (self.scene === 'title' && TSG.Audio && TSG.Audio.bgmName !== 'title' && TSG.Audio.playBGM) {
           TSG.Audio.playBGM('title');
@@ -644,6 +792,7 @@
             if (TSG.Touch && TSG.Touch.shouldIgnoreSyntheticClick && TSG.Touch.shouldIgnoreSyntheticClick()) {
               return;
             }
+            self.setInputSource('mouse');
             TSG.Audio.unlock();
             var pt = self.canvasEventToLogical(e);
             if (!pt) return;

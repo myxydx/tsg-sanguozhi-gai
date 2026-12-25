@@ -312,11 +312,9 @@ function main() {
     const actFile = `data/story/act${actNum}_events.json`;
     assert.strictEqual(auditReport.summary.byFile[actFile].p0, 0, `${actFile} must keep 0 P0 findings`);
   }
-  // 确认可检出 GPT 审计指出的已知 P0/P1 条目并正确分类
-  const storyP0Terms = new Set(auditReport.findings.filter((f) => f.file === 'src/data/story.js' && f.severity === 'P0').map((f) => f.term));
-  for (const expectedTerm of ['黄巾贼', '黄巾流寇', '妖法', '太平妖术', '妖阵', '乱世病根', '山贼', '毛贼', '贼人']) {
-    assert.ok(storyP0Terms.has(expectedTerm), `Text audit scanner must capture known P0 term "${expectedTerm}" in src/data/story.js`);
-  }
+  // Task 12.1 · 全 6 文件 P0 清零校验（story.js 16 条 P0 已完成去污名化补丁）
+  assert.strictEqual(auditReport.summary.byFile['src/data/story.js'].p0, 0, 'src/data/story.js must have 0 P0 findings after Task 12.1');
+  assert.strictEqual(auditReport.summary.p0Count, 0, `Expected 0 P0 findings across all 6 files, got ${auditReport.summary.p0Count}`);
   const hasCategories = ['player_dialogue', 'historical_quote'].every((c) => auditReport.summary.byCategory[c] > 0);
   assert.ok(hasCategories, 'Text audit must distinguish player_dialogue and historical_quote');
 

@@ -1,10 +1,10 @@
 'use strict';
 
 /**
- * 预览资产一键入库工具（默认 dry-run 只读预览，仅显式传 --apply 才写入 assets/ 与注册表）
+ * 预览资产一键入库与 dry-run 校验工具（默认 dry-run 只读预览，仅显式传 --apply 才写入 assets/ 与注册表）
  * 用法：
- *   node tools/promote_preview_assets.js                     # dry-run 报告
- *   node tools/promote_preview_assets.js --only=liubei,lvbu  # 仅预览指定 ID
+ *   node tools/promote_preview_assets.js [--dry-run] [--report=tests/reports/promote_preview_dryrun.json]
+ *   node tools/promote_preview_assets.js --only=liubei,lvbu
  *   node tools/promote_preview_assets.js --apply [--version=1.0.11]
  */
 
@@ -14,20 +14,83 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 
+const QUOTA_PENDING_BATTLE_2F = [
+  'simayi', 'simazhao', 'simayan', 'dengai', 'zhonghui',
+  'sunce', 'taishici', 'ganning', 'lumeng', 'luxun',
+];
+const QUOTA_PENDING_BG = ['battle_hulao', 'ending_shuhan'];
+
 function parseArgs(argv) {
   const opts = {
     apply: false,
     version: null,
     only: null,
+    reportPath: null,
     types: new Set(['portraits', 'battle', 'bg']),
   };
   for (const a of argv) {
     if (a === '--apply') opts.apply = true;
+    else if (a === '--dry-run') opts.apply = false;
     else if (a.startsWith('--version=')) opts.version = a.slice(10).trim();
+    else if (a.startsWith('--report=')) opts.reportPath = path.resolve(ROOT, a.slice(9).trim());
     else if (a.startsWith('--only=')) opts.only = new Set(a.slice(7).split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));
     else if (a.startsWith('--types=')) opts.types = new Set(a.slice(8).split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));
   }
   return opts;
+}
+
+function getJpegSize(buf) {
+  if (!buf || buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let i = 2;
+  while (i < buf.length - 8) {
+    if (buf[i] !== 0xff) { i++; continue; }
+    const marker = buf[i + 1];
+    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+      return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+    }
+    const len = buf.readUInt16BE(i + 2);
+    if (len < 2) break;
+    i += 2 + len;
+  }
+  return null;
+}
+
+function getPngMeta(buf) {
+  if (!buf || buf.length < 26) return null;
+  const expected = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  if (!buf.slice(0, 8).equals(expected)) return null;
+  return {
+    width: buf.readUInt32BE(16),
+    height: buf.readUInt32BE(20),
+    bitDepth: buf[24],
+    colorType: buf[25],
+  };
+}
+
+function validatePreviewItem(item) {
+  const buf = fs.readFileSync(item.src);
+  if (item.category === 'portraits') {
+    const dim = getJpegSize(buf);
+    if (!dim || dim.width !== 169 || dim.height !== 169) {
+      return { ok: false, error: `Expected 169x169 JPEG, got ${JSON.stringify(dim)}` };
+    }
+    return { ok: true, width: dim.width, height: dim.height, format: 'jpeg', bytes: buf.length };
+  }
+  if (item.category === 'battle') {
+    const meta = getPngMeta(buf);
+    if (!meta || meta.width !== 96 || meta.height !== 48 || meta.colorType !== 6) {
+      return { ok: false, error: `Expected 96x48 RGBA PNG (colorType=6), got ${JSON.stringify(meta)}` };
+    }
+    return { ok: true, width: meta.width, height: meta.height, colorType: meta.colorType, format: 'png_rgba', bytes: buf.length };
+  }
+  if (item.category === 'bg') {
+    const dim = getJpegSize(buf);
+    if (!dim || dim.width !== 1440 || dim.height !== 960) {
+      return { ok: false, error: `Expected 1440x960 JPEG, got ${JSON.stringify(dim)}` };
+    }
+    return { ok: true, width: dim.width, height: dim.height, format: 'jpeg', bytes: buf.length };
+  }
+  return { ok: false, error: 'Unknown category ' + item.category };
 }
 
 function scanCategory(cat, ext, suffix) {
@@ -60,9 +123,7 @@ function insertEntriesIntoObject(code, varName, entries) {
   const existing = new Map();
   const lineRe = /^\s*([a-zA-Z0-9_]+)\s*:\s*'([^']+)'\s*,?\s*$/gm;
   let lm;
-  while ((lm = lineRe.exec(m[2])) !== null) {
-    existing.set(lm[1], lm[2]);
-  }
+  while ((lm = lineRe.exec(m[2])) !== null) existing.set(lm[1], lm[2]);
   for (const e of entries) existing.set(e.key, e.relDst);
   const sortedKeys = Array.from(existing.keys()).sort();
   const body = sortedKeys.map((k) => `    ${k}: '${existing.get(k)}',`).join('\n');
@@ -109,21 +170,53 @@ function main() {
     : all;
 
   const grouped = { portraits: [], battle: [], bg: [] };
-  for (const item of selected) grouped[item.category].push(item);
+  const validationErrors = [];
+  const validatedItems = [];
+  for (const item of selected) {
+    grouped[item.category].push(item);
+    const v = validatePreviewItem(item);
+    validatedItems.push({ relDst: item.relDst, category: item.category, id: item.id, existsInLive: item.existsInLive, ...v });
+    if (!v.ok) validationErrors.push({ relDst: item.relDst, error: v.error });
+  }
+
+  const readyBattleSet = new Set(grouped.battle.map((x) => x.baseId));
+  const readyBgSet = new Set(grouped.bg.map((x) => x.id));
+  const pendingBattle2f = QUOTA_PENDING_BATTLE_2F.filter((id) => !readyBattleSet.has(id));
+  const pendingBg = QUOTA_PENDING_BG.filter((id) => !readyBgSet.has(id));
 
   const report = {
     mode: opts.apply ? 'APPLY' : 'DRY_RUN',
     totalCandidates: selected.length,
+    targetGapTotal: 83,
     portraits: grouped.portraits.length,
     battle2f: grouped.battle.length,
     bg: grouped.bg.length,
     overwritesLive: selected.filter((x) => x.existsInLive).length,
+    validationErrorCount: validationErrors.length,
+    validationErrors,
+    quotaPendingCount: pendingBattle2f.length + pendingBg.length,
+    quotaPending: {
+      battle2f: pendingBattle2f,
+      bg: pendingBg,
+    },
     versionBump: opts.version || null,
+    items: validatedItems,
   };
 
+  if (opts.reportPath) {
+    fs.mkdirSync(path.dirname(opts.reportPath), { recursive: true });
+    fs.writeFileSync(opts.reportPath, JSON.stringify(report, null, 2), 'utf8');
+  }
+
+  if (validationErrors.length > 0) {
+    console.error('PROMOTE_VALIDATION_FAILED', JSON.stringify(validationErrors, null, 2));
+    process.exit(1);
+  }
+
   if (!opts.apply) {
-    console.log('PROMOTE_DRY_RUN', JSON.stringify(report, null, 2));
-    console.log('Sample items:', selected.slice(0, 10).map((x) => x.relDst).join(', '));
+    const brief = Object.assign({}, report);
+    delete brief.items;
+    console.log('PROMOTE_DRY_RUN', JSON.stringify(brief, null, 2));
     console.log('Run with --apply to copy into assets/, update src/engine/assets.js MANIFEST, and refresh matrix.');
     return;
   }
@@ -144,7 +237,7 @@ function main() {
   if (opts.version) bumpConfigVersion(opts.version);
 
   execFileSync(process.execPath, [path.join(ROOT, 'tools', 'export_asset_matrix.js')], { stdio: 'inherit' });
-  console.log('PROMOTE_APPLIED', JSON.stringify(report, null, 2));
+  console.log('PROMOTE_APPLIED', JSON.stringify({ totalCandidates: report.totalCandidates, versionBump: report.versionBump }));
 }
 
 main();

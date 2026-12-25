@@ -1,0 +1,65 @@
+{
+  "mode": "CAPTURED",
+  "browser": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "capturedAt": "2026-12-25T03:39:48.812Z",
+  "shots": [
+    {
+      "index": 1,
+      "scene": "title",
+      "file": "store_01_title.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 1269918,
+      "status": "captured"
+    },
+    {
+      "index": 2,
+      "scene": "world",
+      "file": "store_02_world.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 501108,
+      "status": "captured"
+    },
+    {
+      "index": 3,
+      "scene": "town",
+      "file": "store_03_town.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 482399,
+      "status": "captured"
+    },
+    {
+      "index": 4,
+      "scene": "battle",
+      "file": "store_04_battle.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 561682,
+      "status": "captured"
+    },
+    {
+      "index": 5,
+      "scene": "battle_open",
+      "file": "store_05_battle_open.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 586958,
+      "status": "captured"
+    },
+    {
+      "index": 6,
+      "scene": "chronicle",
+      "file": "store_06_chronicle.png",
+      "width": 1920,
+      "height": 1080,
+      "bytes": 549346,
+      "status": "captured"
+    }
+  ]
+}

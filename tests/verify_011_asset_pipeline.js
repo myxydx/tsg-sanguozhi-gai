@@ -141,7 +141,8 @@ function main() {
   const ta = JSON.parse(fs.readFileSync(taPath, 'utf8'));
   assert.strictEqual(ta.readOnly, true);
   assert.strictEqual(ta.filesScanned.length, 6);
-  assert.ok(ta.summary.p0Count > 0 && ta.summary.p1Count > 0, 'Scanner must report P0 and P1 findings');
+  assert.strictEqual(ta.summary.p0Count, 0, 'Task 12.1 must keep 0 P0 findings across all 6 files');
+  assert.ok(ta.summary.p1Count > 0, 'Scanner must still report P1 context findings');
 
   console.log('verify_011_asset_pipeline PASS', JSON.stringify({
     catalog: catSum,
