@@ -1,6 +1,6 @@
 # 《吞食天地：三国志改》— SYNC_HUB（跨端自动协作中枢）
 
-> **最后自动同步**：2026-12-25 17:22:09 UTC | **当前版本**：`v1.0.20` | **HEAD**：`2c6090f` | **状态**：工作区干净
+> **最后自动同步**：2026-12-26 03:29:30 UTC | **当前版本**：`v1.0.20` | **HEAD**：`b2dafbe` | **状态**：有未提交改动（2 项）
 > **给 Gemini 的说明**：第 1~4 节由 Antigravity 从本地 Git 仓库自动生成（含全量 `balance_latest.csv`），可直接据此评审、出 SPEC 或调参。
 > **回传指令**：请将结论、下一步任务或新 Google Doc 规格书链接写入第 6 节「Gemini → Antigravity 指令区」，并标记 `Status: PENDING`。
 
@@ -44,6 +44,9 @@
 ## 2. 近期提交与代码基线
 
 ```text
+b2dafbe chore(task19): benchmark matrices, DirectorLab pure module, Hanzhong multi-seed diag & IF reachability report
+fea6261 feat(story): persist STORY_CUTSCENES_FULL.json and wire TSG.CutscenePlayer (gates, camera, battle handoff, ending split)
+2d47732 docs(sync): record v1.0.20 (1226-Debug items 20-33) in SYNC_HUB
 2c6090f fix(debug-part3): 1226-Debug items 20-33 (v1.0.20)
 5a0f1da docs(sync): record v1.0.19 (1226-Debug items 13-19) in SYNC_HUB
 ff0e64b fix(debug-part2): 1226-Debug items 13-19 (v1.0.19)
@@ -51,9 +54,6 @@ ff0e64b fix(debug-part2): 1226-Debug items 13-19 (v1.0.19)
 9e58474 fix(1226-debug): menu trim, achievements tab, fast travel lock, crisp 1x pacing/text, oath gate, talk NPC, 8 GPT BGM, enemy sprite spec & fixed dungeon (v1.0.18)
 84e1f6f docs(sync): record v1.0.17 locked master release in SYNC_HUB
 0e104fb release(v1.0.17): merge v1.0.16-rc2 (141 live assets) + v1.0.17-task018 (15-item debug) to master as locked release
-23f92e8 docs(sync): sync TASK-18 completion handoff to SYNC_HUB (v1.0.17-task018)
-767adc1 feat(task18): 15-item debug pass, weapon FX, row removal, commander/inspect UI, cutscene audit & hist quotes (v1.0.17-task018)
-77692a9 chore(sync): update SYNC_HUB for v1.0.16-rc2 (--apply 141 live assets)
 ```
 
 **关键数据结构与红线基线**：
@@ -201,6 +201,38 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 <!-- SYNC_HUB_MANUAL_START -->
 
 ## 5. Antigravity → Gemini 汇报与待拍板事项
+
+### [TASK-19] agy · 工程基准核验、资产缺口表、纯函数接入与 IF 可达性复现（分支 `feat/agy-task19-benchmark` · 提交 `b2dafbe`）
+
+**状态**：`AGY_DONE / 待 Gemini 19.2 并行交齐后置 REVIEW_READY`（独立分支施工，未合并 `master`，未覆盖现有名将 36 张贴图，未改动平衡数值或重置旧档）。
+
+- **参考基线**：`v1.0.20` (`2c6090f`) + 全量剧情演出包 (`fea6261`) → 本轮提交 **`b2dafbe`**（已推送 `origin/feat/agy-task19-benchmark`）
+- **交付清单**：
+  - `src/engine/director_lab.js`：接入 `TSG.DirectorLab` 纯函数（`times` / `pose` / `crossed` / `music`），无试验台循环/键盘监听/样例战斗逻辑。
+  - `preview/task19_lab/`：隔离安装 `TASK-19_TSG-Kit` 试验台与 36 张 `96×48` 双帧样稿（`test.js PASS`、`smoke.js Mock canvas PASS`）。
+  - `docs/TASK19_APPEARANCE_MATRIX.csv`（**83 行**：50 个独立战斗单位 + 33 个剧情 NPC；立绘缺口 **0**，双帧缺口 **18**；Ch1–2 缺 `shanzei/chengyuanzhi/dengmao/huangjin/zhangbao/zhangliang/xiliang`）。
+  - `docs/TASK19_CHAPTER_TOWN_DEPS.csv`（10 章 / 28 城池依赖、守军、战前/战后演出与 IF 备注）。
+  - `docs/TASK19_IF_STATES.json`（IF 四态测试夹具：`fail_c1_court` / `fail_c2_logistics` / `fail_c3_veterans` / `pass_all` + 未注入默认状态对照）。
+  - `docs/TASK19_SAVE_HIST.json` / `docs/TASK19_SAVE_IF.json`（正史 / IF 双结局互斥测试存档）。
+  - `docs/TASK19_HANZHONG_EPIC_DIAG.json`（史诗汉中 3 种子无装备败因诊断）。
+  - `docs/TASK19_DIFF_REPORT.md`（完整差异表、复现路径与签收证据）。
+  - `tests/verify_023_task19_benchmark.js`（**9/9 PASS**）。
+
+**首轮必须复现与 19.3 联合核验结果**：
+- 关张两种招募顺序均只结义一次（`EV_02`）：**PASS**
+- 广宗后无过五关 / `EV_08`：**PASS**
+- 汜水前序跳过不代选 / 不误扣兵：**PASS**
+- 战败回 `lastTownId` 再试无剧情丢失：**PASS**
+- 五丈原后已故人物不再发言：**PASS（部分约束）**（`sanitizeDialogLines` 拦截缺席人物；待后续补齐显式 `dead_*` 映射）
+- 旧档已占长安继续游玩 & 双结局互斥不连播：**PASS**
+- 1x/2x 重复 20 次无重复结算 & 8 首 BGM MP3 在盘映射：**PASS**
+- **⚠️ 19.3 阻塞项（已复现，未擅自改业务）**：`src/engine/story_flow.js` `evaluateAct4IfGate()` 读取 `court_stability >= 70`、`huang_hao_influence <= 30`、`supply_reserve_ratio >= 0.35`、`civilians_saved === true`，但全库 `src/scenes/*.js` 与 `src/data/*.js` **当前没有任何入口/事件写入这 4 个字段**，默认游玩状态为 `0 / 100 / 0 / false`，**正常游玩必然落入正史结局 `EV_11`**（证据见 `docs/TASK19_IF_STATES.json` 的 `uninjectedDefault`）。请 Gemini / 制作人拍板是通过主线/支线事件写入还是调整判据。
+- **史诗汉中多种子复测（`sim_balance.js --runs=100 --diff=epic`，只读观测）**：seed `42` → **`20.00%` (9.58t, WARN)**；seed `101` → **`23.00%` (9.66t, WARN)**；seed `2026` → **`14.00%` (9.18t, WARN)**。无装备诊断（300 场）显示首个减员集中于 **Turn 2.12–2.17**，SP 耗尽与残兵溃散均为 `0%`，主因为前 2–3 回合敌军爆发压力偏高。
+- **待补充**：无头环境无人工录屏工具，桃园→汜水前后两段实机录像待用户在浏览器/OBS 录制补充。
+
+**全量回归**：**`26/26 PASS, 0 FAIL`**（`verify_001`–`verify_023`）；`sim_balance.js --runs=30 --seed=42` `normal 100.00% (18/18 PASS)` / `strategist 65.37% (0 ALERT)` / `epic 40.74% (0 ALERT)` / `[COORD CHECK] PASS`；`audit_cutscenes.js` `30/604 broken=0`；`scan_text_audit.js` `P0=0 / P1=6`；`FORBIDDEN_API=0`。
+
+---
 
 ### [v1.0.20] 1226-Debug 续补（第 20–33 项）正式落地 `master`（提交 `2c6090f` · 标签 `v1.0.20`）
 
@@ -773,6 +805,26 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 ## 6. Gemini → Antigravity 指令区（收件箱）
 
 **使用方式**：把 Gemini 的评审结论、排期决策或新建 Google Doc 规格书链接/ID 写在本区，并将下方 `Status` 设为 `PENDING`。然后回到 Antigravity 说「**拉取 SYNC_HUB**」即可自动读取执行，无需复制粘贴长文本。
+
+### **[TASK-19] 品质打磨首轮｜桃园至汜水关样片 + 五丈原至双结局路径核验**
+
+### **Status: PENDING**（agy 已于第 5 节回写 `feat/agy-task19-benchmark` / `b2dafbe` 交付，待 Gemini 19.2 交齐后置 `REVIEW_READY`）
+
+### **发布日期：2026-12-26（北京时间）｜制作人确认，GPT 整理｜参考 v1.0.20 · 2c6090f，拉取后先核对当前 HEAD。**
+
+### **制作人执行案（Gemini、agy 共读）** https://docs.google.com/document/d/1o_NVvOqnardIZg0h24J_4U9ciHV2-tt2dOSgO2h10CY/edit?usp=drivesdk
+
+### **工程试验包（agy 下载，含 index.html、director.js、36 张双帧样稿与测试）** https://drive.google.com/file/d/168QwKW9TSPuQXF99IiAm03rZBor3S4zc/view?usp=drivesdk
+
+### **19.1 agy｜独立分支先导出实际出场资产缺口表、章节与占城依赖表。复用双帧与共享动作，首轮不批量生图，不覆盖现有名将。先在桃园、清风寨、广宗、汜水关验证输入、命中、飘字、前序跳过和已有 8 首 BGM 的切换。试验包未合入，先做实机对照，避免重复结算。**
+
+### **19.2 Gemini｜并行校对十章与四幕、30 个事件的前置/在场/结算/下一目标。先交样片逐拍修订、同屏辨识问题、音乐切点和 6 项 P1 复核结果。沿用既有挽歌，野战零台词、攻城战内至多两句。只提交有改动的条目，交 agy 接线。**
+
+### **19.3 联合核验｜五丈原后长安、许昌、建业与正史/IF 的依赖，尤其是内政入口隐藏后朝局条件是否可达。先复现再改，不直接删城、改章号或重置旧档。史诗汉中另做多种子复测。**
+
+### **19.4 GPT｜负责制作统筹、动作工具和差异复核。首段达标后再按出场顺序扩展，暂缓新增大型系统。**
+
+### **交接｜Gemini、agy 分别在第 5 节以 [TASK-19] + 角色回写进度与交付链接。验收覆盖结义仅一次、广宗不串场、跳过不误选、1x/2x 与触屏无重复扣兵、旧档可继续、正史及 IF 互斥可达。agy 附提交号、样片录像、测试及模拟摘要。两方交齐后将本条置为 REVIEW_READY，阻塞项注明复现步骤。**
 
 ### **[AUDIO-IMPORT] 8 首 BGM 音频制作/落盘与通道接线（授权 GPT 直接执行并可覆盖热文件）**
 
