@@ -147,6 +147,17 @@
     zhugeliang_2f: 'assets/battle/zhugeliang_2f.png',
   };
 
+  // TASK-19 / 1226 · 7 张敌方通用与早期敌将 2 帧精灵（80×40 RGBA，单格 40×40，面向右；不改动 MANIFEST.battle 36 名将计数）
+  var ENEMY_BATTLE_FILES = {
+    chengyuanzhi_2f: 'assets/battle/chengyuanzhi_2f.png',
+    dengmao_2f: 'assets/battle/dengmao_2f.png',
+    enemy_general_2f: 'assets/battle/enemy_general_2f.png',
+    guanbing_2f: 'assets/battle/guanbing_2f.png',
+    huangjin_2f: 'assets/battle/huangjin_2f.png',
+    huangjin_archer_2f: 'assets/battle/huangjin_archer_2f.png',
+    shanzei_2f: 'assets/battle/shanzei_2f.png',
+  };
+
   var CORE_PORTRAIT_ORDER = ['liubei', 'guanyu', 'zhangfei', 'zhaoyun', 'caocao', 'zhugeliang'];
 
   // Task 006 · canonical(snake_case) <-> legacy ID 别名映射，杜绝 liu_bei vs liubei 静默回退
@@ -423,6 +434,7 @@
       pendingPortraits: PENDING_PORTRAIT_IDS,
       archetypes: LIVE_ARCHETYPE_FILES,
       battle: CORE_BATTLE_FILES,
+      enemyBattle: ENEMY_BATTLE_FILES,
       tiles: {},
     },
     portraits: {},
@@ -499,17 +511,20 @@
 
     // 1226-Debug Item 9 · 敌方通用/流众小人标准 spritesheet 接入槽位（与刘/关/张 24×2.5=60px 同规格对齐）
     ENEMY_TROOP_SPRITE_SLOTS: {
-      shanzei:      { frameWidth: 48, frameHeight: 48, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, pathTemplate: 'assets/battle/shanzei_2f.png' },
-      huangjin:     { frameWidth: 48, frameHeight: 48, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, pathTemplate: 'assets/battle/huangjin_2f.png' },
-      chengyuanzhi: { frameWidth: 48, frameHeight: 48, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, pathTemplate: 'assets/battle/chengyuanzhi_2f.png' },
-      dengmao:      { frameWidth: 48, frameHeight: 48, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, pathTemplate: 'assets/battle/dengmao_2f.png' },
-      zhangbao:     { frameWidth: 48, frameHeight: 48, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, pathTemplate: 'assets/battle/zhangbao_2f.png' },
-      zhangliang:   { frameWidth: 48, frameHeight: 48, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, pathTemplate: 'assets/battle/zhangliang_2f.png' },
-      shuijun:      { frameWidth: 48, frameHeight: 48, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, pathTemplate: 'assets/battle/shuijun_2f.png' },
-      xiliang:      { frameWidth: 48, frameHeight: 48, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, pathTemplate: 'assets/battle/xiliang_2f.png' },
-      hubao:        { frameWidth: 48, frameHeight: 48, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, pathTemplate: 'assets/battle/hubao_2f.png' },
-      jingbing:     { frameWidth: 48, frameHeight: 48, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, pathTemplate: 'assets/battle/jingbing_2f.png' },
-      jinbing:      { frameWidth: 48, frameHeight: 48, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, pathTemplate: 'assets/battle/jinbing_2f.png' },
+      shanzei:         { frameWidth: 48, frameHeight: 48, actualFrameWidth: 40, actualFrameHeight: 40, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, live: true, pathTemplate: 'assets/battle/shanzei_2f.png' },
+      huangjin:        { frameWidth: 48, frameHeight: 48, actualFrameWidth: 40, actualFrameHeight: 40, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, live: true, pathTemplate: 'assets/battle/huangjin_2f.png' },
+      huangjin_archer: { frameWidth: 48, frameHeight: 48, actualFrameWidth: 40, actualFrameHeight: 40, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, live: true, pathTemplate: 'assets/battle/huangjin_archer_2f.png' },
+      chengyuanzhi:    { frameWidth: 48, frameHeight: 48, actualFrameWidth: 40, actualFrameHeight: 40, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, live: true, pathTemplate: 'assets/battle/chengyuanzhi_2f.png' },
+      dengmao:         { frameWidth: 48, frameHeight: 48, actualFrameWidth: 40, actualFrameHeight: 40, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, live: true, pathTemplate: 'assets/battle/dengmao_2f.png' },
+      guanbing:        { frameWidth: 48, frameHeight: 48, actualFrameWidth: 40, actualFrameHeight: 40, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, live: true, pathTemplate: 'assets/battle/guanbing_2f.png' },
+      enemy_general:   { frameWidth: 48, frameHeight: 48, actualFrameWidth: 40, actualFrameHeight: 40, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, live: true, pathTemplate: 'assets/battle/enemy_general_2f.png' },
+      zhangbao:        { frameWidth: 48, frameHeight: 48, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, pathTemplate: 'assets/battle/zhangbao_2f.png' },
+      zhangliang:      { frameWidth: 48, frameHeight: 48, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, pathTemplate: 'assets/battle/zhangliang_2f.png' },
+      shuijun:         { frameWidth: 48, frameHeight: 48, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, pathTemplate: 'assets/battle/shuijun_2f.png' },
+      xiliang:         { frameWidth: 48, frameHeight: 48, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, pathTemplate: 'assets/battle/xiliang_2f.png' },
+      hubao:           { frameWidth: 48, frameHeight: 48, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, pathTemplate: 'assets/battle/hubao_2f.png' },
+      jingbing:        { frameWidth: 48, frameHeight: 48, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, pathTemplate: 'assets/battle/jingbing_2f.png' },
+      jinbing:         { frameWidth: 48, frameHeight: 48, frames: 2, sheetWidth: 96, sheetHeight: 48, renderSize: 60, scale: 2.5, anchorX: 0.5, anchorY: 0.58, footOffsetY: 25, flipForEnemy: true, pathTemplate: 'assets/battle/jinbing_2f.png' },
     },
 
     getPortraitAndBattleMappingAudit: function () {
@@ -663,6 +678,10 @@
       var bucket = this.MANIFEST && this.MANIFEST[category];
       if (!bucket) return null;
       var path = bucket[key] || bucket[normKey] || (category === 'battle' ? bucket[normKey + '_2f'] : null);
+      if (!path && category === 'battle' && this.MANIFEST.enemyBattle) {
+        var eb = this.MANIFEST.enemyBattle;
+        path = eb[key] || eb[normKey] || eb[normKey + '_2f'] || null;
+      }
       if (!path || typeof Image === 'undefined') return null;
       var self = this;
       var entry = optionalCache[path];
@@ -750,6 +769,9 @@
           seenPortrait[pid] = true;
           queue.push({ kind: 'portrait', key: pid, src: PORTRAIT_FILES[pid] });
         }
+      });
+      Object.keys(ENEMY_BATTLE_FILES).forEach(function (ebk) {
+        queue.push({ kind: 'battle', key: ebk, src: ENEMY_BATTLE_FILES[ebk] });
       });
       Object.keys(BG_FILES).forEach(function (bk) {
         if (bk !== 'title_main') queue.push({ kind: 'bg', key: bk, src: BG_FILES[bk] });

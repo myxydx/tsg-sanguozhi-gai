@@ -6,11 +6,11 @@ zhangfei,张飞,1,true,taoyuan_zhuojun;cutscene:EV_02;cutscene:EV_06;event:A1_E0
 zhaoyun,赵云,1,true,hidden:zhuojun;event:A1_E09_CHANGBAN_REC_ZHAO;event:A1_E10_ACT1_EPITAPH_HOOK;event:A2_E01_NANJUN_FOUR_COMMANDERIES;event:A3_E01_NANZHONG_PACIFY;event:A3_E03_DEATH_ZHAO_YUN,assets/portraits/zhaoyun.jpg|assets/battle/zhaoyun_2f.png,hd_2f,9
 caocao,曹操,1,true,cutscene:EV_04;cutscene:EV_05;event:A1_E05_HULAO_VANGUARD;event:A1_E09_CHANGBAN_REC_ZHAO,assets/portraits/caocao.jpg|assets/battle/caocao_2f.png,hd_2f,6
 zhouyu,周瑜,1,true,hidden:chibi;event:A1_E09_CHANGBAN_REC_ZHAO;event:A2_E03_DEATH_ZHOU_YU,assets/portraits/zhouyu.jpg|assets/battle/zhouyu_2f.png,hd_2f,5
-shanzei,山寨流众,1,false,siege:qingfeng,assets/portraits/shanzei.jpg,portrait+proc_24,2
+shanzei,山寨流众,1,false,siege:qingfeng,assets/portraits/shanzei.jpg|assets/battle/shanzei_2f.png,hd_2f,2
 zhangjiao,张角,1,false,siege:guangzong;cutscene:EV_03,assets/portraits/zhangjiao.jpg|assets/battle/zhangjiao_2f.png,hd_2f,2
-chengyuanzhi,程远志,1,true,siege:qingfeng,assets/portraits/chengyuanzhi.jpg,portrait+proc_24,1
-dengmao,邓茂,1,true,siege:qingfeng,assets/portraits/dengmao.jpg,portrait+proc_24,1
-huangjin,黄巾道众,1,false,siege:guangzong,assets/portraits/huangjin.jpg,portrait+proc_24,1
+chengyuanzhi,程远志,1,true,siege:qingfeng,assets/portraits/chengyuanzhi.jpg|assets/battle/chengyuanzhi_2f.png,hd_2f,1
+dengmao,邓茂,1,true,siege:qingfeng,assets/portraits/dengmao.jpg|assets/battle/dengmao_2f.png,hd_2f,1
+huangjin,黄巾道众,1,false,siege:guangzong,assets/portraits/huangjin.jpg|assets/battle/huangjin_2f.png,hd_2f,1
 jianyon,简雍,1,true,join:qingfeng,assets/portraits/jianyon.jpg|assets/battle/jianyon_2f.png,hd_2f,1
 npc:斥候,斥候,1,false,cutscene:EV_03,none,variant_archetype+proc_24,1
 npc:黄巾农妇,黄巾农妇,1,false,event:A1_E01_YELLOW_TURBAN_PROLOGUE,none,variant_archetype+proc_24,1

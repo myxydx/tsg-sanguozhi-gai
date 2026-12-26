@@ -2539,10 +2539,48 @@
       var unitKey = (rawUnitId && TSG.Assets && typeof TSG.Assets.resolveAssetId === 'function')
         ? TSG.Assets.resolveAssetId(rawUnitId)
         : rawUnitId;
-      var troopFallbackKey = 'enemy_' + ((unit && (unit.troopType || (TSG.getTroopType ? TSG.getTroopType(unit) : 'inf'))) || 'inf');
-      var custom = unitKey && TSG.Assets && typeof TSG.Assets.get === 'function'
-        ? (TSG.Assets.get('battle', unitKey + '_2f') || TSG.Assets.get('battle', unitKey) || (flipX ? TSG.Assets.get('battle', troopFallbackKey + '_2f') : null))
-        : null;
+      var troopTypeStr = (unit && (unit.troopType || (TSG.getTroopType ? TSG.getTroopType(unit) : 'inf'))) || 'inf';
+      var troopFallbackKey = 'enemy_' + troopTypeStr;
+      var ENEMY_2F_FALLBACK_ALIAS = {
+        jingbing: 'guanbing_2f',
+        jinbing: 'guanbing_2f',
+        shuijun: 'guanbing_2f',
+        bubing: 'guanbing_2f',
+        huangjin_archer: 'huangjin_archer_2f',
+        gongbing: 'huangjin_archer_2f',
+        zhangbao: 'enemy_general_2f',
+        zhangliang: 'enemy_general_2f',
+        xiliang: 'enemy_general_2f',
+        hubao: 'enemy_general_2f',
+        yanliang: 'enemy_general_2f',
+        wenchou: 'enemy_general_2f',
+        caimao: 'enemy_general_2f',
+        zhangren: 'enemy_general_2f',
+        chengong: 'enemy_general_2f',
+        duyu: 'enemy_general_2f',
+        lukang: 'enemy_general_2f',
+        sunjian: 'enemy_general_2f',
+        chengpu: 'enemy_general_2f',
+        huanggai: 'enemy_general_2f',
+        menghuo: 'enemy_general_2f',
+      };
+      var custom = null;
+      if (TSG.Assets && typeof TSG.Assets.get === 'function') {
+        if (unitKey) {
+          custom = TSG.Assets.get('battle', unitKey + '_2f') || TSG.Assets.get('battle', unitKey);
+        }
+        if (!custom && flipX) {
+          var aliasKey = unitKey && ENEMY_2F_FALLBACK_ALIAS[unitKey];
+          if (aliasKey) custom = TSG.Assets.get('battle', aliasKey);
+          if (!custom) custom = TSG.Assets.get('battle', troopFallbackKey + '_2f');
+          if (!custom) {
+            var troopSpriteKey = troopTypeStr === 'arc'
+              ? 'huangjin_archer_2f'
+              : ((troopTypeStr === 'inf' || troopTypeStr === 'nav') ? 'guanbing_2f' : 'enemy_general_2f');
+            custom = TSG.Assets.get('battle', troopSpriteKey);
+          }
+        }
+      }
       if (custom && ctx.drawImage) {
         var sz = Math.round(24 * sc);
         var cw = custom.naturalWidth || custom.width || sz;

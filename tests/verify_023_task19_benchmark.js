@@ -27,7 +27,7 @@ function createHarness() {
     'src/data/maps.js', 'src/data/story.js', 'src/engine/story_state.js',
     'src/data/act1_events.js', 'src/data/act2_events.js', 'src/data/act3_events.js', 'src/data/act4_events.js',
     'src/engine/story_flow.js', 'src/data/story_cutscenes_full.js', 'src/engine/cutscene_player.js',
-    'src/engine/save.js', 'src/engine/buffs.js', 'src/engine/director_lab.js',
+    'src/engine/save.js', 'src/engine/assets.js', 'src/engine/sprites.js', 'src/engine/buffs.js', 'src/engine/director_lab.js',
     'src/engine/renderer.js', 'src/engine/battle.js', 'src/scenes/world.js',
   ];
   for (const s of scripts) {
@@ -250,4 +250,69 @@ test('9. 1x/2x battle action impact fires EXACTLY ONCE (20 repeats, zero double-
   }
 });
 
-console.log(`\nALL PASSED: ${passed}/9`);
+test('10. 7 new enemy 2-frame sprites (80x40 RGBA) wired, sliced cleanly, and fallback routed', () => {
+  const names = [
+    'chengyuanzhi_2f', 'dengmao_2f', 'enemy_general_2f',
+    'guanbing_2f', 'huangjin_2f', 'huangjin_archer_2f', 'shanzei_2f',
+  ];
+  const eb = TSG.Assets.MANIFEST.enemyBattle;
+  assert.ok(eb, 'MANIFEST.enemyBattle must exist');
+  assert.strictEqual(Object.keys(TSG.Assets.MANIFEST.battle).length, 36, 'MANIFEST.battle must remain 36 core generals');
+  for (const k of names) {
+    const rel = eb[k];
+    assert.strictEqual(rel, 'assets/battle/' + k + '.png');
+    const buf = fs.readFileSync(path.join(ROOT, rel));
+    assert.strictEqual(buf.readUInt32BE(16), 80, `${k} width must be 80`);
+    assert.strictEqual(buf.readUInt32BE(20), 40, `${k} height must be 40`);
+    assert.strictEqual(buf[25], 6, `${k} must be RGBA (colorType 6)`);
+  }
+
+  // Mock TSG.Assets.get returning 80x40 fake images & verify drawBattle slices 40x40 x 2 frames
+  const calls = [];
+  const origGet = TSG.Assets.get;
+  TSG.Assets._drawStats.battle2fDraws = 0;
+  TSG.Assets._drawStats.battleFallbacks = 0;
+  TSG.Assets.get = function (cat, key) {
+    if (cat === 'battle' && eb[key]) return { _key: key, width: 80, height: 40, naturalWidth: 80, naturalHeight: 40, complete: true };
+    return null;
+  };
+  const mockCtx = {
+    save() {}, restore() {}, translate() {}, scale() {}, fillRect() {},
+    drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh) {
+      calls.push({ key: img._key, sx, sy, sw, sh, dw, dh });
+    },
+  };
+  try {
+    // Direct enemy sprites (idle frame 0 -> sx=0, attack frame 1 -> sx=40)
+    TSG.Sprites.drawBattle(mockCtx, { id: 'shanzei' }, 0, 100, 100, 2.5, true, false, 'idle');
+    TSG.Sprites.drawBattle(mockCtx, { id: 'shanzei' }, 2, 100, 100, 2.5, true, false, 'attack');
+    TSG.Sprites.drawBattle(mockCtx, { id: 'huangjin' }, 0, 100, 100, 2.5, true, false, 'idle');
+    TSG.Sprites.drawBattle(mockCtx, { id: 'dengmao' }, 0, 100, 100, 2.5, true, false, 'idle');
+    TSG.Sprites.drawBattle(mockCtx, { id: 'chengyuanzhi' }, 0, 100, 100, 2.5, true, false, 'idle');
+    // Fallback aliases on enemy side (flipX = true)
+    TSG.Sprites.drawBattle(mockCtx, { id: 'jingbing', troopType: 'inf' }, 0, 100, 100, 2.5, true, false, 'idle');
+    TSG.Sprites.drawBattle(mockCtx, { id: 'zhangbao', troopType: 'str' }, 0, 100, 100, 2.5, true, false, 'idle');
+    TSG.Sprites.drawBattle(mockCtx, { id: 'custom_archer', troopType: 'arc' }, 0, 100, 100, 2.5, true, false, 'idle');
+  } finally {
+    TSG.Assets.get = origGet;
+  }
+
+  assert.strictEqual(calls.length, 8);
+  assert.strictEqual(calls[0].key, 'shanzei_2f');
+  assert.strictEqual(calls[0].sx, 0);
+  assert.strictEqual(calls[0].sw, 40);
+  assert.strictEqual(calls[0].sh, 40);
+  assert.strictEqual(calls[0].dw, 60);
+  assert.strictEqual(calls[1].key, 'shanzei_2f');
+  assert.strictEqual(calls[1].sx, 40);
+  assert.strictEqual(calls[2].key, 'huangjin_2f');
+  assert.strictEqual(calls[3].key, 'dengmao_2f');
+  assert.strictEqual(calls[4].key, 'chengyuanzhi_2f');
+  assert.strictEqual(calls[5].key, 'guanbing_2f');
+  assert.strictEqual(calls[6].key, 'enemy_general_2f');
+  assert.strictEqual(calls[7].key, 'huangjin_archer_2f');
+  assert.strictEqual(TSG.Assets._drawStats.battle2fDraws, 8);
+  assert.strictEqual(TSG.Assets._drawStats.battleFallbacks, 0);
+});
+
+console.log(`\nALL PASSED: ${passed}/10`);
