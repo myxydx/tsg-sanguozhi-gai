@@ -89,6 +89,7 @@
           : (br.triggerTown ? [br.triggerTown] : []);
         if (towns.indexOf(townId) < 0) return;
         if (isPreSiege && br.requireOwned) return;
+        if (typeof br.minChapter === 'number' && ((state.chapterIdx || 0) < br.minChapter)) return;
         out.push(br);
       });
       return out;

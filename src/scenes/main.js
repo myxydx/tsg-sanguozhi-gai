@@ -180,12 +180,24 @@
       var isFull = !!(typeof document !== 'undefined' && (document.fullscreenElement || document.webkitFullscreenElement));
       var vw = (typeof window !== 'undefined' && window.innerWidth) ? window.innerWidth : TSG.CONFIG.WIDTH;
       var vh = (typeof window !== 'undefined' && window.innerHeight) ? window.innerHeight : TSG.CONFIG.HEIGHT;
-      var availW = isFull ? vw : Math.max(320, vw - 44);
-      var availH = isFull ? vh : Math.max(214, vh - 124);
+      var isCompactMobile = !isFull && (vw <= 900 || vh <= 450);
+      var availW = isFull ? vw : Math.max(320, vw - (isCompactMobile ? 16 : 44));
+      var availH = isFull ? vh : Math.max(214, vh - (isCompactMobile ? 56 : 124));
       var rawDpr = (typeof window !== 'undefined' && typeof window.devicePixelRatio === 'number' && window.devicePixelRatio > 0)
         ? window.devicePixelRatio
         : 1;
       var info = this.computeIntegerScale(availW, availH, rawDpr, TSG.CONFIG.WIDTH, TSG.CONFIG.HEIGHT);
+      // P1-20: 避免 1080p@125% 或 3x 手机横屏被 floor(rawPhysScale) 压成邮票画布
+      var fitScale = Math.min(availW / TSG.CONFIG.WIDTH, availH / TSG.CONFIG.HEIGHT);
+      var fitW = Math.max(320, Math.floor(TSG.CONFIG.WIDTH * fitScale));
+      var fitH = Math.max(214, Math.floor(TSG.CONFIG.HEIGHT * fitScale));
+      if (info.cssW < fitW * 0.78) {
+        info.cssW = fitW;
+        info.cssH = fitH;
+        info.mode = 'fit';
+        info.offsetX = Math.max(0, Math.round(((availW - fitW) * 0.5) * 100) / 100);
+        info.offsetY = Math.max(0, Math.round(((availH - fitH) * 0.5) * 100) / 100);
+      }
       this._scaleInfo = info;
       if (this.canvas.style) {
         this.canvas.style.width = info.cssW + 'px';
@@ -193,8 +205,8 @@
         // 1226-Debug Item 6 · 整画布采用平滑输出避免汉字锯齿，像素精灵在 drawImage 层逐次关闭 smoothing
         this.canvas.style.imageRendering = 'auto';
       }
-      var targetW = Math.max(TSG.CONFIG.WIDTH * 2, Math.min(TSG.CONFIG.WIDTH * 3, Math.round(info.cssW * rawDpr)));
-      var targetH = Math.max(TSG.CONFIG.HEIGHT * 2, Math.min(TSG.CONFIG.HEIGHT * 3, Math.round(info.cssH * rawDpr)));
+      var targetW = TSG.CONFIG.WIDTH * 2;
+      var targetH = TSG.CONFIG.HEIGHT * 2;
       this.dpr = targetW / TSG.CONFIG.WIDTH;
       this.dprY = targetH / TSG.CONFIG.HEIGHT;
       if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
@@ -305,14 +317,15 @@
       }
     },
 
-    applyLoadedSettings: function () {
+    applyLoadedSettings: function (opts) {
+      var fromImport = !!(opts && opts.fromImport);
       if (TSG.Save && TSG.Save.loadSettings) {
         var loaded = TSG.Save.loadSettings();
         if (loaded && TSG.SETTINGS) {
           Object.assign(TSG.SETTINGS, loaded);
         }
       }
-      var prefs = (TSG.Audio && TSG.Audio.loadPrefs) ? TSG.Audio.loadPrefs() : null;
+      var prefs = (!fromImport && TSG.Audio && TSG.Audio.loadPrefs) ? TSG.Audio.loadPrefs() : null;
       var s = TSG.SETTINGS || { bgmVol: 0.7, sfxVol: 0.8, sfxMuted: false, audioMode: 'hd', battleSpeed: 1, difficulty: 'normal', commandMode: 'manual' };
       if (prefs && TSG.SETTINGS) {
         TSG.SETTINGS.bgmVol = prefs.bgmVolume;
@@ -327,6 +340,7 @@
         TSG.Audio.sfxMuted = !!s.sfxMuted;
         if (TSG.Audio.setAudioMode) TSG.Audio.setAudioMode(s.audioMode === 'synth' ? 'synth' : 'hd');
         if (TSG.Audio._applyGainTargets) TSG.Audio._applyGainTargets();
+        if (fromImport && TSG.Audio.savePrefs) TSG.Audio.savePrefs();
       }
     },
 
@@ -335,11 +349,14 @@
       var btnSpeed = document.getElementById('btnSpeed');
       var btnBgm = document.getElementById('btnBgm');
       var btnSfx = document.getElementById('btnSfx');
+      var btnMute = document.getElementById('btnMute');
       var btnFs = document.getElementById('btnFullscreen');
+      var gMuted = !!(TSG.Audio && TSG.Audio.muted);
+      if (btnMute) btnMute.textContent = gMuted ? '开启声音' : '静音';
       if (btnSpeed) btnSpeed.textContent = '⏩ ' + (TSG.CONFIG.BATTLE_SPEED || 1) + 'x';
       if (btnBgm) {
         var vol = (TSG.Audio && TSG.Audio.getBGMVolume) ? TSG.Audio.getBGMVolume() : (typeof s.bgmVol === 'number' ? s.bgmVol : 1.0);
-        btnBgm.textContent = vol === 0 ? '🔇 音乐关' : ('🎵 ' + Math.round(vol * 100) + '%');
+        btnBgm.textContent = (gMuted || vol === 0) ? '🔇 音乐关' : ('🎵 ' + Math.round(vol * 100) + '%');
       }
       if (btnSfx) {
         var sm = TSG.Audio ? !!TSG.Audio.sfxMuted : !!s.sfxMuted;
@@ -456,7 +473,7 @@
       if (!TSG.Save || !TSG.Save.importAllJSON) return { ok: false, error: '存档模块不可用' };
       var res = TSG.Save.importAllJSON(String(rawText || ''));
       if (res && res.ok) {
-        this.applyLoadedSettings();
+        this.applyLoadedSettings({ fromImport: true });
         this.syncTopBarButtons();
         var msg = '成功导入 ' + res.count + ' 个存档栏位！';
         if (res.warning) msg += '（' + res.warning + '）';
@@ -660,6 +677,12 @@
             self.toast('请先开始游戏后再存档');
             return;
           }
+          // P0-9: 拦截全员 0 兵死档快速保存
+          var totalHp = (self.state.party || []).reduce(function (acc, g) { return acc + (g && g.soldiers > 0 ? g.soldiers : 0); }, 0);
+          if (totalHp <= 0) {
+            self.toast('全军兵力耗尽，不可在阵亡状态存档');
+            return;
+          }
           var ok = TSG.Save.save(1, self.state);
           self.toast(ok ? '已快速存档至栏位 1' : '存档失败');
         });
@@ -701,7 +724,7 @@
             if (!TSG.Save || !TSG.Save.importAllJSON) return;
             var res = TSG.Save.importAllJSON(String(reader.result || ''));
             if (res && res.ok) {
-              self.applyLoadedSettings();
+              self.applyLoadedSettings({ fromImport: true });
               self.syncTopBarButtons();
               var msg = '成功导入 ' + res.count + ' 个存档栏位！';
               if (res.warning) msg += '（' + res.warning + '）';
@@ -812,7 +835,7 @@
             TSG.Audio.unlock();
             var pt = self.canvasEventToLogical(e);
             if (!pt) return;
-            if (!self.transition && !self.settingsOpen && !self.chronicleOpen && TSG.UIHitbox && TSG.UIHitbox.handleClick(pt.x, pt.y)) {
+            if (!self.transition && !self.settingsOpen && TSG.UIHitbox && TSG.UIHitbox.handleClick(pt.x, pt.y)) {
               return;
             }
             self.handleCanvasClick(pt.x, pt.y);
@@ -820,9 +843,9 @@
           this.canvas.addEventListener('mousemove', function (e) {
             var pt = self.canvasEventToLogical(e);
             if (!pt) return;
-            if (!self.transition && !self.settingsOpen && !self.chronicleOpen && TSG.UIHitbox) {
+            if (!self.transition && !self.settingsOpen && TSG.UIHitbox) {
               var hit = TSG.UIHitbox.handleMove(pt.x, pt.y);
-              if (!hit && self.scene === 'battle' && TSG.Battle && TSG.Battle.handleMove) {
+              if (!hit && !self.chronicleOpen && self.scene === 'battle' && TSG.Battle && TSG.Battle.handleMove) {
                 hit = TSG.Battle.handleMove(pt.x, pt.y);
               }
               self.canvas.style.cursor = hit ? 'pointer' : '';
@@ -833,12 +856,12 @@
         }
         this.canvas.addEventListener('contextmenu', function (e) {
           e.preventDefault();
-          if (!self.transition && !self.settingsOpen && !self.chronicleOpen && TSG.UIHitbox) {
+          if (!self.transition && !self.settingsOpen && TSG.UIHitbox) {
             TSG.UIHitbox.handleRightClick();
           }
         });
         this.canvas.addEventListener('wheel', function (e) {
-          if (!self.transition && !self.settingsOpen && !self.chronicleOpen && TSG.UIHitbox && TSG.UIHitbox.handleWheel(e.deltaY)) {
+          if (!self.transition && !self.settingsOpen && TSG.UIHitbox && TSG.UIHitbox.handleWheel(e.deltaY)) {
             e.preventDefault();
           }
         }, { passive: false });
@@ -1284,7 +1307,9 @@
         TSG.Battle.handleKey(action);
       } else if (this.scene === 'victory') {
         var baseSlides = (Array.isArray(TSG.EPILOGUE_SLIDES) && TSG.EPILOGUE_SLIDES.length > 0) ? TSG.EPILOGUE_SLIDES : [];
-        var totalSlides = baseSlides.length + (TSG.ChronicleUI ? 1 : 0) + 1;
+        var hSumKey = this.getHappyEndingSummary ? this.getHappyEndingSummary(this.state) : { isIf: false };
+        var activeSlides = hSumKey.isIf ? baseSlides : [];
+        var totalSlides = activeSlides.length + (TSG.ChronicleUI ? 1 : 0) + 1;
         if (action === 'confirm') {
           if (totalSlides > 0 && this.epilogueIdx < totalSlides - 1) {
             this.epilogueIdx++;
@@ -1457,6 +1482,18 @@
         advanced = true;
       }
 
+      // P0-1: 推进至第 2 章（广宗已破）后自动开通官驿传送
+      if (this.state.chapterIdx >= 1) {
+        this.state.fastTravelUnlocked = true;
+        if (this.state.storyState && this.state.storyState.flags) {
+          this.state.storyState.flags.fast_travel_unlocked = true;
+        } else if (TSG.StoryState && TSG.StoryState.normalize) {
+          var ssFt = TSG.StoryState.normalize(this.state.storyState);
+          ssFt.setFlag('fast_travel_unlocked', true);
+          this.state.storyState = ssFt.toPlain();
+        }
+      }
+
       var owned = Object.keys(TSG.TOWNS).filter(function (k) {
         return TSG.Game.state.townOwners[k] === 'shu';
       }).length;
@@ -1483,6 +1520,17 @@
 
     loadState: function (loadedState) {
       var self = this;
+      // P0-9: 快读前强制清理残留战斗/过场/弹窗遮罩
+      if (TSG.Battle) TSG.Battle.active = false;
+      if (TSG.CutscenePlayer) {
+        TSG.CutscenePlayer.active = false;
+        TSG.CutscenePlayer.currentScene = null;
+      }
+      this.banterQueue = null;
+      this.storyEpitaphQueue = [];
+      this.choiceInfo = null;
+      this.settingsOpen = false;
+      this.chronicleOpen = false;
       this.state = loadedState;
       if (this.state) {
         if (!this.state.seenBondBanters) this.state.seenBondBanters = {};
@@ -1668,6 +1716,8 @@
       }
       this.storyEpitaphQueue = list.slice();
       this.afterStoryEpitaph = afterFn || null;
+      this._epitaphPrevBgm = (TSG.Audio && TSG.Audio.bgmName) ? TSG.Audio.bgmName : 'world';
+      if (TSG.Audio && TSG.Audio.playBGM) TSG.Audio.playBGM('epitaph');
       if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_seal');
       return true;
     },
@@ -1677,6 +1727,9 @@
       this.storyEpitaphQueue.shift();
       if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('cursor');
       if (this.storyEpitaphQueue.length === 0) {
+        var prevB = this._epitaphPrevBgm || 'world';
+        this._epitaphPrevBgm = null;
+        if (TSG.Audio && TSG.Audio.playBGM) TSG.Audio.playBGM(prevB);
         var cb = this.afterStoryEpitaph;
         this.afterStoryEpitaph = null;
         if (cb) cb();
@@ -1719,6 +1772,25 @@
       if (!res || !res.ok) {
         if (afterFn) afterFn();
         return false;
+      }
+      // P1-13: 同步落实 StoryFlow res.recruits 到队伍/替补
+      if (Array.isArray(res.recruits) && res.recruits.length > 0 && TSG.GENERALS && TSG.createGeneral) {
+        var curLvRec = TSG.getTeamLevel ? TSG.getTeamLevel(this.state) : ((this.state.party && this.state.party[0]) ? this.state.party[0].lv : 1);
+        var selfRec = this;
+        res.recruits.forEach(function (rid) {
+          if (!rid || !TSG.GENERALS[rid]) return;
+          var poolAll = (selfRec.state.party || []).concat(selfRec.state.reserves || []);
+          if (poolAll.some(function (u) { return u && u.id === rid; })) return;
+          var ngRec = TSG.createGeneral(rid, curLvRec);
+          if (TSG.recalcGeneral) TSG.recalcGeneral(ngRec, selfRec.state);
+          if ((selfRec.state.party || []).length < ((TSG.CONFIG && TSG.CONFIG.MAX_PARTY) || 5)) {
+            selfRec.state.party.push(ngRec);
+          } else {
+            selfRec.state.reserves = selfRec.state.reserves || [];
+            selfRec.state.reserves.push(ngRec);
+          }
+          if (TSG.Roster && TSG.Roster.markStatus) TSG.Roster.markStatus(selfRec.state, rid, 'recruited');
+        });
       }
       var self = this;
       var finishEpitaph = function () {
@@ -1971,18 +2043,32 @@
       }, 'fade', 0.30);
     },
 
+    findSafeTownTile: function (town) {
+      if (!town) return { x: 0, y: 0 };
+      var offs = [[0, 1], [-1, 0], [1, 0], [0, -1], [-1, 1], [1, 1], [-1, -1], [1, -1]];
+      if (TSG.getTile && TSG.isWalkableTile) {
+        for (var i = 0; i < offs.length; i++) {
+          var tx = town.x + offs[i][0];
+          var ty = town.y + offs[i][1];
+          if (TSG.isWalkableTile(TSG.getTile(tx, ty))) return { x: tx, y: ty };
+        }
+      }
+      return { x: town.x, y: town.y };
+    },
+
     exitTown: function () {
       var self = this;
       this.transitionTo(function () {
         self.scene = 'world';
         TSG.WorldScene.enter(self.state);
         self.syncWorldBGM();
-        var ny = self.state.playerY + 1;
-        if (TSG.isWalkableTile(TSG.getTile(self.state.playerX, ny))) {
-          self.state.playerY = ny;
-          TSG.WorldScene.fromY = ny;
-          TSG.WorldScene.toY = ny;
-        }
+        var safePos = self.findSafeTownTile({ x: self.state.playerX, y: self.state.playerY });
+        self.state.playerX = safePos.x;
+        self.state.playerY = safePos.y;
+        TSG.WorldScene.fromX = safePos.x;
+        TSG.WorldScene.toX = safePos.x;
+        TSG.WorldScene.fromY = safePos.y;
+        TSG.WorldScene.toY = safePos.y;
       }, 'fade', 0.30);
     },
 
@@ -2219,8 +2305,9 @@
         }
         var home = this.getRespawnTown(this.state);
         this.state.lastTownId = home.id;
-        this.state.playerX = home.x;
-        this.state.playerY = home.y + 1;
+        var safeHome = this.findSafeTownTile(home);
+        this.state.playerX = safeHome.x;
+        this.state.playerY = safeHome.y;
         this.state.gold = Math.floor(this.state.gold * 0.75);
         this.state.party.forEach(function (g) {
           g.soldiers = Math.max(1, Math.floor(g.maxSoldiers * 0.5));
@@ -2264,7 +2351,19 @@
           }
           return;
         }
-        var owned = Object.keys(TSG.TOWNS).filter(function (k) {
+        // P0-1: 推进至第 2 章（广宗已破）后自动开通官驿传送
+      if (this.state.chapterIdx >= 1) {
+        this.state.fastTravelUnlocked = true;
+        if (this.state.storyState && this.state.storyState.flags) {
+          this.state.storyState.flags.fast_travel_unlocked = true;
+        } else if (TSG.StoryState && TSG.StoryState.normalize) {
+          var ssFt = TSG.StoryState.normalize(this.state.storyState);
+          ssFt.setFlag('fast_travel_unlocked', true);
+          this.state.storyState = ssFt.toPlain();
+        }
+      }
+
+      var owned = Object.keys(TSG.TOWNS).filter(function (k) {
           return TSG.Game.state.townOwners[k] === 'shu';
         }).length;
         var total = Object.keys(TSG.TOWNS).length;
@@ -2300,7 +2399,8 @@
                 return;
               }
               var flags = self.state.storyState.flags;
-              if (flags.if_gate_check && TSG.CutscenePlayer && TSG.CutscenePlayer.playEndingIfReady(self.state, finish)) return;
+              // P0-5: 仅在终章建业决战后触发 EV_11 / EV_12 终局过场，严禁许昌提前播放
+              if (town.id === 'jianye' && flags.if_gate_check && TSG.CutscenePlayer && TSG.CutscenePlayer.playEndingIfReady(self.state, finish)) return;
               finish();
             };
             next();
@@ -2368,7 +2468,7 @@
         // 静态史期导语页，渲染在 render() 中执行
       } else if (this.scene === 'chapterCard' && this.chapterCardInfo) {
         this.chapterCardInfo.elapsed = (this.chapterCardInfo.elapsed || 0) + dt;
-        if (this.chapterCardInfo.elapsed >= 2.0) {
+        if (this.chapterCardInfo.elapsed >= 3.6) {
           this._exitChapterCard();
         }
       } else if (this.scene === 'town' && TSG.TownWalkScene) {
@@ -2388,7 +2488,7 @@
         var W = TSG.CONFIG.WIDTH;
         var H = TSG.CONFIG.HEIGHT;
         var ren = R();
-        if (ctx.setTransform) ctx.setTransform(this.dpr || 1, 0, 0, this.dpr || 1, 0, 0);
+        if (ctx.setTransform) ctx.setTransform(this.dpr || 1, 0, 0, this.dprY || this.dpr || 1, 0, 0);
         if (TSG.UIHitbox && TSG.UIHitbox.beginFrame) TSG.UIHitbox.beginFrame();
         ctx.imageSmoothingEnabled = false;
 
@@ -2543,11 +2643,13 @@
         ren.drawText(ctx, '↑/↓ 选择方略   Enter / Z / 点击 决断出师', W / 2, H - 96, C.dim, 14, 'center');
       } else if (this.scene === 'victory') {
         var epSlides = (Array.isArray(TSG.EPILOGUE_SLIDES) && TSG.EPILOGUE_SLIDES.length > 0) ? TSG.EPILOGUE_SLIDES : [];
-        var happyIdx = epSlides.length + (TSG.ChronicleUI ? 1 : 0);
+        var happySummary = this.getHappyEndingSummary ? this.getHappyEndingSummary(this.state) : { isIf: false };
+        var showEpSlides = happySummary.isIf ? epSlides : [];
+        var happyIdx = showEpSlides.length + (TSG.ChronicleUI ? 1 : 0);
         var totalEp = happyIdx + 1;
         if (this.epilogueIdx >= happyIdx) {
           this.renderHappyEnding(ctx, W, H, ren);
-        } else if (TSG.ChronicleUI && this.epilogueIdx >= epSlides.length) {
+        } else if (TSG.ChronicleUI && this.epilogueIdx >= showEpSlides.length) {
           // P3-1 · 通关《季汉列传》主力五虎页 + 纯程序化战史长卷图导出
           var top5Ep = TSG.ChronicleUI.getTop5Epilogue(this.state);
           var selfVic = this;
@@ -2555,7 +2657,7 @@
           ctx.fillRect(0, 0, W, H);
           if (TSG.ChronicleUI.drawBambooSkin) TSG.ChronicleUI.drawBambooSkin(ctx, 56, 36, W - 112, H - 72);
           ren.drawText(ctx, '《季 汉 列 传》 · 兴汉主力五将', W / 2, 58, '#C8A252', 26, 'center', true);
-          ren.drawText(ctx, '尾声画卷  ' + totalEp + ' / ' + totalEp, W - 96, 66, '#8C6D32', 12, 'right');
+          ren.drawText(ctx, '尾声画卷  ' + (this.epilogueIdx + 1) + ' / ' + totalEp, W - 96, 66, '#8C6D32', 12, 'right');
           var rowY = 108;
           top5Ep.forEach(function (g, gi) {
             ctx.fillStyle = 'rgba(200, 162, 82, 0.08)';
@@ -2581,10 +2683,10 @@
               selfVic.toast('已导出《季汉本纪》战史长卷 PNG');
             });
           }
-          ren.drawText(ctx, '按 Enter / Z 开启后日谈或返回标题   ·   X / ESC 上一页', W / 2, H - 60, '#B8B09A', 13, 'center');
-        } else if (epSlides.length > 0) {
-          var sIdx = Math.max(0, Math.min(epSlides.length - 1, this.epilogueIdx || 0));
-          var slide = epSlides[sIdx];
+          ren.drawText(ctx, '按 Enter / Z 进入终局画面   ·   X / ESC 上一页', W / 2, H - 60, '#B8B09A', 13, 'center');
+        } else if (showEpSlides.length > 0) {
+          var sIdx = Math.max(0, Math.min(showEpSlides.length - 1, this.epilogueIdx || 0));
+          var slide = showEpSlides[sIdx];
           var isLast = sIdx === totalEp - 1;
           var vg = ctx.createLinearGradient(0, 0, 0, H);
           vg.addColorStop(0, '#0b0e20');
@@ -2860,7 +2962,8 @@
       if (!egg) return;
       if (this.eggPhase === 'intro') {
         var intro = Array.isArray(egg.intro) ? egg.intro : [];
-        var il = intro[this.eggIdx] || intro[0] || { speaker: '', text: '', side: 'left' };
+        var rawIl = intro[this.eggIdx] || intro[0] || { speaker: '', text: '', side: 'left' };
+        var il = (typeof rawIl === 'string') ? { speaker: '旁白', text: rawIl, side: 'left' } : rawIl;
         this.renderDualDialogCompat(ctx, W, H, ren, {
           leftId: 'zhugeliang',
           rightId: 'jiangwei',

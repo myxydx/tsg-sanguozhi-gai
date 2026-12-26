@@ -39,6 +39,77 @@
       return this.state.party.find(function (g) { return g.id === sid; }) || this.state.party[0];
     },
 
+    getMainMenuEntries: function () {
+      var innLabel = this.town.freeInn ? '宿屋休整 (免费)' : ('宿屋休整 (' + Math.max(40, this.town.tier * 35) + 'G)');
+      var ftMenuOk = TSG.isFastTravelUnlocked ? TSG.isFastTravelUnlocked(this.state) : false;
+      var entries = [
+        { key: 'inn', label: innLabel },
+        { key: 'shop', label: '武器防具店' },
+        { key: 'equip', label: '装备换装' },
+        { key: 'rumor', label: '酒馆打听情报' },
+        { key: 'formation', label: '编成所 / 军师' },
+        { key: 'fastTravel', label: ftMenuOk ? '驿站传送' : { label: '驿站传送（未通驿）', disabled: true } },
+        { key: 'save', label: '存档记录' },
+      ];
+      // P0-2: 不恢复「城池内政」前提下，开放己方城隐藏名将招募与外传支线入口
+      if (this.town && this.state && this.state.townOwners && this.state.townOwners[this.town.id] === (this.state.factionId || 'shu')) {
+        var hid = this.town.hiddenGeneral;
+        if (hid && TSG.GENERALS && TSG.GENERALS[hid]) {
+          var ownedH = this.getAllGenerals().some(function (g) { return g.id === hid; }) ||
+            (this.state.recruitedHidden && this.state.recruitedHidden[hid]);
+          if (!ownedH) {
+            entries.push({ key: 'recruitHidden', label: '招贤纳士 (' + (this.town.hiddenCost || 300) + 'G)' });
+          }
+        }
+        if (TSG.Branch && typeof TSG.Branch.getAvailableForTown === 'function') {
+          var brList = TSG.Branch.getAvailableForTown(this.state, this.town.id, false);
+          if (brList && brList.length > 0) {
+            brList.forEach(function (br) {
+              entries.push({ key: 'branch', branch: br, label: '外传：' + (br.entryLabel || br.title) });
+            });
+          }
+        }
+      }
+      entries.push({ key: 'exit', label: '出城征战' });
+      return entries;
+    },
+
+    recruitHiddenGeneralNow: function () {
+      var hid = this.town && this.town.hiddenGeneral;
+      if (!hid || !TSG.GENERALS || !TSG.GENERALS[hid]) {
+        this.say('本城暂无隐居名将的消息。', 'menu');
+        return;
+      }
+      var already = this.getAllGenerals().some(function (g) { return g.id === hid; });
+      if (already || (this.state.recruitedHidden && this.state.recruitedHidden[hid])) {
+        this.say('本城名将已归入帐下，不必再访。', 'menu');
+        return;
+      }
+      var costH = this.town.hiddenCost || 300;
+      if (this.state.gold < costH) {
+        var tplN = TSG.GENERALS[hid].name;
+        this.say('探得「' + tplN + '」隐居于此，需礼金 ' + costH + ' 金相聘。', 'menu');
+        return;
+      }
+      this.state.gold -= costH;
+      this.state.recruitedHidden = this.state.recruitedHidden || {};
+      this.state.recruitedHidden[hid] = true;
+      var lv = TSG.getTeamLevel ? TSG.getTeamLevel(this.state) : Math.max(4, this.state.party[0].lv);
+      var ng = TSG.createGeneral(hid, lv);
+      if (TSG.recalcGeneral) TSG.recalcGeneral(ng, this.state);
+      if (this.state.party.length < TSG.CONFIG.MAX_PARTY) {
+        this.state.party.push(ng);
+        if (TSG.Roster && TSG.Roster.markStatus) TSG.Roster.markStatus(this.state, ng.id, 'recruited');
+        if (TSG.Audio) TSG.Audio.playSFX('recruit');
+        this.say('礼贤下士终得良才！「' + ng.name + '」加入出阵队伍！', 'menu');
+      } else {
+        this.state.reserves.push(ng);
+        if (TSG.Roster && TSG.Roster.markStatus) TSG.Roster.markStatus(this.state, ng.id, 'recruited');
+        if (TSG.Audio) TSG.Audio.playSFX('recruit');
+        this.say('「' + ng.name + '」欣然归附！已前往编成所待命。', 'menu');
+      }
+    },
+
     getAffairsItems: function () {
       var self = this;
       var hid = this.town ? this.town.hiddenGeneral : null;
@@ -115,7 +186,9 @@
       }
 
       if (this.mode === 'menu') {
-        var menuLen = 8;
+        var entries = this.getMainMenuEntries();
+        var menuLen = entries.length;
+        if (this.idx >= menuLen) this.idx = menuLen - 1;
         if (action === 'up') { this.idx = (this.idx - 1 + menuLen) % menuLen; TSG.Audio.playSFX('cursor'); }
         else if (action === 'down') { this.idx = (this.idx + 1) % menuLen; TSG.Audio.playSFX('cursor'); }
         else if (action === 'cancel') {
@@ -127,8 +200,10 @@
           }
         }
         else if (action === 'confirm') {
+          var picked = entries[this.idx];
+          if (!picked) return;
           TSG.Audio.playSFX('confirm');
-          if (this.idx === 0) {
+          if (picked.key === 'inn') {
             var restCheck = TSG.needsInnRest ? TSG.needsInnRest(this.state) : { needed: true };
             if (!restCheck.needed) {
               if (TSG.Audio) TSG.Audio.playSFX('cancel');
@@ -149,20 +224,20 @@
                 else this.say('全军在宿屋安歇一夜（-' + cost + 'G），兵力与策略点全满！' + cleanseNote);
               }
             }
-          } else if (this.idx === 1) {
+          } else if (picked.key === 'shop') {
             this.mode = 'shop';
             this.subIdx = 0;
-          } else if (this.idx === 2) {
+          } else if (picked.key === 'equip') {
             this.mode = 'equip';
             this.equipUI = { focus: 'gen', genIdx: 0, slotIdx: 0, bagIdx: 0 };
-          } else if (this.idx === 3) {
+          } else if (picked.key === 'rumor') {
             var rumor = this.town.rumor || '最近四处风声鹤唳，听说野外隐藏着诸多六格神兵秘宝！';
             this.say('【酒馆掌柜】' + rumor);
-          } else if (this.idx === 4) {
+          } else if (picked.key === 'formation') {
             this.mode = 'formation';
             this.subIdx = 0;
             this.swapIdx = null;
-          } else if (this.idx === 5) {
+          } else if (picked.key === 'fastTravel') {
             var ftOk = TSG.getFastTravelUnlockStatus ? TSG.getFastTravelUnlockStatus(this.state) : { unlocked: false, reason: '驿道未通：当前战局尚未开通官驿传送（需推进主线章节解锁）。' };
             if (!ftOk.unlocked) {
               if (TSG.Audio) TSG.Audio.playSFX('cancel');
@@ -171,10 +246,14 @@
               this.mode = 'fastTravel';
               this.subIdx = 0;
             }
-          } else if (this.idx === 6) {
+          } else if (picked.key === 'save') {
             this.mode = 'saveSlot';
             this.subIdx = 0;
-          } else if (this.idx === 7) {
+          } else if (picked.key === 'recruitHidden') {
+            this.recruitHiddenGeneralNow();
+          } else if (picked.key === 'branch' && picked.branch && TSG.Branch) {
+            TSG.Branch.start(this.state, picked.branch.id, null, { returnScene: 'town', returnTown: this.town });
+          } else if (picked.key === 'exit') {
             TSG.Game.exitTown();
           }
         }
@@ -292,6 +371,12 @@
         else if (action === 'confirm') {
           var ent = bag2[this.subIdx];
           var sItem = TSG.ITEMS[ent.id];
+          // P1-16: 孤品/隐藏神器不可误卖
+          if (sItem && (sItem.unique || sItem.hidden)) {
+            if (TSG.Audio) TSG.Audio.playSFX('cancel');
+            this.say('此乃稀世孤品「' + sItem.name + '」，不可变卖！', 'sellGear');
+            return;
+          }
           var sellVal = sItem && sItem.price ? Math.floor(sItem.price * 0.5) + (ent.plus || 0) * 50 : 120;
           bag2.splice(this.subIdx, 1);
           this.state.gold += sellVal;
@@ -646,13 +731,12 @@
 
       // 主菜单（1226-Debug Items 1/3：已移除军略技能树与城池内政，驿站传送未解锁置灰）
       if (this.mode === 'forge' || this.mode === 'campBuffs' || this.mode === 'skillTree' || this.mode === 'affairs') this.mode = 'menu';
-      var innLabel = this.town.freeInn ? '宿屋休整 (免费)' : ('宿屋休整 (' + Math.max(40, this.town.tier * 35) + 'G)');
-      var ftMenuOk = TSG.isFastTravelUnlocked ? TSG.isFastTravelUnlocked(this.state) : false;
-      var ftItem = ftMenuOk ? '驿站传送' : { label: '驿站传送（未通驿）', disabled: true };
-      var mainItems = [innLabel, '武器防具店', '装备换装', '酒馆打听情报', '编成所 / 军师', ftItem, '存档记录', '出城征战'];
+      var mainEntries = this.getMainMenuEntries();
+      var mainItems = mainEntries.map(function (e) { return e.label; });
       if (this.idx >= mainItems.length) this.idx = mainItems.length - 1;
-      ren.drawMenu(ctx, 16, 114, leftW, 314, mainItems, this.idx, {
-        lineH: 34, size: 15, staticCursor: this.mode !== 'menu',
+      var mainLineH = mainItems.length > 9 ? 28 : 32;
+      ren.drawMenu(ctx, 16, 114, leftW, Math.max(314, mainItems.length * mainLineH + 20), mainItems, this.idx, {
+        lineH: mainLineH, size: mainItems.length > 9 ? 14 : 15, staticCursor: this.mode !== 'menu',
         hitboxPrefix: 'town_main',
         onItemHover: function (i) { if (self.mode === 'menu') self.idx = i; },
         onItemClick: function (i) {
@@ -716,13 +800,17 @@
           var val = it && it.price ? Math.floor(it.price * 0.5) + (ent.plus || 0) * 50 : 120;
           return self.getWeaponShortTag(it) + (it ? it.name : ent.id) + (ent.plus ? '+' + ent.plus : '') + '  回收 ' + val + 'G';
         });
-        ren.drawMenu(ctx, rightX, 114, rightW, rightH, bList.length ? bList.slice(0, 11) : ['军械库空空如也'], this.subIdx, {
+        var sellPg = Math.max(0, Math.min(Math.max(0, bList.length - 11), this.subIdx - 5));
+        var sellSlice = bList.length ? bList.slice(sellPg, sellPg + 11) : ['军械库空空如也'];
+        var sellCursor = bList.length ? Math.max(0, this.subIdx - sellPg) : 0;
+        ren.drawMenu(ctx, rightX, 114, rightW, rightH, sellSlice, sellCursor, {
           lineH: 31, size: 15, hitboxPrefix: 'town_sell',
-          onItemHover: function (i) { if (bList.length) self.subIdx = i; },
+          onItemHover: function (i) { if (bList.length) self.subIdx = sellPg + i; },
           onItemClick: function (i) {
             if (!bList.length) return;
-            if (self.subIdx === i) self.handleKey('confirm');
-            else { self.subIdx = i; if (TSG.Audio) TSG.Audio.playSFX('cursor'); }
+            var actualIdx = sellPg + i;
+            if (self.subIdx === actualIdx) self.handleKey('confirm');
+            else { self.subIdx = actualIdx; if (TSG.Audio) TSG.Audio.playSFX('cursor'); }
           },
         });
         ren.drawBox(ctx, 16, botY, W - 32, botH);

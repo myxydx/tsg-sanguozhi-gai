@@ -772,113 +772,249 @@
     ],
   };
 
-  // 地图服色（与村民共用描边与肤色层级）
-  var BESPOKE_OVERWORLD_PALETTES = {
-    liubei:     { k: '#10121c', f: '#2b8a3e', F: '#69db7c', d: '#185c27', a: '#ffd43b', s: '#f5cfa0', S: '#d4a072', e: '#141824', b: '#1e1b22', w: '#e6eefc' },
-    guanyu:     { k: '#10121c', f: '#1f7a38', F: '#40c057', d: '#124a22', a: '#ffd43b', s: '#dc6e54', S: '#ad4932', e: '#14141c', b: '#141218', w: '#dce6f5' },
-    zhangfei:   { k: '#10121c', f: '#2f3542', F: '#57606f', d: '#1a1d24', a: '#f0b429', s: '#e2a678', S: '#b57448', e: '#111118', b: '#141218', w: '#d5deeb' },
-    zhaoyun:    { k: '#10121c', f: '#b8c4d8', F: '#eef3fc', d: '#64748b', a: '#ffd85a', s: '#f6cfa0', S: '#d6a072', e: '#161824', b: '#1e202c', w: '#ffffff' },
-    zhugeliang: { k: '#10121c', f: '#e2e8f0', F: '#ffffff', d: '#2c6b78', a: '#c8a252', s: '#f4cc9c', S: '#d49d6e', e: '#161822', b: '#1b1d26', w: '#ffffff' },
-  };
-  // 队伍沿用村民的 24 格点阵。每步由收脚过渡到跨步，左右脚各两拍。
-  // 色板沿用袍色，少量冠饰和胡须在原尺寸下区分人物。
+  // 地图人物共用 24 格画布。冠帽、发色、须形及衣甲分别控制剪影与配色。
+  // 主色、亮面、暗面、缨带、肤色、胡须
   var walkLooks = {
-    liubei:     ['crown', 'short'],
-    guanyu:     ['wrap', 'long'],
-    zhangfei:   ['band', 'full'],
-    zhaoyun:    ['helm', '', '#b43e35'],
-    zhugeliang: ['cap', 'point'],
-    jiangwei:   ['helm', '', '#e2b852'],
-    huangzhong: ['helm', 'long', '#efe2c2'],
-    machao:     ['helm', '', '#f9f1d8'],
-    caocao:     ['crown', 'point'],
-    zhangjiao:  ['wrap', 'long'],
-    lvbu:       ['helm', '', '#c54136'],
+    liubei:     ['crown','short','#388461','#74bd7a','#174944','#b03f2e'],
+    guanyu:     ['wrap','long','#167266','#40a384','#143f3e','#b83432','#dc7654'],
+    zhangfei:   ['band','full','#485069','#7e8ba4','#293041','#d0402d','#d89865'],
+    zhaoyun:    ['helm','none','#93badd','#eff7f1','#45628d','#c0353c'],
+    zhugeliang: ['cap','point','#ded9b8','#fff5d7','#417582','#276479'],
+    jiangwei:   ['wing','none','#328587','#83d4bc','#24455b','#dda041'],
+    huangzhong: ['wrap','long','#ac5930','#e99d4d','#5e372b','#b7372e','#e0a371','#ede0c5'],
+    machao:     ['helm','none','#c5bda4','#fff3d2','#756878','#564786'],
+    caocao:     ['crown','point','#64447b','#a47ca9','#372a50','#be3933'],
+    zhangjiao:  ['wrap','long','#c78f2b','#ffe190','#855326','#be3933'],
+    lvbu:       ['wing','none','#a5353e','#e87349','#582442','#dc3a2b'],
   };
   var walkHats = {
-    crown: ['..kaakkaak..', '.kFaaffaafk.', 'kffaaaaaaffk', 'kddddddddddk'],
-    wrap:  ['..kkkkkkk...', '.kfFFFfffkk.', 'kfffffFFfffk', 'kddfffffdddk'],
-    band:  ['....kkkk....', '..kkbbbbkk..', '.kbbbbbbbbk.', 'krrrrraarrrk'],
-    helm:  ['....kkkk....', '..kkFaaFkk..', '.kFFfaafffk.', 'kaaaaddaaaak'],
-    cap:   ['..kkkkkkkk..', '..kddFFddk..', '.kdddFFdddk.', 'kddddaaddddk'],
+    crown: [
+      '.....kkkkkk.....',
+      '.....kaAAak.....',
+      '....kkaarakk....',
+      '..kkhkaaaakhkk..',
+      '.khhhhhhhhhhbbk.',
+      '.kbbbbaaAabbdbk.',
+    ],
+    wrap: [
+      '....kkkkkkkk....',
+      '...kfFFFFfffk...',
+      '..kffFffffdddk..',
+      '.kddffffddfffFk.',
+      '.kfFfffFFFFffdk.',
+      'kdddddffffdddffk',
+    ],
+    band: [
+      '...kk.kkkk.kk...',
+      '..khhkbhhhkhhk..',
+      '.khbhhhhhbbbhbk.',
+      '.kbbbbbbbbbbbbk.',
+      'krRRrrrrrrrRRrrk',
+      'krrrrraaAarrrrrk',
+    ],
+    helm: [
+      '.....krrrrrk....',
+      '....krRRrkk.....',
+      '...kkkaaakk.....',
+      '..kFFffaaFffkk..',
+      '.kFFffhaahfffdk.',
+      'kaaaAAaAAaAaaaak',
+    ],
+    wing: [
+      '......kkkk......',
+      '.kk..kaAAak..kk.',
+      '.kakkffaaFFkkak.',
+      '.kAafffaafffaak.',
+      '..kFFFFaaffffk..',
+      '.kddddaaAaddddk.',
+    ],
+    cap: [
+      '....kkkkkkkk....',
+      '....kdhdhdhk....',
+      '....kdhbhbhk....',
+      '..kkkddddddkkk..',
+      '.kddhdhdhdhdddk.',
+      '.kddffaaaaffddk.',
+    ],
+    plain: [
+      '......kkkk......',
+      '.....khhhbk.....',
+      '....kkbbbkkk....',
+      '..kkffffffffkk..',
+      '.kfFFFFffffffdk.',
+      '.kddddaaaaddddk.',
+    ],
   };
+  function mapPalette(unit, id, role) {
+    var look = walkLooks[id] || [];
+    var base = getOverworldRolePalette(unit, role);
+    return {
+      k:'#211923', b:'#35252a', h:'#544049', w:'#fff0cf', e:'#211825',
+      a:'#d99737', A:'#ffe084', r:look[5] || '#a64132', R:'#ff9355',
+      f:look[2] || base.f, F:look[3] || base.F, d:look[4] || base.d,
+      s:look[6] || base.s, S:id === 'guanyu' ? '#aa4639' : '#cb8059',
+      m:look[7] || '#33232a', B:look[7] ? '#baa993' : '#51373a',
+    };
+  }
+
+  // 站姿冠顶（不含兵器）、脚底下沿、站姿/攻击重心 X、可选攻击脚底（单帧源像素）。
+  // 使用站姿尺寸统一两帧比例，不因刀光或攻击时弯腰改变大小。
+  var battleAnchors = {
+    caocao: [9, 46, 24, 22],
+    caoren: [4, 46, 28, 15],
+    chengyuanzhi: [9, 38, 19, 12],
+    dengai: [9, 46, 32, 28],
+    dengmao: [11, 38, 20, 14],
+    dongzhuo: [9, 46, 15, 14],
+    enemy_general: [7, 38, 21, 16],
+    ganning: [6, 46, 33, 32],
+    guanbing: [9, 38, 24, 12],
+    guanyu: [16, 46, 27, 21],
+    guohuai: [4, 46, 29, 15],
+    guojia: [3, 46, 17, 20],
+    huangjin: [11, 38, 22, 12],
+    huangjin_archer: [11, 38, 22, 17],
+    huangzhong: [7, 46, 17, 12],
+    huaxiong: [8, 46, 18, 23],
+    jiangwei: [4, 46, 13, 18],
+    jianyon: [3, 46, 16, 19],
+    liubei: [12, 46, 28, 20],
+    lumeng: [3, 46, 34, 35],
+    luxun: [3, 46, 36, 36],
+    lvbu: [3, 46, 24, 27],
+    machao: [3, 46, 21, 18],
+    pangtong: [3, 46, 19, 13],
+    shanzei: [10, 38, 20, 19],
+    simayan: [6, 46, 29, 36],
+    simayi: [3, 46, 30, 32],
+    simazhao: [3, 46, 29, 36],
+    sunce: [8, 46, 32, 33],
+    taishici: [15, 46, 31, 32],
+    weiyan: [7, 46, 13, 13],
+    xiahoudun: [4, 46, 31, 19],
+    xiahouyuan: [3, 46, 24, 17],
+    xuchu: [4, 46, 30, 14],
+    yuanshao: [3, 46, 22, 12],
+    zhangfei: [19, 46, 26, 17],
+    zhanghe: [3, 46, 21, 22],
+    zhangjiao: [3, 46, 20, 14],
+    zhangliao: [3, 46, 30, 15],
+    zhaoyun: [17, 46, 25, 16],
+    zhonghui: [3, 46, 33, 37],
+    zhouyu: [5, 46, 24, 17],
+    zhugeliang: [3, 46, 16, 15, 45],
+  };
+
   var walkRows = Object.create(null);
   function makeWalkRows(id, view, frame) {
-    var look = walkLooks[id] || [];
-    var key = look.join('/') + view + frame;
+    var look = walkLooks[id] || ['plain','none'];
+    var hat = look[0], beard = look[1];
+    var key = hat + beard + view + frame;
     if (walkRows[key]) return walkRows[key];
     var side = view === 'side', back = view === 'up';
     var rows = Array(24).fill('........................');
-    function put(x, y, strip) {
-      rows[y] = rows[y].slice(0, x) + strip + rows[y].slice(x + strip.length);
+    function put(x,y,lines) {
+      lines.forEach(function (line,i) {
+        var row = rows[y+i];
+        rows[y+i] = row.slice(0,x) + line + row.slice(x+line.length);
+      });
     }
-    function patch(x, y, strips) {
-      for (var i = 0; i < strips.length; i++) put(x, y + i, strips[i]);
-    }
-    var head = OVERWORLD_HD_24[view + '0'];
-    for (var h = 0; h < 10; h++) rows[h] = head[h].slice(0, 24).padEnd(24, '.');
-    if (side) for (var j = 1; j < 9; j++) put(18, j, j < 4 ? '......' : 'k.....');
-    var hat = look[0];
-    if (hat) {
-      for (var y = 0; y < 4; y++) rows[y] = rows[23];
-      patch(6, 0, walkHats[hat]);
-      if (hat === 'helm') {
-        patch(side ? 4 : 8, 0, ['krrrrk', 'krkk']);
-        if (side) patch(6, 4, ['kfffdk', 'kffdk', 'kddk']);
-      }
-      if (hat === 'wrap' || hat === 'band') {
-        var knot = hat === 'wrap' ? 'f' : 'r';
-        if (side || back) patch(side ? 4 : 9, 3, ['k'+knot+knot+'k', 'k'+knot+'k', knot+'k']);
-      }
-    }
-    // frame 1/3 收脚，2/4 跨步。背向时近脚与迎面行走相反。
     var stride = frame === 2 || frame === 4;
     var lead = frame ? (frame <= 2 ? 1 : -1) : 0;
-    if (back) lead = -lead;
+    if (back) lead *= -1;
+
+    // 靴尖和摆臂方向相反，近侧手臂遮住衣缘。
     if (side) {
-      function leg(sign, near) {
-        var x = 10 + sign * (stride ? 4 : (sign < 0 ? 2 : 1));
-        var lift = !stride && sign < 0 ? 2 : 0;
-        var cloth = near ? 'ff' : 'dd';
-        put(10 + sign * (stride ? 2 : 1), 17, 'k'+cloth+'k');
-        patch(x, 18 - lift, ['k'+cloth+'k','kddk','kbbbk','kkkkk']);
-      }
-      leg(-lead, false);
-      leg(lead, true);
-      if (lead > 0) patch(16, 12, ['kffdk','kssk','kkkk']);
-      patch(7, 9, ['kkddaaaadkk','kffFFFFffdk','kffFfffffdk','kffffffaadk','kffffffffdk','kddddddaadk','kddffffffdk','kdfFFFFffdk','kkkkkkkkkkk']);
-      var armX = 10 - lead * (stride ? 4 : 1);
-      put(9, 10, 'kFFFk');
-      put(9 - lead * (stride ? 2 : 1), 11, 'kffFfk');
-      patch(armX - 1, 12, ['kfffk','kdddk','kssk','kkkk']);
+      [-lead, lead].forEach(function (step,i) {
+        var x = 10 + step * (stride ? 4 : 1);
+        var y = step < 0 && !stride ? 19 : 20;
+        put(x,y,[i ? 'kffk' : 'kddk','kbabk','kkkkk']);
+      });
+      put(6,12,['kkfffffffkk','kddfFffFffdk','kddffFffwwdk','kdffFffwwfdk','kdddddbaabdk','kdfffddffdfk','kFFffddfffdk','kddddddkddk','kkkkkkk.kkk']);
+      put(4,14,['.kkddk','kdfFfk','kdffdk','kdddk','kddk','kkk']);
+      if (stride && lead > 0) put(16,15,['kffkk','kassk','kkSSk','.kkk']);
+      var swing = lead * (stride ? 3 : 1);
+      put(8-Math.round(swing/2),14,['kFFFFk','kffffk','kdddk']);
+      put(8-swing,16,['kffdk','kaddk','kssSk','kkkkk']);
     } else {
-      for (var sign = -1; sign <= 1; sign += 2) {
-        var foot = 10 + sign * (stride ? 4 : 3);
-        var lift = sign === -lead ? (stride ? 2 : 1) : 0;
-        patch(foot, 17 - lift, ['kddk','kddk','kbbk','kbbk','kkkk']);
-        var arm = sign < 0 ? 4 : 16;
-        var reach = sign === -lead ? 1 : 0;
-        patch(arm, 11, ['kFFk','kffk','kddk','kssk','kkkk']);
-        if (reach) patch(arm, 14, ['kffk','kssk','kkkk']);
-        if (stride && sign === lead) patch(arm, 13, ['kssk','kkkk','....']);
-      }
-      patch(7, 10, back
-        ? ['kddaaaaddk','kffffffffk','kfFffffFfk','kfFffffFfk','kffffffffk','kddffffddk','kdffffffdk','kkkkkkkkkk']
-        : ['kddaaaaddk','kffFffFffk','kfffFFfffk','kffFfffffk','kddddadddk','kfffddfffk','kffFddFffk','kkkkkkkkkk']);
+      [-1,1].forEach(function (sign) {
+        var x = 10+sign*(stride ? 4 : (lead ? 2 : 3));
+        var y = stride && sign === lead ? 20 : 19;
+        put(x,y,['kddk','kbhk','kbbk','kkkk']);
+        if (lead && sign === -lead) put(x,20,['kbhk','kkkk','....']);
+        var armX = sign < 0 ? 4 : 15;
+        var armY = 14 + (stride ? sign*lead : 0);
+        put(armX,armY,['.kkk.','kfFFk','kffdk','kaddk','kssSk','.kkk.']);
+      });
+      put(7,13,back
+        ? ['kddrrrrddk','kfFfffffdk','kFfffFffdk','kfFfffffdk','kfFfffffdk','kfFfffffdk','kddffffddk','kkkddddkkk']
+        : ['kdwwffwwdk','kffwwwwffk','kfFfwwffdk','kfFwffdfdk','kbbbaAbbbk','kffFfdffdk','kfFfddffdk','kkddkkddkk']);
     }
-    var beard = look[1];
-    if (!back && beard) {
-      if (side) {
-        patch(14, 8, ['bbbbk','kbbbk']);
-        if (beard !== 'short') patch(16, 10, ['bbk','kbk']);
-        if (beard === 'long') patch(16, 12, ['bbk','kbk']);
-      } else {
-        put(9, 8, 'bbssbb');
-        put(10, 9, 'bbbb');
-        if (beard === 'full') patch(7, 8, ['bbbssssbbb','bbbbbbbbbb','kbbbbbbbbk','kfkbbbbkfk']);
-        if (beard === 'long' || beard === 'point') patch(9, 10, ['kbbbbk','fkbbkf']);
-        if (beard === 'long') patch(10, 12, ['kbbk','kbkf']);
+
+    if (side) {
+      put(5,5,[
+        'kbbbbbbbbbbbk',
+        'khhhbbbbsssssk',
+        'kbhbbbsssbsssk',
+        'kbbbkSssseessk',
+        'kbbbksssswessSk',
+        '.kbbkSSsssssSk',
+        '.kbbbkSSssssk',
+        'kkbbbbSSSSSk',
+        'kkdfFddkkkkk',
+      ]);
+      if (beard !== 'none') {
+        put(14,11,['mmmkk','kBmmk','kkmk']);
+        if (beard === 'full') put(11,10,['mSSsssmk','mmBmmmmk','kmmmmmBk','kmmmmmk','kkmmkk']);
+        if (beard === 'long' || beard === 'point') put(15,13,['mBmk','kmmk','kmk']);
+        if (beard === 'long') put(15,15,['kBmk','kmmk','kmk']);
       }
+    } else {
+      put(4,6,back ? [
+        '.kbhhbhbhhbhbbk.',
+        '.khbhbhbbhbbhbk.',
+        'kSbbbbbbbbbbbbSk',
+        'kSbbbbbbbbbbbbSk',
+        '.kkbhbbbbbbhbkk.',
+        '..kbbbbbbbbbbk..',
+        '...kkbbbbbbkk...',
+        '....kddddddk....',
+      ] : [
+        '.kbbbssssssbbbk.',
+        '.kbssssssssssbk.',
+        'kSbsseessseesbSk',
+        'kSbsseessseesbSk',
+        '.kSSssssssssSSk.',
+        '..kSssssssssSk..',
+        '...kSSSssSSSk...',
+        '....kkkkkkkk....',
+      ]);
+      if (!back) {
+        put(6,8,['bseesssseesb','bswessssewsb']);
+        if (beard === 'none') put(11,11,['SS']);
+        if (beard !== 'none') {
+          put(8,11,['smmbbmms','mmSSSSmm','kkmmmmkk']);
+          if (beard === 'full') put(6,10,['mSssssssssSm','mmmBmssmBmmm','kmmmSSSSmmmk','kBmmmmmmmmBk','kkmmBmmBmmkk','kkkkmmmmkkkk']);
+          if (beard === 'long' || beard === 'point') put(9,13,['mBmmBm','kmBmmk','kmmmkf']);
+          if (beard === 'long') put(9,15,['kmBmmk','kmmBmk','fkmmkf','ffkkff']);
+        }
+      }
+    }
+    put(4,0,walkHats[hat]);
+    if (side) {
+      // 缨带朝身后飘，侧面护耳和披发区分盔、巾、冠。
+      if (hat === 'helm') put(3,0,['.krrrrrrrk','krRRrrrkk','krkk']);
+      if (hat === 'helm' || hat === 'wing') put(5,5,['kaddffk','kfFFfdk','kfffdak','kddadk','kdddk','kkk']);
+      if (hat === 'wrap' || hat === 'band') {
+        put(2,5,hat === 'wrap' ? ['.kffk','kFfdk','kdk','kk'] : ['.krrk','kRrrk','krk','kk']);
+      }
+    } else if (back) {
+      if (hat === 'wrap' || hat === 'band') put(10,5,hat === 'wrap'
+        ? ['kfFfk','kdfdk','kfkfk','kkkdk','bbbkk']
+        : ['krrrk','krrrk','krkrk','kkkrk','bbbkk']);
+    } else if (hat === 'helm' || hat === 'wing') {
+      put(5,6,['kfk','kdk','kak','kk']);
+      put(16,6,['kfk','kdk','kak','skk']);
     }
     walkRows[key] = rows;
     return rows;
@@ -2493,10 +2629,7 @@
       if (id && TSG.Assets && TSG.Assets.resolveAssetId) id = TSG.Assets.resolveAssetId(id);
       var pose = opts.moving ? Math.max(1, Math.min(4, frame | 0)) : 0;
       var rows = npc ? OVERWORLD_HD_24[view + '0'] : makeWalkRows(id, view, pose);
-      var pal = (!npc && BESPOKE_OVERWORLD_PALETTES[id]) || getOverworldRolePalette(unit || {}, role);
-      if (!npc && walkLooks[id]) {
-        pal = Object.assign({}, pal, { r: walkLooks[id][2] || '#ba4336' });
-      }
+      var pal = npc ? getOverworldRolePalette(unit || {}, role) : mapPalette(unit || {}, id, role);
       var spec = OVERWORLD_SPEC;
       blit(ctx, 'ow24_' + (npc ? role : id) + '_' + view + pose, rows, pal,
         Math.round(dx + spec.offsetX), Math.round(dy + spec.offsetY), spec.scale, dir === 'left');
@@ -2562,21 +2695,31 @@
         chengpu: 'enemy_general_2f',
         huanggai: 'enemy_general_2f',
         menghuo: 'enemy_general_2f',
+        huangyueying: 'zhugeliang_2f',
+        tianchou: 'jianyon_2f',
       };
+      var spriteId = unitKey;
       var custom = null;
       if (TSG.Assets && typeof TSG.Assets.get === 'function') {
         if (unitKey) {
           custom = TSG.Assets.get('battle', unitKey + '_2f') || TSG.Assets.get('battle', unitKey);
         }
-        if (!custom && flipX) {
+        if (!custom && (flipX || ENEMY_2F_FALLBACK_ALIAS[unitKey])) {
           var aliasKey = unitKey && ENEMY_2F_FALLBACK_ALIAS[unitKey];
-          if (aliasKey) custom = TSG.Assets.get('battle', aliasKey);
-          if (!custom) custom = TSG.Assets.get('battle', troopFallbackKey + '_2f');
+          if (aliasKey) {
+            custom = TSG.Assets.get('battle', aliasKey);
+            spriteId = aliasKey.slice(0, -3);
+          }
+          if (!custom) {
+            custom = TSG.Assets.get('battle', troopFallbackKey + '_2f');
+            spriteId = troopFallbackKey;
+          }
           if (!custom) {
             var troopSpriteKey = troopTypeStr === 'arc'
               ? 'huangjin_archer_2f'
               : ((troopTypeStr === 'inf' || troopTypeStr === 'nav') ? 'guanbing_2f' : 'enemy_general_2f');
             custom = TSG.Assets.get('battle', troopSpriteKey);
+            spriteId = troopSpriteKey.slice(0, -3);
           }
         }
       }
@@ -2595,17 +2738,37 @@
           isAtk = (effPose === 'attack' || frame === 2 || frame === 'lunge' || frame === 'attack');
           var frameIdx = isAtk ? Math.min(frameCount - 1, 1) : 0;
           srcX = frameIdx * srcW;
+          var anchor = battleAnchors[spriteId];
+          if (anchor && srcW === srcH && srcH === (anchor[1] === 38 ? 40 : 48)) {
+            var height = Math.round(sz * 0.8);
+            var size = srcH * height / (anchor[1] - anchor[0]);
+            var foot = isAtk && anchor[4] || anchor[1];
+            var center = anchor[isAtk ? 3 : 2];
+            dx += sz / 2 - (flipX ? srcW - center : center) * size / srcW;
+            dy += sz - foot * size / srcH;
+            sz = size;
+          }
         }
         ctx.save();
         ctx.imageSmoothingEnabled = false;
         if (flipX) {
-          ctx.translate(Math.round(dx + sz), Math.round(dy));
+          ctx.translate(Math.round(dx + sz), dy);
           ctx.scale(-1, 1);
           if (isTwoFrame) ctx.drawImage(custom, srcX, 0, srcW, srcH, 0, 0, sz, sz);
           else ctx.drawImage(custom, 0, 0, sz, sz);
+          if (flash) {
+            ctx.globalAlpha = 0.55;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, sz, sz);
+          }
         } else {
-          if (isTwoFrame) ctx.drawImage(custom, srcX, 0, srcW, srcH, Math.round(dx), Math.round(dy), sz, sz);
+          if (isTwoFrame) ctx.drawImage(custom, srcX, 0, srcW, srcH, Math.round(dx), dy, sz, sz);
           else ctx.drawImage(custom, Math.round(dx), Math.round(dy), sz, sz);
+          if (flash) {
+            ctx.globalAlpha = 0.55;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(Math.round(dx), Math.round(dy), sz, sz);
+          }
         }
         ctx.restore();
         if (TSG.Assets && TSG.Assets._drawStats) {
@@ -2648,14 +2811,10 @@
       var key = arch + fFallback;
       var rows = BATTLE[key] || BATTLE.soldier0;
       var pal = unitPalette(unit || {}, flash);
-      // 1226-Debug Item 9 · 未替换正式图前，敌兵占位缩放收束至与刘/关/张等高锚点（约 0.86x，脚底严格对齐）
-      var isGenericEnemy = flipX && unit && (unit.id === 'shanzei' || unit.id === 'huangjin' || unit.id === 'shuijun' || unit.id === 'xiliang' || unit.id === 'hubao' || unit.id === 'jinbing' || unit.id === 'jingbing');
-      var drawSc = isGenericEnemy ? (sc * 0.86) : sc;
-      var footDeltaX = isGenericEnemy ? Math.round((24 * sc - 24 * drawSc) * 0.5) : 0;
-      var footDeltaY = isGenericEnemy ? Math.round(24 * sc - 24 * drawSc) : 0;
-      var atkShiftX = (isFallbackAtk ? (flipX ? -Math.round(drawSc * 2) : Math.round(drawSc * 2)) : 0) + footDeltaX;
-      var atkShiftY = (isFallbackAtk ? -Math.round(drawSc * 0.5) : 0) + footDeltaY;
-      blit(ctx, 'bt_' + key + (flash ? '_f' : ''), rows, pal, dx + atkShiftX, dy + atkShiftY, drawSc, !!flipX);
+      // 离线素材尚未加载时，双方也使用相同倍率与地面锚点。
+      var atkShiftX = isFallbackAtk ? (flipX ? -1 : 1) * Math.round(sc * 2) : 0;
+      var atkShiftY = 0;
+      blit(ctx, 'bt_' + key + (flash ? '_f' : ''), rows, pal, dx + atkShiftX, dy + atkShiftY, sc, !!flipX);
       // Task 18.2 · 非 2f 预览兜底：叠加阵营肩甲/披风色带与主将冠缨，杜绝简陋素体 demo 感
       if (!flash && unit) {
         var fBandMap = {

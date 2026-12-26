@@ -19,6 +19,7 @@
     if (!TSG.Game) return 'other';
     if (TSG.Game.settingsOpen) return 'settings';
     if (TSG.Game.chronicleOpen) return 'chronicle';
+    if (TSG.CutscenePlayer && typeof TSG.CutscenePlayer.isActive === 'function' && TSG.CutscenePlayer.isActive()) return 'banter';
     if (TSG.Game.storyEpitaphQueue && TSG.Game.storyEpitaphQueue.length > 0) return 'epitaph';
     if (TSG.Game.banterQueue && TSG.Game.banterQueue.length > 0) return 'banter';
     var sc = TSG.Game.scene;
@@ -26,6 +27,7 @@
       return (TSG.WorldScene && TSG.WorldScene.mode === 'explore') ? 'world_explore' : 'world_menu';
     }
     if (sc === 'town') {
+      if (TSG.TownWalkScene && (TSG.TownWalkScene.workshop || TSG.TownWalkScene.lake)) return 'town_menu';
       return (TSG.TownWalkScene && TSG.TownWalkScene.mode === 'explore') ? 'town_explore' : 'town_menu';
     }
     if (sc === 'dungeon') {
@@ -51,7 +53,7 @@
     }
     if (btnIdx === 3) {
       if (ctx === 'battle') return 'log';
-      if (ctx === 'world_explore') return 'minimap';
+      if (ctx === 'world_explore') return 'chronicle';
       return null;
     }
     if (btnIdx === 4) {
@@ -59,13 +61,16 @@
       if (ctx === 'prologue') return 'left';
       if (ctx === 'town_menu' && TSG.TownScene && TOWN_LR_MODES[TSG.TownScene.mode]) return 'left';
       if (ctx === 'battle') return 'repeat';
+      if (ctx === 'world_menu') return 'left';
       return 'quickForm';
     }
     if (btnIdx === 5) {
       if (ctx === 'chronicle') return 'tabNext';
       if (ctx === 'prologue') return 'right';
       if (ctx === 'town_menu' && TSG.TownScene && TOWN_LR_MODES[TSG.TownScene.mode]) return 'right';
-      return 'speed';
+      if (ctx === 'world_menu') return 'right';
+      if (ctx === 'battle') return 'speed';
+      return null;
     }
     if (btnIdx === 8) return 'chronicle';
     if (btnIdx === 9) return 'settings';
@@ -94,6 +99,8 @@
       TSG.CONFIG.BATTLE_SPEED = TSG.CONFIG.BATTLE_SPEED === 2 ? 1 : 2;
       if (TSG.SETTINGS) TSG.SETTINGS.battleSpeed = TSG.CONFIG.BATTLE_SPEED;
       if (typeof TSG.Game.saveSettingsNow === 'function') TSG.Game.saveSettingsNow();
+      if (typeof TSG.Game.syncTopBarButtons === 'function') TSG.Game.syncTopBarButtons();
+      if (typeof TSG.Game.toast === 'function') TSG.Game.toast('战斗速度：' + TSG.CONFIG.BATTLE_SPEED + 'x');
       return;
     }
     if (typeof TSG.Game.handleKey === 'function') {

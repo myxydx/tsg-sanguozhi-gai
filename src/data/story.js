@@ -574,18 +574,6 @@
       ],
     },
     {
-      id: 'wolong_pangtong',
-      requires: ['zhugeliang', 'pangtong'],
-      title: '卧龙凤雏',
-      lines: [
-        { speaker: '庞统', text: '（斜倚胡床，摇扇哂笑）水镜先生一句「伏龙、凤雏，两人得一，可安天下」，倒把咱俩捧上了神坛。孔明啊，你我并肩在此，怎么不见这乱世立时太平？' },
-        { speaker: '诸葛亮', text: '（淡然回礼）士元何必自谦。德操尝言「儒生俗士，岂识时务？识时务者在乎俊杰」。天下棋局百疮千孔，恰须你我一正一奇，互补短长。' },
-        { speaker: '庞统', text: '哼，你这人就是太稳、太重！凡事必求万全，排兵安营都要井灶应绳墨。依我看，乱世须下猛药，若能以连环奇计一击折其筋骨，岂不省却十年消耗？' },
-        { speaker: '诸葛亮', text: '奇谋如利刃，用之得当可劈开死局，用之失度却易反伤执刀之人。亮所求者，乃败而不崩、胜而不骄；士元所擅者，乃险中求生、出人意表。' },
-        { speaker: '庞统', text: '（大笑击节）说得痛快！也罢，前路险关恶寨交给我来凿开缝隙，善后安民、稳固根基的苦差事，就留给你这位卧龙先生喽！' },
-      ],
-    },
-    {
       id: 'guanyu_zhangfei',
       requires: ['guanyu', 'zhangfei'],
       title: '万人之敌',
@@ -842,7 +830,7 @@
         {
           key: 'a',
           label: '强攻决战',
-          desc: '倾囊慰劳三军击鼓夜战，士气 +20、敌兵 -12%、破甲 3 回合、获替身木人，然耗资 -500 且我军损 8%。',
+          desc: '士气 +20、敌兵 -12%、破甲 3 回合、获替身木人，然耗资 -500 且耗粮较重（留粮仅微增）。',
           repDelta: 4,
           goldDelta: -500,
           moraleBonus: 20,
@@ -860,7 +848,7 @@
         {
           key: 'b',
           label: '敛锋固守待机',
-          desc: '仿「耕者杂于渭滨」稳守养气，声望 +6、军资 +300、获赤心丹×3，开局降雨、全军完好（敌兵略固 +3%）。',
+          desc: '声望 +6、军资 +300、获赤心丹×3，全军完好且大幅蓄留粮储（敌兵略固 +3%）。',
           repDelta: 6,
           goldDelta: 300,
           moraleBonus: 6,
@@ -915,7 +903,7 @@
     },
     {
       id: 'wei_xuchang_214',
-      afterChapterIdx: 4,
+      afterChapterIdx: 5,
       faction: 'wei',
       title: '许昌闻报',
       subtitle: '西川既定 · 魏室视角',
@@ -945,7 +933,7 @@
     },
     {
       id: 'wei_weishui_234',
-      afterChapterIdx: 7,
+      afterChapterIdx: 6,
       faction: 'wei',
       title: '渭水对峙',
       subtitle: '食少事烦 · 魏室视角',
@@ -1264,11 +1252,15 @@
   };
 
   TSG.DECEASED_SPEAKER_FLAGS = {
+    '刘备': ['a2_e10_baidi_entrust_done', 'dead_liu_bei'],
     '张飞': ['dead_zhang_fei', 'a2_e09_zhangfei_deceased', 'epitaph_zhang_fei_unlocked'],
     '关羽': ['dead_guan_yu', 'dead_guan_family', 'a2_e08_guan_family_deceased'],
     '庞统': ['dead_pang_tong', 'a2_e05_pangtong_deceased'],
+    '周瑜': ['a2_e03_zhouyu_deceased', 'dead_zhou_yu'],
     '赵云': ['dead_zhao_yun', 'epitaph_zhao_yun_unlocked'],
     '诸葛亮': ['dead_zhuge_liang', 'epitaph_zhuge_liang_unlocked'],
+    '姜维': ['dead_jiang_wei', 'epitaph_jiang_wei_unlocked'],
+    '陆抗': ['dead_lu_kang', 'epitaph_lu_kang_unlocked'],
   };
 
   TSG.isSpeakerDeceased = function (speaker, state) {
@@ -1300,11 +1292,9 @@
     var nonInitialChecks = ['诸葛亮', '庞统', '赵云', '姜维', '黄忠', '马超', '魏延', '简雍'];
 
     function pickAliveFallback(excludedSpeaker) {
-      var candidates = [
-        defaultFallback,
-        '刘备',
-        '姜维',
-      ].concat(roster.map(function (g) { return g && g.name ? g.name : ''; }));
+      var candidates = [defaultFallback]
+        .concat(roster.map(function (g) { return g && g.name ? g.name : ''; }))
+        .concat(['姜维', '刘备']);
       for (var i = 0; i < candidates.length; i++) {
         var name = candidates[i];
         if (!name || name === excludedSpeaker) continue;

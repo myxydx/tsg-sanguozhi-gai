@@ -118,6 +118,14 @@
       id: 'chixindan', name: '赤心丹', type: 'consumable', price: 60,
       effect: 'heal', power: 550, desc: '恢复单体550兵力',
     },
+    dachixindan: {
+      id: 'dachixindan', name: '大赤心丹', type: 'consumable', price: 180,
+      effect: 'heal', power: 1600, desc: '恢复单体1600兵力',
+    },
+    ningshendan: {
+      id: 'ningshendan', name: '凝神丹', type: 'consumable', price: 320,
+      effect: 'sp', power: 55, desc: '恢复军师策略点55点',
+    },
     zhaohundan: {
       id: 'zhaohundan', name: '招魂丹', type: 'consumable', price: 180,
       effect: 'revive', power: 0.5, desc: '复苏阵亡武将并恢复50%兵力',
@@ -161,13 +169,13 @@
     2: [
       'qingtongjian', 'tieqiang', 'liangyinqiang', 'gangdao', 'gudingdao', 'luorigong', 'heyushan',
       'tiedoumou', 'pijia', 'suozijia',
-      'tiedun', 'zaohongma', 'sanlue', 'chixindan', 'zhifudan', 'zhaohundan', 'zhaoxiangling',
+      'tiedun', 'zaohongma', 'sanlue', 'chixindan', 'dachixindan', 'zhifudan', 'zhaohundan', 'zhaoxiangling',
       'yanmudan', 'pojiashi', 'zhifengfu', 'tishenmuren',
     ],
     3: [
       'yitianjian', 'longdanqiang', 'gudingdao', 'qinglongdao', 'pozhidao', 'chuanyunnu', 'qixingshan', 'fangtianji',
       'liangyinkui', 'tiekai', 'huangjinkai',
-      'xipidun', 'jueying', 'sanlue', 'chixindan', 'zhifudan', 'zhaohundan', 'zhaoxiangling',
+      'xipidun', 'jueying', 'sanlue', 'chixindan', 'dachixindan', 'zhifudan', 'ningshendan', 'zhaohundan', 'zhaoxiangling',
       'yanmudan', 'pojiashi', 'zhifengfu', 'tishenmuren',
     ],
   };

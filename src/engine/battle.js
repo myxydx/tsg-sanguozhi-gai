@@ -23,7 +23,7 @@
     targetIdx: 0,
     pendingAction: null,
     commands: ['攻击', '总攻', '计策', '阵型', '道具', '撤退', '敌情'],
-    manualCommands: ['攻击', '防御', '计策', '道具', '总攻', '撤退', '敌情'],
+    manualCommands: ['攻击', '防御', '计策', '道具', '总攻', '撤退', '敌情', '阵型'],
     inspectIdx: 0,
     manualOrders: [],
     lastRoundOrders: [],
@@ -217,7 +217,11 @@
 
     startOpenDialogue: function (beats, meta) {
       if (!Array.isArray(beats) || beats.length === 0) return false;
-      this.openDialogueQueue = beats.map(function (b) {
+      var inBranch = !!(TSG.Branch && TSG.Branch.active);
+      var srcBeats = (!inBranch && TSG.sanitizeDialogLines && this.state)
+        ? TSG.sanitizeDialogLines(beats, this.state)
+        : beats;
+      this.openDialogueQueue = srcBeats.map(function (b) {
         return {
           speaker: (b && b.speaker) || '旁白',
           text: (b && b.text) || '',
@@ -507,6 +511,9 @@
       if (stTraitStart && stTraitStart.id === 'diplomat') {
         var mspDip = TSG.getMaxSP(stStart, this.state);
         this.state.sp = Math.min(mspDip, this.state.sp + 3);
+      } else if (stTraitStart && stTraitStart.id === 'tact_default') {
+        var mspDef = TSG.getMaxSP(stStart, this.state);
+        this.state.sp = Math.min(mspDef, this.state.sp + 2);
       }
       if (stTraitStart && stTraitStart.id === 'pozhu' && this.isSiege) {
         this.enemies.forEach(function (e) { e.armorBreak = Math.max(e.armorBreak || 0, 1); });
@@ -1539,7 +1546,7 @@
       if (side === 'ally' && this.hasSynergy('jiangdong_shuangbi') && ((this.terrain && this.terrain.id === 'water') || this.weather === 'rain')) {
         atkBase *= 1.12;
       }
-      if (side === 'ally' && this.hasSynergy('dingjun_laojiang') && this.turnNum === 1 && defenderSlot >= 3) {
+      if (side === 'ally' && this.hasSynergy('dingjun_laojiang') && this.turnNum === 1) {
         atkBase *= 1.12;
       }
       if (side === 'ally') {
@@ -2038,8 +2045,13 @@
       return Math.max(1, Math.round(cost));
     },
 
-    execSkillAction: function (skill, targetIdx) {
+    execSkillAction: function (skill, targetIdx, actorOverride) {
       var st = this.getStrategist();
+      // P2-11: 军师混乱时不可调度非物理计策
+      if (skill.type !== 'phys_skill' && skill.type !== 'phys_all' && st && st.confused > 0) {
+        this.pushMsg(st.name + ' 陷入混乱，无法调度计策！', this.roundQueue.length > 0 ? 'turnStep' : 'command');
+        return;
+      }
       var cost = this.getSkillCost(skill);
       if (this.state.sp < cost) {
         this.pushMsg('策略点不足！', this.roundQueue.length > 0 ? 'turnStep' : 'command');
@@ -2075,9 +2087,13 @@
           var tree = TSG.getTreeBonuses ? TSG.getTreeBonuses(self.state) : {};
           var ach = {};
           var intel = st ? TSG.getGeneralInt(st) : 60;
+          if (actorOverride && st && actorOverride !== st) {
+            intel = Math.round(intel * 0.85 + TSG.getGeneralInt(actorOverride) * 0.15);
+          }
           var mDefScale = self.enemyDefMult && self.enemyDefMult > 1 ? (1 / self.enemyDefMult) : 1;
           var bModsMag = (TSG.Buffs && TSG.Buffs.getModifiers) ? TSG.Buffs.getModifiers(self.state) : { magicMult: 1 };
-          var mult = (0.65 + intel / 125) * (1 + (tree.magicPct || 0) + (ach.magicPct || 0)) * (bModsMag.magicMult || 1) * mDefScale;
+          var lvMagicScale = (skill.type === 'attack') ? (1 + Math.max(0, (st ? st.lv : 1) - 10) * 0.018) : 1;
+          var mult = (0.65 + intel / 125) * lvMagicScale * (1 + (tree.magicPct || 0) + (ach.magicPct || 0)) * (bModsMag.magicMult || 1) * mDefScale;
           var trn = self.terrain || { fireMod: 1, waterMod: 1, rockMod: 1, confuseBonus: 0 };
           var wObj = self.getWeatherObj();
           var efM = (self.enemyFormations && self.enemyFormations[self.enemyFormation]) || { mRes: 0 };
@@ -2127,7 +2143,7 @@
             self.spawnFloat(TSG.CONFIG.WIDTH / 2, 160, '天气·' + nw.name, nw.color || '#9ce6ff');
             return (st ? st.name : '军师') + ' 施展「' + skill.name + '」！天象骤变，战场转为【' + nw.name + '】——' + nw.desc + '！';
           } else if (skill.type === 'phys_skill') {
-            var vanguard = self.aliveAllies()[0];
+            var vanguard = actorOverride || self.aliveAllies()[0];
             var pe = self.enemies[targetIdx] || self.aliveEnemies()[0];
             var pes = self.enemies.indexOf(pe);
             var atk = TSG.getGeneralAtk(vanguard) * (1 + (tree.atkPct || 0));
@@ -2135,9 +2151,12 @@
             var pd = Math.max(60, Math.floor((atk * skill.power * 2.3 - def * 0.9) * (0.65 + Math.sqrt(Math.max(1, vanguard.soldiers)) / 36)));
             var oldP = pe.soldiers;
             pe.soldiers = Math.max(0, pe.soldiers - pd);
-            self.recordDamage(pe, oldP - pe.soldiers);
+            self.recordDamage(pe, oldP - pe.soldiers, vanguard);
             if (pe.soldiers <= 0) self.onEnemyKilled(pe);
-            else if (self.hasSynergy('wolong_chuan')) pe.mDefBreak = 2;
+            else {
+              if (skill.id === 'pojia') pe.armorBreak = Math.max(pe.armorBreak || 0, 2);
+              if (self.hasSynergy('wolong_chuan')) pe.mDefBreak = 2;
+            }
             var synP = self.triggerWolongFengchu(skill);
             var pep = self.getEnemyPos(pes);
             self.flashUnit = pe;
@@ -2147,7 +2166,7 @@
             self.triggerShake(6, 0.2);
             return vanguard.name + ' 施展「' + skill.name + '」，重创 ' + pe.name + ' ' + pd + ' 兵力！' + synP + (pe.soldiers <= 0 ? ' ' + pe.name + ' 败退！' : '');
           } else if (skill.type === 'phys_all') {
-            var leader = self.aliveAllies()[0];
+            var leader = actorOverride || self.aliveAllies()[0];
             var lAtk = TSG.getGeneralAtk(leader) * (1 + (tree.atkPct || 0));
             var pTotal = 0;
             self.triggerShake(7, 0.26);
@@ -2155,7 +2174,7 @@
               var d = Math.max(45, Math.floor((lAtk * skill.power * 2.0 - TSG.getGeneralDef(en) * 0.9) * (0.6 + Math.sqrt(Math.max(1, leader.soldiers)) / 36)));
               var old = en.soldiers;
               en.soldiers = Math.max(0, en.soldiers - d);
-              self.recordDamage(en, old - en.soldiers);
+              self.recordDamage(en, old - en.soldiers, leader);
               if (en.soldiers <= 0) self.onEnemyKilled(en);
               else if (self.hasSynergy('wolong_chuan')) en.mDefBreak = 2;
               en.recoilTimer = 0.24; en.recoilDir = 1;
@@ -2213,6 +2232,7 @@
               }
               if (st && st.id === 'jiangwei' && (self.getTroopOf(e) === 'str' || self.getTroopOf(e) === 'nav' || (e.maxSoldiers > 0 && e.soldiers / e.maxSoldiers < 0.5))) {
                 dmg = Math.floor(dmg * 1.15);
+                if (e.maxSoldiers > 0 && e.soldiers / e.maxSoldiers < 0.5) e.mDefBreak = Math.max(e.mDefBreak || 0, 1);
                 bossExtra += '（幼麟洞察+15%）';
                 self.showCutIn('jiangwei', '姜维', null, null, 'shu', '#45b868', { isPassive: true });
               }
@@ -2242,7 +2262,7 @@
               }
               var prev = e.soldiers;
               e.soldiers = Math.max(0, e.soldiers - dmg);
-              self.recordDamage(e, prev - e.soldiers);
+              self.recordDamage(e, prev - e.soldiers, st);
               if (e.soldiers <= 0) self.onEnemyKilled(e);
               else {
                 if (self.hasSynergy('wolong_chuan') || (tree.weatherBreak && hasWeatherOrTerrainBonus)) {
@@ -2264,7 +2284,7 @@
                   var spDmg = Math.max(10, Math.floor(dmg * 0.40));
                   var oldAdj = adj.soldiers;
                   adj.soldiers = Math.max(0, adj.soldiers - spDmg);
-                  self.recordDamage(adj, oldAdj - adj.soldiers);
+                  self.recordDamage(adj, oldAdj - adj.soldiers, st);
                   if (adj.soldiers <= 0) self.onEnemyKilled(adj);
                   var adjp = self.getEnemyPos(self.enemies.indexOf(adj));
                   self.spawnFloat(adjp.x, adjp.y - 28, '连环 -' + spDmg, '#ff9c7a');
@@ -2277,6 +2297,8 @@
               return m;
             } else {
               var total = 0;
+              var anyWeakHit = false;
+              var refundDoneAll = false;
               self.triggerShake(6, 0.26);
               self.aliveEnemies().forEach(function (en) {
                 var d = Math.floor(skill.power * mult * (0.85 + Math.random() * 0.25));
@@ -2291,10 +2313,12 @@
                   else if (skill.fx === 'rock' && entd.rockTaken) enElemMult *= entd.rockTaken;
                 }
                 var enWeak = enElemMult > 1.01;
+                if (enWeak) anyWeakHit = true;
                 if (enWeak && tree.weaknessBonus) enElemMult *= (1 + tree.weaknessBonus);
                 if (enElemMult !== 1.0) d = Math.floor(d * enElemMult);
                 if (st && st.id === 'jiangwei' && (self.getTroopOf(en) === 'str' || self.getTroopOf(en) === 'nav' || (en.maxSoldiers > 0 && en.soldiers / en.maxSoldiers < 0.5))) {
                   d = Math.floor(d * 1.15);
+                  if (en.maxSoldiers > 0 && en.soldiers / en.maxSoldiers < 0.5) en.mDefBreak = Math.max(en.mDefBreak || 0, 1);
                   self.showCutIn('jiangwei', '姜维', null, null, 'shu', '#45b868', { isPassive: true });
                 }
                 var p = self.getEnemyPos(self.enemies.indexOf(en));
@@ -2323,10 +2347,12 @@
                 }
                 var old = en.soldiers;
                 en.soldiers = Math.max(0, en.soldiers - d);
-                self.recordDamage(en, old - en.soldiers);
+                self.recordDamage(en, old - en.soldiers, st);
                 if (en.soldiers <= 0) self.onEnemyKilled(en);
                 else {
-                  if (self.hasSynergy('wolong_chuan')) en.mDefBreak = 2;
+                  if (self.hasSynergy('wolong_chuan') || (tree.weatherBreak && hasWeatherOrTerrainBonus)) {
+                    en.mDefBreak = Math.max(en.mDefBreak || 0, 2);
+                  }
                   if (skill.breakTurns) {
                     var brkT = skill.breakTurns + (st && st.id === 'huangyueying' ? 1 : 0);
                     en.armorBreak = Math.max(en.armorBreak || 0, brkT);
@@ -2337,6 +2363,17 @@
                 total += d;
                 self.spawnFloat(p.x, p.y - 26, (enWeak ? '弱点 -' : '-') + d, enWeak ? '#ffd85a' : '#8ce8ff');
               });
+              if (anyWeakHit) {
+                bossExtra += ' 【弱点克制!】';
+                self.addMorale(3, '弱点克制');
+              }
+              if (!refundDoneAll && (skill.fx === 'fire' || skill.fx === 'water' || skill.fx === 'rock') && tree.elemSpRefundChance > 0 && Math.random() < tree.elemSpRefundChance) {
+                refundDoneAll = true;
+                var refAmtAll = tree.elemSpRefundAmt || 3;
+                var mspRfAll = TSG.getMaxSP(st, self.state);
+                self.state.sp = Math.min(mspRfAll, self.state.sp + refAmtAll);
+                bossExtra += ' [回' + refAmtAll + 'SP]';
+              }
               bossExtra += self.triggerWolongFengchu(skill);
               self.fx = { type: skill.fx, x: TSG.CONFIG.WIDTH - 240, y: 260, progress: 0 };
               return (st ? st.name : '军师') + ' 施展「' + skill.name + '」，敌军共损兵 ' + total + '！' + bossExtra;
@@ -2871,7 +2908,7 @@
         return;
       }
       if (act.side === 'ally') {
-        if (act.kind === 'skill') this.execSkillAction(act.skill, act.targetIdx);
+        if (act.kind === 'skill') this.execSkillAction(act.skill, act.targetIdx, act.unit);
         else if (act.kind === 'item') this.execItemAction(act.itemId, act.targetIdx);
         else if (act.kind === 'defend') this.execDefendAction(act.unit, this.state.party.indexOf(act.unit));
         else {
@@ -2952,7 +2989,8 @@
               self.state.items[itemId] = (self.state.items[itemId] || 0) + 1;
               return '我军无人阵亡，无需使用招魂丹！';
             }
-            var rec = Math.floor(dead.maxSoldiers * item.power);
+            var revMult = 1 + (TSG.getTreeBonuses ? (TSG.getTreeBonuses(self.state).itemPotency || 0) : 0);
+            var rec = Math.floor(dead.maxSoldiers * item.power * revMult);
             dead.soldiers = Math.max(rec, Math.min(dead.maxSoldiers, dead.soldiers + rec));
             var rp = self.getAllyPos(self.state.party.indexOf(dead));
             self.fx = { type: 'heal', x: rp.x, y: rp.y, progress: 0 };
@@ -2960,10 +2998,12 @@
             if (TSG.Audio) TSG.Audio.playSFX('heal');
             return '使用「' + item.name + '」，' + dead.name + ' 重返战场！';
           } else if (item.effect === 'sp') {
+            var spMultIt = 1 + (TSG.getTreeBonuses ? (TSG.getTreeBonuses(self.state).itemPotency || 0) : 0);
+            var spGainIt = Math.floor(item.power * spMultIt);
             var maxSp = TSG.getMaxSP(self.getStrategist(), self.state);
-            self.state.sp = Math.min(maxSp, self.state.sp + item.power);
+            self.state.sp = Math.min(maxSp, self.state.sp + spGainIt);
             if (TSG.Audio) TSG.Audio.playSFX('heal');
-            return '使用「' + item.name + '」，策略点恢复 ' + item.power + '！';
+            return '使用「' + item.name + '」，策略点恢复 ' + spGainIt + '！';
           } else if (item.effect === 'recruit') {
             self.recruitBonus += item.power;
             if (TSG.Audio) TSG.Audio.playSFX('confirm');
@@ -3111,6 +3151,8 @@
             });
           });
         }
+        // P1-9: 队伍经验制下仍恢复阵亡负伤标记
+        this.state.party.forEach(function (g) { if (g && g.soldiers <= 0) g.wounded = true; });
         (this.state.reserves || []).forEach(function (r) { if (r) r.wounded = false; });
       } else {
         this.state.party.forEach(function (g, idx) {
@@ -3334,8 +3376,8 @@
         return;
       }
       if (TSG.Buffs && TSG.Buffs.trigger) {
-        if (won === true || won === 'fled') {
-          if (won === true && TSG.Hubris && !TSG.Buffs.has(this.state, 'edict_discipline')) {
+        if (won === true) {
+          if (TSG.Hubris && !TSG.Buffs.has(this.state, 'edict_discipline')) {
             var totalMaxHpH = this.state.party.reduce(function (a, g) { return a + Math.max(1, g.maxSoldiers || 1); }, 0);
             var totalCurHpH = this.state.party.reduce(function (a, g) { return a + Math.max(0, g.soldiers || 0); }, 0);
             var hDelta = (this.isSiege && totalCurHpH / Math.max(1, totalMaxHpH) > 0.80) ? 12 : 6;
@@ -3377,6 +3419,7 @@
       if (alive.length === 0 || aliveEnemies.length === 0) return false;
       var self = this;
       var spentSp = 0;
+      var spentItems = {};
       var replayed = [];
       alive.forEach(function (al) {
         var prev = self.lastRoundOrders.find(function (o) { return o && o.unit === al; });
@@ -3399,14 +3442,18 @@
           }
         } else if (o.kind === 'item' && o.itemId) {
           var itObj = TSG.ITEMS && TSG.ITEMS[o.itemId];
-          if (!self.state.items || (self.state.items[o.itemId] || 0) <= 0) {
+          var availCnt = (self.state.items && self.state.items[o.itemId] ? self.state.items[o.itemId] : 0) - (spentItems[o.itemId] || 0);
+          if (availCnt <= 0) {
             o = { side: 'ally', unit: al, kind: 'attack', targetIdx: -1 };
-          } else if (itObj && (itObj.effect === 'heal' || itObj.effect === 'decoy') && (!self.state.party[o.targetIdx] || self.state.party[o.targetIdx].soldiers <= 0)) {
-            o.targetIdx = self.state.party.indexOf(alive[0]);
-          } else if (itObj && itObj.effect === 'revive') {
-            var dIdx = self.state.party.findIndex(function (g) { return g && g.soldiers <= 0; });
-            if (dIdx >= 0) o.targetIdx = dIdx;
-            else o = { side: 'ally', unit: al, kind: 'attack', targetIdx: -1 };
+          } else {
+            spentItems[o.itemId] = (spentItems[o.itemId] || 0) + 1;
+            if (itObj && (itObj.effect === 'heal' || itObj.effect === 'decoy') && (!self.state.party[o.targetIdx] || self.state.party[o.targetIdx].soldiers <= 0)) {
+              o.targetIdx = self.state.party.indexOf(alive[0]);
+            } else if (itObj && itObj.effect === 'revive') {
+              var dIdx = self.state.party.findIndex(function (g) { return g && g.soldiers <= 0; });
+              if (dIdx >= 0) o.targetIdx = dIdx;
+              else o = { side: 'ally', unit: al, kind: 'attack', targetIdx: -1 };
+            }
           }
         } else if (o.kind === 'attack' && o.targetIdx >= 0) {
           if (!self.enemies[o.targetIdx] || self.enemies[o.targetIdx].soldiers <= 0) {
@@ -3495,7 +3542,8 @@
       }
       if (this.phase === 'message' && !this.actionAnim) {
         this.msgTimer = Math.max(0, this.msgTimer - sDt);
-        if (this.autoRound && this.msgTimer <= 0 && this.msgQueue.length > 0 && this.msgQueue[0].nextPhase === 'turnStep') {
+        var autoSpeedAdvance = (TSG.CONFIG && TSG.CONFIG.BATTLE_SPEED >= 2 && this.msgQueue.length > 0 && this.msgQueue[0].nextPhase === 'turnStep');
+        if ((this.autoRound || autoSpeedAdvance) && this.msgTimer <= 0 && this.msgQueue.length > 0 && this.msgQueue[0].nextPhase === 'turnStep') {
           this.advanceMessage(false);
         }
       }
@@ -3552,6 +3600,12 @@
       }
 
       // T2 · 战报日志开关 [L]
+      if (action === 'quickForm' && this.phase === 'command') {
+        this.subIdx = 0;
+        this.phase = 'subForm';
+        if (TSG.Audio) TSG.Audio.playSFX('confirm');
+        return;
+      }
       if (action === 'log') {
         this.logOpen = !this.logOpen;
         if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX(this.logOpen ? 'confirm' : 'cancel');
@@ -3597,8 +3651,12 @@
         }
         var cmdLen = cmds.length;
         if (action === 'up') {
-          this.cmdIdx = (this.cmdIdx - 2 + cmdLen) % cmdLen;
-          if (this.cmdIdx >= cmdLen) this.cmdIdx = cmdLen - 1;
+          if (this.cmdIdx >= 2) this.cmdIdx -= 2;
+          else {
+            var col = this.cmdIdx % 2;
+            var lastRowIdx = cmdLen - 1;
+            this.cmdIdx = (lastRowIdx % 2 === col) ? lastRowIdx : Math.max(col, lastRowIdx - 1);
+          }
           TSG.Audio.playSFX('cursor');
         } else if (action === 'down') {
           this.cmdIdx = (this.cmdIdx + 2 < cmdLen) ? (this.cmdIdx + 2) : (this.cmdIdx % 2);
@@ -3633,8 +3691,10 @@
             } else if (this.cmdIdx === 4) {
               this.fillAllOutManualOrders();
             } else if (this.cmdIdx === 5) {
+              var stRetM = this.getStrategist();
+              var trRetM = (stRetM && TSG.getStrategistTrait) ? TSG.getStrategistTrait(stRetM) : null;
               if (this.isSiege) this.pushMsg('攻城决战，无路可退！', 'command');
-              else if (Math.random() < 0.68) {
+              else if ((trRetM && trRetM.id === 'diplomat') || Math.random() < 0.68) {
                 if (this.state) this.state.wildStreak = 0;
                 if (TSG.Audio) TSG.Audio.playSFX('flee');
                 this.finishBattle('fled');
@@ -3650,6 +3710,9 @@
               var fiM = this.enemies.findIndex(function (e) { return e.soldiers > 0; });
               this.inspectIdx = fiM >= 0 ? fiM : 0;
               this.phase = 'inspectEnemy';
+            } else if (this.cmdIdx === 7) {
+              this.subIdx = 0;
+              this.phase = 'subForm';
             }
           } else {
             // squad commands: ['攻击', '总攻', '计策', '阵型', '道具', '撤退']
@@ -3672,8 +3735,10 @@
               if (items.length === 0) this.pushMsg('囊中已无可用道具！', 'command');
               else { this.subIdx = 0; this.phase = 'subItem'; }
             } else if (this.cmdIdx === 5) {
+              var stRetS = this.getStrategist();
+              var trRetS = (stRetS && TSG.getStrategistTrait) ? TSG.getStrategistTrait(stRetS) : null;
               if (this.isSiege) this.pushMsg('攻城决战，无路可退！', 'command');
-              else if (Math.random() < 0.68) {
+              else if ((trRetS && trRetS.id === 'diplomat') || Math.random() < 0.68) {
                 if (this.state) this.state.wildStreak = 0;
                 if (TSG.Audio) TSG.Audio.playSFX('flee');
                 this.finishBattle('fled');
@@ -3789,7 +3854,11 @@
           do { this.targetIdx = (this.targetIdx + 1) % this.enemies.length; }
           while (this.enemies[this.targetIdx].soldiers <= 0);
           TSG.Audio.playSFX('cursor');
-        } else if (action === 'cancel') { this.phase = 'command'; TSG.Audio.playSFX('cancel'); }
+        } else if (action === 'cancel') {
+          this.phase = (this.pendingAction && this.pendingAction.type === 'skill') ? 'subSkill'
+            : ((this.pendingAction && this.pendingAction.type === 'item') ? 'subItem' : 'command');
+          TSG.Audio.playSFX('cancel');
+        }
         else if (action === 'confirm') {
           TSG.Audio.playSFX('confirm');
           var pa = this.pendingAction;
@@ -3817,7 +3886,11 @@
             }
           }
           TSG.Audio.playSFX('cursor');
-        } else if (action === 'cancel') { this.phase = 'command'; TSG.Audio.playSFX('cancel'); }
+        } else if (action === 'cancel') {
+          this.phase = (this.pendingAction && this.pendingAction.type === 'skill') ? 'subSkill'
+            : ((this.pendingAction && this.pendingAction.type === 'item') ? 'subItem' : 'command');
+          TSG.Audio.playSFX('cancel');
+        }
         else if (action === 'confirm') {
           if (!this.isValidAllyTarget(this.targetIdx, this.pendingAction)) {
             TSG.Audio.playSFX('cancel');
@@ -3914,6 +3987,9 @@
             return true;
           } else if (r.kind === 'message') {
             this.advanceMessage(true);
+            return true;
+          } else if (r.kind === 'subBack' && (this.phase === 'subSkill' || this.phase === 'subForm' || this.phase === 'subItem' || this.phase === 'targetEnemy' || this.phase === 'targetAlly')) {
+            this.handleKey('cancel');
             return true;
           } else if (r.kind === 'inspectClose' && this.phase === 'inspectEnemy') {
             this.phase = 'command';
@@ -4401,6 +4477,12 @@
           }
           ren.drawText(ctx, '按 X / ESC 返回指令栏', skRightX + 20, boxY + 110, C.dim, 12);
         }
+        ctx.fillStyle = '#0E0D0C';
+        ctx.fillRect(W - 108, boxY + 106, 84, 24);
+        ctx.strokeStyle = C.boxInner;
+        ctx.strokeRect(W - 107.5, boxY + 106.5, 83, 23);
+        ren.drawText(ctx, '返回 [X]', W - 66, boxY + 112, C.text, 11, 'center', false);
+        this.uiRects.push({ kind: 'subBack', idx: 0, x: W - 108, y: boxY + 106, w: 84, h: 24 });
       } else if (this.phase === 'subForm') {
         var forms = this.getAvailableFormations();
         var effFmNow = this.getEffectiveFormation();
@@ -4424,14 +4506,27 @@
       } else if (this.phase === 'subItem') {
         var uItems = this.getUsableItems();
         var labels = uItems.map(function (x) { return x.item.name + ' ×' + x.count; });
-        ren.drawMenu(ctx, 12, 340, leftW, H - 352, labels, this.subIdx, { lineH: 40, size: 16 });
-        recordMenuRects('sub', 12, 340, leftW, labels.length, 40, 1);
-        ren.drawBox(ctx, rightX, boxY, rightW, boxH);
+        var itRows = Math.max(2, Math.ceil(labels.length / 2));
+        var itH = Math.max(boxH, itRows * 34 + 28);
+        var itY = H - 12 - itH;
+        var itW = 420;
+        ren.drawMenu(ctx, 12, itY, itW, itH, labels, this.subIdx, { cols: 2, lineH: 34, size: 15 });
+        recordMenuRects('sub', 12, itY, itW, labels.length, 34, 2);
+        var itRightX = 12 + itW + 12;
+        var itRightW = W - itRightX - 12;
+        ren.drawBox(ctx, itRightX, boxY, itRightW, boxH);
         var ci = uItems[this.subIdx];
         if (ci) {
-          ren.drawText(ctx, ci.item.name, rightX + 24, boxY + 22, C.gold, 18, 'left', true);
-          ren.drawText(ctx, ci.item.desc, rightX + 24, boxY + 62, C.text, 16);
+          ren.drawText(ctx, ci.item.name, itRightX + 24, boxY + 22, C.gold, 18, 'left', true);
+          ren.drawText(ctx, ci.item.desc, itRightX + 24, boxY + 62, C.text, 15);
+          ren.drawText(ctx, '按 X / 右键 / [返回] 回指令栏', itRightX + 24, boxY + 108, C.dim, 12);
         }
+        ctx.fillStyle = '#0E0D0C';
+        ctx.fillRect(W - 108, boxY + 12, 84, 26);
+        ctx.strokeStyle = C.boxInner;
+        ctx.strokeRect(W - 107.5, boxY + 12.5, 83, 25);
+        ren.drawText(ctx, '返回 [X]', W - 66, boxY + 19, C.text, 12, 'center', false);
+        this.uiRects.push({ kind: 'subBack', idx: 0, x: W - 108, y: boxY + 12, w: 84, h: 26 });
       } else if (this.phase === 'recruit') {
         var en = this.pendingRecruits[0];
         var p1 = this.calcRecruitChance(en, false);

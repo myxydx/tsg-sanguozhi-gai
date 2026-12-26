@@ -35,7 +35,7 @@
     _exploredSet: null,
     _exploredFloorKey: '',
     moveProgress: 0,
-    moveDuration: 0.215,
+    moveDuration: 0.16,
     camPxX: 0,
     camPxY: 0,
     stepsSinceBattle: 0,
@@ -516,7 +516,7 @@
         var self = this;
         var curFloor = this.floor || 1;
         var dlg = (this.isRepeatRun || curFloor > 1)
-          ? [{ speaker: '地宫守卫', text: curFloor > 1 ? ('竟能踏入第 ' + curFloor + ' 层深渊？接招吧！') : '又来挑战本窟试炼了吗？拿出你们集齐的秘策吧！' }]
+          ? [{ speaker: '地宫守卫', text: curFloor > 1 ? ('竟能踏入第 ' + curFloor + ' 层深渊？接招吧！') : '又来挑战本窟守军了吗？且看尔等本事！' }]
           : (this.dungeon.bossDialog || [{ speaker: '守坛敌将', text: '擅闯禁地者，受死！' }]);
         this.playDialog(dlg, function () {
           var avgLv = Math.round(self.state.party.reduce(function (s, g) { return s + g.lv; }, 0) / Math.max(1, self.state.party.length));
@@ -609,11 +609,30 @@
         }
         return;
       }
+      if (this.mode === 'exitConfirm') {
+        if (action === 'up' || action === 'down' || action === 'left' || action === 'right') {
+          this.exitIdx = ((this.exitIdx || 0) + 1) % 2;
+          TSG.Audio.playSFX('cursor');
+        } else if (action === 'cancel') {
+          this.mode = 'explore';
+          TSG.Audio.playSFX('cancel');
+        } else if (action === 'confirm') {
+          if ((this.exitIdx || 0) === 1) {
+            this.clearRunState();
+            TSG.Game.exitDungeon();
+          } else {
+            this.mode = 'explore';
+            TSG.Audio.playSFX('cancel');
+          }
+        }
+        return;
+      }
       if (action === 'confirm') {
         this.interact();
       } else if (action === 'cancel') {
-        this.clearRunState();
-        TSG.Game.exitDungeon();
+        this.exitIdx = 0;
+        this.mode = 'exitConfirm';
+        if (TSG.Audio) TSG.Audio.playSFX('cursor');
       }
     },
 
@@ -693,7 +712,7 @@
             } else if (isLit && ch === 'T') {
               var chObjB = this.dungeon.chests && this.dungeon.chests[key];
               var permOpenB = chObjB && this.state.openedDungeonChests && this.state.openedDungeonChests[chObjB.id];
-              var openedB = (this.isRepeatRun || this.floor > 1) ? !!this.openedRunChests[key] : !!permOpenB;
+              var openedB = !!permOpenB;
               ren.drawTreasure(ctx, sx, sy, { hidden: false }, openedB, time, dist);
               if (!openedB && dist <= 3 && (time % 1200) < 180) {
                 ctx.fillStyle = '#C8A252';
@@ -797,6 +816,17 @@
       ren.drawBox(ctx, 12, 8, W - 24, 38);
       ren.drawText(ctx, this.dungeon.name + '  Lv.' + (this.dungeon.recLv || 1), 28, 18, C.gold, 14, 'left', true);
       ren.drawText(ctx, '机关:' + (this.switchOn ? '已开' : '未开') + '   [X]出洞', W - 28, 18, '#E6DEC8', 13, 'right');
+
+      if (this.mode === 'exitConfirm') {
+        ren.drawBox(ctx, Math.floor(W / 2 - 150), Math.floor(H / 2 - 72), 300, 144, C.gold);
+        ren.drawText(ctx, '离开地宫？', W / 2, Math.floor(H / 2 - 50), C.gold, 18, 'center', true);
+        ren.drawText(ctx, '离开将重置本窟机关进度', W / 2, Math.floor(H / 2 - 22), C.dim, 12, 'center');
+        var exOpts = ['继续探索', '确认离开'];
+        for (var ei = 0; ei < 2; ei++) {
+          var exSel = (this.exitIdx || 0) === ei;
+          ren.drawText(ctx, (exSel ? '▶ ' : '  ') + exOpts[ei], W / 2 - 64 + ei * 128, Math.floor(H / 2 + 22), exSel ? C.gold : C.text, 15, 'center', exSel);
+        }
+      }
 
       if (this.mode === 'dialog' && this.dialogQueue.length > 0) {
         var line = this.dialogQueue[0];

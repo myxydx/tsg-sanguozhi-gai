@@ -49,6 +49,7 @@
     hulao:     'EV_06',
     luoyang:   'EV_06',
     xuzhou:    'EV_07',
+    jingzhou:  'EV_09',
   };
 
   function getStoryState(gameState) {
@@ -237,9 +238,6 @@
         ss.setFlag('a1_e01_prologue_done', true);
         ss.setFlag('a1_e02_guan_zhang_recruited', true);
       }
-      if (scene.id === 'EV_10') {
-        ss.setFlag('dead_zhuge_liang', true);
-      }
       if (scene.id === 'EV_12') {
         ss.setFlag('if_route_unlocked', true);
         ss.setFlag('end_if_done', true);
@@ -325,7 +323,8 @@
           battleHandoff: handoffId,
         };
         var battleOpts = {
-          skipPrelude: true,
+          // P2-1: 保留 EV_05 既定直入开场对白行为；其余过场（如 EV_08 官渡）允许播放专属前序动画
+          skipPrelude: scene.id === 'EV_05',
           openDialogue: [openBeat],
           openDialogueMeta: openMeta,
         };

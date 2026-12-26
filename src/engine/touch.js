@@ -169,7 +169,10 @@
     _isModalOpen: function () {
       var g = TSG.Game;
       if (!g) return false;
-      return !!(g.settingsOpen || g.chronicleOpen || g.transition || (g.banterQueue && g.banterQueue.length > 0));
+      var inCutscene = !!(TSG.CutscenePlayer && typeof TSG.CutscenePlayer.isActive === 'function' && TSG.CutscenePlayer.isActive());
+      var inEpitaph = !!(g.storyEpitaphQueue && g.storyEpitaphQueue.length > 0);
+      var inMinigame = !!(TSG.TownWalkScene && (TSG.TownWalkScene.workshop || TSG.TownWalkScene.lake));
+      return !!(g.settingsOpen || g.chronicleOpen || g.transition || inCutscene || inEpitaph || inMinigame || (g.banterQueue && g.banterQueue.length > 0));
     },
 
     _isBattleOpenDialogue: function () {
@@ -190,7 +193,7 @@
       if (sceneName !== 'world' && sceneName !== 'town' && sceneName !== 'dungeon') return false;
       if (g && g.banterQueue && g.banterQueue.length > 0) return true;
       var mode = this._getSceneMode(sceneName);
-      return mode === 'explore' || mode === 'dialog' || mode === 'message';
+      return mode === 'explore' || mode === 'dialog' || mode === 'message' || mode === 'menu' || mode === 'equip' || mode === 'loadSlot';
     },
 
     _shouldShowCapsule: function (sceneName) {
@@ -272,6 +275,11 @@
       var pType = e.pointerType || 'touch';
       var isMouse = (pType === 'mouse');
 
+      // 触屏笔记本插入/使用鼠标时自动切回桌面鼠标悬停与点击管线
+      if (isMouse && this.enabled && !this._debugTouch) {
+        this.enabled = false;
+      }
+
       // 桌面非触控模式下的 mouse PointerEvent
       if (isMouse && !this.enabled) {
         if (type === 'pointerdown' && TSG.Game && typeof TSG.Game.setInputSource === 'function') {
@@ -280,9 +288,9 @@
         var mPt = this._touchToLogical(e);
         if (!mPt) return;
         if (type === 'pointermove') {
-          if (TSG.Game && !TSG.Game.transition && !TSG.Game.settingsOpen && !TSG.Game.chronicleOpen && TSG.UIHitbox) {
+          if (TSG.Game && !TSG.Game.transition && !TSG.Game.settingsOpen && TSG.UIHitbox) {
             var hit = TSG.UIHitbox.handleMove(mPt.x, mPt.y);
-            if (!hit && TSG.Game.scene === 'battle' && TSG.Battle && TSG.Battle.handleMove) {
+            if (!hit && !TSG.Game.chronicleOpen && TSG.Game.scene === 'battle' && TSG.Battle && TSG.Battle.handleMove) {
               hit = TSG.Battle.handleMove(mPt.x, mPt.y);
             }
             if (this.canvas && this.canvas.style) this.canvas.style.cursor = hit ? 'pointer' : '';
@@ -304,7 +312,7 @@
           if (!wasDragged && TSG.Game) {
             this._lastTouchTime = Date.now();
             var handled = false;
-            if (!TSG.Game.transition && !TSG.Game.settingsOpen && !TSG.Game.chronicleOpen && TSG.UIHitbox && typeof TSG.UIHitbox.handleClick === 'function') {
+            if (!TSG.Game.transition && !TSG.Game.settingsOpen && TSG.UIHitbox && typeof TSG.UIHitbox.handleClick === 'function') {
               handled = TSG.UIHitbox.handleClick(mPt.x, mPt.y);
             }
             if (!handled && typeof TSG.Game.handleCanvasClick === 'function') {

@@ -375,12 +375,31 @@
         tip: '将军留心：北面水渠尽头岸石边似有一只封蜡铜匣，许是往来商旅慌乱遗落，走近按 Enter 调查试试看。',
         done: '渠畔那只封蜡匣子已经收走了？眼下水路平顺，将军若要出海图谋大局，不妨再逛逛酒馆听听风声。',
       },
+      town: {
+        report: '本城四门守备严整，市井商旅往来有序。若有要事，可赴府邸或酒馆详问。',
+        tip: '城角墙根处似有前任留下的旧补给匣，走近按 Enter 调查或可有所收获。',
+        done: '城角旧匣既已妥善收存，城中便再无遗留秘物。将军请自便！',
+      },
+      pass: {
+        report: '雄关险隘，日夜烽堠不断。军士皆枕戈待旦，以防敌军突袭关门。',
+        tip: '关墙内侧石隙间偶见旧军遗匣，巡查至此不妨按 Enter 探看一番。',
+        done: '关墙旧匣已经取出，守军士气大振。愿将军旗开得胜！',
+      },
     };
     var cfg = patrols[styleKey] || patrols.village;
-    return [
+    var outLines = [
       { speaker: npcName, text: cfg.report },
       { speaker: npcName, text: found ? cfg.done : cfg.tip },
     ];
+    // P2-18: 主动提示隐藏工坊石灯与桃园古井线索
+    if (town && town.id === 'taoyuan' && TSG.ReedLake && typeof TSG.ReedLake.getHint === 'function') {
+      var rlHint = TSG.ReedLake.getHint(state);
+      if (rlHint) outLines.push({ speaker: npcName, text: rlHint });
+    } else if (town && TSG.Workshop && typeof TSG.Workshop.getHint === 'function') {
+      var wsHint = TSG.Workshop.getHint(town.id, state);
+      if (wsHint) outLines.push({ speaker: npcName, text: wsHint });
+    }
+    return outLines;
   }
 
   function resolveNpcPortrait(speaker, town, state) {
@@ -773,7 +792,8 @@
             return true;
           }
         }
-        if (TSG.CAMP_TALKS && TSG.getCampTalk) {
+        this._banterToggle = ((this._banterToggle || 0) + 1) % 2;
+        if (this._banterToggle === 1 && TSG.CAMP_TALKS && TSG.getCampTalk) {
           var moodKey = (TSG.Buffs && TSG.Buffs.has && TSG.Buffs.has(this.state, 'aibing_bisheng'))
             ? 'underdog'
             : (((this.state && this.state.hubris) || 0) >= 60 ? 'hubris' : 'normal');
@@ -1124,6 +1144,7 @@
       }
 
       // 广场纯装饰点缀（像素石灯笼与古井，不影响碰撞与寻路）
+      var selfTW = this;
       var decos = ly.decos || [];
       for (var di = 0; di < decos.length; di++) {
         var dc = decos[di];
@@ -1143,6 +1164,19 @@
           ctx.fillRect(dx + 12, dy + 12, 8, 5);
           ctx.fillStyle = 'rgba(255,216,90,0.20)';
           ctx.fillRect(dx + 8, dy + 10, 16, 10);
+          // P2-18: 有隐藏机关工坊的城池石灯增加金色闪光提示与点击热区
+          if (selfTW.town && (selfTW.town.id === 'luoyang' || selfTW.town.id === 'longzhong_v' || selfTW.town.id === 'hanzhong')) {
+            if ((time % 900) < 450) {
+              ctx.fillStyle = '#ffe58f';
+              ctx.fillRect(dx + 15, dy + 1, 2, 5);
+              ctx.fillRect(dx + 13, dy + 3, 6, 1);
+            }
+            if (TSG.UIHitbox && TSG.UIHitbox.register && TSG.Workshop && typeof TSG.Workshop.tryOpen === 'function') {
+              TSG.UIHitbox.register('town_deco_lantern_' + di, dx, dy, T, T, function () {
+                TSG.Workshop.tryOpen(selfTW, selfTW.town, selfTW.state);
+              });
+            }
+          }
         } else if (dc.kind === 'well') {
           var wSh = Math.floor(time / 420) % 2;
           ctx.fillStyle = 'rgba(0,0,0,0.32)';
@@ -1162,6 +1196,19 @@
           ctx.fillRect(dx + 7, dy + 3, 2, 11);
           ctx.fillRect(dx + 23, dy + 3, 2, 11);
           ctx.fillRect(dx + 6, dy + 2, 20, 3);
+          // P2-18: 桃园古井增加微光提示与点击热区
+          if (selfTW.town && selfTW.town.id === 'taoyuan') {
+            if ((time % 900) < 450) {
+              ctx.fillStyle = '#ffe58f';
+              ctx.fillRect(dx + 15, dy - 1, 2, 5);
+              ctx.fillRect(dx + 13, dy + 1, 6, 1);
+            }
+            if (TSG.UIHitbox && TSG.UIHitbox.register && TSG.ReedLake && typeof TSG.ReedLake.tryOpen === 'function') {
+              TSG.UIHitbox.register('town_deco_well_' + di, dx, dy, T, T, function () {
+                TSG.ReedLake.tryOpen(selfTW, selfTW.town, selfTW.state);
+              });
+            }
+          }
         }
       }
 

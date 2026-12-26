@@ -1197,15 +1197,15 @@
         ctx.clip();
       }
       ctx.globalAlpha *= alpha;
-      // 强制最近邻缩放，保持与全作复古像素一致的克制质感
-      ctx.imageSmoothingEnabled = false;
+      // P2-20: 169x169 立绘在非整数缩略尺寸下启用双线性平滑，消除面部锯齿闪烁
+      var sw = src.width || src.naturalWidth || 80;
+      var sh = src.height || src.naturalHeight || 80;
+      ctx.imageSmoothingEnabled = !(w === sw && h === sh);
 
       var drawX = Math.round(x + shakeX);
       var drawY = Math.round(y + breath);
       var drawW = Math.round(w);
       var drawH = Math.round(h);
-      var sw = src.width || src.naturalWidth || 80;
-      var sh = src.height || src.naturalHeight || 80;
       if (opts.flipX) {
         ctx.translate(drawX + drawW, drawY);
         ctx.scale(-1, 1);

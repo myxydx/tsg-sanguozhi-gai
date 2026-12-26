@@ -89,7 +89,10 @@
         if (afterFn) afterFn();
         return;
       }
-      this.dialogQueue = lines.slice();
+      var inBranch = !!(TSG.Branch && TSG.Branch.active);
+      this.dialogQueue = (!inBranch && TSG.sanitizeDialogLines && this.state)
+        ? TSG.sanitizeDialogLines(lines, this.state)
+        : lines.slice();
       this.afterDialog = afterFn || null;
       this.mode = 'dialog';
     },
@@ -350,7 +353,10 @@
         if (owner === this.state.factionId) {
           TSG.Audio.playSFX('enterTown');
           var enterTownNow = function () { TSG.Game.enterTown(town); };
-          if (!this.triggerStoryFlowAtTown(town.id, enterTownNow)) {
+          // P0-6: triggerStoryFlowAtTown 内部无论是否命中事件都会调用 enterTownNow，避免双调用
+          if (typeof this.triggerStoryFlowAtTown === 'function') {
+            this.triggerStoryFlowAtTown(town.id, enterTownNow);
+          } else {
             enterTownNow();
           }
         } else {
@@ -1085,7 +1091,8 @@
 
       // Task 18.10 · 仅显示当前任务邻近局部战区小地图（严禁全局透视缩略图）
       if (this.mode === 'explore' && ren.drawLocalTaskMinimap) {
-        ren.drawLocalTaskMinimap(ctx, W - 158, 54, 146, 88, this.state);
+        var mmX = (TSG.Touch && TSG.Touch.enabled) ? W - 212 : W - 158;
+        ren.drawLocalTaskMinimap(ctx, mmX, 54, 146, 88, this.state);
       }
 
       // 左下角地宫携带词条（克制单色纯文字）
@@ -1131,11 +1138,40 @@
         this.mode = 'explore';
       }
       if (this.mode === 'menu') {
+        var selfWm = this;
         var wMenuItems = ['队伍状态', '装备换装(6格)', '野外恢复(4SP)', '切换阵型', '快速存档', '读取存档', '返回标题'];
         if (this.menuIdx >= wMenuItems.length) this.menuIdx = 0;
-        ren.drawMenu(ctx, 20, 62, 236, 268, wMenuItems, this.menuIdx, { lineH: 34, size: 15 });
+        ren.drawMenu(ctx, 20, 62, 236, 268, wMenuItems, this.menuIdx, {
+          lineH: 34, size: 15, hitboxPrefix: 'world_menu',
+          onItemHover: function (i) { selfWm.menuIdx = i; },
+          onItemClick: function (i) { selfWm.menuIdx = i; selfWm.handleKey('confirm'); },
+        });
+        if (TSG.UIHitbox && TSG.UIHitbox.register) {
+          ctx.fillStyle = '#0E0D0C';
+          ctx.fillRect(20, 336, 92, 28);
+          ctx.strokeStyle = C.boxInner;
+          ctx.strokeRect(20.5, 336.5, 91, 27);
+          ren.drawText(ctx, '返回 [X]', 66, 344, C.text, 12, 'center', false);
+          TSG.UIHitbox.register('world_menu_back', 20, 336, 92, 28, function () { selfWm.handleKey('cancel'); });
+        }
       } else if (this.mode === 'equip') {
-        ren.drawEquipScreen(ctx, 44, 52, W - 88, H - 104, this.state, this.equipUI);
+        var selfWe = this;
+        ren.drawEquipScreen(ctx, 44, 52, W - 88, H - 104, this.state, this.equipUI, {
+          onGenHover: function (i) { selfWe.equipUI.focus = 'gen'; selfWe.equipUI.genIdx = i; },
+          onGenClick: function (i) { selfWe.equipUI.focus = 'gen'; selfWe.equipUI.genIdx = i; selfWe.handleKey('confirm'); },
+          onSlotHover: function (i) { selfWe.equipUI.focus = 'slot'; selfWe.equipUI.slotIdx = i; },
+          onSlotClick: function (i) { selfWe.equipUI.focus = 'slot'; selfWe.equipUI.slotIdx = i; selfWe.handleKey('confirm'); },
+          onBagHover: function (i) { selfWe.equipUI.focus = 'bag'; selfWe.equipUI.bagIdx = i; },
+          onBagClick: function (i) { selfWe.equipUI.focus = 'bag'; selfWe.equipUI.bagIdx = i; selfWe.handleKey('confirm'); },
+        });
+        if (TSG.UIHitbox && TSG.UIHitbox.register) {
+          ctx.fillStyle = '#0E0D0C';
+          ctx.fillRect(W - 146, 58, 86, 26);
+          ctx.strokeStyle = C.boxInner;
+          ctx.strokeRect(W - 145.5, 58.5, 85, 25);
+          ren.drawText(ctx, '返回 [X]', W - 103, 65, C.text, 12, 'center', false);
+          TSG.UIHitbox.register('world_equip_back', W - 146, 58, 86, 26, function () { selfWe.handleKey('cancel'); });
+        }
       } else if (this.mode === 'hubrisCycle' && ren.drawHubrisCycleDiagram) {
         var selfHc = this;
         ren.drawHubrisCycleDiagram(ctx, 88, 76, W - 176, H - 152, this.state);
@@ -1215,6 +1251,7 @@
       } else if (this.mode === 'map') {
         ren.drawStrategicMap(ctx, 56, 56, W - 112, H - 112, this.state);
       } else if (this.mode === 'loadSlot') {
+        var selfWl = this;
         var slots = ['auto', 1, 2, 3].map(function (s) {
           var sum = TSG.Save.getSummary(s);
           var lbl = s === 'auto' ? '自动档' : ('栏位' + s);
@@ -1222,7 +1259,19 @@
             ? (lbl + ': 第' + sum.chapterNum + '章 ' + sum.chapterTitle + '  ' + sum.owned + '/' + sum.totalTowns + '城')
             : (lbl + ': 空');
         });
-        ren.drawMenu(ctx, W / 2 - 210, 170, 420, 224, slots, this.subIdx, { lineH: 46, size: 15 });
+        ren.drawMenu(ctx, W / 2 - 210, 170, 420, 224, slots, this.subIdx, {
+          lineH: 46, size: 15, hitboxPrefix: 'world_load',
+          onItemHover: function (i) { selfWl.subIdx = i; },
+          onItemClick: function (i) { selfWl.subIdx = i; selfWl.handleKey('confirm'); },
+        });
+        if (TSG.UIHitbox && TSG.UIHitbox.register) {
+          ctx.fillStyle = '#0E0D0C';
+          ctx.fillRect(W / 2 - 48, 404, 96, 28);
+          ctx.strokeStyle = C.boxInner;
+          ctx.strokeRect(W / 2 - 47.5, 404.5, 95, 27);
+          ren.drawText(ctx, '返回 [X]', W / 2, 412, C.text, 12, 'center', false);
+          TSG.UIHitbox.register('world_load_back', W / 2 - 48, 404, 96, 28, function () { selfWl.handleKey('cancel'); });
+        }
       } else if (this.mode === 'dialog' && this.dialogQueue.length > 0) {
         var line = this.dialogQueue[0];
         var speakerGen = (TSG.Assets && TSG.Assets.resolveSpeaker) ? TSG.Assets.resolveSpeaker(line.speaker) : null;

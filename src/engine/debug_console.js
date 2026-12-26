@@ -185,7 +185,8 @@
           (st.party || []).forEach(function (g) {
             if (g) { g.soldiers = g.maxSoldiers; g.wounded = false; }
           });
-          if (TSG.getMaxSP) st.sp = TSG.getMaxSP((st.party || [])[0], st);
+          var stratLv = (st.party || []).find(function (g) { return g && g.id === st.strategistId; }) || (st.party || [])[0];
+          if (TSG.getMaxSP) st.sp = TSG.getMaxSP(stratLv, st);
           res = { ok: true, msg: '全军队伍等级已调至 Lv.' + targetLv + ' 并回满兵力！' };
         }
       } else if (cmd === 'heal') {
@@ -212,8 +213,13 @@
           res = { ok: false, msg: '未找到据点：' + (arg1 || '') };
         } else {
           var tw = TSG.TOWNS[arg1];
-          st.playerX = tw.x;
-          st.playerY = tw.y;
+          var safeGoto = (TSG.Game && typeof TSG.Game.findSafeTownTile === 'function')
+            ? TSG.Game.findSafeTownTile(tw)
+            : { x: tw.x, y: tw.y };
+          st.playerX = safeGoto.x;
+          st.playerY = safeGoto.y;
+          if (TSG.Battle) TSG.Battle.active = false;
+          if (TSG.CutscenePlayer) { TSG.CutscenePlayer.active = false; TSG.CutscenePlayer.currentScene = null; }
           if (TSG.WorldScene && typeof TSG.WorldScene.enter === 'function' && TSG.Game) {
             TSG.Game.scene = 'world';
             TSG.WorldScene.enter(st);
@@ -230,9 +236,13 @@
           var ch = TSG.CHAPTERS && TSG.CHAPTERS[chIdx];
           if (ch && ch.targets && ch.targets[0] && TSG.TOWNS && TSG.TOWNS[ch.targets[0]]) {
             var tgt = TSG.TOWNS[ch.targets[0]];
-            st.playerX = Math.max(0, tgt.x - 2);
-            st.playerY = tgt.y;
-            if (TSG.WorldScene && typeof TSG.WorldScene.enter === 'function' && TSG.Game && !TSG.Battle.active) {
+            var safeJump = (TSG.Game && typeof TSG.Game.findSafeTownTile === 'function')
+              ? TSG.Game.findSafeTownTile(tgt)
+              : { x: tgt.x, y: tgt.y };
+            st.playerX = safeJump.x;
+            st.playerY = safeJump.y;
+            if (TSG.Battle) TSG.Battle.active = false;
+            if (TSG.WorldScene && typeof TSG.WorldScene.enter === 'function' && TSG.Game) {
               TSG.Game.scene = 'world';
               TSG.WorldScene.enter(st);
             }

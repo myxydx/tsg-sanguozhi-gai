@@ -226,6 +226,13 @@
       if (this.tab === 'chronicle') {
         var list = ch.entries || [];
         var notes = TSG.HIST_NOTES || {};
+        var epiCount = (state && state.storyState && Array.isArray(state.storyState.epitaph_gallery)) ? state.storyState.epitaph_gallery.length : 0;
+        var ifHintTxt = '挽歌收录 ' + epiCount + ' 卷';
+        if (state && state.storyState && (state.chapterIdx || 0) >= 6 && TSG.StoryFlow && typeof TSG.StoryFlow.evaluateAct4IfGate === 'function') {
+          var gInfo = TSG.StoryFlow.evaluateAct4IfGate(state.storyState);
+          ifHintTxt += '  |  朝局:' + (gInfo.IF_C1_COURT ? '稳' : '危') + ' · 粮民:' + (gInfo.IF_C2_LOGISTICS ? '足' : '紧') + ' · 旧部:' + (gInfo.IF_C3_VETERANS ? '在' : '缺');
+        }
+        ren.drawText(ctx, ifHintTxt, bx + 28, by + 28, '#B8B09A', 11, 'left', false);
         var eraNow = (typeof TSG.getChapterEraSummary === 'function') ? TSG.getChapterEraSummary(state.chapterIdx || 0) : null;
         var eraOffsetY = 0;
         if (eraNow) {
@@ -274,8 +281,8 @@
 
             var bodyText = e.verdict === 'spin' ? e.spinText : e.honestText;
             ren.drawWrappedText(ctx, bodyText, bx + 38, ey + 26, bw - 82, 16, '#E6DEC8', 12, false);
-            if (e.verdict === 'spin' && e.barbText && cardH >= 70) {
-              ren.drawText(ctx, e.barbText, bx + 38, ey + 51, '#C8A252', 12, 'left', false);
+            if (e.verdict === 'spin' && e.barbText && cardH >= 60) {
+              ren.drawText(ctx, e.barbText, bx + 38, ey + 48, '#C8A252', 11, 'left', false);
             }
             ey += (eraOffsetY > 0 ? 70 : 81);
           }
@@ -345,10 +352,11 @@
         } else {
           if (this.dispatchIdx >= dispatches.length) this.dispatchIdx = 0;
           var listW = 248;
-          for (var di = 0; di < dispatches.length; di++) {
+          var dispWin = 9;
+          var dispStart = Math.max(0, Math.min(Math.max(0, dispatches.length - dispWin), this.dispatchIdx - 4));
+          for (var di = dispStart; di < Math.min(dispatches.length, dispStart + dispWin); di++) {
             var dp = dispatches[di];
-            var dy = by + 118 + di * 36;
-            if (dy + 30 > by + bh - 96) break;
+            var dy = by + 118 + (di - dispStart) * 36;
             var dSel = di === this.dispatchIdx;
             ctx.fillStyle = dSel ? 'rgba(200, 162, 82, 0.22)' : 'rgba(230, 222, 200, 0.04)';
             ctx.fillRect(bx + 24, dy, listW, 30);
@@ -583,9 +591,9 @@
         ren.drawText(ctx, 'LB/RB 或 ←/→ 切页签   ↑/↓/滚轮 翻页 (' + (this.achScroll + 1) + '/' + (achMaxScroll + 1) + ')   B/H/Esc 收卷', W / 2, by + bh - 34, '#B8B09A', 12, 'center');
       }
 
-      // 1226-Debug Item 33 · [本纪] 哀兵/骄兵循环图入口按钮与弹窗
+      // 1226-Debug Item 33 · [本纪] 哀兵/骄兵循环图入口按钮（移至右上角避免与底栏裁定按钮重叠）
       if (this.tab === 'chronicle' && !this.activeNote && !this.activeHubrisDiagram) {
-        var hbx = bx + bw - 196, hby = by + bh - 44, hbw = 166, hbh = 26;
+        var hbx = bx + bw - 190, hby = by + 22, hbw = 160, hbh = 26;
         ctx.fillStyle = 'rgba(200, 162, 82, 0.16)';
         ctx.fillRect(hbx, hby, hbw, hbh);
         ctx.strokeStyle = '#C8A252';

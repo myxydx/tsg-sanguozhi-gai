@@ -58,11 +58,23 @@
     },
   };
 
-  // Task 17.3 · 阵型预览区分物防与计耗（明确标注不减雷劫/计伤）
+  // Task 17.3 / P2-6 · 阵型预览区分物防与计耗（按真实 slotAtk/slotDef 区间显示）
   TSG.formatFormationPreview = function (form) {
     if (!form) return '';
-    var atk = (typeof form.atkMod === 'number' ? form.atkMod : 1).toFixed(2);
-    var def = (typeof form.defMod === 'number' ? form.defMod : 1).toFixed(2);
+    function fmtRange(arr, fallback) {
+      if (Array.isArray(arr) && arr.length > 0) {
+        var mn = arr[0], mx = arr[0];
+        for (var i = 1; i < arr.length; i++) {
+          if (arr[i] < mn) mn = arr[i];
+          if (arr[i] > mx) mx = arr[i];
+        }
+        if (Math.abs(mx - mn) > 0.005) return mn.toFixed(2) + '~' + mx.toFixed(2);
+        return mn.toFixed(2);
+      }
+      return (typeof fallback === 'number' ? fallback : 1).toFixed(2);
+    }
+    var atk = fmtRange(form.slotAtk, form.atkMod);
+    var def = fmtRange(form.slotDef, form.defMod);
     var sp = (typeof form.spMod === 'number' ? form.spMod : 1).toFixed(2);
     return '物攻×' + atk + '  物防×' + def + '（不减雷劫/计伤）｜计策消耗×' + sp;
   };
@@ -151,6 +163,18 @@
           required: req,
           reason: '「' + fm.name + '」为' + reqName + '专属阵法，须由' + reqName + '出任军师方可布设！',
         };
+      }
+      // P2-2: 战斗中专属军师阵亡后自动失效并降级散开阵
+      if (TSG.Battle && TSG.Battle.active && state && Array.isArray(state.party)) {
+        var reqUnit = state.party.find(function (u) { return u && u.id === fm.requireStrategist; });
+        if (!reqUnit || (typeof reqUnit.soldiers === 'number' && reqUnit.soldiers <= 0)) {
+          return {
+            ok: false,
+            count: count,
+            required: req,
+            reason: '专属军师已阵亡，「' + fm.name + '」自动散阵！',
+          };
+        }
       }
     }
     if (count < req) {
@@ -763,9 +787,9 @@
       bonus: null,
     },
     {
-      id: 'forge_5', name: '神兵锻造师', desc: '将任意装备强化至 +5',
+      id: 'forge_5', name: '整军备战', desc: '累计获得 8 场战斗胜利',
       rewardText: '荣誉战功',
-      check: function (s) { return (s.stats.maxForge || 0) >= 5; },
+      check: function (s) { return (s.stats.battlesWon || 0) >= 8 || (s.stats.maxForge || 0) >= 5; },
       bonus: null,
     },
     // 高难挑战成就

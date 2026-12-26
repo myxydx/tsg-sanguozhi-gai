@@ -2,7 +2,7 @@
   window.TSG = window.TSG || {};
 
   var NOTE = {
-    A2: 110.00, Bb2: 116.54, B2: 123.47,
+    E2: 82.41, G2: 98.00, A2: 110.00, Bb2: 116.54, B2: 123.47,
     C3: 130.81, Cs3: 138.59, D3: 146.83, Eb3: 155.56, E3: 164.81, F3: 174.61, Fs3: 185.00, G3: 196.00, Gs3: 207.65, A3: 220.00, Bb3: 233.08, B3: 246.94,
     C4: 261.63, Cs4: 277.18, D4: 293.66, Eb4: 311.13, E4: 329.63, F4: 349.23, Fs4: 369.99, G4: 392.00, Gs4: 415.30, A4: 440.00, Bb4: 466.16, B4: 493.88,
     C5: 523.25, Cs5: 554.37, D5: 587.33, Eb5: 622.25, E5: 659.25, F5: 698.46, Fs5: 739.99, G5: 783.99, Gs5: 830.61, A5: 880.00, Bb5: 932.33, B5: 987.77,
@@ -711,6 +711,9 @@
           if (typeof p.sfxMuted === 'boolean') {
             this.sfxMuted = p.sfxMuted;
           }
+          if (typeof p.muted === 'boolean') {
+            this.muted = p.muted;
+          }
           if (p.audioMode === 'hd' || p.audioMode === 'synth') {
             this.audioMode = p.audioMode;
           }
@@ -725,6 +728,7 @@
         bgmVolume: this.bgmVolume,
         sfxVolume: this.sfxVolume,
         sfxMuted: this.sfxMuted,
+        muted: !!this.muted,
         audioMode: this.audioMode,
       };
     },
@@ -1945,6 +1949,15 @@
         clearInterval(this._hdFaders[i]);
       }
       this._hdFaders = [];
+      if (Array.isArray(this._hdFadingEls) && this._hdFadingEls.length > 0) {
+        for (var j = 0; j < this._hdFadingEls.length; j++) {
+          var fel = this._hdFadingEls[j];
+          if (fel) {
+            try { fel.pause(); fel.volume = 0; fel.currentTime = 0; } catch (e) {}
+          }
+        }
+        this._hdFadingEls = [];
+      }
     },
 
     _stopHdElement: function (fadeSec) {
@@ -1953,8 +1966,15 @@
       this._hdCurrentPath = null;
       if (!oldEl) return;
       if (fadeSec && fadeSec > 0 && !oldEl.paused) {
+        this._hdFadingEls = this._hdFadingEls || [];
+        this._hdFadingEls.push(oldEl);
+        var selfAud = this;
         this._fadeAudioElement(oldEl, oldEl.volume || 0, 0, fadeSec, function () {
           try { oldEl.pause(); oldEl.currentTime = 0; } catch (e) {}
+          if (Array.isArray(selfAud._hdFadingEls)) {
+            var idxEl = selfAud._hdFadingEls.indexOf(oldEl);
+            if (idxEl >= 0) selfAud._hdFadingEls.splice(idxEl, 1);
+          }
         });
       } else {
         try { oldEl.pause(); oldEl.currentTime = 0; } catch (e) {}

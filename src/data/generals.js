@@ -783,10 +783,10 @@
   var NATIVE_WEAPON_MAP = {
     guanyu: 'blade', weiyan: 'blade', caoren: 'blade', dianwei: 'blade', xuchu: 'blade',
     xiahoudun: 'blade', huaxiong: 'blade', yanliang: 'blade', dongzhuo: 'blade', huanggai: 'blade', ganning: 'blade',
-    zhaoyun: 'spear', machao: 'spear', jiangwei: 'spear', zhangfei: 'spear', zhangliao: 'spear',
+    zhaoyun: 'spear', machao: 'spear', jiangwei: ['spear', 'fan', 'bow'], zhangfei: 'spear', zhangliao: 'spear',
     lvbu: 'spear', sunce: 'spear', wenchou: 'spear', chengyuanzhi: 'spear', dengmao: 'spear',
-    zhangliang: 'spear', zhangren: 'spear', caimao: 'spear', chengpu: 'spear', dengai: 'spear',
-    huangzhong: 'bow', taishici: 'bow', xiahouyuan: 'bow', zhanghe: 'bow', guohuai: 'bow',
+    zhangliang: 'spear', zhangren: ['bow', 'spear'], caimao: 'spear', chengpu: 'spear', dengai: ['spear', 'fan'], tianchou: 'sword',
+    huangzhong: ['bow', 'blade'], taishici: 'bow', xiahouyuan: 'bow', zhanghe: 'bow', guohuai: 'bow',
     zhugeliang: 'fan', pangtong: 'fan', zhouyu: 'fan', simayi: 'fan', simayan: 'fan',
     zhangjiao: 'fan', lusu: 'fan', guojia: 'fan', xunyu: 'fan', jiaxu: 'fan',
     simazhao: 'fan', chengong: 'fan', jianyon: 'fan', zhangbao: 'fan', zhonghui: 'fan', duyu: 'fan', lukang: 'fan',
@@ -796,7 +796,9 @@
   TSG.getNativeWeaponType = function (unit) {
     if (!unit) return 'sword';
     var id = typeof unit === 'string' ? unit : (unit.id || '');
-    if (NATIVE_WEAPON_MAP[id]) return NATIVE_WEAPON_MAP[id];
+    if (NATIVE_WEAPON_MAP[id]) {
+      return Array.isArray(NATIVE_WEAPON_MAP[id]) ? NATIVE_WEAPON_MAP[id][0] : NATIVE_WEAPON_MAP[id];
+    }
     var tpl = (id && TSG.GENERALS && TSG.GENERALS[id]) || (typeof unit === 'object' ? unit : null);
     var tt = (tpl && tpl.troopType) || (TSG.getTroopType ? TSG.getTroopType(id) : 'inf');
     var role = TSG.getGeneralRole ? TSG.getGeneralRole(unit) : null;
@@ -812,7 +814,9 @@
   TSG.getAllowedWeaponTypes = function (unit) {
     if (!unit) return ['sword'];
     var id = typeof unit === 'string' ? unit : (unit.id || '');
-    if (NATIVE_WEAPON_MAP[id]) return [NATIVE_WEAPON_MAP[id]];
+    if (NATIVE_WEAPON_MAP[id]) {
+      return Array.isArray(NATIVE_WEAPON_MAP[id]) ? NATIVE_WEAPON_MAP[id].slice() : [NATIVE_WEAPON_MAP[id]];
+    }
     var nativeWt = TSG.getNativeWeaponType(unit);
     var tpl = (id && TSG.GENERALS && TSG.GENERALS[id]) || (typeof unit === 'object' ? unit : null);
     var tt = (tpl && tpl.troopType) || (TSG.getTroopType ? TSG.getTroopType(id) : 'inf');

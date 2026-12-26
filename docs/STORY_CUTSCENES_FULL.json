@@ -158,7 +158,7 @@
       "battle_handoff": null,
       "beats": [
         { "speaker": "旁白", "role": "narrator", "camera": "wide_valley", "text": "剑阁风止，蜀汉君臣卸甲归降。史笔写尽兴衰，唯山野旧卒仍识得昔年旗号。" },
-        { "speaker": "陆抗", "role": "npc", "camera": "mid_right", "text": "疆场已定，Rest 与治民同等重要。莫再让百姓流离。" }
+        { "speaker": "陆抗", "role": "npc", "camera": "mid_right", "text": "疆场已定，休养与治民同等重要。莫再让百姓流离。" }
       ]
     },
     {

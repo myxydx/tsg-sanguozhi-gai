@@ -803,13 +803,20 @@
         return chk.ok ? baseLbl : { label: baseLbl + ' [不可用]', disabled: true };
       });
       bLabels.push('[卸下当前装备]');
-      this.drawMenu(ctx, x + 530, y + 54, w - 552, 260, bLabels.slice(0, 8), ui.bagIdx, {
+      var bagWinSize = 8;
+      var bagStart = Math.max(0, Math.min(Math.max(0, bLabels.length - bagWinSize), (ui.bagIdx || 0) - 3));
+      var visibleBag = bLabels.slice(bagStart, bagStart + bagWinSize);
+      var visibleBagIdx = Math.max(0, Math.min(visibleBag.length - 1, (ui.bagIdx || 0) - bagStart));
+      this.drawMenu(ctx, x + 530, y + 54, w - 552, 260, visibleBag, visibleBagIdx, {
         lineH: 29, size: 14, staticCursor: ui.focus !== 'bag',
         borderColor: ui.focus === 'bag' ? C.gold : C.boxInner,
         hitboxPrefix: 'equip_bag',
-        onItemHover: opts.onBagHover,
-        onItemClick: opts.onBagClick,
+        onItemHover: opts.onBagHover ? function (i) { opts.onBagHover(bagStart + i); } : undefined,
+        onItemClick: opts.onBagClick ? function (i) { opts.onBagClick(bagStart + i); } : undefined,
       });
+      if (bLabels.length > bagWinSize) {
+        this.drawText(ctx, (bagStart + 1) + '-' + Math.min(bLabels.length, bagStart + bagWinSize) + '/' + bLabels.length, x + w - 34, y + 36, C.dim, 11, 'right', false);
+      }
 
       // 底部属性与详情
       var botY = y + h - 148;
@@ -2189,8 +2196,7 @@
       if (typeof opts.alpha === 'number') ctx.globalAlpha *= opts.alpha;
 
       var tNow = Date.now();
-      var scFb = (unit && (unit.id === 'zhangjiao' || unit.id === 'lvbu' || unit.id === 'dongzhuo' ||
-        unit.id === 'zhouyu' || unit.id === 'simayi' || unit.id === 'simayan' || unit.id === 'caocao')) ? 2.75 : 2.5;
+      var scFb = 2.5;
       if (hasActorAnim) {
         // 地宫祝福微光（仅存活非残影）
         if (!isGhost && !isKO && opts.caveState === 'blessing') {
@@ -2775,13 +2781,13 @@
       ctx.restore();
     },
 
-    // Task 18.10 · 右上角局部任务区域小地图（严禁全局缩略图，仅渲染当前任务邻近局部范围）
+    // Task 18.10 / P2-4 · 右上角局部战区小地图（64x40 视野 + 超屏目标边缘方向标）
     drawLocalTaskMinimap: function (ctx, x, y, w, h, state) {
       if (!ctx || !state) return false;
       var rx = Math.round(x), ry = Math.round(y), rw = Math.round(w), rh = Math.round(h);
       var mapW = (TSG.MAP_WIDTH || 64);
       var mapH = (TSG.MAP_HEIGHT || 44);
-      var winW = 24, winH = 14;
+      var winW = Math.min(mapW, 64), winH = Math.min(mapH, 40);
       var px = typeof state.playerX === 'number' ? state.playerX : 10;
       var py = typeof state.playerY === 'number' ? state.playerY : 10;
       var x0 = Math.max(0, Math.min(mapW - winW, Math.round(px - winW / 2)));
@@ -2812,6 +2818,7 @@
 
       var curCh = TSG.CHAPTERS && TSG.CHAPTERS[state.chapterIdx || 0];
       var targets = (curCh && curCh.targets) || [];
+      var offscreenLabel = '';
       for (var ti = 0; ti < targets.length; ti++) {
         var tid = targets[ti];
         var tw = TSG.TOWNS && TSG.TOWNS[tid];
@@ -2821,7 +2828,21 @@
         if (tx >= 0 && tx < winW && ty >= 0 && ty < winH) {
           ctx.fillStyle = '#B83B2A';
           ctx.fillRect(Math.round(innerX + tx * cw) - 2, Math.round(innerY + ty * chH) - 2, 5, 5);
+        } else {
+          var cxMap = Math.max(0, Math.min(winW - 1, tx));
+          var cyMap = Math.max(0, Math.min(winH - 1, ty));
+          ctx.fillStyle = '#ff6b57';
+          ctx.fillRect(Math.round(innerX + cxMap * cw) - 3, Math.round(innerY + cyMap * chH) - 3, 6, 6);
+          if (!offscreenLabel) {
+            var dX = tw.x - px, dY = tw.y - py;
+            var dirTxt = (Math.abs(dY) > Math.abs(dX) * 0.4 ? (dY < 0 ? '北' : '南') : '') +
+              (Math.abs(dX) > Math.abs(dY) * 0.4 ? (dX < 0 ? '西' : '东') : '');
+            offscreenLabel = '→' + (dirTxt || '远') + ' ' + tw.name;
+          }
         }
+      }
+      if (offscreenLabel) {
+        this.drawText(ctx, offscreenLabel, rx + rw / 2, ry + rh + 2, '#ffdf9e', 10, 'center', true);
       }
 
       var pdx = Math.max(0, Math.min(winW - 1, px - x0));

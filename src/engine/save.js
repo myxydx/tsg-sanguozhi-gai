@@ -443,6 +443,10 @@
         var raw = st.getItem(this.getKey(slot));
         if (!raw) return null;
         var parsed = JSON.parse(raw);
+        if (typeof this.validateSlotPayload === 'function') {
+          var vRes = this.validateSlotPayload(parsed);
+          if (!vRes || !vRes.ok) return null;
+        }
         var d = parsed && parsed.data;
         if (!d) return null;
         var chIdx = typeof d.chapterIdx === 'number' ? Math.min(d.chapterIdx, TSG.CHAPTERS.length - 1) : 0;

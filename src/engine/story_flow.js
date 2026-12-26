@@ -496,46 +496,40 @@
       var ss = this.syncFromGameState(gameState);
       var allActs = this.getAllActs();
       var activeActId = this.getActiveActId(ss);
-      var ordered = allActs.slice().sort(function (a, b) {
-        return (a.id === activeActId ? 0 : 1) - (b.id === activeActId ? 0 : 1);
-      });
-      var legacySeenKey = 'battle_open_seen_' + townId;
-      var fallbackHit = null;
-
-      for (var ai = 0; ai < ordered.length; ai++) {
-        var act = ordered[ai];
-        var list = getEventsList(act.data);
-        for (var ei = 0; ei < list.length; ei++) {
-          var evt = list[ei];
-          if (!evt) continue;
-          if (!eventMatchesTown(evt, townId)) continue;
-          var gRule = getEventGateRule(evt.id);
-          if (gRule && gRule.forbidTowns && gRule.forbidTowns.indexOf(townId) >= 0) continue;
-          var openBeats = this.getBeatsByStage(evt, 'on_battle_open');
-          if (openBeats.length === 0) continue;
-          var evtSeenKey = 'battle_open_seen_' + evt.id;
-          if (ss.hasFlag(evtSeenKey)) continue;
-          if (act.id === activeActId && meetsRequires(evt, ss)) {
-            return {
-              actId: act.id,
-              eventId: evt.id,
-              title: evt.title || evt.id,
-              beats: openBeats,
-              seenFlagKey: evtSeenKey,
-            };
-          }
-          if (!fallbackHit && !ss.hasFlag(legacySeenKey)) {
-            fallbackHit = {
-              actId: act.id,
-              eventId: evt.id,
-              title: evt.title || evt.id,
-              beats: openBeats,
-              seenFlagKey: evtSeenKey,
-            };
-          }
+      var activeAct = this.getActData(activeActId);
+      var list = getEventsList(activeAct);
+      var sameActFallback = null;
+      for (var ei = 0; ei < list.length; ei++) {
+        var evt = list[ei];
+        if (!evt) continue;
+        if (!eventMatchesTown(evt, townId)) continue;
+        var gRule = getEventGateRule(evt.id);
+        if (gRule && gRule.forbidTowns && gRule.forbidTowns.indexOf(townId) >= 0) continue;
+        var openBeats = this.getBeatsByStage(evt, 'on_battle_open');
+        if (openBeats.length === 0) continue;
+        var evtSeenKey = 'battle_open_seen_' + evt.id;
+        if (ss.hasFlag(evtSeenKey)) continue;
+        if (meetsRequires(evt, ss)) {
+          return {
+            actId: activeActId,
+            eventId: evt.id,
+            title: evt.title || evt.id,
+            beats: openBeats,
+            seenFlagKey: evtSeenKey,
+          };
+        }
+        // P0-7: 仅允许同幕内回退（兼容跳关/首战测试），严禁跨幕串戏（如 ACT_2 樊城漏入 ACT_1 新野）
+        if (!sameActFallback) {
+          sameActFallback = {
+            actId: activeActId,
+            eventId: evt.id,
+            title: evt.title || evt.id,
+            beats: openBeats,
+            seenFlagKey: evtSeenKey,
+          };
         }
       }
-      return fallbackHit;
+      return sameActFallback;
     },
 
     validateDialogueSafeArea: function (beats, viewports) {
