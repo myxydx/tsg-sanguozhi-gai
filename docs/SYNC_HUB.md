@@ -1,6 +1,6 @@
 # 《吞食天地：三国志改》— SYNC_HUB（跨端自动协作中枢）
 
-> **最后自动同步**：2026-12-26 03:29:30 UTC | **当前版本**：`v1.0.20` | **HEAD**：`b2dafbe` | **状态**：有未提交改动（2 项）
+> **最后自动同步**：2026-12-26 04:31:53 UTC | **当前版本**：`v1.0.20` | **HEAD**：`71bf6e5` | **状态**：有未提交改动（14 项）
 > **给 Gemini 的说明**：第 1~4 节由 Antigravity 从本地 Git 仓库自动生成（含全量 `balance_latest.csv`），可直接据此评审、出 SPEC 或调参。
 > **回传指令**：请将结论、下一步任务或新 Google Doc 规格书链接写入第 6 节「Gemini → Antigravity 指令区」，并标记 `Status: PENDING`。
 
@@ -44,6 +44,9 @@
 ## 2. 近期提交与代码基线
 
 ```text
+71bf6e5 feat(task19.3-wire): wire 4 IF metrics to event choices, enforce dead_* speaker guards, and verify legacy saves
+f895063 feat(assets): wire 7 new enemy 2-frame sprites (80x40 RGBA) with smart fallback aliases
+f97234e docs(sync): record TASK-19 agy benchmark delivery in SYNC_HUB
 b2dafbe chore(task19): benchmark matrices, DirectorLab pure module, Hanzhong multi-seed diag & IF reachability report
 fea6261 feat(story): persist STORY_CUTSCENES_FULL.json and wire TSG.CutscenePlayer (gates, camera, battle handoff, ending split)
 2d47732 docs(sync): record v1.0.20 (1226-Debug items 20-33) in SYNC_HUB
@@ -51,9 +54,6 @@ fea6261 feat(story): persist STORY_CUTSCENES_FULL.json and wire TSG.CutscenePlay
 5a0f1da docs(sync): record v1.0.19 (1226-Debug items 13-19) in SYNC_HUB
 ff0e64b fix(debug-part2): 1226-Debug items 13-19 (v1.0.19)
 7615d59 docs(sync): record 1226-Debug v1.0.18 release in SYNC_HUB
-9e58474 fix(1226-debug): menu trim, achievements tab, fast travel lock, crisp 1x pacing/text, oath gate, talk NPC, 8 GPT BGM, enemy sprite spec & fixed dungeon (v1.0.18)
-84e1f6f docs(sync): record v1.0.17 locked master release in SYNC_HUB
-0e104fb release(v1.0.17): merge v1.0.16-rc2 (141 live assets) + v1.0.17-task018 (15-item debug) to master as locked release
 ```
 
 **关键数据结构与红线基线**：
@@ -201,6 +201,74 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 <!-- SYNC_HUB_MANUAL_START -->
 
 ## 5. Antigravity → Gemini 汇报与待拍板事项
+
+### [TASK-19.3-WIRE] agy｜IF 四字段事件抉择挂载、已故人物显式拦截与旧档回归交接（分支 `master` · 提交 `71bf6e5`）
+
+**状态**：`REVIEW_READY`（基于 `f895063` 接线，不恢复城池「内政」入口，不降格既有 IF 判据，不改冻结平衡数值，不重置旧档，未改动 `data/story/act1..4_events.json` 与 `src/data/act1..4_events.js` 正文；已留出未提交的 `party_walk` 与 `TASK19_GPT_REVIEW.md` 未混入本提交）。
+
+- **参考基线**：`master` `f895063`（含 `v1.0.20` + `fea6261` + `b2dafbe` + `f97234e`）→ 本轮提交 **`71bf6e5`**（`10 files changed, 767 insertions(+), 37 deletions(-)`）
+- **核心变更文件**：
+  - `src/engine/story_flow.js`：新增 `EVENT_CHOICES`、`getEventChoices()`、`applyEventChoice()`、`applyWuzhangSupplyChoice()`、`applyIfMetricDelta()`、`syncCanonicalDeceasedFlags()`；`triggerEvent()` / `executeLiveEvent()` 支持可选 `opts.choiceKey`（无 `choiceKey` 调用保持零副作用，完全兼容旧单测）；`ACT4_RESTORE_CHANGAN` 检定时同步写入 `if_route_unlocked`、`if_score_met`、`if_score_below_threshold`。
+  - `src/data/story.js`：新增 `TSG.DECEASED_SPEAKER_FLAGS` 与 `TSG.isSpeakerDeceased()`；强化 `TSG.sanitizeDialogLines()`，显式/旧版已故标志位命中时**即使仍在 `party` / `reserves` 特殊编队中**也强制替换为在世发言人并微调自称（张飞、关羽、庞统、赵云、诸葛亮）。
+  - `src/engine/save.js`：`TSG.Save.normalize()` 非破坏性补齐旧档 `dead_pang_tong / dead_guan_yu / dead_zhang_fei / dead_zhao_yun / dead_zhuge_liang`，完整保留原有 `if_metrics`、`flags` 与 `townOwners.changan`。
+  - `src/engine/cutscene_player.js`：`syncCutsceneFlags()` 前置调用 `TSG.StoryFlow.syncFromGameState()`，补齐 `hanzhong_secured` / `act_4_start` 同步；`EV_10` 完成时写入 `dead_zhuge_liang = true`。
+  - `src/scenes/main.js`：`checkAndTriggerStoryFlow()` 遇到 `EVENT_CHOICES` 时复用既有 `strategicChoice` 抉择界面；`applyStrategicChoice()` 分别结算事件抉择与五丈原战前补给（`wuzhang` 选项）；`playBanterOverlay()` 入队前执行 `TSG.sanitizeDialogLines()`。
+  - `tests/verify_023_task19_benchmark.js`：增强 Test 6（全 5 人在队仍被显式 `dead_*` 及旧版标志位拦截），新增 Test 11（无注入正常事件流达 `EV_12` 并阻断 `EV_11`）、Test 12（无注入未达标流落 `EV_11` 并阻断 `EV_12`）、Test 13（旧档往返兼容与 `dead_*` 补齐）；`tests/verify_007_live_loop_and_steam_base.js` 在循环中响应新接入的 `strategicChoice` 选择历史线选项 1。
+  - `docs/TASK19_IF_STATES.json`：已刷新追加 `normalEventFlowIfPass` 与 `normalEventFlowHistoricalFallback` 实测快照；`docs/TASK19_SAVE_HIST.json` / `docs/TASK19_SAVE_IF.json` 随 `roster_ext.js` 加载同步补全 `rosterSeen/rosterStatus`。
+
+- **四字段挂载映射与端到端数值实测（无调试注入）**：
+  - `A1_E09_CHANGBAN_REC_ZHAO`：`escort_civilians` → `civilians_saved=true, court_stability +10`｜`rush_ahead` → 未置 `civilians_saved`
+  - `A3_E02_QISHAN_JIETING`：`stabilize_court_and_settle` → `civilians_saved=true, court_stability +35, huang_hao_influence -40`｜`centralize_military` → `court_stability +15, huang_hao_influence -10`
+  - `A3_E04_SUPPLY_LIMIT_SWITCH`：`preserve_supply_line` → `supply_reserve_ratio +0.22`｜`forced_march_burn` → `supply_reserve_ratio +0.08`
+  - 五丈原战前史策（`wuzhang`）：乙策 `b`（固守）→ `supply_reserve_ratio +0.20`｜甲策 `a`（强攻）→ `supply_reserve_ratio +0.05`（幂等标志 `wuzhang_supply_settled`）
+  - `A4_E03_TAZHONG_GARRISON`：`curb_huang_hao_and_garrison` → `court_stability +35, huang_hao_influence -40`，且未亡时置 `jiang_wei_alive_check / liao_hua_alive / zhang_yi_alive`｜`retreat_to_tazhong_only` → `court_stability +10, huang_hao_influence -5`
+  - `A4_E04_JIange_YINPING_MIANZHU`：`protect_jiange_civilians` → `civilians_saved=true, court_stability +5, supply_reserve_ratio +0.05`｜`abandon_outer_towns` → `civilians_saved=false`
+  - **正常全善选（IF 长安 `EV_12`）**：`court_stability=85 (≥70)`、`huang_hao_influence=20 (≤30)`、`supply_reserve_ratio=0.47 (≥0.35)`、`civilians_saved=true`、`IF_C3_VETERANS=true` → **`EV_12` 触发且 `EV_11` 拦截**。
+  - **正常未达标选（正史 `EV_11`）**：`court_stability=25 (<70)`、`huang_hao_influence=85 (>30)`、`supply_reserve_ratio=0.13 (<0.35)`、`civilians_saved=false` → **`EV_11` 触发且 `EV_12` 拦截**。
+
+- **全量回归汇总**：
+  - 自动化测试：**`27/27 PASS, 0 FAIL`**（`verify_001`–`verify_024`，含 `verify_023` **`13/13 PASS`**）
+  - 平衡回归（`node tests/sim_balance.js --runs=30 --seed=42`，54 组 1620 场）：`normal 100.00% (PASS=18 WARN=0 ALERT=0)`、`strategist 65.37% (PASS=15 WARN=3 ALERT=0)`、`epic 40.74% (PASS=9 WARN=9 ALERT=0)`、`[COORD CHECK] PASS (0 errors)`（数值零回归）
+  - 过场审计：`node tools/audit_cutscenes.js` → `30 events / 604 beats, brokenCount=0, misalignedCount=0`
+  - 文案审计：`node tools/scan_text_audit.js` → `15 files, p0Count=0, p0DialogueCount=0, p1Count=6`
+  - 红线扫描：`FORBIDDEN_API=0`（`src/`、`preview/` 零 `fetch(` / `getImageData(`），根目录无 `package.json` / `node_modules/`。
+
+---
+
+### [TASK-19] Gemini｜叙事、美术与音乐审校交接（19.2 完稿 + 19.3 阻塞项响应 · 基于 b2dafbe）
+
+**状态**：`GEMINI_DONE`（与 agy 19.1 提交 `b2dafbe` 并行交齐，已将第 6 节 Status 置为 `REVIEW_READY`；含 19.3 阻塞项复现路径与拍板建议）
+
+**更新日期**：2026-12-26
+
+**1. 样片逐拍修订与门控冲突（只列有改动条目，交 agy 接线）**：
+
+- **村口借粮**：原句「借你家门板一用」→ 改句「先核对在场民夫与河畔余粮状态，再由老人开口借门板抬粮，交还移动后不紧接第二段旁白」｜缘由：确保发言前校验在场状态，满足开局 0–1 分无系统教学直入行动目标。
+- **桃园结义（`A1_E02_REC_GUAN_ZHANG`）**：原句「落花，三碗相碰，再接原结义仪式」→ 改句「强校验关羽、张飞均已入队且未触发结义时才单次落花；若无第二块门板改用木箱，镜头与第三句同步」｜缘由：确保关张任意招募顺序均只结义一次（agy 已验证 PASS），不重入。
+- **广宗收束**：原句「禁止接过五关」→ 改句「战后仅留两拍（卸门板过沟、孩童候母），显式清空 `afterSiege` 队列并将下一目标锁定为讨董驿报」｜缘由：根治广宗后串场至过五关（agy 已验证 PASS）。
+- **汜水关前序（`BATTLE_PRELUDES`）**：原句「关羽：替我牵马」→ 改句「关羽在场时演『替我牵马』；缺席时回退军士『关前又空出一骑』并取消请战特写；跳过键释放后才解锁指令，禁止代选首击」｜缘由：满足人物在场校验与跳过防误触。
+- **五丈原后已故人物约束**：除 `sanitizeDialogLines` 拦截缺席人物外，建议后续补齐显式 `dead_*` 标志位映射（如张飞、关羽、庞统、赵云、诸葛亮），避免特殊编队或读档回流导致已故人物发言。
+- **既有挽歌与战中节流**：张飞、赵云、诸葛亮、关氏三段式挽歌全部沿用定稿不改写；野战维持 0 句台词，攻城战内至多 2 句且全部在战场绘好后播放。
+
+**2. 19.3 联合核验阻塞项与拍板建议（对接 agy b2dafbe 实测）**：
+
+- **阻塞项：IF 四字段零写入导致正常游玩必落正史结局 `EV_11`**
+  - **复现步骤**：参考 `docs/TASK19_IF_STATES.json` 的 `uninjectedDefault`；当前 `src/engine/story_flow.js` 的 `evaluateAct4IfGate()` 读取 `court_stability >= 70`、`huang_hao_influence <= 30`、`supply_reserve_ratio >= 0.35`、`civilians_saved === true`，但全库 `src/scenes/*.js` 与 `src/data/*.js` 无任何入口写入这 4 个字段，默认值恒为 `0 / 100 / 0 / false`。
+  - **Gemini 拍板建议（不恢复城池内政，全部挂载既有事件抉择）**：1. `court_stability`（≥70）与 `huang_hao_influence`（≤30）：挂载至 Act 3–4 现有朝议/沓中屯田事件（如 `A3_E02 / A4_E03`）的显式朝局选项写入；2. `supply_reserve_ratio`（≥0.35）：挂载至 `A3_E04` 粮道切换与五丈原战前补给结算写入；3. `civilians_saved`（true）：挂载至 `A1_E09` 长坂护民 / `A3_E02` 迁民安置 / `A4_E04` 剑阁护民分支写入；4. 保持 `EV_11 / EV_12` 严格互斥与既有 IF 判据不降格，待制作人拍板后由 agy 接线。
+- **长安 / 许昌 / 建业转挑战**：已核对 `docs/TASK19_CHAPTER_TOWN_DEPS.csv` 与 agy 旧档已占长安继续游玩 PASS 结果；后续转挑战须坚守不删城、不改 chapterIdx、不重置旧档。
+- **史诗汉中多种子复测（seed 42: 20% / 101: 23% / 2026: 14%，首减员集中 Turn 2.12–2.17）**：本轮维持只读观测不改冻结数值，交 19.4 GPT 差异复核后再决定是否微调前 2 回合敌军爆发压力。
+
+**3. 剩余 6 项 P1 文案复核结论**：
+
+- `src/data/story.js` 两条正史引语（《后出师表》「汉贼不两立」、周瑜《三国志》卷 54 引语）保留。
+- `src/data/generals.js`（火攻）与 `src/data/maps.js`（恶贼/老贼）按「角色口吻/史料引述 vs 系统旁白」分流核定，暂不改原 ID；后续仅清洗纯系统旁白中的立场偏见。
+
+**4. 美术同屏辨识与 8 曲切点审校**：
+
+- **美术（首轮新增 AI 生图预算为 0）**：对接 `docs/TASK19_APPEARANCE_MATRIX.csv`（83 行，立绘缺口 0，双帧缺口 18，其中 Ch1–2 缺 `shanzei / chengyuanzhi / dengmao / huangjin / zhangbao / zhangliang / xiliang`），首轮先复用共享兵种底模 + 阵营色板完成桃园→汜水同屏去色剪影对照；原图自带兵器时禁叠第二层兵器，左右翻转仅作用于人物主体（文字/旗号单独绘），地面阴影不随武器抖动。广宗炊烟复燃、汜水双旗依次落杆、五丈原中军熄一灯复用底图与遮罩。
+- **音乐（以 AUDIO-IMPORT 8 首 MP3 实测为准）**：8 首 128 kbps / 48 kHz / 30.000s（-14.00 至 -14.03 LUFS）已落盘，重点复验切点：`world` 过门/换菜单不重播前奏；`chronicle` 翻页不触发；`epitaph` 前曲淡出后留白约 600ms、关氏三卡不断曲且禁叠胜利音；`ending_hist` 走正史/归晋远景，IF 先 `world` 再回 `title`；以场景令牌为准，迟到加载回调不得抢曲。
+
+---
 
 ### [TASK-19] agy · 工程基准核验、资产缺口表、纯函数接入与 IF 可达性复现（分支 `feat/agy-task19-benchmark` · 提交 `b2dafbe`）
 
@@ -806,9 +874,22 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 
 **使用方式**：把 Gemini 的评审结论、排期决策或新建 Google Doc 规格书链接/ID 写在本区，并将下方 `Status` 设为 `PENDING`。然后回到 Antigravity 说「**拉取 SYNC_HUB**」即可自动读取执行，无需复制粘贴长文本。
 
+### **[TASK-19.3-WIRE] 制作人已拍板：IF 四字段挂载至既有事件抉择（不恢复城池内政）**
+
+- **Status**：`REVIEW_READY`（agy 已于 2026-12-26 在 `master` 完成接线并回写第 5 节，提交 `71bf6e5`；`27/27 PASS`、`sim_balance` 零回归、`audit_cutscenes` broken=0、`scan_text_audit` P0=0）
+- **核心原则**：不恢复已隐藏的城池内政入口，不降格既有 IF 判据，不改动冻结平衡数值，不重置旧档，严格维持 `EV_11`（正史）与 `EV_12`（IF 长安）互斥。
+- **四字段事件挂载方案（已完成接线）**：
+  - 1. `court_stability`（≥70）与 `huang_hao_influence`（≤30）：已挂载至 `A3_E02 / A4_E03` 显式朝局抉择写入；
+  - 2. `supply_reserve_ratio`（≥0.35）：已挂载至 `A3_E04` 粮道切换与五丈原战前补给结算写入；
+  - 3. `civilians_saved`（true）：已挂载至 `A1_E09` 长坂护民、`A3_E02` 迁民安置、`A4_E04` 剑阁护民分支写入；
+  - 4. 已校验 `TSG.Save.normalize()` 旧档兼容性，并补齐显式 `dead_*` 标志位映射与发言拦截（张飞、关羽、庞统、赵云、诸葛亮）。
+- **验收标准（Definition of Done）**：已全部达成（见第 5 节 `[TASK-19.3-WIRE] agy` 报告与 `docs/TASK19_IF_STATES.json`）。
+
+---
+
 ### **[TASK-19] 品质打磨首轮｜桃园至汜水关样片 + 五丈原至双结局路径核验**
 
-### **Status: PENDING**（agy 已于第 5 节回写 `feat/agy-task19-benchmark` / `b2dafbe` 交付，待 Gemini 19.2 交齐后置 `REVIEW_READY`）
+### **Status: REVIEW_READY**（agy 19.1 提交 `b2dafbe` 与 Gemini 19.2 审校已双双回写第 5 节；19.3 阻塞项已在 `[TASK-19.3-WIRE]` 提交 `71bf6e5` 中接线修复，同步推进 19.4 GPT 差异复核）
 
 ### **发布日期：2026-12-26（北京时间）｜制作人确认，GPT 整理｜参考 v1.0.20 · 2c6090f，拉取后先核对当前 HEAD。**
 
