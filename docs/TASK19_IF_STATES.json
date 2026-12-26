@@ -1,0 +1,117 @@
+{
+  "inputs": {
+    "fail_c1_court": {
+      "court_stability": 50,
+      "huang_hao_influence": 20,
+      "supply_reserve_ratio": 0.45,
+      "civilians_saved": true,
+      "jiang_wei_alive_check": true,
+      "liao_hua_alive": true,
+      "zhang_yi_alive": true
+    },
+    "fail_c2_logistics": {
+      "court_stability": 80,
+      "huang_hao_influence": 20,
+      "supply_reserve_ratio": 0.2,
+      "civilians_saved": false,
+      "jiang_wei_alive_check": true,
+      "liao_hua_alive": true,
+      "zhang_yi_alive": true
+    },
+    "fail_c3_veterans": {
+      "court_stability": 80,
+      "huang_hao_influence": 20,
+      "supply_reserve_ratio": 0.45,
+      "civilians_saved": true,
+      "jiang_wei_alive_check": true,
+      "liao_hua_alive": false,
+      "zhang_yi_alive": false
+    },
+    "pass_all": {
+      "court_stability": 80,
+      "huang_hao_influence": 20,
+      "supply_reserve_ratio": 0.45,
+      "civilians_saved": true,
+      "jiang_wei_alive_check": true,
+      "liao_hua_alive": true,
+      "zhang_yi_alive": true
+    }
+  },
+  "results": {
+    "fail_c1_court": {
+      "unlocked": false,
+      "IF_C1_COURT": false,
+      "IF_C2_LOGISTICS": true,
+      "IF_C3_VETERANS": true,
+      "snapshot": {
+        "court_stability": 50,
+        "huang_hao_influence": 20,
+        "supply_reserve_ratio": 0.45,
+        "civilians_saved": true,
+        "jiang_wei_alive_check": true,
+        "liao_hua_alive": true,
+        "zhang_yi_alive": true
+      }
+    },
+    "fail_c2_logistics": {
+      "unlocked": false,
+      "IF_C1_COURT": true,
+      "IF_C2_LOGISTICS": false,
+      "IF_C3_VETERANS": true,
+      "snapshot": {
+        "court_stability": 80,
+        "huang_hao_influence": 20,
+        "supply_reserve_ratio": 0.2,
+        "civilians_saved": false,
+        "jiang_wei_alive_check": true,
+        "liao_hua_alive": true,
+        "zhang_yi_alive": true
+      }
+    },
+    "fail_c3_veterans": {
+      "unlocked": false,
+      "IF_C1_COURT": true,
+      "IF_C2_LOGISTICS": true,
+      "IF_C3_VETERANS": false,
+      "snapshot": {
+        "court_stability": 80,
+        "huang_hao_influence": 20,
+        "supply_reserve_ratio": 0.45,
+        "civilians_saved": true,
+        "jiang_wei_alive_check": true,
+        "liao_hua_alive": false,
+        "zhang_yi_alive": false
+      }
+    },
+    "pass_all": {
+      "unlocked": true,
+      "IF_C1_COURT": true,
+      "IF_C2_LOGISTICS": true,
+      "IF_C3_VETERANS": true,
+      "snapshot": {
+        "court_stability": 80,
+        "huang_hao_influence": 20,
+        "supply_reserve_ratio": 0.45,
+        "civilians_saved": true,
+        "jiang_wei_alive_check": true,
+        "liao_hua_alive": true,
+        "zhang_yi_alive": true
+      }
+    }
+  },
+  "uninjectedDefault": {
+    "unlocked": false,
+    "IF_C1_COURT": false,
+    "IF_C2_LOGISTICS": false,
+    "IF_C3_VETERANS": false,
+    "snapshot": {
+      "court_stability": 0,
+      "huang_hao_influence": 100,
+      "supply_reserve_ratio": 0,
+      "civilians_saved": false,
+      "jiang_wei_alive_check": false,
+      "liao_hua_alive": false,
+      "zhang_yi_alive": false
+    }
+  }
+}

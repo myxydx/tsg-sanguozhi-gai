@@ -1,0 +1,38 @@
+{
+  "townId": "hanzhong",
+  "difficulty": "epic",
+  "policy": "basic",
+  "runsPerSeed": 100,
+  "seeds": {
+    "42": {
+      "winRatePct": 0,
+      "avgTurns": 2.67,
+      "avgSurvivors": 0,
+      "firstAllyKoTurnAvg": 2.14,
+      "koBattlePct": 100,
+      "spDryTurnAvg": null,
+      "spDryBattlePct": 0,
+      "residualRoutsTotal": 0
+    },
+    "101": {
+      "winRatePct": 0,
+      "avgTurns": 2.73,
+      "avgSurvivors": 0,
+      "firstAllyKoTurnAvg": 2.17,
+      "koBattlePct": 100,
+      "spDryTurnAvg": null,
+      "spDryBattlePct": 0,
+      "residualRoutsTotal": 0
+    },
+    "2026": {
+      "winRatePct": 0,
+      "avgTurns": 2.69,
+      "avgSurvivors": 0,
+      "firstAllyKoTurnAvg": 2.12,
+      "koBattlePct": 100,
+      "spDryTurnAvg": null,
+      "spDryBattlePct": 0,
+      "residualRoutsTotal": 0
+    }
+  }
+}
