@@ -235,7 +235,7 @@
     if (typeof window !== 'undefined' && window.TSG_ASSET_VERSION) {
       return String(window.TSG_ASSET_VERSION);
     }
-    return '1.0.16';
+    return '1.1.0';
   }
 
   function setAssetVersion(ver) {

@@ -69,7 +69,12 @@
 - [x] **P3.5-4：移动测试存档互通与校验**
   * 保持 `TSG.Game.state` 零变更与桌面端零回归；JSON 存档导出/导入闭环通过无头验证（待 iOS Safari / Android Chrome 真机复测）。
 
-## Phase 4：Steam 平台发行适配（P3，目标版本 v1.1.0）
+## v1.1.0 · TASK-01 至 TASK-19 整合与第二轮测试
+
+- [x] 剧情分流、阵亡发言保护、地图四向动作、敌军双帧及两条通关路线自动回归。
+- [ ] 按 [二测清单](ROUND2_TEST.md) 检查真机触控、实际练度、跨版本存档、长段对白节奏和同屏辨识。
+
+## Phase 4：Steam 平台发行适配（P3，独立验收）
 
 - [ ] **P4-1：合规与打包**（原创更名避开 IP 纠纷、AI 内容如实申报、Electron/NW.js 桌面端封装 `.exe/.app`）
 - [ ] **P4-2：Steam 好评标配接入**（存档迁出 `localStorage` 接入 Steam Cloud 云存档、20 项成就映射 Steam 成就、Gamepad API 适配手柄与 Steam Deck）

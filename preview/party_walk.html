@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>行军图鉴 · 四向步态</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#171e21;color:#efdfb9;font:15px system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:960px;margin:auto;padding:24px 16px}header,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between}h1{font:700 26px serif;letter-spacing:3px;margin:0}button,select{font:inherit;color:inherit;background:#293336;border:1px solid #566057;border-radius:4px;padding:6px 14px;cursor:pointer}
+button[aria-pressed=true]{color:#1e2825;background:#dfbf7e}canvas{display:block;width:100%;image-rendering:pixelated;margin:16px 0}
+small{color:#abc0b4}select{margin-left:auto}
+</style>
+<main>
+<header><h1>行军图鉴</h1><nav id="dirs"><button>正面</button><button>背面</button><button>向左</button><button>向右</button><button id="pause">暂停</button></nav></header>
+<canvas id="line" width="464" height="64"></canvas>
+<nav><strong>四向分解</strong><small>站定　·　两步四拍</small><select aria-label="选择武将"></select></nav>
+<canvas id="poses" width="464" height="246"></canvas>
+<small>上排与村民、守卫同格对照。选择武将查看下方逐帧图，使用游戏内实际渲染器。</small>
+</main>
+<script src="../src/config.js"></script>
+<script src="../src/data/generals.js"></script>
+<script src="../src/engine/sprites.js"></script>
+<script src="../src/engine/actor_anim.js"></script>
+<script src="../src/engine/renderer.js"></script>
+<script>
+const ids = ['liubei','guanyu','zhangfei','zhaoyun','zhugeliang','jiangwei','huangzhong','machao'];
+const dirs = ['down','up','left','right'], labels = ['正面','背面','向左','向右'];
+const heroes = ids.map(id => TSG.GENERALS[id]);
+const people = [{name:'村民',role:'info'},...heroes,{name:'守卫',role:'guard'}];
+const select = document.querySelector('select'), pause = document.querySelector('#pause');
+const buttons = [...document.querySelectorAll('#dirs button:not(#pause)')];
+const topCtx = document.querySelector('#line').getContext('2d');
+const grid = document.querySelector('#poses').getContext('2d');
+for(const c of [topCtx,grid]){c.canvas.width*=2;c.canvas.height*=2;c.scale(2,2);}
+let direction = 0, stopped = false, elapsed = 0, last = 0;
+function text(c, str, x, y) {
+  c.fillStyle='#e4d7b6'; c.font='9px sans-serif'; c.textAlign='center'; c.fillText(str,x,y);
+}
+function actor(c,u,x,y,d,p) {
+  TSG.Renderer.drawPlayerSprite(c,x-16,y-16,d,p>>1,u.color,u,p>=0&&!u.role,
+    {roleKind:u.role,progress:p%2?0.75:0.25});
+}
+function sheet(){
+  grid.fillStyle='#242f32'; grid.fillRect(0,0,464,246);
+  ['站定','收步 一','迈步 一','收步 二','迈步 二'].forEach((s,i)=>text(grid,s,83+i*84,15));
+  dirs.forEach((d,j)=>{
+    const y=24+j*55;
+    text(grid,labels[j],21,y+29);
+    for(let i=0;i<5;i++){
+      grid.fillStyle=i?'#445853':'#394949'; grid.fillRect(42+i*84,y,82,53);
+      actor(grid,heroes[select.selectedIndex],83+i*84,y+30,d,i-1);
+    }
+  });
+}
+function lineup(){
+  topCtx.fillStyle='#48594d'; topCtx.fillRect(0,0,464,64);
+  topCtx.fillStyle='#293639'; topCtx.fillRect(0,46,464,18);
+  people.forEach((u,i)=>{
+    const x=25+46*i;
+    actor(topCtx,u,x,26,dirs[direction],Math.floor(elapsed/78)%4);
+    text(topCtx,u.name,x,59);
+  });
+}
+function tick(now) {
+  if(!stopped){elapsed+=now-last;lineup();}
+  last=now; requestAnimationFrame(tick);
+}
+heroes.forEach(u=>select.add(new Option(u.name)));
+select.onchange=sheet;
+buttons.forEach((b,i)=>b.onclick=()=>{
+  direction=i; buttons.forEach((el,j)=>el.setAttribute('aria-pressed',i===j)); lineup();
+});
+pause.onclick=()=>{stopped=!stopped;pause.textContent=stopped?'继续':'暂停';};
+buttons[0].click(); sheet(); requestAnimationFrame(tick);
+</script>
+</html>

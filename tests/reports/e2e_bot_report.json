@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-12-25T16:36:51.151Z",
+  "startedAt": "2026-12-26T04:38:48.251Z",
   "softLocksFound": [],
   "brotherGate": {
     "partySize": 3,
@@ -8,120 +8,120 @@
   },
   "dungeonRun": {
     "cleared": true,
-    "battleSteps": 98
+    "battleSteps": 26
   },
   "sieges": [
     {
       "townId": "qingfeng",
-      "steps": 33,
-      "openDialogueBeats": 0,
+      "steps": 23,
+      "openDialogueBeats": 5,
       "chapterIdx": 0
     },
     {
       "townId": "guangzong",
-      "steps": 51,
-      "openDialogueBeats": 0,
+      "steps": 38,
+      "openDialogueBeats": 1,
       "chapterIdx": 1
     },
     {
       "townId": "sishui",
-      "steps": 52,
-      "openDialogueBeats": 7,
+      "steps": 54,
+      "openDialogueBeats": 1,
       "chapterIdx": 1
     },
     {
       "townId": "hulao",
-      "steps": 56,
-      "openDialogueBeats": 0,
+      "steps": 45,
+      "openDialogueBeats": 7,
       "chapterIdx": 2
     },
     {
       "townId": "luoyang",
-      "steps": 236,
+      "steps": 83,
       "openDialogueBeats": 7,
       "chapterIdx": 2
     },
     {
       "townId": "guandu",
-      "steps": 51,
-      "openDialogueBeats": 0,
+      "steps": 48,
+      "openDialogueBeats": 5,
       "chapterIdx": 2
     },
     {
       "townId": "xuzhou",
-      "steps": 89,
-      "openDialogueBeats": 0,
+      "steps": 70,
+      "openDialogueBeats": 4,
       "chapterIdx": 3
     },
     {
       "townId": "xinye",
-      "steps": 106,
+      "steps": 107,
       "openDialogueBeats": 6,
       "chapterIdx": 4
     },
     {
       "townId": "jiangxia",
-      "steps": 213,
-      "openDialogueBeats": 6,
+      "steps": 150,
+      "openDialogueBeats": 7,
       "chapterIdx": 4
     },
     {
       "townId": "chibi",
-      "steps": 117,
-      "openDialogueBeats": 7,
+      "steps": 90,
+      "openDialogueBeats": 5,
       "chapterIdx": 5
     },
     {
       "townId": "jingzhou",
-      "steps": 105,
-      "openDialogueBeats": 0,
+      "steps": 80,
+      "openDialogueBeats": 6,
       "chapterIdx": 5
     },
     {
       "townId": "chengdu",
-      "steps": 156,
+      "steps": 131,
       "openDialogueBeats": 6,
       "chapterIdx": 6
     },
     {
       "townId": "hanzhong",
-      "steps": 436,
-      "openDialogueBeats": 0,
+      "steps": 146,
+      "openDialogueBeats": 5,
       "chapterIdx": 6
     },
     {
       "townId": "qishan",
-      "steps": 186,
+      "steps": 137,
       "openDialogueBeats": 6,
       "chapterIdx": 7
     },
     {
       "townId": "wuzhang",
-      "steps": 265,
-      "openDialogueBeats": 6,
+      "steps": 179,
+      "openDialogueBeats": 1,
       "chapterIdx": 7
     },
     {
       "townId": "changan",
-      "steps": 337,
+      "steps": 263,
       "openDialogueBeats": 6,
       "chapterIdx": 8
     },
     {
       "townId": "xuchang",
-      "steps": 308,
+      "steps": 318,
       "openDialogueBeats": 6,
       "chapterIdx": 9
     },
     {
       "townId": "jianye",
-      "steps": 472,
-      "openDialogueBeats": 0,
+      "steps": 420,
+      "openDialogueBeats": 6,
       "chapterIdx": 9
     }
   ],
   "openDialogueChecks": {
-    "count": 10,
+    "count": 18,
     "allRenderedFirst": true,
     "allLockedInput": true
   },
@@ -129,29 +129,188 @@
     {
       "townId": "luoyang",
       "ok": true,
-      "completedEvents": 5
+      "completedEvents": 3
     },
     {
       "townId": "jingzhou",
       "ok": true,
-      "completedEvents": 11
+      "completedEvents": 9
     },
     {
       "townId": "wuzhang",
       "ok": true,
-      "completedEvents": 15
+      "completedEvents": 21
     },
     {
       "townId": "jianye",
       "ok": true,
-      "completedEvents": 18
+      "completedEvents": 27
     }
   ],
   "storyFlow": {
-    "eventsTriggered": 10,
+    "eventsTriggered": 27,
     "historicalDone": true,
     "ifChanganDone": true,
-    "metaComplete": true
+    "metaComplete": true,
+    "ending": "EV_11"
   },
-  "result": "PASS"
+  "result": "PASS",
+  "ifRun": {
+    "startedAt": "2026-12-26T04:38:48.896Z",
+    "softLocksFound": [],
+    "brotherGate": {
+      "partySize": 3,
+      "oathDone": true,
+      "hiddenFound": true
+    },
+    "dungeonRun": {
+      "cleared": true,
+      "battleSteps": 26
+    },
+    "sieges": [
+      {
+        "townId": "qingfeng",
+        "steps": 23,
+        "openDialogueBeats": 5,
+        "chapterIdx": 0
+      },
+      {
+        "townId": "guangzong",
+        "steps": 38,
+        "openDialogueBeats": 1,
+        "chapterIdx": 1
+      },
+      {
+        "townId": "sishui",
+        "steps": 54,
+        "openDialogueBeats": 1,
+        "chapterIdx": 1
+      },
+      {
+        "townId": "hulao",
+        "steps": 45,
+        "openDialogueBeats": 7,
+        "chapterIdx": 2
+      },
+      {
+        "townId": "luoyang",
+        "steps": 83,
+        "openDialogueBeats": 7,
+        "chapterIdx": 2
+      },
+      {
+        "townId": "guandu",
+        "steps": 48,
+        "openDialogueBeats": 5,
+        "chapterIdx": 2
+      },
+      {
+        "townId": "xuzhou",
+        "steps": 70,
+        "openDialogueBeats": 4,
+        "chapterIdx": 3
+      },
+      {
+        "townId": "xinye",
+        "steps": 107,
+        "openDialogueBeats": 6,
+        "chapterIdx": 4
+      },
+      {
+        "townId": "jiangxia",
+        "steps": 150,
+        "openDialogueBeats": 7,
+        "chapterIdx": 4
+      },
+      {
+        "townId": "chibi",
+        "steps": 90,
+        "openDialogueBeats": 5,
+        "chapterIdx": 5
+      },
+      {
+        "townId": "jingzhou",
+        "steps": 80,
+        "openDialogueBeats": 6,
+        "chapterIdx": 5
+      },
+      {
+        "townId": "chengdu",
+        "steps": 131,
+        "openDialogueBeats": 6,
+        "chapterIdx": 6
+      },
+      {
+        "townId": "hanzhong",
+        "steps": 146,
+        "openDialogueBeats": 5,
+        "chapterIdx": 6
+      },
+      {
+        "townId": "qishan",
+        "steps": 137,
+        "openDialogueBeats": 6,
+        "chapterIdx": 7
+      },
+      {
+        "townId": "wuzhang",
+        "steps": 365,
+        "openDialogueBeats": 1,
+        "chapterIdx": 7
+      },
+      {
+        "townId": "changan",
+        "steps": 289,
+        "openDialogueBeats": 6,
+        "chapterIdx": 8
+      },
+      {
+        "townId": "xuchang",
+        "steps": 552,
+        "openDialogueBeats": 6,
+        "chapterIdx": 9
+      },
+      {
+        "townId": "jianye",
+        "steps": 584,
+        "openDialogueBeats": 6,
+        "chapterIdx": 9
+      }
+    ],
+    "openDialogueChecks": {
+      "count": 18,
+      "allRenderedFirst": true,
+      "allLockedInput": true
+    },
+    "saveRoundtrips": [
+      {
+        "townId": "luoyang",
+        "ok": true,
+        "completedEvents": 3
+      },
+      {
+        "townId": "jingzhou",
+        "ok": true,
+        "completedEvents": 9
+      },
+      {
+        "townId": "wuzhang",
+        "ok": true,
+        "completedEvents": 21
+      },
+      {
+        "townId": "jianye",
+        "ok": true,
+        "completedEvents": 26
+      }
+    ],
+    "storyFlow": {
+      "eventsTriggered": 26,
+      "historicalDone": false,
+      "ifChanganDone": true,
+      "metaComplete": true,
+      "ending": "EV_12"
+    },
+    "result": "PASS"
+  }
 }

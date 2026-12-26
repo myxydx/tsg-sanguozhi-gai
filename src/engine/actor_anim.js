@@ -76,63 +76,13 @@
     return spd === 2 ? 1.65 : 1;
   }
 
-  function resolveTroopType(unit, opts) {
-    if (opts && opts.troopType) return opts.troopType;
-    if (unit && unit.troopType) return unit.troopType;
-    if (unit && typeof TSG.getTroopType === 'function') return TSG.getTroopType(unit);
-    return 'inf';
-  }
-
-  function drawOverworldTroopAccent(ctx, px, py, dir, troopType, factionColor, gaitBob) {
-    var by = Math.round(py + gaitBob);
-    var bx = Math.round(px);
-    // 阵营肩带微点（区分所属势力而不喧宾夺主）
-    if (factionColor) {
-      ctx.fillStyle = factionColor;
-      if (dir === 'left') ctx.fillRect(bx + 19, by + 13, 3, 2);
-      else if (dir === 'right') ctx.fillRect(bx + 10, by + 13, 3, 2);
-      else ctx.fillRect(bx + 10, by + 14, 3, 2);
-    }
-    // 声明式兵种轮廓微特征（骑/弓/策/盾/水）
-    if (troopType === 'cav') {
-      // 骑兵：下缘鞍马蹄影与马尾短撇
-      ctx.fillStyle = '#4A392A';
-      ctx.fillRect(bx + 8, by + 23, 16, 4);
-      ctx.fillStyle = PAL.goldDim;
-      ctx.fillRect(bx + 9, by + 22, 14, 2);
-      if (dir === 'left') ctx.fillRect(bx + 23, by + 21, 3, 3);
-      else if (dir === 'right') ctx.fillRect(bx + 6, by + 21, 3, 3);
-    } else if (troopType === 'arc') {
-      // 弓兵：背箭翎
-      ctx.fillStyle = PAL.goldDim;
-      var ax = (dir === 'left') ? bx + 20 : bx + 9;
-      ctx.fillRect(ax, by + 7, 2, 7);
-      ctx.fillStyle = PAL.paper;
-      ctx.fillRect(ax, by + 6, 2, 2);
-    } else if (troopType === 'strat') {
-      // 策士：羽扇/玉冠点缀
-      ctx.fillStyle = PAL.jade;
-      ctx.fillRect(bx + 15, by + 3, 2, 3);
-      ctx.fillStyle = PAL.paper;
-      if (dir === 'left') ctx.fillRect(bx + 7, by + 14, 3, 4);
-      else ctx.fillRect(bx + 22, by + 14, 3, 4);
-    } else if (troopType === 'shield') {
-      // 盾兵：侧挂漆金暗盾
-      var sx = (dir === 'left') ? bx + 6 : bx + 21;
-      ctx.fillStyle = PAL.ink;
-      ctx.fillRect(sx, by + 13, 5, 8);
-      ctx.fillStyle = PAL.goldDim;
-      ctx.fillRect(sx + 1, by + 14, 3, 6);
-    }
-  }
-
   TSG.ActorAnim = {
     POSES: POSES,
     PALETTE: PAL,
     WEAPON_POSE_OFFSETS: WEAPON_POSE_OFFSETS,
 
     // 4 向步行步态计算：静止归位，移动时 4 拍周期左右摆步 + 1px 微伏 + 扬尘
-    getOverworldGait: function (dir, stepFrame, moving, timeMs) {
+    getOverworldGait: function (dir, stepFrame, moving, progress) {
       var safeDir = (dir === 'up' || dir === 'down' || dir === 'left' || dir === 'right') ? dir : 'down';
       if (!moving) {
         return {
@@ -145,9 +95,9 @@
           dustDy: 0,
         };
       }
-      var phase = Math.abs(Math.floor(stepFrame || 0)) % 4;
-      var frame = (phase === 1 || phase === 3) ? 1 : 0;
-      var bobY = (phase === 1 || phase === 3) ? -1 : 0;
+      var phase = (stepFrame & 1) * 2 + (progress < 0.5 ? 0 : 1);
+      var frame = phase + 1;
+      var bobY = phase % 2 === 0 ? -1 : 0;
       var dustDx = safeDir === 'right' ? -6 : (safeDir === 'left' ? 6 : (phase === 1 ? -3 : 3));
       var dustDy = safeDir === 'down' ? -3 : (safeDir === 'up' ? 3 : 0);
       return {
@@ -155,7 +105,7 @@
         phase: phase,
         frame: frame,
         bobY: bobY,
-        dust: (phase === 1 || phase === 3) || ((timeMs || 0) % 400 < 120),
+        dust: phase % 2 === 1,
         dustDx: dustDx,
         dustDy: dustDy,
       };
@@ -166,21 +116,15 @@
       opts = opts || {};
       var sc = scale || 2;
       var moving = !!opts.moving;
-      var gait = this.getOverworldGait(dir, stepFrame, moving, opts.timeMs);
+      var gait = this.getOverworldGait(dir, stepFrame, moving, opts.progress);
       var px = Math.round(dx);
       var py = Math.round(dy);
       var factionColor = opts.factionColor || (unit && unit.color) || null;
-      var troopType = resolveTroopType(unit, opts);
       var roleKind = opts.roleKind || null;
-      var isNpcRole = (roleKind === 'elder' || roleKind === 'info' || roleKind === 'guard' || roleKind === 'hint' || roleKind === 'roster_local');
-      var spec = (TSG.Sprites && typeof TSG.Sprites.getOverworldSpriteSpec === 'function')
-        ? TSG.Sprites.getOverworldSpriteSpec(unit)
-        : null;
-      var usingHd2f = !!(spec && spec.hasCustom2f && !isNpcRole);
 
       ctx.save();
       // 接地阴影（脚底严格居中于 32×32 格内锚点，迈步时微收）
-      var shW = (moving && gait.frame === 1) ? 18 : 20;
+      var shW = (moving && gait.bobY !== 0) ? 18 : 20;
       var shX = px + Math.round((32 - shW) / 2);
       ctx.fillStyle = PAL.shadow;
       ctx.fillRect(shX, py + 27, shW, 4);
@@ -204,10 +148,6 @@
         ctx.fillRect(px + 8, py + 8 + gait.bobY, 16, 20);
       }
 
-      // 仅在非高精 2f 且非城内居民时绘制克制的兵种特征点缀，避免方块遮盖高精精灵
-      if (!usingHd2f && !isNpcRole) {
-        drawOverworldTroopAccent(ctx, px, py, gait.dir, troopType, factionColor, gait.bobY);
-      }
       ctx.restore();
       return true;
     },

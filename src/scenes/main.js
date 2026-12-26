@@ -2276,10 +2276,34 @@
       var runBanterThenAfter = function () {
         var runAfterCutscene = function () {
           self.checkAndPlayBondBanter(function () {
-            self.checkAndTriggerStoryFlow({ trigger: 'afterSiege', townId: town.id, chapterIdx: self.state.chapterIdx }, function () {
+            // 同一城池可承载多个前后相依的事件。每次等待对白、抉择和挽歌全部结束。
+            var through = {
+              chibi: 'A1_E10', jingzhou: 'A2_E03', chengdu: 'A2_E05',
+              hanzhong: 'A2_E10', qishan: 'A3_E04', wuzhang: 'A3_E05',
+              changan: 'A4_E02', xuchang: 'A4_E04', jianye: 'A4_E06',
+            }[town.id];
+            var finish = function () {
               self.syncWorldBGM();
               afterPost();
-            });
+            };
+            if (!through || !TSG.StoryFlow) {
+              self.checkAndTriggerStoryFlow({ trigger: 'afterSiege', townId: town.id, chapterIdx: self.state.chapterIdx }, finish);
+              return;
+            }
+            var previous = null;
+            var next = function () {
+              var context = { trigger: 'siegeCheckpoint', through: through, townId: town.id };
+              var hit = TSG.StoryFlow.findLiveEventForContext(self.state, context);
+              if (hit && hit.event.id !== previous) {
+                previous = hit.event.id;
+                self.checkAndTriggerStoryFlow(context, next);
+                return;
+              }
+              var flags = self.state.storyState.flags;
+              if (flags.if_gate_check && TSG.CutscenePlayer && TSG.CutscenePlayer.playEndingIfReady(self.state, finish)) return;
+              finish();
+            };
+            next();
           });
         };
         if (TSG.CutscenePlayer && typeof TSG.CutscenePlayer.tryPlayAfterSiege === 'function') {

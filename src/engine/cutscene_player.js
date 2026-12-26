@@ -414,7 +414,8 @@
       if (targetId && this.canTriggerScene(targetId, gameState).ok) {
         return this.playScene(targetId, gameState, { onComplete: afterFn });
       }
-      if (this.playEndingIfReady(gameState, afterFn)) return true;
+      // 五丈原只结束战役，剑阁抉择完成后才有最终路线。
+      if (gameState.storyState.flags.if_gate_check && this.playEndingIfReady(gameState, afterFn)) return true;
       if (typeof afterFn === 'function') afterFn();
       return false;
     },

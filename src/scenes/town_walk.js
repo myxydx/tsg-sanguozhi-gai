@@ -1201,9 +1201,9 @@
         if (!tp) continue;
         var fx = Math.round(offX + (this.moving ? tp.prevX + (tp.x - tp.prevX) * t : tp.x) * T);
         var fy = Math.round(offY + (this.moving ? tp.prevY + (tp.y - tp.prevY) * t : tp.y) * T);
-        ren.drawPlayerSprite(ctx, fx, fy, tp.dir || this.dir, this.stepFrame + pi, fol.color, fol, this.moving);
+        ren.drawPlayerSprite(ctx, fx, fy, tp.dir || this.dir, this.stepFrame + pi, fol.color, fol, this.moving, { progress: t, trail: tp });
       }
-      ren.drawPlayerSprite(ctx, Math.round(offX + lwx), Math.round(offY + lwy), this.dir, this.stepFrame, '#3fb950', this.state.party[0], this.moving);
+      ren.drawPlayerSprite(ctx, Math.round(offX + lwx), Math.round(offY + lwy), this.dir, this.stepFrame, '#3fb950', this.state.party[0], this.moving, { progress: t });
 
       // Task 002 · 生态氛围雾层与粒子（风沙 / 江雾 / 山岚 / 翠雾）
       if (bt.fogTint) {

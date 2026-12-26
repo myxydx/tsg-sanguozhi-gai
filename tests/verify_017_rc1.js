@@ -355,7 +355,7 @@ function main() {
   assert.strictEqual(applied.overwritesLive, 0);
   assert.strictEqual(applied.validationErrorCount, 0);
   assert.strictEqual(applied.versionBump, '1.0.16');
-  assert.strictEqual(TSG.Assets.getAssetVersion(), '1.0.16');
+  assert.strictEqual(TSG.Assets.getAssetVersion(), '1.1.0');
   const cSum = TSG.Assets.getCatalogSummary();
   assert.strictEqual(cSum.portraits.ready, 85);
   assert.strictEqual(cSum.archetypes.ready, 8);

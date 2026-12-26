@@ -164,7 +164,7 @@
       p.slide={index:i,from:n,duration:p.delay};
       if (count(p)===p.boxes.length) p.note='铜座齐鸣！往北面的宝匣去。';
     }
-    p.pos=n;
+    p.pos=n; p.walkLeft=0.16; p.walkStep=(p.walkStep||0)+1;
     if ('123'.indexOf(p.grid[n])>=0) p.bridge=+p.grid[n];
   }
   function input(t,key) {
@@ -179,7 +179,7 @@
   }
   function update(t,dt,keys) {
     var p=t.workshop;
-    p.age+=dt; p.delay-=dt;
+    p.age+=dt; p.delay-=dt; p.walkLeft=Math.max(0,(p.walkLeft||0)-dt);
     if (p.delay>0) return;
     p.slide=null;
     var dir=Object.keys(delta).find(function (k) {return keys[k];});
@@ -294,7 +294,7 @@
     var px=168+p.pos%13*48, py=72+Math.floor(p.pos/13)*48;
     var hero=t.state.party[0];
     rect(px+10,py+37,28,5,'#242437');
-    ren.drawPlayerSprite(c,px+8,py+6,p.dir,p.history.length%2,hero.color,hero,p.delay>0.04);
+    ren.drawPlayerSprite(c,px+8,py+6,p.dir,p.walkStep,hero.color,hero,p.walkLeft>0,{progress:1-p.walkLeft/0.16});
     rect(px+17,py+1,14,3,gold);rect(px+21,py+4,6,3,gold);
     ren.drawBox(c,164,524,632,98);
     txt(p.note||room.tip,480,544,p.note?gold:pale,18,'center');

@@ -255,12 +255,12 @@ function main() {
   assert.strictEqual(specLB.renderHeight, 36);
   assert.strictEqual(specLB.footAnchorX, 16);
   assert.strictEqual(specLB.footAnchorY, 30);
-  assert.strictEqual(specLB.tier, 'hd_2f');
-  assert.strictEqual(specLB.hasCustom2f, true);
+  assert.strictEqual(specLB.tier, 'walk_24');
+  assert.strictEqual(specLB.walkFrames, 4);
 
   const owCtx = makeTracingCtx();
   TSG.ActorAnim.drawOverworldActor(owCtx, { id: 'liubei', color: '#3fb950' }, 'left', 1, 100, 100, 2, { moving: true });
-  assert.ok(owCtx._drawImages.length >= 1, '带 _2f 的名将在主地图必须走 drawImage 高精渲染');
+  assert.ok(owCtx._drawImages.length >= 1 || owCtx._rects.length > 40, '主角应使用地图行走点阵');
   // 城内老人 NPC 走 24×24 新四向精灵（离屏烘焙 drawImage 或直接像素绘制，规格 36×36）
   const npcCtx = makeTracingCtx();
   TSG.ActorAnim.drawOverworldActor(npcCtx, { id: 'elder', color: '#8f9db5' }, 'down', 0, 64, 64, 2, { roleKind: 'info' });

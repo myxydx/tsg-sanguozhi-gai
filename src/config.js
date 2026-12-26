@@ -869,4 +869,4 @@
   };
 })();
 
-window.TSG_ASSET_VERSION = '1.0.16';
+window.TSG_ASSET_VERSION = '1.1.0';

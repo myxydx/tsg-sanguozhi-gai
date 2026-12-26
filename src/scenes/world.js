@@ -989,7 +989,7 @@
         var fx = Math.round(fwx - camPxX);
         var fy = Math.round(fwy - camPxY);
         if (fx > -T && fy > -T && fx < W && fy < H) {
-          drawActors.push({ x: fx, y: fy, dir: tPos.dir || this.dir, frame: this.stepFrame + pi, color: follower.color || fCol, unit: follower, isLeader: false });
+          drawActors.push({ x: fx, y: fy, dir: tPos.dir || this.dir, frame: this.stepFrame + pi, color: follower.color || fCol, unit: follower, trail: tPos, isLeader: false });
         }
       }
       var leader = this.state.party[0] || { id: 'liubei', color: fCol, accent: '#ffd85a' };
@@ -1002,7 +1002,7 @@
       });
       for (var ai = 0; ai < drawActors.length; ai++) {
         var act = drawActors[ai];
-        ren.drawPlayerSprite(ctx, act.x, act.y, act.dir, act.frame, act.color, act.unit, this.moving);
+        ren.drawPlayerSprite(ctx, act.x, act.y, act.dir, act.frame, act.color, act.unit, this.moving, { progress: t, trail: act.trail });
       }
 
       // 置顶绘制据点/村庄/地宫名牌，避免被相邻瓦片或行军队列遮挡截断

@@ -119,6 +119,8 @@ function createBotEnv() {
     'src/data/act3_events.js',
     'src/data/act4_events.js',
     'src/engine/story_flow.js',
+    'src/data/story_cutscenes_full.js',
+    'src/engine/cutscene_player.js',
     'src/data/portraits.js',
     'src/engine/storage_adapter.js',
     'src/engine/steam_bridge.js',
@@ -176,6 +178,10 @@ function drainOverlays(Game, ctx) {
       flushTransition(Game);
       continue;
     }
+    if (TSG_REF.CutscenePlayer.isActive()) {
+      TSG_REF.CutscenePlayer.advance();
+      continue;
+    }
     if (Game.banterQueue && Game.banterQueue.length > 0) {
       Game.advanceBanterOverlay();
       continue;
@@ -185,7 +191,9 @@ function drainOverlays(Game, ctx) {
       continue;
     }
     if (Game.scene === 'strategicChoice' && Game.choiceInfo) {
-      Game.applyStrategicChoice(0);
+      const info = Game.choiceInfo;
+      const index = info.kind === 'storyEvent' ? (ifRun ? 0 : 1) : (ifRun && info.townId === 'wuzhang' ? 1 : 0);
+      Game.applyStrategicChoice(index);
       continue;
     }
     if (Game.scene === 'chapterCard') {
@@ -234,6 +242,12 @@ function fightCurrentBattle(TSG, Game, ctx, opts) {
   let sceneRenderedBeforeOpen = false;
   let lockedDuringOpen = false;
 
+  // 武将前序在战中对白之前。走实际输入路径，避免前序无限等待。
+  for (let i = 0; B.phase === 'prelude' && i < 40; i++) {
+    B.render(ctx);
+    B.handleKey('confirm');
+  }
+  assert.notStrictEqual(B.phase, 'prelude', 'prelude soft-lock on ' + opts.label);
   if (B.phase === 'openDialogue') {
     sawOpenDialogue = true;
     openDialogueBeats = B.openDialogueQueue.length;
@@ -409,7 +423,9 @@ function equipTierGear(TSG, state, targetLv) {
   }
 }
 
-function main() {
+let ifRun = false;
+function runCampaign(historical) {
+  ifRun = !!historical;
   const env = createBotEnv();
   const TSG = env.TSG;
   TSG_REF = TSG;
@@ -431,6 +447,7 @@ function main() {
     result: 'PASS',
   };
 
+  let flags;
   try {
     // 预加载全部清单资产（同步 mock image onload）
     TSG.Assets.preloadAll();
@@ -438,7 +455,7 @@ function main() {
     // 1. 新开局 -> 桃园村招张飞 -> 隐藏角 H -> 宿屋 -> 涿郡招关羽（桃园结义）
     Game.startNewGame();
     drainOverlays(Game, ctx);
-    const state = Game.state;
+    let state = Game.state;
     assert.strictEqual(state.party.length, 1, 'New game starts with Liu Bei solo');
 
     Game.enterTown(TSG.TOWNS.taoyuan);
@@ -510,13 +527,18 @@ function main() {
       levelAndGearParty(TSG, state, targetLv);
       equipTierGear(TSG, state, targetLv);
       const foes = town.garrison.map((e) => TSG.createGeneral(e.id, e.lv));
-      Game.startBattle(foes, {
-        isSiege: true,
-        townId: tid,
-        bgType: (tid === 'chibi' || tid === 'jiangxia') ? 'water' : 'siege',
-        sceneSource: 'siege',
+      let launches = 0;
+      TSG.CutscenePlayer.tryPlayBeforeSiege(town, state, opts => {
+        assert.equal(++launches, 1, 'Duplicate siege: ' + tid);
+        Game.startBattle(foes, {
+          isSiege: true,
+          townId: tid,
+          bgType: (tid === 'chibi' || tid === 'jiangxia') ? 'water' : 'siege',
+          sceneSource: 'siege', playPrelude: true, preDialogBeats: town.preDialog, ...opts,
+        });
       });
       const bRes = fightCurrentBattle(TSG, Game, ctx, { label: 'siege:' + tid });
+      assert.equal(launches, 1);
       if (bRes.sawOpenDialogue) {
         report.openDialogueChecks.count++;
         if (!bRes.sceneRenderedBeforeOpen) report.openDialogueChecks.allRenderedFirst = false;
@@ -532,59 +554,49 @@ function main() {
         chapterIdx: state.chapterIdx,
       });
 
+      if (tid === 'wuzhang') {
+        assert(!state.storyState.flags.ending_reached, 'Must not end before the Act 4 choice');
+      }
       if (saveCheckpoints.has(tid)) {
         assert.strictEqual(TSG.Save.save(1, state), true, `Save checkpoint failed at ${tid}`);
         const reloaded = TSG.Save.load(1);
         assert.ok(reloaded && reloaded.townOwners[tid] === 'shu', `Load checkpoint mismatch at ${tid}`);
+        // 四个节点实际切回读档对象，后续事件不能依赖未持久化的内存状态。
+        state = Game.state = reloaded;
+        if (Game.scene === 'world') TSG.WorldScene.enter(state);
         report.saveRoundtrips.push({ townId: tid, ok: true, completedEvents: (reloaded.storyState.completedEvents || []).length });
       }
     }
 
-    // 4. 补完 ACT_1..ACT_4 全 30 事件（先走正史线 -> 存读档分叉回滚测 IF 长安线 -> 合卷测 A4_E06B 彩蛋）
-    let guard = 0;
-    while (guard++ < 40) {
-      const fired = Game.checkAndTriggerStoryFlow({ trigger: 'manual' });
-      if (!fired) break;
-      report.storyFlow.eventsTriggered++;
-      drainOverlays(Game, ctx);
+    // 不手动补剧情，不注入结局条件。两个独立新档都必须在胜利画面前完成分流。
+    flags = state.storyState.flags;
+    report.storyFlow.eventsTriggered = state.storyState.completedEvents.length;
+    assert.equal(report.storyFlow.eventsTriggered, ifRun ? 26 : 27);
+    assert(flags.ev_02_done && flags.ev_10_done);
+    assert.equal(new Set(state.storyState.completedEvents).size, report.storyFlow.eventsTriggered);
+    report.storyFlow.ending = ifRun ? 'EV_12' : 'EV_11';
+    assert.equal(Game.scene, 'victory');
+    assert.equal(report.sieges.length, 18);
+    assert.equal(report.saveRoundtrips.length, 4);
+    assert.equal(report.openDialogueChecks.count, 18);
+    for (const k of ['act1_cleared','act2_cleared','act3_cleared','if_gate_check','ending_reached']) assert(flags[k], k);
+    assert.equal(!!flags.ev_12_done, ifRun);
+    assert.equal(!!flags.ev_11_done, !ifRun);
+    assert.equal(!!flags.end_if_done, ifRun);
+    assert.equal(!!flags.end_hist_done, !ifRun);
+    assert.equal(TSG.StoryFlow.evaluateAct4IfGate(state.storyState).unlocked, ifRun);
+    if (!ifRun) {
+      assert(flags.aftermath_b_unlocked);
+      report.storyFlow.historicalDone = true;
+    } else {
+      report.storyFlow.ifChanganDone = true;
+      const combined = TSG.StoryState.normalize(state.storyState);
+      TSG.StoryFlow.applyCrossRunEndingRecord(combined, historical.flags);
+      const meta = TSG.StoryFlow.triggerEvent('A4_E06B_AFTERMATH_META_CHEAT', combined, TSG.ACT4_EVENTS);
+      assert(meta.ok && combined.hasFlag('meta_complete'));
+      assert.deepEqual(Array.from(TSG.StoryFlow.getCrossChapterFlagTracker(combined).integrityErrors), []);
+      report.storyFlow.metaComplete = true;
     }
-    const histFlags = Object.assign({}, state.storyState.flags);
-    assert.strictEqual(histFlags.act1_cleared, true, 'ACT_1 must clear');
-    assert.strictEqual(histFlags.act2_cleared, true, 'ACT_2 must clear');
-    assert.strictEqual(histFlags.act3_cleared, true, 'ACT_3 must clear');
-    assert.strictEqual(histFlags.end_hist_done, true, 'Historical ending must complete');
-    assert.strictEqual(histFlags.aftermath_b_unlocked, true, 'Lu Kang aftermath must complete');
-    report.storyFlow.historicalDone = true;
-
-    // 从 ACT_3 通关态单独跑 IF 长安线
-    const ifSS = TSG.StoryState.create();
-    for (const act of [TSG.ACT1_EVENTS, TSG.ACT2_EVENTS, TSG.ACT3_EVENTS]) {
-      const runner = TSG.StoryFlow.createRunner(ifSS, act);
-      while (!runner.stepNext().done) {}
-    }
-    ifSS.addMetric('court_stability', 80);
-    ifSS.addMetric('huang_hao_influence', 15);
-    ifSS.addMetric('supply_reserve_ratio', 0.45);
-    ifSS.setFlag('civilians_saved', true);
-    ifSS.setFlag('jiang_wei_alive_check', true);
-    ifSS.setFlag('liao_hua_alive', true);
-    for (const eid of ['A4_E01_GONGSUN_YUAN_SIDE', 'A4_E02_LONGYOU_DANGU', 'A4_E03_TAZHONG_GARRISON', 'A4_E04_JIange_YINPING_MIANZHU', 'A4_E05B_ENDING_IF_CHANGAN']) {
-      const r = TSG.StoryFlow.triggerEvent(eid, ifSS, TSG.ACT4_EVENTS);
-      assert.strictEqual(r.ok, true, `IF branch event ${eid} failed: ${r.error}`);
-    }
-    assert.strictEqual(ifSS.hasFlag('end_if_done'), true, 'IF Changan ending must complete');
-    report.storyFlow.ifChanganDone = true;
-
-    // 合并双线记录解锁彩蛋 A4_E06B
-    TSG.StoryFlow.applyCrossRunEndingRecord(ifSS, histFlags);
-    const metaRes = TSG.StoryFlow.triggerEvent('A4_E06B_AFTERMATH_META_CHEAT', ifSS, TSG.ACT4_EVENTS);
-    assert.strictEqual(metaRes.ok, true, 'Meta cheat branch A4_E06B must unlock after both endings');
-    assert.strictEqual(ifSS.hasFlag('meta_complete'), true);
-    report.storyFlow.metaComplete = true;
-
-    // 校验跨章节完整性零错误
-    const finalTracker = TSG.StoryFlow.getCrossChapterFlagTracker(ifSS);
-    assert.strictEqual(finalTracker.integrityErrors.length, 0, 'Cross-chapter integrity errors: ' + finalTracker.integrityErrors.join('; '));
 
     // 确保所有 on_battle_open 都在对白前完成了战场渲染并锁定了输入
     assert.strictEqual(report.openDialogueChecks.allRenderedFirst, true, 'openDialogue must render battlefield first');
@@ -595,18 +607,25 @@ function main() {
     throw err;
   } finally {
     Math.random = origRand;
-    const outDir = path.join(ROOT, 'tests', 'reports');
-    fs.mkdirSync(outDir, { recursive: true });
-    fs.writeFileSync(path.join(outDir, 'e2e_bot_report.json'), JSON.stringify(report, null, 2), 'utf8');
+    if (report.result === 'FAIL') writeReport(report);
   }
-
-  console.log('e2e_playthrough_bot PASS', JSON.stringify({
-    sieges: report.sieges.length,
-    openDialogueChecks: report.openDialogueChecks,
-    saveRoundtrips: report.saveRoundtrips.length,
-    storyFlow: report.storyFlow,
-    softLocks: report.softLocksFound.length,
-  }));
+  return {flags,report};
 }
 
-main();
+function writeReport(report) {
+  const outDir = path.join(ROOT, 'tests', 'reports');
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'e2e_bot_report.json'), JSON.stringify(report,null,2)+'\n');
+}
+
+const hist = runCampaign(null);
+const alt = runCampaign(hist);
+const report = hist.report;
+report.ifRun = alt.report;
+report.storyFlow.ifChanganDone = alt.report.storyFlow.ifChanganDone;
+report.storyFlow.metaComplete = alt.report.storyFlow.metaComplete;
+writeReport(report);
+console.log('e2e_playthrough_bot PASS', JSON.stringify([hist,alt].map(({report:r})=>({
+  ending:r.storyFlow.ending, events:r.storyFlow.eventsTriggered, sieges:r.sieges.length,
+  saves:r.saveRoundtrips.length, softLocks:r.softLocksFound.length
+}))));

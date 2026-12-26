@@ -433,7 +433,7 @@ function main() {
   assert.strictEqual(fs.existsSync(path.join(ROOT, 'package.json')), false, 'No package.json allowed in main repo');
   assert.strictEqual(fs.existsSync(path.join(ROOT, 'node_modules')), false, 'No node_modules allowed in main repo');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.includes("window.TSG_ASSET_VERSION = '1.0.16'"), 'Keep TSG_ASSET_VERSION = 1.0.16 intact');
+  assert.ok(html.includes("window.TSG_ASSET_VERSION = '1.1.0'"), 'Keep TSG_ASSET_VERSION = 1.1.0 intact');
   assert.ok(html.includes('src/engine/steam_bridge.js'), 'index.html must load src/engine/steam_bridge.js');
   assert.ok(html.includes('src/engine/gamepad.js'), 'index.html must load src/engine/gamepad.js');
 

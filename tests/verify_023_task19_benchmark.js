@@ -507,4 +507,22 @@ test('13. Legacy Save.normalize round-trip preserves 4 IF fields, changan, and b
   assert.strictEqual(g.unlocked, true);
 });
 
-console.log(`\nALL PASSED: ${passed}/13`);
+test('14. Zhang Yi alias and death flags override stale veteran status', () => {
+  for (const id of ['zhangyi', 'zhangyi_bo']) {
+    const st = makeBaseState(TSG);
+    st.reserves = [{ id, soldiers: 80 }];
+    const ss = TSG.StoryFlow.syncFromGameState(st);
+    assert(ss.hasFlag('zhang_yi_alive'));
+    ss.setFlag('jiang_wei_alive_check', true);
+    const viable = () => TSG.StoryFlow.evaluateAct4IfGate(ss).IF_C3_VETERANS;
+    assert(viable());
+    ss.setFlag('dead_zhang_yi', true);
+    assert(!viable());
+    ss.setFlag('liao_hua_alive', true);
+    assert(viable());
+    ss.setFlag('dead_jiang_wei', true);
+    assert(!viable());
+  }
+});
+
+console.log(`\nALL PASSED: ${passed}/14`);

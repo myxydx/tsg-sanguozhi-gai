@@ -1126,12 +1126,19 @@
 
     drawPlayerSprite: function (ctx, px, py, dir, stepFrame, factionColor, general, moving, opts) {
       opts = opts || {};
+      // 转角处跟随者仍在走上一段路，按自己的格间位移朝向。
+      var trail = opts.trail;
+      if (trail) {
+        var vx = trail.x - trail.prevX, vy = trail.y - trail.prevY;
+        if (vx || vy) dir = vx ? (vx > 0 ? 'right' : 'left') : (vy > 0 ? 'down' : 'up');
+        else moving = false;
+      }
       if (TSG.ActorAnim && typeof TSG.ActorAnim.drawOverworldActor === 'function') {
         TSG.ActorAnim.drawOverworldActor(ctx, general, dir || 'down', stepFrame, px, py, 2, {
           factionColor: factionColor || C.shu,
           moving: !!moving,
           roleKind: opts.roleKind || null,
-          timeMs: Date.now(),
+          progress: opts.progress,
         });
         return;
       }
@@ -1140,7 +1147,7 @@
       ctx.fillRect(px + 6, py + 27, 20, 4);
       if (TSG.Sprites) {
         var unit = general || { id: 'liubei', color: factionColor || C.shu, accent: '#ffd85a' };
-        TSG.Sprites.drawOverworld(ctx, unit, dir || 'down', stepFrame, px, py, 2, { moving: !!moving, roleKind: opts.roleKind || null });
+        TSG.Sprites.drawOverworld(ctx, unit, dir || 'down', 1 + (stepFrame & 1) * 2 + (opts.progress < 0.5 ? 0 : 1), px, py, 2, { moving: !!moving, roleKind: opts.roleKind || null });
       } else {
         ctx.fillStyle = factionColor || C.shu;
         ctx.fillRect(px + 8, py + 8, 16, 20);

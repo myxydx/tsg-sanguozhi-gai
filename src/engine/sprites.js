@@ -772,7 +772,7 @@
     ],
   };
 
-  // 专属大地图 16×16 行走小人（区分刘备/关羽/张飞/赵云/诸葛亮，告别千人一面）
+  // 地图服色（与村民共用描边与肤色层级）
   var BESPOKE_OVERWORLD_PALETTES = {
     liubei:     { k: '#10121c', f: '#2b8a3e', F: '#69db7c', d: '#185c27', a: '#ffd43b', s: '#f5cfa0', S: '#d4a072', e: '#141824', b: '#1e1b22', w: '#e6eefc' },
     guanyu:     { k: '#10121c', f: '#1f7a38', F: '#40c057', d: '#124a22', a: '#ffd43b', s: '#dc6e54', S: '#ad4932', e: '#14141c', b: '#141218', w: '#dce6f5' },
@@ -780,48 +780,109 @@
     zhaoyun:    { k: '#10121c', f: '#b8c4d8', F: '#eef3fc', d: '#64748b', a: '#ffd85a', s: '#f6cfa0', S: '#d6a072', e: '#161824', b: '#1e202c', w: '#ffffff' },
     zhugeliang: { k: '#10121c', f: '#e2e8f0', F: '#ffffff', d: '#2c6b78', a: '#c8a252', s: '#f4cc9c', S: '#d49d6e', e: '#161822', b: '#1b1d26', w: '#ffffff' },
   };
-  var BESPOKE_OVERWORLD = {
-    liubei: {
-      down0: ['.....kkkkkk.....','....kaFFFFak....','...kFFaFFaFFk...','...kffffffffk...','...kksssssskk...','..kssessssessk..','..kssssssssssk..','...kkssSSsskk...','..kddffffffddk..','.ksskfFFFFfkssk.','.ksskddFFddkssk.','..kkkdfFFfdkkk..','...kddffffddk...','...kbbk..kbbk...','...kbbk..kkkk...','...kkkk.........'],
-      down1: ['.....kkkkkk.....','....kaFFFFak....','...kFFaFFaFFk...','...kffffffffk...','...kksssssskk...','..kssessssessk..','..kssssssssssk..','...kkssSSsskk...','..kddffffffddk..','.ksskfFFFFfkssk.','.ksskddFFddkssk.','..kkkdfFFfdkkk..','...kddffffddk...','...kbbk..kbbk...','...kkkk..kbbk...','.........kkkk...'],
-      up0:   ['.....kkkkkk.....','....kaFFFFak....','...kFFaFFaFFk...','...kffffffffk...','...kbbffffbbk...','...kbbbbbbbbk...','...kbbbbbbbbk...','...kkbbbbbbkk...','..kddffffffddk..','.kddkffffffkddk.','.kddkddwwddkddk.','..kkkddddddkkk..','...kddffffddk...','...kbbk..kbbk...','...kbbk..kkkk...','...kkkk.........'],
-      up1:   ['.....kkkkkk.....','....kaFFFFak....','...kFFaFFaFFk...','...kffffffffk...','...kbbffffbbk...','...kbbbbbbbbk...','...kbbbbbbbbk...','...kkbbbbbbkk...','..kddffffffddk..','.kddkffffffkddk.','.kddkddwwddkddk.','..kkkddddddkkk..','...kddffffddk...','...kbbk..kbbk...','...kkkk..kbbk...','.........kkkk...'],
-      side0: ['.....kkkkkk.....','....kaFFFFak.k..','...kFFaFFaFFkFk.','...kffffffffkfk.','...kksssssskkw..','...kssssessskw..','...kssssssSSkw..','....kksssskkkw..','...kddffffffkw..','..kddkfFFFFfkw..','..ksskffffffk...','...kkdfFFfdkk...','....kddffddk....','...kbbk..kbbk...','...kkkk..kkkk...','................'],
-      side1: ['.....kkkkkk.....','....kaFFFFak.k..','...kFFaFFaFFkFk.','...kffffffffkfk.','...kksssssskkw..','...kssssessskw..','...kssssssSSkw..','....kksssskkkw..','...kddffffffkw..','..kddkfFFFFfkw..','..ksskffffffk...','...kkdfFFfdkk...','....kddffddk....','....kbbkkbbk....','...kbbk..kbbk...','...kkkk..kkkk...'],
-    },
-    guanyu: {
-      down0: ['.....kkkkkk.....','....kffffffk..wk','...kfFFaaFFfk.wk','...kffffffffk.wk','...kksssssskk.ak','..kssessssesskak','..ksssssssssskak','...kkbbbbbbkk.ak','..kddkbbbbkddkak','.ksskkbbbbkksska','.ksskffffffksska','..kkkdfFFfdkkkak','...kddffffddk.ak','...kbbk..kbbk.ak','...kbbk..kkkk...','...kkkk.........'],
-      down1: ['.....kkkkkk.....','....kffffffk..wk','...kfFFaaFFfk.wk','...kffffffffk.wk','...kksssssskk.ak','..kssessssesskak','..ksssssssssskak','...kkbbbbbbkk.ak','..kddkbbbbkddkak','.ksskkbbbbkksska','.ksskffffffksska','..kkkdfFFfdkkkak','...kddffffddk.ak','...kbbk..kbbk.ak','...kkkk..kbbk...','.........kkkk...'],
-      up0:   ['.....kkkkkk...wk','....kffffffk..wk','...kfFFaaFFfk.wk','...kffffffffk.ak','...kbbffffbbk.ak','...kbbbbbbbbk.ak','...kbbbbbbbbk.ak','...kkbbbbbbkk.ak','..kddffffffddkak','.kddkffffffkddka','.kddkddffddkddka','..kkkddddddkkkak','...kddffffddk.ak','...kbbk..kbbk...','...kbbk..kkkk...','...kkkk.........'],
-      up1:   ['.....kkkkkk...wk','....kffffffk..wk','...kfFFaaFFfk.wk','...kffffffffk.ak','...kbbffffbbk.ak','...kbbbbbbbbk.ak','...kbbbbbbbbk.ak','...kkbbbbbbkk.ak','..kddffffffddkak','.kddkffffffkddka','.kddkddffddkddka','..kkkddddddkkkak','...kddffffddk.ak','...kbbk..kbbk...','...kkkk..kbbk...','.........kkkk...'],
-      side0: ['.....kkkkkk..wwk','....kffffffk.wwk','...kfFFaaFFfk.ak','...kffffffffk.ak','...kksssssskk.ak','...kssssesssk.ak','...kssssbbbbk.ak','....kkssbbbbk.ak','...kddffbbbbk.ak','..kddkfFFFFfk.ak','..ksskffffffk.ak','...kkdfFFfdkk...','....kddffddk....','...kbbk..kbbk...','...kkkk..kkkk...','................'],
-      side1: ['.....kkkkkk..wwk','....kffffffk.wwk','...kfFFaaFFfk.ak','...kffffffffk.ak','...kksssssskk.ak','...kssssesssk.ak','...kssssbbbbk.ak','....kkssbbbbk.ak','...kddffbbbbk.ak','..kddkfFFFFfk.ak','..ksskffffffk.ak','...kkdfFFfdkk...','....kddffddk....','....kbbkkbbk....','...kbbk..kbbk...','...kkkk..kkkk...'],
-    },
-    zhangfei: {
-      down0: ['...kkbbbbbbkk...','..kbbbbbbbbbbk..','..kbbkFFFFkbbk..','..kkbssssssbkk..','.kbbessssessbbk.','.kbbssssssssbbk.','.kbbkbbbbbbkbbk.','..kbbbbbbbbbbk..','.kddkffffffkddk.','ksskkffaaFFkkssk','ksskddffffddkssk','.kkkdfFFfdkkkak.','..kddffffffddak.','..kbbk....kbbak.','..kbbk....kkkak.','..kkkk......kwk.'],
-      down1: ['...kkbbbbbbkk...','..kbbbbbbbbbbk..','..kbbkFFFFkbbk..','..kkbssssssbkk..','.kbbessssessbbk.','.kbbssssssssbbk.','.kbbkbbbbbbkbbk.','..kbbbbbbbbbbk..','.kddkffffffkddk.','ksskkffaaFFkkssk','ksskddffffddkssk','.kkkdfFFfdkkkak.','..kddffffffddak.','..kbbk....kbbak.','..kkkk....kbbak.','..........kwk...'],
-      up0:   ['...kkbbbbbbkk...','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','...kkbbbbbbkk...','.kddkffffffkddk.','.kddkffaaFFkddk.','.kddkddffddkddk.','..kkkddddddkkak.','..kddffffffddak.','..kbbk....kbbak.','..kbbk....kkkak.','..kkkk......kwk.'],
-      up1:   ['...kkbbbbbbkk...','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','..kbbbbbbbbbbk..','...kkbbbbbbkk...','.kddkffffffkddk.','.kddkffaaFFkddk.','.kddkddffddkddk.','..kkkddddddkkak.','..kddffffffddak.','..kbbk....kbbak.','..kkkk....kbbak.','..........kwk...'],
-      side0: ['....kkbbbbkk..w.','...kbbbbbbbbk.w.','...kbbkFFkbbk.a.','...kksssssskk.a.','...kssssesssk.a.','...kssssbbbbk.a.','...kkbbbbbbkk.a.','...kddffffffk.a.','..kddkfFFFFfk.a.','..ksskffffffk.a.','...kkdfFFfdkk.a.','...kddffffddk.a.','...kbbk..kbbk...','...kkkk..kkkk...','................','................'],
-      side1: ['....kkbbbbkk..w.','...kbbbbbbbbk.w.','...kbbkFFkbbk.a.','...kksssssskk.a.','...kssssesssk.a.','...kssssbbbbk.a.','...kkbbbbbbkk.a.','...kddffffffk.a.','..kddkfFFFFfk.a.','..ksskffffffk.a.','...kkdfFFfdkk.a.','...kddffffddk.a.','....kbbkkbbk....','...kbbk..kbbk...','...kkkk..kkkk...','................'],
-    },
-    zhaoyun: {
-      down0: ['......kwwk......','.....kFFFFk..wwk','....kFFaaFFk.wk.','...kffffffffk.a.','...kksssssskk.a.','..kssessssesska.','..ksssssssssska.','...kkssSSsskk.a.','..kddffffffddka.','.ksskfFFFFfksska','.ksskffffffksska','..kkkdfFFfdkkka.','...kddffffddk.a.','...kbbk..kbbk...','...kbbk..kkkk...','...kkkk.........'],
-      down1: ['......kwwk......','.....kFFFFk..wwk','....kFFaaFFk.wk.','...kffffffffk.a.','...kksssssskk.a.','..kssessssesska.','..ksssssssssska.','...kkssSSsskk.a.','..kddffffffddka.','.ksskfFFFFfksska','.ksskffffffksska','..kkkdfFFfdkkka.','...kddffffddk.a.','...kbbk..kbbk...','...kkkk..kbbk...','.........kkkk...'],
-      up0:   ['......kwwk...wwk','.....kFFFFk..wk.','....kFFaaFFk..a.','...kffffffffk.a.','...kbbffffbbk.a.','...kbbbbbbbbk.a.','...kbbbbbbbbk.a.','...kkbbbbbbkk.a.','..kddffffffddka.','.kddkffffffkddka','.kddkddwwddkddka','..kkkddddddkkka.','...kddffffddk.a.','...kbbk..kbbk...','...kbbk..kkkk...','...kkkk.........'],
-      up1:   ['......kwwk...wwk','.....kFFFFk..wk.','....kFFaaFFk..a.','...kffffffffk.a.','...kbbffffbbk.a.','...kbbbbbbbbk.a.','...kbbbbbbbbk.a.','...kkbbbbbbkk.a.','..kddffffffddka.','.kddkffffffkddka','.kddkddwwddkddka','..kkkddddddkkka.','...kddffffddk.a.','...kbbk..kbbk...','...kkkk..kbbk...','.........kkkk...'],
-      side0: ['....kwwwwk...wwk','...kFFFFFFk..wk.','...kfFFaaFFk..a.','...kffffffffk.a.','...kksssssskk.a.','...kssssesssk.a.','...kssssssSSk.a.','....kksssskkk.a.','...kddffffffk.a.','..kddkfFFFFfk.a.','..ksskffffffk.a.','...kkdfFFfdkk...','....kddffddk....','...kbbk..kbbk...','...kkkk..kkkk...','................'],
-      side1: ['....kwwwwk...wwk','...kFFFFFFk..wk.','...kfFFaaFFk..a.','...kffffffffk.a.','...kksssssskk.a.','...kssssesssk.a.','...kssssssSSk.a.','....kksssskkk.a.','...kddffffffk.a.','..kddkfFFFFfk.a.','..ksskffffffk.a.','...kkdfFFfdkk...','....kddffddk....','....kbbkkbbk....','...kbbk..kbbk...','...kkkk..kkkk...'],
-    },
-    zhugeliang: {
-      down0: ['.....kddddk.....','....kddddddk....','...kddadddddk...','...kddFFFFddk...','...kksssssskk...','..kssessssessk..','..kssssssssssk..','...kkssbbsskk...','..kddffffffddk..','.ksskfFFFFfkwk..','.ksskffddffkwk..','..kkkdfFFfdwwk..','...kddffffddk...','...kddffffddk...','...kbbk..kbbk...','...kkkk..kkkk...'],
-      down1: ['.....kddddk.....','....kddddddk....','...kddadddddk...','...kddFFFFddk...','...kksssssskk...','..kssessssessk..','..kssssssssssk..','...kkssbbsskk...','..kddffffffddk..','.ksskfFFFFfkwk..','.ksskffddffkwwk.','..kkkdfFFfdwwk..','...kddffffddk...','...kddffffddk...','...kkkk..kbbk...','.........kkkk...'],
-      up0:   ['.....kddddk.....','....kddddddk....','...kddadddddk...','...kddddddddk...','...kbbddddbbk...','...kbbbbbbbbk...','...kbbbbbbbbk...','...kkbbbbbbkk...','..kddffffffddk..','.kddkffffffkddk.','.kddkffddffkddk.','..kkkddddddkkk..','...kddffffddk...','...kddffffddk...','...kbbk..kbbk...','...kkkk..kkkk...'],
-      up1:   ['.....kddddk.....','....kddddddk....','...kddadddddk...','...kddddddddk...','...kbbddddbbk...','...kbbbbbbbbk...','...kbbbbbbbbk...','...kkbbbbbbkk...','..kddffffffddk..','.kddkffffffkddk.','.kddkffddffkddk.','..kkkddddddkkk..','...kddffffddk...','...kddffffddk...','...kkkk..kbbk...','.........kkkk...'],
-      side0: ['.....kddddk.....','....kddddddk....','...kddadddddk...','...kddFFFFddk...','...kksssssskk...','...kssssesssk...','...kssssssbbk...','....kksssskkk...','...kddffffffkw..','..kddkfFFFFfww..','..ksskffffffww..','...kkdfFFfdkk...','...kddffffddk...','...kbbk..kbbk...','...kkkk..kkkk...','................'],
-      side1: ['.....kddddk.....','....kddddddk....','...kddadddddk...','...kddFFFFddk...','...kksssssskk...','...kssssesssk...','...kssssssbbk...','....kksssskkk...','...kddffffffkw..','..kddkfFFFFfww..','..ksskffffffww..','...kkdfFFfdkk...','...kddffffddk...','....kbbkkbbk....','...kbbk..kbbk...','...kkkk..kkkk...'],
-    },
+  // 队伍沿用村民的 24 格点阵。每步由收脚过渡到跨步，左右脚各两拍。
+  // 色板沿用袍色，少量冠饰和胡须在原尺寸下区分人物。
+  var walkLooks = {
+    liubei:     ['crown', 'short'],
+    guanyu:     ['wrap', 'long'],
+    zhangfei:   ['band', 'full'],
+    zhaoyun:    ['helm', '', '#b43e35'],
+    zhugeliang: ['cap', 'point'],
+    jiangwei:   ['helm', '', '#e2b852'],
+    huangzhong: ['helm', 'long', '#efe2c2'],
+    machao:     ['helm', '', '#f9f1d8'],
+    caocao:     ['crown', 'point'],
+    zhangjiao:  ['wrap', 'long'],
+    lvbu:       ['helm', '', '#c54136'],
   };
+  var walkHats = {
+    crown: ['..kaakkaak..', '.kFaaffaafk.', 'kffaaaaaaffk', 'kddddddddddk'],
+    wrap:  ['..kkkkkkk...', '.kfFFFfffkk.', 'kfffffFFfffk', 'kddfffffdddk'],
+    band:  ['....kkkk....', '..kkbbbbkk..', '.kbbbbbbbbk.', 'krrrrraarrrk'],
+    helm:  ['....kkkk....', '..kkFaaFkk..', '.kFFfaafffk.', 'kaaaaddaaaak'],
+    cap:   ['..kkkkkkkk..', '..kddFFddk..', '.kdddFFdddk.', 'kddddaaddddk'],
+  };
+  var walkRows = Object.create(null);
+  function makeWalkRows(id, view, frame) {
+    var look = walkLooks[id] || [];
+    var key = look.join('/') + view + frame;
+    if (walkRows[key]) return walkRows[key];
+    var side = view === 'side', back = view === 'up';
+    var rows = Array(24).fill('........................');
+    function put(x, y, strip) {
+      rows[y] = rows[y].slice(0, x) + strip + rows[y].slice(x + strip.length);
+    }
+    function patch(x, y, strips) {
+      for (var i = 0; i < strips.length; i++) put(x, y + i, strips[i]);
+    }
+    var head = OVERWORLD_HD_24[view + '0'];
+    for (var h = 0; h < 10; h++) rows[h] = head[h].slice(0, 24).padEnd(24, '.');
+    if (side) for (var j = 1; j < 9; j++) put(18, j, j < 4 ? '......' : 'k.....');
+    var hat = look[0];
+    if (hat) {
+      for (var y = 0; y < 4; y++) rows[y] = rows[23];
+      patch(6, 0, walkHats[hat]);
+      if (hat === 'helm') {
+        patch(side ? 4 : 8, 0, ['krrrrk', 'krkk']);
+        if (side) patch(6, 4, ['kfffdk', 'kffdk', 'kddk']);
+      }
+      if (hat === 'wrap' || hat === 'band') {
+        var knot = hat === 'wrap' ? 'f' : 'r';
+        if (side || back) patch(side ? 4 : 9, 3, ['k'+knot+knot+'k', 'k'+knot+'k', knot+'k']);
+      }
+    }
+    // frame 1/3 收脚，2/4 跨步。背向时近脚与迎面行走相反。
+    var stride = frame === 2 || frame === 4;
+    var lead = frame ? (frame <= 2 ? 1 : -1) : 0;
+    if (back) lead = -lead;
+    if (side) {
+      function leg(sign, near) {
+        var x = 10 + sign * (stride ? 4 : (sign < 0 ? 2 : 1));
+        var lift = !stride && sign < 0 ? 2 : 0;
+        var cloth = near ? 'ff' : 'dd';
+        put(10 + sign * (stride ? 2 : 1), 17, 'k'+cloth+'k');
+        patch(x, 18 - lift, ['k'+cloth+'k','kddk','kbbbk','kkkkk']);
+      }
+      leg(-lead, false);
+      leg(lead, true);
+      if (lead > 0) patch(16, 12, ['kffdk','kssk','kkkk']);
+      patch(7, 9, ['kkddaaaadkk','kffFFFFffdk','kffFfffffdk','kffffffaadk','kffffffffdk','kddddddaadk','kddffffffdk','kdfFFFFffdk','kkkkkkkkkkk']);
+      var armX = 10 - lead * (stride ? 4 : 1);
+      put(9, 10, 'kFFFk');
+      put(9 - lead * (stride ? 2 : 1), 11, 'kffFfk');
+      patch(armX - 1, 12, ['kfffk','kdddk','kssk','kkkk']);
+    } else {
+      for (var sign = -1; sign <= 1; sign += 2) {
+        var foot = 10 + sign * (stride ? 4 : 3);
+        var lift = sign === -lead ? (stride ? 2 : 1) : 0;
+        patch(foot, 17 - lift, ['kddk','kddk','kbbk','kbbk','kkkk']);
+        var arm = sign < 0 ? 4 : 16;
+        var reach = sign === -lead ? 1 : 0;
+        patch(arm, 11, ['kFFk','kffk','kddk','kssk','kkkk']);
+        if (reach) patch(arm, 14, ['kffk','kssk','kkkk']);
+        if (stride && sign === lead) patch(arm, 13, ['kssk','kkkk','....']);
+      }
+      patch(7, 10, back
+        ? ['kddaaaaddk','kffffffffk','kfFffffFfk','kfFffffFfk','kffffffffk','kddffffddk','kdffffffdk','kkkkkkkkkk']
+        : ['kddaaaaddk','kffFffFffk','kfffFFfffk','kffFfffffk','kddddadddk','kfffddfffk','kffFddFffk','kkkkkkkkkk']);
+    }
+    var beard = look[1];
+    if (!back && beard) {
+      if (side) {
+        patch(14, 8, ['bbbbk','kbbbk']);
+        if (beard !== 'short') patch(16, 10, ['bbk','kbk']);
+        if (beard === 'long') patch(16, 12, ['bbk','kbk']);
+      } else {
+        put(9, 8, 'bbssbb');
+        put(10, 9, 'bbbb');
+        if (beard === 'full') patch(7, 8, ['bbbssssbbb','bbbbbbbbbb','kbbbbbbbbk','kfkbbbbkfk']);
+        if (beard === 'long' || beard === 'point') patch(9, 10, ['kbbbbk','fkbbkf']);
+        if (beard === 'long') patch(10, 12, ['kbbk','kbkf']);
+      }
+    }
+    walkRows[key] = rows;
+    return rows;
+  }
 
   // ===== 24×24 原版 FC 吞食天地风格 Q版厚实战斗武将（大头身比例、清晰五官、霸气武器） =====
   // c 主色  C 高光  a 辅色  s 肤色  S 暗肤  w 钢白  W 亮白  d 深甲  k 描边  b 发须/靴  r 红缨
@@ -2370,11 +2431,10 @@
 
     getOverworldSpriteSpec: function (unit) {
       var rawId = unit && unit.id ? ((TSG.Assets && TSG.Assets.resolveAssetId) ? TSG.Assets.resolveAssetId(unit.id) : unit.id) : '';
-      var has2f = !!(rawId && TSG.Assets && typeof TSG.Assets.get === 'function' && TSG.Assets.get('battle', rawId + '_2f'));
       return Object.assign({
         id: rawId || 'generic',
-        tier: has2f ? 'hd_2f' : 'hd_24',
-        hasCustom2f: has2f,
+        tier: 'walk_24',
+        walkFrames: 4,
       }, OVERWORLD_SPEC);
     },
     BATTLE: BATTLE,
@@ -2425,84 +2485,23 @@
 
     drawOverworld: function (ctx, unit, dir, frame, dx, dy, scale, opts) {
       opts = opts || {};
-      var f = Math.abs(Math.floor(frame || 0)) % 2;
-      var safeDir = (dir === 'up' || dir === 'down' || dir === 'left' || dir === 'right') ? dir : 'down';
-      var key = 'down' + f;
-      var flipX = false;
-      if (safeDir === 'up') key = 'up' + f;
-      else if (safeDir === 'left') { key = 'side' + f; flipX = true; }
-      else if (safeDir === 'right') { key = 'side' + f; flipX = false; }
-
-      var rawId = unit && unit.id ? ((TSG.Assets && TSG.Assets.resolveAssetId) ? TSG.Assets.resolveAssetId(unit.id) : unit.id) : '';
-      var roleKind = opts.roleKind || null;
-
-      // 统一脚底居中对齐 32×32 瓦片锚点（默认 36×36，offset -2, -6）
-      var renderW = OVERWORLD_SPEC.renderWidth;
-      var renderH = OVERWORLD_SPEC.renderHeight;
-      var drawX = Math.round(dx + OVERWORLD_SPEC.offsetX);
-      var drawY = Math.round(dy + OVERWORLD_SPEC.offsetY);
-      var isNpcRole = (roleKind === 'elder' || roleKind === 'info' || roleKind === 'guard' || roleKind === 'hint' || roleKind === 'roster_local');
-
-      // Tier 1: 未来专属四向大地图精灵槽位
-      if (!isNpcRole && rawId && TSG.Assets && TSG.Assets.MANIFEST && TSG.Assets.MANIFEST.overworld && typeof TSG.Assets.get === 'function') {
-        var owImg = TSG.Assets.get('overworld', rawId + '_' + safeDir);
-        if (owImg && ctx.drawImage) {
-          var owW = owImg.naturalWidth || owImg.width || renderW;
-          var owH = owImg.naturalHeight || owImg.height || renderH;
-          var owFrames = (owH > 0 && owW >= owH * 1.8) ? Math.max(2, Math.round(owW / owH)) : 1;
-          var owSw = owFrames > 1 ? Math.floor(owW / owFrames) : owW;
-          var owSx = owFrames > 1 ? (f % owFrames) * owSw : 0;
-          ctx.save();
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(owImg, owSx, 0, owSw, owH, drawX, drawY, renderW, renderH);
-          ctx.restore();
-          return;
-        }
+      var side = dir === 'left' || dir === 'right';
+      var view = side ? 'side' : (dir === 'up' ? 'up' : 'down');
+      var role = opts.roleKind;
+      var npc = ['elder', 'info', 'guard', 'hint', 'roster_local'].indexOf(role) >= 0;
+      var id = unit && unit.id || '';
+      if (id && TSG.Assets && TSG.Assets.resolveAssetId) id = TSG.Assets.resolveAssetId(id);
+      var pose = opts.moving ? Math.max(1, Math.min(4, frame | 0)) : 0;
+      var rows = npc ? OVERWORLD_HD_24[view + '0'] : makeWalkRows(id, view, pose);
+      var pal = (!npc && BESPOKE_OVERWORLD_PALETTES[id]) || getOverworldRolePalette(unit || {}, role);
+      if (!npc && walkLooks[id]) {
+        pal = Object.assign({}, pal, { r: walkLooks[id][2] || '#ba4336' });
       }
-
-      // Tier 2: 实装高精 48×48 像素名将（36 位 *_2f.png）
-      if (!isNpcRole && rawId && TSG.Assets && typeof TSG.Assets.get === 'function') {
-        var custom2f = TSG.Assets.get('battle', rawId + '_2f');
-        if (custom2f && ctx.drawImage) {
-          var cw = custom2f.naturalWidth || custom2f.width || 48;
-          var ch = custom2f.naturalHeight || custom2f.height || 48;
-          var fc = (ch > 0 && cw >= ch * 1.8) ? Math.max(2, Math.round(cw / ch)) : 1;
-          var sw = fc >= 2 ? Math.floor(cw / fc) : cw;
-          var sh = ch;
-          var gaitShiftX = (f === 1 && opts.moving) ? (safeDir === 'left' ? -1 : (safeDir === 'right' ? 1 : 0)) : 0;
-          var gx = drawX + gaitShiftX;
-          ctx.save();
-          ctx.imageSmoothingEnabled = false;
-          if (safeDir === 'left') {
-            ctx.translate(gx + renderW, drawY);
-            ctx.scale(-1, 1);
-            ctx.drawImage(custom2f, 0, 0, sw, sh, 0, 0, renderW, renderH);
-          } else {
-            ctx.drawImage(custom2f, 0, 0, sw, sh, gx, drawY, renderW, renderH);
-          }
-          // 北行朝向：克制暗色背披/发冠叠加，清晰区分背向移动
-          if (safeDir === 'up') {
-            var cloakCol = (unit && unit.color) ? unit.color : '#2c4a38';
-            ctx.globalAlpha = 0.86;
-            ctx.fillStyle = '#181614';
-            ctx.fillRect(gx + 10, drawY + 12, 16, 17);
-            ctx.fillStyle = cloakCol;
-            ctx.fillRect(gx + 11, drawY + 13, 14, 15);
-            ctx.fillStyle = '#1c1816';
-            ctx.fillRect(gx + 12, drawY + 7, 12, 8);
-          }
-          ctx.restore();
-          return;
-        }
-      }
-
-      // Tier 3: 高精度 24×24 四方向像素小人（城内 NPC / 居民 / 未配 2f 武将，彻底替换旧 16×16 占位）
-      var hdRows = OVERWORLD_HD_24[key] || OVERWORLD_HD_24.down0;
-      var hdPal = getOverworldRolePalette(unit || {}, roleKind);
-      blit(ctx, 'ow24_' + (roleKind || (rawId || 'gen')) + '_' + key, hdRows, hdPal, drawX, drawY, OVERWORLD_SPEC.scale, flipX);
+      var spec = OVERWORLD_SPEC;
+      blit(ctx, 'ow24_' + (npc ? role : id) + '_' + view + pose, rows, pal,
+        Math.round(dx + spec.offsetX), Math.round(dy + spec.offsetY), spec.scale, dir === 'left');
     },
 
-    // 1226-Debug Item 9 · 获取敌方小人标准 spritesheet 尺寸与锚点（与刘/关/张 60px 像素小人严格对齐）
     getEnemySpriteSpec: function (unit) {
       var rawId = unit && (unit.id || unit.baseId || unit.tplId);
       var key = (rawId && TSG.Assets && typeof TSG.Assets.resolveAssetId === 'function')

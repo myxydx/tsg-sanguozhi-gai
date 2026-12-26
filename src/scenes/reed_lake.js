@@ -59,7 +59,7 @@
   }
   function tell(p, speaker, text) { p.message = { speaker: speaker, text: text }; }
   function place(p, cave, x, y) {
-    p.cave=cave; p.x=x; p.y=y; p.dir='up'; p.boat=false; p.delay=0.2;
+    p.cave=cave; p.x=x; p.y=y; p.dir='up'; p.boat=false; p.walkLeft=0; p.delay=0.2;
   }
   function inspect(t, x, y) {
     var deco = (t.layout.decos || []).find(function (d) { return d.x===x && d.y===y; }) ||
@@ -154,7 +154,7 @@
     if (ch==='N' && !q.friend) return recruit(t.state,p,q);
     if (p.boat && ch!=='~' && ch!=='D') return;
     if (ch==='~' && !p.boat && map[p.y][p.x]!=='D') return;
-    p.boat=ch==='~'; p.x=x; p.y=y; p.steps++;
+    p.boat=ch==='~'; p.x=x; p.y=y; p.steps++; p.walkLeft=0.155;
     if (ch==='D' && !p.boarded) {
       p.boarded=true; tell(p,'栈桥','朝湖面走即可驾船。靠近别处的木栈桥便能上岸。');
     }
@@ -200,7 +200,7 @@
   }
   function update(t,dt,keys) {
     var p=t.lake;
-    p.delay-=dt;
+    p.delay-=dt; p.walkLeft=Math.max(0,(p.walkLeft||0)-dt);
     if (p.fruitPick || p.message || p.delay>0) return;
     var dir=Object.keys(directions).find(function (k) { return keys[k]; });
     if (dir) move(t,dir);
@@ -316,7 +316,7 @@
     }
     var px=80+p.x*32,py=70+p.y*32;
     if(p.boat) icon('boat',px,py+tick%2*2);
-    else r.drawPlayerSprite(ctx,px,py,p.dir,p.steps%2,t.state.party[0].color,t.state.party[0],p.delay>0.06);
+    else r.drawPlayerSprite(ctx,px,py,p.dir,p.steps%2,t.state.party[0].color,t.state.party[0],p.walkLeft>0,{progress:1-p.walkLeft/0.155});
     box(px+11,py-6,10,2,gold);box(px+13,py-4,6,2,gold);box(px+15,py-2,2,2,gold);
     r.drawBox(ctx,174,504,612,122);
     var msg=p.message;

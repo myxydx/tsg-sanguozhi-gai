@@ -619,7 +619,7 @@
           ss.setFlag('jiang_wei_alive', true);
         }
         if (hasGeneralAliveInGame(gameState, 'liaohua')) ss.setFlag('liao_hua_alive', true);
-        if (hasGeneralAliveInGame(gameState, 'zhangyi')) ss.setFlag('zhang_yi_alive', true);
+        if (hasGeneralAliveInGame(gameState, 'zhangyi_bo') || hasGeneralAliveInGame(gameState, 'zhangyi')) ss.setFlag('zhang_yi_alive', true);
         if (hasRecruitedBrother(gameState, 'zhangfei')) ss.setFlag('recruited_zhangfei', true);
         if (hasRecruitedBrother(gameState, 'guanyu')) ss.setFlag('recruited_guanyu', true);
         syncCanonicalDeceasedFlags(ss);
@@ -655,7 +655,7 @@
           if (typeof rule.minChapter === 'number' && chIdx < rule.minChapter) {
             return { ok: false, reason: 'chapter_too_early' };
           }
-          if (typeof rule.maxChapter === 'number' && chIdx > rule.maxChapter) {
+          if (trigger !== 'siegeCheckpoint' && typeof rule.maxChapter === 'number' && chIdx > rule.maxChapter) {
             return { ok: false, reason: 'chapter_too_late' };
           }
           if (townId && rule.forbidTowns && rule.forbidTowns.indexOf(townId) >= 0) {
@@ -708,6 +708,13 @@
         var eligible = this.getNextEligibleEvents(ss, activeActData).filter(function (ev) {
           return self.validateEventTrigger(ev, gameState, ctx).ok;
         });
+        if (trigger === 'siegeCheckpoint') {
+          // 只补齐当前战役以前的事件，保留招募、占城、前置与互斥检查。
+          var pending = eligible.find(function (ev) {
+            return ev.id.slice(0, 6) <= ctx.through && ev.id !== 'A4_E06B_AFTERMATH_META_CHEAT';
+          });
+          return pending ? { actId: activeActId, actData: activeActData, event: pending } : null;
+        }
         if (townId && (trigger === 'enterTown' || trigger === 'afterSiege')) {
           for (var i = 0; i < eligible.length; i++) {
             if (eventMatchesTown(eligible[i], townId)) {
@@ -782,6 +789,10 @@
 
       var c1 = (courtStability >= 70) && (huangHaoInfluence <= 30);
       var c2 = (supplyReserveRatio >= 0.35) && (civiliansSaved === true);
+      // 旧档可能同时保留生存与阵亡标记，阵亡优先。
+      if (ss.hasFlag('dead_jiang_wei')) jiangWeiAliveCheck = false;
+      if (ss.hasFlag('dead_liao_hua')) liaoHuaAlive = false;
+      if (ss.hasFlag('dead_zhang_yi')) zhangYiAlive = false;
       var c3 = !!jiangWeiAliveCheck && (liaoHuaAlive === true || zhangYiAlive === true);
       return {
         unlocked: !!(c1 && c2 && c3),
