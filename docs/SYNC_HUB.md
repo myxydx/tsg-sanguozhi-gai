@@ -1,6 +1,6 @@
 # 《吞食天地：三国志改》— SYNC_HUB（跨端自动协作中枢）
 
-> **最后自动同步**：2026-12-26 04:31:53 UTC | **当前版本**：`v1.0.20` | **HEAD**：`71bf6e5` | **状态**：有未提交改动（14 项）
+> **最后自动同步**：2026-12-26 04:40:15 UTC | **当前版本**：`v1.1.0` | **HEAD**：`1cd3138` | **状态**：工作区干净
 > **给 Gemini 的说明**：第 1~4 节由 Antigravity 从本地 Git 仓库自动生成（含全量 `balance_latest.csv`），可直接据此评审、出 SPEC 或调参。
 > **回传指令**：请将结论、下一步任务或新 Google Doc 规格书链接写入第 6 节「Gemini → Antigravity 指令区」，并标记 `Status: PENDING`。
 
@@ -29,13 +29,15 @@
 - [x] **P3-3：音频基础打磨包**
 - [x] **P3-4：全 10 章数值终极平衡调优**（`SPEC_10_P3_4_BalanceTuning`，本地 `docs/specs/p3_4_balance_tuning.md`）
 
-### Phase 3.5：移动端 H5 触控可测性适配（真机肉测支线，目标版本 v0.15.0）（4/4）
+### Phase 3.5：移动端 H5 触控可测性适配（真机肉测支线，目标版本 v0.15.0）（5/6）
 - [x] **P3.5-1：视口横屏自适应与防误触**（`SPEC_09_MobileTouch`，本地 `docs/specs/mobile_touch.md`）
 - [x] **P3.5-2：虚拟十字键与快捷键悬浮胶囊**（`src/engine/touch.js`）
 - [x] **P3.5-3：触控热区映射与最小点击尺寸**（`src/engine/touch.js`、`src/engine/renderer.js`、`src/scenes/main.js`）
 - [x] **P3.5-4：移动测试存档互通与校验**
+- [x] 剧情分流、阵亡发言保护、地图四向动作、敌军双帧及两条通关路线自动回归。
+- [ ] 按 [二测清单](ROUND2_TEST.md) 检查真机触控、实际练度、跨版本存档、长段对白节奏和同屏辨识。
 
-### Phase 4：Steam 平台发行适配（P3，目标版本 v1.1.0）（0/2）
+### Phase 4：Steam 平台发行适配（P3，独立验收）（0/2）
 - [ ] **P4-1：合规与打包**（原创更名避开 IP 纠纷、AI 内容如实申报、Electron/NW.js 桌面端封装 `.exe/.app`）
 - [ ] **P4-2：Steam 好评标配接入**（存档迁出 `localStorage` 接入 Steam Cloud 云存档、20 项成就映射 Steam 成就、Gamepad API 适配手柄与 Steam Deck）
 
@@ -44,6 +46,8 @@
 ## 2. 近期提交与代码基线
 
 ```text
+1cd3138 release: v1.1.0 round-two baseline through TASK-19, four-way party walk and dual-route regression
+38f4042 docs(sync-hub): write back TASK-19.3-WIRE (71bf6e5) and set Status REVIEW_READY
 71bf6e5 feat(task19.3-wire): wire 4 IF metrics to event choices, enforce dead_* speaker guards, and verify legacy saves
 f895063 feat(assets): wire 7 new enemy 2-frame sprites (80x40 RGBA) with smart fallback aliases
 f97234e docs(sync): record TASK-19 agy benchmark delivery in SYNC_HUB
@@ -52,8 +56,6 @@ fea6261 feat(story): persist STORY_CUTSCENES_FULL.json and wire TSG.CutscenePlay
 2d47732 docs(sync): record v1.0.20 (1226-Debug items 20-33) in SYNC_HUB
 2c6090f fix(debug-part3): 1226-Debug items 20-33 (v1.0.20)
 5a0f1da docs(sync): record v1.0.19 (1226-Debug items 13-19) in SYNC_HUB
-ff0e64b fix(debug-part2): 1226-Debug items 13-19 (v1.0.19)
-7615d59 docs(sync): record 1226-Debug v1.0.18 release in SYNC_HUB
 ```
 
 **关键数据结构与红线基线**：
@@ -61,36 +63,24 @@ ff0e64b fix(debug-part2): 1226-Debug items 13-19 (v1.0.19)
 - 存档兼容入口：`TSG.Save.normalize()`（`startNewGame()` 与读档共用），新增/核心字段：`activeBuffs`、`hubris (0..100)`、`General.wounded`、`TSG.STRATEGIST_TRAITS`。
 - 低饱和古风色板 `TSG.UI_PALETTE`（漆金 `#C8A252` / 朱砂 `#B83B2A` / 青玉 `#5A8F7B` / 宣纸 `#E6DEC8` / 墨黑）；战斗台词硬节流（野战 0 句、攻城 ≤2 句）。
 
-**最新版本变更（v1.0.20）**：
+**最新版本变更（v1.1.0）**：
 
-## [v1.0.20] - 2026-12-26
+## [v1.1.0] - 2026-12-26
 
-> 执行 `1226-Debug 续补`（全部 14 项：编号 20–33），直接落地于 `master` 主分支。
+### 新增 (Added)
+- 整合 TASK-01 至 TASK-19，作为第二轮测试基线。加入全幕演出、五处剧情抉择、五丈原补给及正史和 IF 分流。新增行军图鉴与四向动作测试。
 
-### 新增与变更 (Added & Changed)
-- **20. 史册精简**（`src/scenes/chronicle_ui.js`、`src/scenes/town.js`）：移除史册 `［史传］` 页签（精简为 4 页签：`chronicle`、`dispatches`、`roster`、`achievements`，旧 `'story'` 自动归一化至 `'chronicle'`）及城池内政中的 `storyFlow` 入口。
-- **21. 剧情线重构与防串场**（`src/engine/story_flow.js`）：新增 `EVENT_GATE_RULES` 与 `validateEventTrigger()`，拦截 `played_event_<id>` 复用并强校验章节区间/禁入城池/前置占城条件；移除 `afterSiege` 盲兜底，根治击破广宗张角后误触发 `A1_E06_FIVE_PASSES_SLICE`（千里走单骑）。
-- **22. 讨董阵营纠偏**（`src/data/maps.js`）：汜水关 `sishui.garrison` 移除混编黄巾兵，改为西凉系部队（`huaxiong + 3× xiliang`）。
-- **23. 阵型渐进解锁与首章降压**（`src/data/skills.js`、`src/config.js`、`src/data/generals.js`、`src/engine/battle.js`）：阵型按队伍等级分批开放（`san Lv1` / `heyi Lv4` / `yulin Lv8` / `fengshi Lv12` / `bagua Lv18`）；下调邓茂、程远志、张宝、张梁早期属性并校准 `SIEGE_BALANCE_OVERRIDES`。
-- **24. 策略系削弱**（`src/data/skills.js`、`src/engine/battle.js`）：下调火/水/落石威力与赤心/万复恢复上限，收紧计策倍率 `(0.65 + intel/125)`、`yixin` 混乱率/回合数（攻城 1 回合）及 `shieldTurns` 物理防御加成（`1.45×`）。
-- **25. 正史克制清洗与八卦专属**（`src/config.js`、`src/data/maps.js`、`src/data/story.js`、`src/data/skills.js`、`src/engine/buffs.js`、`src/engine/battle.js`）：清洗「暗影龙玺/龙玺魔军/黄天雷劫/七星续命灯/暗坛/星坛/妖术/炼化/黑气」等奇幻措辞（全量扫描 0 残留）；`thunderDue()` 保留防雷减伤机制并改名为「黄巾火矢齐射」；敌方原 `bagua` 替换为等数值 `yanzheng`（严整阵），「八卦阵」严格限定诸葛亮任军师专属。
-- **26. 战前对话内嵌**（`src/scenes/world.js`、`src/engine/battle.js`）：敌城撞入跳过大地图 `preDialog` 直接弹出 `siegeConfirm`（保留清风寨单骑提醒），并将 `preDialogBeats` 传入战斗开场 `openDialogue` 播放。
-- **27. 队伍调序与军师系统**（`src/scenes/world.js`、`src/scenes/town.js`、`src/engine/battle.js`）：大地图 `status` 支持交互式调序（`↑↓` 选人、`Enter` 换位、`1号位=大将`）、指定军师（`←→` / 按钮）、快捷换阵（`Q` / 按钮）；城池编成所标注 `[1·大将]`、新增 `[Q] 切换阵型` 按钮并展示军师特质与已解锁军师技；战斗顶栏展示 `师:名(特质)`。
-- **28. 战败回城锚点**（`src/scenes/main.js`、`src/scenes/town_walk.js`、`src/engine/save.js`）：持久化 `lastTownId`（仅己方城池更新），战败回城返回最近访问的己方城池而非固定回桃园村。
-- **29. 队伍经验制**（`src/data/generals.js`、`src/engine/save.js`、`src/engine/battle.js`、`src/scenes/world.js`、`src/scenes/town.js`、`src/scenes/town_walk.js`）：新增 `getTeamLevel`、`calcUnitMaxSoldiers`、`syncPartyToTeamLevel`、`grantTeamExp`；出阵与后备共享队伍等级（零换人重练惩罚），并兼容旧存档 `party[0].exp`；个人兵力上限由个人属性 × 队伍等级联动计算。
-- **30. 去除出戏提示**（`src/scenes/main.js`、`src/engine/battle.js`）：隐藏剧情过场 `banterTitle`、战斗 `openDialogueMeta.title` 及 `【剧情事件·xxx】` / `【白马剧情杀】` 角标前缀。
-- **31. 剧情前序动画**（`src/data/story.js`、`src/engine/battle.js`、`src/scenes/world.js`）：新增声明式 `TSG.BATTLE_PRELUDES` 与战斗 `prelude` 阶段（汜水关华雄连斩俞涉/潘凤后关羽请战、虎牢关、官渡），直接于战场背景上演出后切入战斗。
-- **32. 调试控制台**（`src/engine/debug_console.js`、`index.html`、`src/scenes/main.js`）：新增零依赖 DOM 控制台（`` ` `` / `F9` 开关，打开时拦截画布输入），提供快捷按钮与指令 `kill/killall/秒杀`、`lv <N>`、`goto <townId>`、`jump <ch|+1>`、`heal`、`gold <N>`、`recruit <id>`、`flag <k> [bool]`、`help`。
-- **33. 哀兵/骄兵循环图**（`src/engine/renderer.js`、`src/scenes/world.js`、`src/scenes/chronicle_ui.js`、`src/scenes/main.js`）：新增 `TSG.Renderer.drawHubrisCycleDiagram()`，可视化展示 `沉稳 (0–59)` → `轻敌 (60–89)` → `骄兵 (90–100)` → `哀兵必胜` 四节点、触发条件与精确 Buff/Debuff；可从大地图队伍面板（`[C]`/按钮）、右下角状态徽章与史册 `［本纪］` 打开。
+### 变更与重构 (Changed)
+- 地图队伍沿用村民的 24×24 点阵比例，每方向一张站姿、四拍行走。跟随者按各自的移动方向转弯。保留战斗原画，新增七张敌军双帧及共享图映射。
+- 网页资源、标题及 Electron 和 NW.js 配置统一到 1.1.0。桌面构建仅验证暂存包，Steam 发行单独验收。
 
-### 验证与回归 (Verified)
-- **全量测试**：**`24/24 PASS, 0 FAIL`**（新增 `tests/verify_021_1226_debug_part3.js` 14/14；同步更新 `verify_007` / `verify_008` / `verify_017` / `verify_019` 对 Item 20 & 25 的预期断言）。
-- **平衡模拟（`sim_balance.js --runs=30 --seed=42`，1620 场）**：`normal 100.00% (PASS=18 WARN=0 ALERT=0)`、`strategist 65.37% (PASS=15 WARN=3 ALERT=0)`、`epic 40.74% (PASS=9 WARN=9 ALERT=0)`、`[COORD CHECK] PASS (0 errors)`。
-- **过场 / 文本 / 红线**：`audit_cutscenes.js` **`30 事件 / 604 拍，broken=0 / misaligned=0`**；`scan_text_audit.js` **`15 文件，P0=0 / P1=6`**；奇幻词扫描 **`0`**；`FORBIDDEN_API: 0`；无 `package.json`/`node_modules/`。
+### 修复 (Fixed)
+- 后半程按城池补齐前置事件，五丈原战后不再提前锁定正史。剑阁抉择完成后才播放对应结局。张翼兼容两种 ID，阵亡标记优先于残留的生存状态。
+- 通关机器人接入正式过场、汜水关前序和剧情选择。两个独立新档各攻 18 城，四次读档后从恢复状态继续。移除直接写入 IF 指标和手动补跑主线的步骤。
 
 ### 数据结构与存档兼容性 (Data & Save Compatibility)
-- 是否变更 `TSG.Game.state` 字段：是（新增 `lastTownId`、`teamLv`、`teamExp`、`teamNextExp`）。
-- 旧存档兼容策略：`TSG.Save.normalize()` 自动归一化 `lastTownId`（校验属主否则回退 `taoyuan`）与队伍等级/经验并调用 `TSG.syncPartyToTeamLevel()`；`grantTeamExp()` 兼容读取旧 `party[0].exp`。
+- 延用 v2 存档与原存储键，既有 storyState.flags、if_metrics 记录护民、朝局、粮储与阵亡结果。保留旧档城池归属与已解锁结局。未修改战斗平衡。
+- 详见 [第二轮测试说明](ROUND2_TEST.md)。
 
 ---
 
@@ -201,6 +191,14 @@ chapterIdx,townId,townName,isBoss,difficulty,policy,runs,winRatePct,avgTurns,max
 <!-- SYNC_HUB_MANUAL_START -->
 
 ## 5. Antigravity → Gemini 汇报与待拍板事项
+
+### [v1.1.0] GPT · TASK-01 至 TASK-19 第二轮测试基线
+
+本地版本提交 `1cd3138`。复测发现五丈原战后可能提前播放正史，已将结局推迟至剑阁抉择完成，补齐攻城后的关联事件、张翼 ID 兼容与死亡旗标优先级。54 名武将使用四向地图动作，战斗贴图与数值保持不变。
+
+27 套回归通过。独立新档两条路线各 18 场攻城、4 次存读后继续，分别触发 EV_11、EV_12，无软锁。标准模拟 42 PASS、12 WARN、0 ALERT，54 行与原表相同。过场 30 事件、604 拍错位 0，文案 P0 为 0、P1 为 6。
+
+二测见 [测试清单](ROUND2_TEST.md)。重点复核汉中与祁山对白节奏、史诗汉中自然练度、广宗双将辨识、移动端连按和音频切换。离线包已经解压并通过 Chrome 启动和三场景动作检查。未进行外部发布。
 
 ### [TASK-19.3-WIRE] agy｜IF 四字段事件抉择挂载、已故人物显式拦截与旧档回归交接（分支 `master` · 提交 `71bf6e5`）
 
