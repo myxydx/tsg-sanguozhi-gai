@@ -113,5 +113,57 @@
       "liao_hua_alive": false,
       "zhang_yi_alive": false
     }
+  },
+  "normalEventFlowIfPass": {
+    "choices": {
+      "A1_E09_CHANGBAN_REC_ZHAO": "escort_civilians",
+      "A3_E02_QISHAN_JIETING": "stabilize_court_and_settle",
+      "A3_E04_SUPPLY_LIMIT_SWITCH": "preserve_supply_line",
+      "A4_E03_TAZHONG_GARRISON": "curb_huang_hao_and_garrison",
+      "A4_E04_JIange_YINPING_MIANZHU": "protect_jiange_civilians"
+    },
+    "wuzhangChoice": "b",
+    "gate": {
+      "unlocked": true,
+      "IF_C1_COURT": true,
+      "IF_C2_LOGISTICS": true,
+      "IF_C3_VETERANS": true,
+      "snapshot": {
+        "court_stability": 85,
+        "huang_hao_influence": 20,
+        "supply_reserve_ratio": 0.47,
+        "civilians_saved": true,
+        "jiang_wei_alive_check": true,
+        "liao_hua_alive": true,
+        "zhang_yi_alive": true
+      }
+    },
+    "endingScene": "EV_12"
+  },
+  "normalEventFlowHistoricalFallback": {
+    "choices": {
+      "A1_E09_CHANGBAN_REC_ZHAO": "rush_ahead",
+      "A3_E02_QISHAN_JIETING": "centralize_military",
+      "A3_E04_SUPPLY_LIMIT_SWITCH": "forced_march_burn",
+      "A4_E03_TAZHONG_GARRISON": "retreat_to_tazhong_only",
+      "A4_E04_JIange_YINPING_MIANZHU": "abandon_outer_towns"
+    },
+    "wuzhangChoice": "a",
+    "gate": {
+      "unlocked": false,
+      "IF_C1_COURT": false,
+      "IF_C2_LOGISTICS": false,
+      "IF_C3_VETERANS": false,
+      "snapshot": {
+        "court_stability": 25,
+        "huang_hao_influence": 85,
+        "supply_reserve_ratio": 0.13,
+        "civilians_saved": false,
+        "jiang_wei_alive_check": false,
+        "liao_hua_alive": false,
+        "zhang_yi_alive": false
+      }
+    },
+    "endingScene": "EV_11"
   }
 }

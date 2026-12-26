@@ -1688,12 +1688,34 @@
         if (afterFn) afterFn();
         return false;
       }
-      var hit = TSG.StoryFlow.findLiveEventForContext(this.state, context || { trigger: 'manual' });
+      var ctxObj = context || { trigger: 'manual' };
+      var hit = TSG.StoryFlow.findLiveEventForContext(this.state, ctxObj);
       if (!hit || !hit.event) {
         if (afterFn) afterFn();
         return false;
       }
-      var res = TSG.StoryFlow.executeLiveEvent(this.state, hit.event.id, hit.actData);
+      var evChoice = (typeof TSG.StoryFlow.getEventChoices === 'function')
+        ? TSG.StoryFlow.getEventChoices(hit.event.id)
+        : null;
+      if (evChoice && !ctxObj.choiceKey) {
+        this.choiceInfo = {
+          kind: 'storyEvent',
+          prevScene: this.scene,
+          hit: hit,
+          choice: evChoice,
+          afterFn: afterFn || null,
+        };
+        this.choiceIdx = 0;
+        this.scene = 'strategicChoice';
+        if (TSG.Audio) TSG.Audio.playBGM('chronicle');
+        return true;
+      }
+      var res = TSG.StoryFlow.executeLiveEvent(
+        this.state,
+        hit.event.id,
+        hit.actData,
+        ctxObj.choiceKey ? { choiceKey: ctxObj.choiceKey } : undefined
+      );
       if (!res || !res.ok) {
         if (afterFn) afterFn();
         return false;
@@ -1779,8 +1801,11 @@
         if (afterFn) afterFn();
         return;
       }
+      var safeLines = (TSG.sanitizeDialogLines && this.state)
+        ? TSG.sanitizeDialogLines(lines, this.state)
+        : lines.slice();
       this.banterTitle = title || '';
-      this.banterQueue = lines.slice();
+      this.banterQueue = safeLines;
       this.afterBanter = afterFn || null;
       if (TSG.Audio) TSG.Audio.playSFX('confirm');
     },
@@ -1830,8 +1855,46 @@
       if (!info || !info.choice) return;
       var opt = info.choice.options[optIdx] || info.choice.options[0];
       if (!opt) return;
+      if (info.kind === 'storyEvent' && info.hit && info.hit.event) {
+        var prevScene = info.prevScene || 'world';
+        var hitEv = info.hit;
+        var afterEvFn = info.afterFn || null;
+        var evTitle = hitEv.actId + ' · ' + (hitEv.event.title || hitEv.event.id);
+        this.choiceInfo = null;
+        this.scene = prevScene;
+        if (TSG.Audio) TSG.Audio.playSFX('ui_seal');
+        var evRes = (TSG.StoryFlow && TSG.StoryFlow.executeLiveEvent)
+          ? TSG.StoryFlow.executeLiveEvent(this.state, hitEv.event.id, hitEv.actData, { choiceKey: opt.key })
+          : null;
+        if (!evRes || !evRes.ok) {
+          if (afterEvFn) afterEvFn();
+          return;
+        }
+        var selfEv = this;
+        var finishEvEpitaph = function () {
+          if (evRes.epitaph_cards && evRes.epitaph_cards.length > 0) {
+            selfEv.showStoryEpitaphCards(evRes.epitaph_cards, afterEvFn);
+          } else if (evRes.epitaph_card) {
+            selfEv.showStoryEpitaphCards([evRes.epitaph_card], afterEvFn);
+          } else if (afterEvFn) {
+            afterEvFn();
+          }
+        };
+        var combinedLines = []
+          .concat(Array.isArray(opt.aftermathLines) ? opt.aftermathLines : [])
+          .concat(Array.isArray(evRes.dialogue) ? evRes.dialogue.filter(function (l) { return l && l.text; }) : []);
+        if (combinedLines.length > 0) {
+          this.playBanterOverlay(evTitle, combinedLines, finishEvEpitaph);
+        } else {
+          finishEvEpitaph();
+        }
+        return;
+      }
       if (!this.state.choices) this.state.choices = {};
       this.state.choices[info.townId] = opt.key;
+      if (info.townId === 'wuzhang' && TSG.StoryFlow && typeof TSG.StoryFlow.applyWuzhangSupplyChoice === 'function') {
+        TSG.StoryFlow.applyWuzhangSupplyChoice(this.state, opt.key);
+      }
       if (typeof opt.repDelta === 'number') {
         this.state.reputation = Math.max(0, (this.state.reputation || 0) + opt.repDelta);
       }

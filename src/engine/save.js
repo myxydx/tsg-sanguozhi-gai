@@ -309,6 +309,15 @@
       } else if (!d.storyState || typeof d.storyState !== 'object') {
         d.storyState = { version: 1, flags: {}, if_metrics: { loyalty: 0, mercy: 0, renown: 0, hubris: 0 }, epitaph_gallery: [], completedEvents: [], debt_to_cao: 100 };
       }
+      // TASK-19.3-WIRE · 旧档已故将领显式 dead_* 标志位非破坏补齐（保留原有 IF 指标与城池归属）
+      if (d.storyState && d.storyState.flags && typeof d.storyState.flags === 'object') {
+        var sf = d.storyState.flags;
+        if (sf.a2_e05_pangtong_deceased) sf.dead_pang_tong = true;
+        if (sf.a2_e08_guan_family_deceased || sf.dead_guan_family) sf.dead_guan_yu = true;
+        if (sf.a2_e09_zhangfei_deceased || sf.epitaph_zhang_fei_unlocked) sf.dead_zhang_fei = true;
+        if (sf.epitaph_zhao_yun_unlocked) sf.dead_zhao_yun = true;
+        if (sf.epitaph_zhuge_liang_unlocked) sf.dead_zhuge_liang = true;
+      }
       // P3-2 · 大地图与地宫战争迷雾持久化字段归一化
       if (Array.isArray(d.exploredWorld)) {
         var ewSeen = {};

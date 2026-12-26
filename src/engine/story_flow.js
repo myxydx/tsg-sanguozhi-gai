@@ -174,6 +174,202 @@
     return obj;
   }
 
+  var EVENT_CHOICES = {
+    A1_E09_CHANGBAN_REC_ZHAO: {
+      id: 'choice_a1_e09',
+      eventId: 'A1_E09_CHANGBAN_REC_ZHAO',
+      title: '长坂坡前：携民与疾行',
+      speaker: '赵云',
+      prompt: '曹军轻骑逼近当阳，身后尚有数万荆襄百姓步履维艰。此刻是结阵护民缓缓南渡，还是轻骑先行直趋夏口？',
+      options: [
+        {
+          key: 'escort_civilians',
+          label: '携民渡江，结阵护持',
+          desc: '保全百姓免遭践踏，朝望与民心皆固，后续可积淀光复根本。',
+          flags: { civilians_saved: true, a1_e09_civilians_escorted: true },
+          metrics: { court_stability: 10 },
+          aftermathLines: [
+            { speaker: '刘备', text: '济大事必以人为本。今人归吾，吾何忍弃去！' },
+            { speaker: '赵云', text: '末将请为后拒，护持百姓周全，决不令曹骑近前！' },
+          ],
+        },
+        {
+          key: 'rush_ahead',
+          label: '轻骑先行，速奔夏口',
+          desc: '舍弃辎重与行民急行保军，虽脱一时之危，然民心受损。',
+          flags: { a1_e09_civilians_escorted: false },
+          metrics: {},
+          aftermathLines: [
+            { speaker: '刘备', text: '兵势紧急，只得暂令百姓自散，待日后再图安抚。' },
+          ],
+        },
+      ],
+    },
+    A3_E02_QISHAN_JIETING: {
+      id: 'choice_a3_e02',
+      eventId: 'A3_E02_QISHAN_JIETING',
+      title: '祁山朝议：肃政安民',
+      speaker: '诸葛亮',
+      prompt: '北伐初挫，陇右归附之民待迁，成都朝中又渐生朋党私议。此番当如何处置？',
+      options: [
+        {
+          key: 'stabilize_court_and_settle',
+          label: '严明赏罚，肃政安民',
+          desc: '整顿法纪、抑止近习干政，并妥善安置迁民，稳固后方根基。',
+          flags: { civilians_saved: true, a3_e02_civilians_settled: true },
+          metrics: { court_stability: 35, huang_hao_influence: -40 },
+          aftermathLines: [
+            { speaker: '诸葛亮', text: '赏罚明则百官守法，迁民安则蜀中不扰，如此方能再图北进。' },
+          ],
+        },
+        {
+          key: 'centralize_military',
+          label: '专任军务，暂置朝议',
+          desc: '一切先以前线兵事为重，朝局清肃与迁民安置留待来日。',
+          flags: {},
+          metrics: { court_stability: 15, huang_hao_influence: -10 },
+          aftermathLines: [
+            { speaker: '诸葛亮', text: '眼下军情如火，且先整饬汉中防务，朝议容后再议。' },
+          ],
+        },
+      ],
+    },
+    A3_E04_SUPPLY_LIMIT_SWITCH: {
+      id: 'choice_a3_e04',
+      eventId: 'A3_E04_SUPPLY_LIMIT_SWITCH',
+      title: '陈仓粮道：节粮与抢攻',
+      speaker: '姜维',
+      prompt: '蜀道崎岖，转运日艰。大军出陈仓后，是改行木牛流马稳守粮道，还是轻装疾进抢攻？',
+      options: [
+        {
+          key: 'preserve_supply_line',
+          label: '木牛流马，节粮固道',
+          desc: '沿途设仓屯运、节制耗费，大幅留存后续北伐与守御粮储。',
+          flags: { a3_e04_supply_preserved: true },
+          metrics: { supply_reserve_ratio: 0.22 },
+          aftermathLines: [
+            { speaker: '姜维', text: '粮道不绝，三军心定。纵然时日稍久，亦能与敌持久周旋。' },
+          ],
+        },
+        {
+          key: 'forced_march_burn',
+          label: '轻装疾进，耗粮抢攻',
+          desc: '尽倾现粮急攻关陇，虽图一时之速，却令后方粮储大损。',
+          flags: { a3_e04_supply_preserved: false },
+          metrics: { supply_reserve_ratio: 0.08 },
+          aftermathLines: [
+            { speaker: '姜维', text: '既已倾粮进兵，唯有速求一决，切忌旷日持久。' },
+          ],
+        },
+      ],
+    },
+    A4_E03_TAZHONG_GARRISON: {
+      id: 'choice_a4_e03',
+      eventId: 'A4_E03_TAZHONG_GARRISON',
+      title: '沓中屯田：清侧与避祸',
+      speaker: '姜维',
+      prompt: '黄皓于成都弄权日盛，廖化、张翼等老将犹在阵前。是上表劾皓、屯田固本，还是暂避沓中、静观其变？',
+      options: [
+        {
+          key: 'curb_huang_hao_and_garrison',
+          label: '表劾黄皓，屯田固本',
+          desc: '联合朝中忠良抑止宦竖，令老将协防汉中险要，朝局大为清明。',
+          flags: {},
+          metrics: { court_stability: 35, huang_hao_influence: -40 },
+          setVeteransIfAlive: true,
+          aftermathLines: [
+            { speaker: '姜维', text: '内去奸佞，外固关隘，诸位老将仍在，我季汉尚有可为。' },
+          ],
+        },
+        {
+          key: 'retreat_to_tazhong_only',
+          label: '避祸沓中，暂缓清侧',
+          desc: '但求避嫌保身，不问成都朝政，朝局与老将协防皆难见起色。',
+          flags: {},
+          metrics: { court_stability: 10, huang_hao_influence: -5 },
+          aftermathLines: [
+            { speaker: '姜维', text: '孤军远屯沓中，只盼朝中勿生内变，且走且看罢。' },
+          ],
+        },
+      ],
+    },
+    A4_E04_JIange_YINPING_MIANZHU: {
+      id: 'choice_a4_e04',
+      eventId: 'A4_E04_JIange_YINPING_MIANZHU',
+      title: '剑阁烽火：护民与弃邑',
+      speaker: '姜维',
+      prompt: '钟会压境剑阁，阴平传警。危急之际，是稳据剑阁先护蜀民并收拢余粮，还是弃守外邑全军后撤？',
+      options: [
+        {
+          key: 'protect_jiange_civilians',
+          label: '据守剑阁，先护蜀民',
+          desc: '护送外邑百姓退入关内并清野存粮，保住民心与最后决战底气。',
+          flags: { civilians_saved: true, a4_e04_civilians_protected: true },
+          metrics: { court_stability: 5, supply_reserve_ratio: 0.05 },
+          aftermathLines: [
+            { speaker: '姜维', text: '但得关隘未破、百姓安然，纵千难万险，亦当护此一脉汉室火种。' },
+          ],
+        },
+        {
+          key: 'abandon_outer_towns',
+          label: '弃守外邑，悉兵退保',
+          desc: '舍弃外邑百姓仓促退守，民心散乱，难以维系大局。',
+          flags: { civilians_saved: false, a4_e04_civilians_protected: false },
+          metrics: {},
+          aftermathLines: [
+            { speaker: '姜维', text: '势迫至此，难顾周全……唯愿城内尚可支撑片刻。' },
+          ],
+        },
+      ],
+    },
+  };
+
+  var METRIC_RULES = {
+    court_stability: { defaultBase: 0, min: 0, max: 100, decimals: 0 },
+    huang_hao_influence: { defaultBase: 100, min: 0, max: 100, decimals: 0 },
+    supply_reserve_ratio: { defaultBase: 0, min: 0, max: 1, decimals: 4 },
+  };
+
+  function applyIfMetricDelta(ss, key, delta, defaultBase, minVal, maxVal, decimals) {
+    if (!ss || !key) return 0;
+    ss.if_metrics = ss.if_metrics || {};
+    var cur = (typeof ss.if_metrics[key] === 'number' && isFinite(ss.if_metrics[key]))
+      ? ss.if_metrics[key]
+      : defaultBase;
+    var next = cur + (Number(delta) || 0);
+    if (typeof minVal === 'number' && next < minVal) next = minVal;
+    if (typeof maxVal === 'number' && next > maxVal) next = maxVal;
+    if (decimals && decimals > 0) {
+      var pow = Math.pow(10, decimals);
+      next = Math.round(next * pow) / pow;
+    }
+    ss.if_metrics[key] = next;
+    return next;
+  }
+
+  function syncCanonicalDeceasedFlags(ss) {
+    if (!ss || !ss.flags) return ss;
+    var pairs = [
+      [['a2_e05_pangtong_deceased'], 'dead_pang_tong'],
+      [['a2_e08_guan_family_deceased', 'dead_guan_family'], 'dead_guan_yu'],
+      [['a2_e09_zhangfei_deceased', 'epitaph_zhang_fei_unlocked'], 'dead_zhang_fei'],
+      [['epitaph_zhao_yun_unlocked'], 'dead_zhao_yun'],
+      [['epitaph_zhuge_liang_unlocked'], 'dead_zhuge_liang'],
+    ];
+    for (var i = 0; i < pairs.length; i++) {
+      var sources = pairs[i][0];
+      var target = pairs[i][1];
+      if (ss.hasFlag(target)) continue;
+      for (var j = 0; j < sources.length; j++) {
+        if (ss.hasFlag(sources[j])) {
+          ss.setFlag(target, true);
+          break;
+        }
+      }
+    }
+    return ss;
+  }
+
   function meetsRequires(evt, ss) {
     var reqs = Array.isArray(evt.requires_flags) ? evt.requires_flags : [];
     for (var i = 0; i < reqs.length; i++) {
@@ -194,7 +390,89 @@
   TSG.StoryFlow = {
     STAGES: STAGES,
     DIALOGUE_STAGES: DIALOGUE_STAGES,
+    EVENT_CHOICES: EVENT_CHOICES,
     lastEpitaphLayout: null,
+
+    getEventChoices: function (eventId) {
+      return (eventId && EVENT_CHOICES[eventId]) ? EVENT_CHOICES[eventId] : null;
+    },
+
+    applyEventChoice: function (eventId, choiceKey, storyState) {
+      var ss = ensureStoryState(storyState);
+      var cfg = this.getEventChoices(eventId);
+      if (!cfg) return { ok: false, reason: 'no_choice_config', storyState: ss };
+      if (ss.hasFlag('choice_applied_' + eventId)) {
+        return { ok: true, skipped: true, choiceKey: ss.flags['choice_' + eventId] || null, storyState: ss };
+      }
+      var opt = null;
+      for (var i = 0; i < cfg.options.length; i++) {
+        if (cfg.options[i] && cfg.options[i].key === choiceKey) {
+          opt = cfg.options[i];
+          break;
+        }
+      }
+      if (!opt) return { ok: false, reason: 'invalid_choice_key', storyState: ss };
+
+      if (opt.flags && typeof opt.flags === 'object') {
+        Object.keys(opt.flags).forEach(function (fk) {
+          ss.setFlag(fk, opt.flags[fk]);
+        });
+      }
+      if (opt.metrics && typeof opt.metrics === 'object') {
+        Object.keys(opt.metrics).forEach(function (mk) {
+          var rule = METRIC_RULES[mk] || { defaultBase: 0, min: -999999, max: 999999, decimals: 0 };
+          applyIfMetricDelta(ss, mk, opt.metrics[mk], rule.defaultBase, rule.min, rule.max, rule.decimals);
+        });
+      }
+      if (opt.setVeteransIfAlive) {
+        if (!ss.hasFlag('dead_jiang_wei')) {
+          ss.setFlag('jiang_wei_alive_check', true);
+          ss.setFlag('jiang_wei_alive', true);
+        }
+        if (!ss.hasFlag('dead_liao_hua')) ss.setFlag('liao_hua_alive', true);
+        if (!ss.hasFlag('dead_zhang_yi')) ss.setFlag('zhang_yi_alive', true);
+      }
+      ss.setFlag('choice_' + eventId, opt.key);
+      ss.setFlag('choice_applied_' + eventId, true);
+      return { ok: true, skipped: false, choiceKey: opt.key, option: opt, storyState: ss };
+    },
+
+    applyWuzhangSupplyChoice: function (gameStateOrStoryState, optKey) {
+      var isGameState = !!(
+        gameStateOrStoryState &&
+        typeof gameStateOrStoryState === 'object' &&
+        typeof gameStateOrStoryState.setFlag !== 'function' &&
+        (
+          Object.prototype.hasOwnProperty.call(gameStateOrStoryState, 'storyState') ||
+          Array.isArray(gameStateOrStoryState.party) ||
+          Object.prototype.hasOwnProperty.call(gameStateOrStoryState, 'choices')
+        )
+      );
+      var ss = isGameState
+        ? ensureStoryState(gameStateOrStoryState.storyState)
+        : ensureStoryState(gameStateOrStoryState);
+      var key = optKey === 'b' ? 'b' : 'a';
+      if (ss.hasFlag('wuzhang_supply_settled')) {
+        return {
+          ok: true,
+          skipped: true,
+          choiceKey: ss.flags.wuzhang_supply_choice || key,
+          ratio: (ss.if_metrics && typeof ss.if_metrics.supply_reserve_ratio === 'number') ? ss.if_metrics.supply_reserve_ratio : 0,
+          storyState: ss,
+        };
+      }
+      var rule = METRIC_RULES.supply_reserve_ratio;
+      var delta = key === 'b' ? 0.20 : 0.05;
+      var ratio = applyIfMetricDelta(ss, 'supply_reserve_ratio', delta, rule.defaultBase, rule.min, rule.max, rule.decimals);
+      ss.setFlag('wuzhang_supply_settled', true);
+      ss.setFlag('wuzhang_supply_choice', key);
+      if (isGameState) {
+        gameStateOrStoryState.storyState = ss.toPlain();
+      }
+      return { ok: true, skipped: false, choiceKey: key, ratio: ratio, storyState: ss };
+    },
+
+    syncCanonicalDeceasedFlags: syncCanonicalDeceasedFlags,
 
     getBeatsByStage: function (evt, stage) {
       if (!evt) return [];
@@ -344,6 +622,10 @@
         if (hasGeneralAliveInGame(gameState, 'zhangyi')) ss.setFlag('zhang_yi_alive', true);
         if (hasRecruitedBrother(gameState, 'zhangfei')) ss.setFlag('recruited_zhangfei', true);
         if (hasRecruitedBrother(gameState, 'guanyu')) ss.setFlag('recruited_guanyu', true);
+        syncCanonicalDeceasedFlags(ss);
+        if (gameState.choices && gameState.choices.wuzhang && !ss.hasFlag('wuzhang_supply_settled')) {
+          this.applyWuzhangSupplyChoice(ss, gameState.choices.wuzhang);
+        }
         gameState.storyState = ss.toPlain();
       }
       return ss;
@@ -457,10 +739,10 @@
       return null;
     },
 
-    executeLiveEvent: function (gameState, eventId, actData) {
+    executeLiveEvent: function (gameState, eventId, actData, opts) {
       var ss = this.syncFromGameState(gameState);
       var targetAct = actData || this.getActiveActData(ss);
-      var res = this.triggerEvent(eventId, ss, targetAct);
+      var res = this.triggerEvent(eventId, ss, targetAct, opts);
       if (res.ok && gameState) {
         ss.setFlag('played_event_' + eventId, true);
         gameState.storyState = ss.toPlain();
@@ -717,7 +999,7 @@
       return eligible;
     },
 
-    triggerEvent: function (eventId, storyState, actData) {
+    triggerEvent: function (eventId, storyState, actData, opts) {
       var evt = this.getEventById(eventId, actData);
       if (!evt) {
         return { ok: false, error: 'event_not_found: ' + eventId };
@@ -725,6 +1007,11 @@
       var ss = ensureStoryState(storyState);
       if (!meetsRequires(evt, ss)) {
         return { ok: false, error: 'requires_flags_unmet: ' + eventId, missing: evt.requires_flags };
+      }
+
+      var choiceResult = null;
+      if (opts && opts.choiceKey) {
+        choiceResult = this.applyEventChoice(evt.id, opts.choiceKey, ss);
       }
 
       var sets = Array.isArray(evt.sets_flags) ? evt.sets_flags : [];
@@ -738,18 +1025,21 @@
         if (ss.completedEvents.indexOf(evt.id) < 0) ss.completedEvents.push(evt.id);
       }
 
-      var ifGateResult = null;
-      if (evt.if_gate_eval === 'ACT4_RESTORE_CHANGAN') {
-        ifGateResult = this.evaluateAct4IfGate(ss);
-        ss.setFlag('if_route_unlocked', ifGateResult.unlocked);
-      }
-
       var cards = extractEpitaphCards(evt);
       for (var ci = 0; ci < cards.length; ci++) {
         ss.unlockEpitaph(cards[ci]);
         if (cards[ci].gallery_flag) ss.setFlag(cards[ci].gallery_flag, true);
       }
       var epitaphUnlocked = cards.length > 0 ? cards[0] : null;
+      syncCanonicalDeceasedFlags(ss);
+
+      var ifGateResult = null;
+      if (evt.if_gate_eval === 'ACT4_RESTORE_CHANGAN') {
+        ifGateResult = this.evaluateAct4IfGate(ss);
+        ss.setFlag('if_route_unlocked', ifGateResult.unlocked);
+        ss.setFlag('if_score_met', ifGateResult.unlocked);
+        ss.setFlag('if_score_below_threshold', !ifGateResult.unlocked);
+      }
 
       return {
         ok: true,
@@ -763,6 +1053,7 @@
         epitaph_cards: cards,
         epitaph_status: evt.epitaph_status || (epitaphUnlocked && epitaphUnlocked.epitaph_status) || null,
         if_gate_result: ifGateResult,
+        choice_result: choiceResult,
         city_id: evt.city_id || null,
         mechanic_tag: evt.mechanic_tag || null,
         slice_id: evt.slice_id || null,

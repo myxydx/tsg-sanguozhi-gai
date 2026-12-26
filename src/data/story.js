@@ -1263,37 +1263,83 @@
     '姜维': 7,
   };
 
+  TSG.DECEASED_SPEAKER_FLAGS = {
+    '张飞': ['dead_zhang_fei', 'a2_e09_zhangfei_deceased', 'epitaph_zhang_fei_unlocked'],
+    '关羽': ['dead_guan_yu', 'dead_guan_family', 'a2_e08_guan_family_deceased'],
+    '庞统': ['dead_pang_tong', 'a2_e05_pangtong_deceased'],
+    '赵云': ['dead_zhao_yun', 'epitaph_zhao_yun_unlocked'],
+    '诸葛亮': ['dead_zhuge_liang', 'epitaph_zhuge_liang_unlocked'],
+  };
+
+  TSG.isSpeakerDeceased = function (speaker, state) {
+    if (!speaker || !state || !state.storyState || !state.storyState.flags) return false;
+    var keys = TSG.DECEASED_SPEAKER_FLAGS[speaker];
+    if (!keys || !keys.length) return false;
+    var flags = state.storyState.flags;
+    for (var i = 0; i < keys.length; i++) {
+      if (flags[keys[i]]) return true;
+    }
+    return false;
+  };
+
   TSG.sanitizeDialogLines = function (lines, state) {
     if (!Array.isArray(lines)) return [];
     if (!state) return lines;
     var chIdx = typeof state.chapterIdx === 'number' ? state.chapterIdx : 0;
     var party = Array.isArray(state.party) ? state.party : [];
     var reserves = Array.isArray(state.reserves) ? state.reserves : [];
+    var roster = party.concat(reserves);
     var rosterNames = {};
-    party.concat(reserves).forEach(function (g) {
+    roster.forEach(function (g) {
       if (g && g.name) rosterNames[g.name] = true;
     });
     var st = party.find(function (g) { return g && g.id === state.strategistId; }) ||
       party.find(function (g) { return g && g.id === 'liubei'; }) ||
       party[0];
-    var fallbackName = (st && st.name) ? st.name : '刘备';
+    var defaultFallback = (st && st.name) ? st.name : '刘备';
     var nonInitialChecks = ['诸葛亮', '庞统', '赵云', '姜维', '黄忠', '马超', '魏延', '简雍'];
+
+    function pickAliveFallback(excludedSpeaker) {
+      var candidates = [
+        defaultFallback,
+        '刘备',
+        '姜维',
+      ].concat(roster.map(function (g) { return g && g.name ? g.name : ''; }));
+      for (var i = 0; i < candidates.length; i++) {
+        var name = candidates[i];
+        if (!name || name === excludedSpeaker) continue;
+        if (TSG.isSpeakerDeceased(name, state)) continue;
+        var mCh = TSG.LATE_JOIN_MIN_CHAPTER[name];
+        if (typeof mCh === 'number' && chIdx < mCh && !rosterNames[name]) continue;
+        return name;
+      }
+      if (chIdx >= 7 && excludedSpeaker !== '姜维' && !TSG.isSpeakerDeceased('姜维', state)) {
+        return '姜维';
+      }
+      return '军中参谋';
+    }
+
+    function rewriteSelfRef(fromSpeaker, toSpeaker, text) {
+      var out = String(text || '');
+      if (fromSpeaker === toSpeaker) return out;
+      if (fromSpeaker === '诸葛亮') out = out.replace(/亮/g, '某');
+      else if (fromSpeaker === '关羽') out = out.replace(/关某|云长/g, '某');
+      else if (fromSpeaker === '张飞') out = out.replace(/俺老张|俺张飞/g, '末将');
+      else if (fromSpeaker === '赵云') out = out.replace(/子龙/g, '某');
+      else if (fromSpeaker === '庞统') out = out.replace(/士元/g, '某');
+      return out;
+    }
 
     return lines.map(function (ln) {
       if (!ln || typeof ln !== 'object') return ln;
       var sp = ln.speaker || '';
+      var deceased = TSG.isSpeakerDeceased(sp, state);
       var minCh = TSG.LATE_JOIN_MIN_CHAPTER[sp];
       var notInRoster = nonInitialChecks.indexOf(sp) >= 0 && !rosterNames[sp];
       var tooEarly = typeof minCh === 'number' && chIdx < minCh && !rosterNames[sp];
-      if (notInRoster || tooEarly) {
-        var newSpeaker = fallbackName;
-        if (newSpeaker === sp || (typeof TSG.LATE_JOIN_MIN_CHAPTER[newSpeaker] === 'number' && chIdx < TSG.LATE_JOIN_MIN_CHAPTER[newSpeaker] && !rosterNames[newSpeaker])) {
-          newSpeaker = '刘备';
-        }
-        var newText = String(ln.text || '');
-        if (sp === '诸葛亮' && newSpeaker !== '诸葛亮') {
-          newText = newText.replace(/亮/g, '某');
-        }
+      if (deceased || notInRoster || tooEarly) {
+        var newSpeaker = pickAliveFallback(sp);
+        var newText = rewriteSelfRef(sp, newSpeaker, ln.text);
         return Object.assign({}, ln, { speaker: newSpeaker, text: newText });
       }
       return ln;

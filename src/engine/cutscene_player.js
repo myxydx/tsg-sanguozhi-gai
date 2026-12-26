@@ -132,6 +132,9 @@
     },
 
     syncCutsceneFlags: function (gameState) {
+      if (gameState && TSG.StoryFlow && typeof TSG.StoryFlow.syncFromGameState === 'function') {
+        TSG.StoryFlow.syncFromGameState(gameState);
+      }
       var ss = getStoryState(gameState);
       if (!gameState) return ss;
       ss.setFlag('act_1_start', true);
@@ -146,7 +149,10 @@
         ss.setFlag('xuzhou_dispersed', true);
       }
       if (ownsTown(gameState, 'jingzhou')) ss.setFlag('jingzhou_stabilized', true);
-      if (ownsTown(gameState, 'hanzhong')) ss.setFlag('hanzhong_secured', true);
+      if (ownsTown(gameState, 'hanzhong') || ss.hasFlag('a2_e06_hanzhong_secured')) ss.setFlag('hanzhong_secured', true);
+      if (ss.hasFlag('act3_cleared') || (typeof gameState.chapterIdx === 'number' && gameState.chapterIdx >= 7)) {
+        ss.setFlag('act_4_start', true);
+      }
 
       // EV_10 完成后，同步互斥结局判定标志 if_score_met / if_score_below_threshold
       if (ss.hasFlag('ev_10_done')) {
@@ -230,6 +236,9 @@
         gameState.recruitedBrothers.oathDone = true;
         ss.setFlag('a1_e01_prologue_done', true);
         ss.setFlag('a1_e02_guan_zhang_recruited', true);
+      }
+      if (scene.id === 'EV_10') {
+        ss.setFlag('dead_zhuge_liang', true);
       }
       if (scene.id === 'EV_12') {
         ss.setFlag('if_route_unlocked', true);

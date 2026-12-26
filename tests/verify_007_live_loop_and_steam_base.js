@@ -245,6 +245,10 @@ function main() {
     // Make sure historical path runs first by keeping IF conditions unmet
     const fired = env.TSG.Game.checkAndTriggerStoryFlow({ trigger: 'manual' });
     if (!fired) break;
+    // TASK-19.3-WIRE: 5 events open strategicChoice; select option 1 (unmet historical path)
+    if (env.TSG.Game.scene === 'strategicChoice' && env.TSG.Game.choiceInfo) {
+      env.TSG.Game.applyStrategicChoice(1);
+    }
     totalFired++;
     while (env.TSG.Game.banterQueue && env.TSG.Game.banterQueue.length > 0) env.TSG.Game.advanceBanterOverlay();
     while (env.TSG.Game.storyEpitaphQueue && env.TSG.Game.storyEpitaphQueue.length > 0) env.TSG.Game.dismissStoryEpitaph();
