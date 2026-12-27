@@ -217,7 +217,7 @@ function main() {
     gearBag: [],
   });
   const initCounts = TSG.Roster.getCounts(fresh);
-  assert.strictEqual(initCounts.total, 244, '将录总量必须恢复至完整 244 人库');
+  assert.strictEqual(initCounts.total, 261, '将录包含原 244 人与增补 17 人');
   assert.strictEqual(initCounts.seen, 1, '新开局仅刘备已收录');
   assert.strictEqual(TSG.Roster.getStatusBadge(fresh, 'liubei').label, '已招募');
   assert.strictEqual(TSG.Roster.getStatusBadge(fresh, 'guanyu'), null, '未出场关羽无徽章');
@@ -230,7 +230,7 @@ function main() {
   assert.strictEqual(listInit[0].id, 'liubei');
   const rCtx = makeTracingCtx();
   TSG.ChronicleUI.render(rCtx, 960, 640, R, fresh);
-  assert.ok(rCtx._texts.some((t) => t.text.includes('1/244')), '页签/顶栏必须显示 1/244');
+  assert.ok(rCtx._texts.some((t) => t.text.includes('1/261')), '页签/顶栏必须显示 1/261');
   assert.ok(rCtx._texts.some((t) => t.text.includes('已招募')), '详情必须显示已招募状态');
   assert.ok(!rCtx._texts.some((t) => t.text.includes('荀攸') || t.text.includes('关羽')), '未出场武将绝不得暴露');
 

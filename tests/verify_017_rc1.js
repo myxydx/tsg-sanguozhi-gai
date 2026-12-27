@@ -5,7 +5,7 @@
  *  17.1 支线合并（reed_lake.js / workshop.js / huangyueying & tianchou 头像 / Save.normalize 迁移 / 军师特性）
  *  17.2 广宗雷劫防御修复（全防 vs 无防 / 单人防御 / 混乱跳过 / 护盾 1T/2T 顺序 / 连续双雷 / 张角退场无雷伤）
  *  17.3 周瑜单体&群体反灼火帅豁免、虎牢关吕布半血锁定预告、五丈原司马懿重整提示、阵型预览区分物防与计耗、15 文件 P0=0
- *  17.4 剑阁方向提示、石印原地重试、装备双维预览、山果选将预览、184 城池群像全覆盖（184/184）、羁绊储备审计
+ *  17.4 剑阁方向提示、石印原地重试、装备双维预览、山果选将预览、201 城池群像全覆盖（201/201）、羁绊储备审计
  *  红线：src/ 与 preview/ 零 fetch / 零 getImageData
  */
 
@@ -293,7 +293,7 @@ function main() {
   assert.strictEqual(ta.filesScanned.length, 15);
   assert.strictEqual(ta.summary.p0Count, 0, `Expected 0 P0 findings across all 15 files, got ${ta.summary.p0Count}`);
 
-  // ── 17.4 · 剑阁方向提示、石印原地重试、装备双维预览、山果选将、184 群像全覆盖、羁绊审计 ──
+  // ── 17.4 · 剑阁方向提示、石印原地重试、装备双维预览、山果选将、201 群像全覆盖、羁绊审计 ──
   assert.ok(TSG.DUNGEONS.jiange_pass.introDialog.some((d) => d.text.includes('东面') && d.text.includes('北面')), 'Jiange Pass intro must give directional hint');
 
   // 石印原地重试不退出石祠
@@ -322,7 +322,7 @@ function main() {
   const pvFan = TSG.previewEquipStats(zgl, 'weapon', 'yuyushan', 0, tcState);
   assert.ok(pvFan && pvFan.stratDelta > 0 && pvFan.physDelta < 0, `Expected fan vs halberd dual delta, got ${JSON.stringify(pvFan)}`);
 
-  // 184 城池群像全覆盖（未见者优先，重复入城可覆盖 184/184）
+  // 201 城池群像全覆盖（未见者优先，重复入城可覆盖 201/201）
   const covState = TSG.Save.normalize({ party: [TSG.createGeneral('liubei', 10)], reserves: [], townOwners: {}, rosterSeen: {}, townVisitCounts: {} });
   const visitedIds = new Set();
   for (const tid of Object.keys(TSG.TOWNS)) {
@@ -338,7 +338,7 @@ function main() {
       if (added === 0 && rep > 0) break;
     }
   }
-  assert.strictEqual(visitedIds.size, 184, `Expected 184/184 town roster NPC coverage, got ${visitedIds.size}`);
+  assert.strictEqual(visitedIds.size, 201, `Expected 201/201 town roster NPC coverage, got ${visitedIds.size}`);
 
   // 羁绊审计
   const rivalAudit = TSG.getBattleRivalDialogueAudit();
@@ -390,7 +390,7 @@ function main() {
     branch_merge: 'reed_lake + workshop + portraits + Save.normalize OK',
     guangzong_thunder: `none=${lossNone}, all=${lossAll}, single=${lOne.join('/')}, sh1=${lossSh1}, sh2=${lossSh2}`,
     text_audit_15_files: `P0=${ta.summary.p0Count}, P1=${ta.summary.p1Count}`,
-    town_npc_coverage: `${visitedIds.size}/184`,
+    town_npc_coverage: `${visitedIds.size}/201`,
     rival_audit: rivalAudit,
     equip_preview: pvFan,
   }));

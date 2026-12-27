@@ -2335,6 +2335,18 @@
       var afterPost = function () {
         var prevChIdx = self.state.chapterIdx || 0;
         var outcome = self.syncChapterProgress(false);
+        // P0-1: 推进至第 2 章（广宗已破）后自动开通官驿传送
+        if (self.state.chapterIdx >= 1) {
+          self.state.fastTravelUnlocked = true;
+          if (self.state.storyState && self.state.storyState.flags) {
+            self.state.storyState.flags.fast_travel_unlocked = true;
+          } else if (TSG.StoryState && TSG.StoryState.normalize) {
+            var ssFt = TSG.StoryState.normalize(self.state.storyState);
+            ssFt.setFlag('fast_travel_unlocked', true);
+            self.state.storyState = ssFt.toPlain();
+          }
+        }
+
         if (TSG.Save) TSG.Save.save('auto', self.state);
         if (outcome === 'victory') {
           return;
@@ -2351,19 +2363,7 @@
           }
           return;
         }
-        // P0-1: 推进至第 2 章（广宗已破）后自动开通官驿传送
-      if (this.state.chapterIdx >= 1) {
-        this.state.fastTravelUnlocked = true;
-        if (this.state.storyState && this.state.storyState.flags) {
-          this.state.storyState.flags.fast_travel_unlocked = true;
-        } else if (TSG.StoryState && TSG.StoryState.normalize) {
-          var ssFt = TSG.StoryState.normalize(this.state.storyState);
-          ssFt.setFlag('fast_travel_unlocked', true);
-          this.state.storyState = ssFt.toPlain();
-        }
-      }
-
-      var owned = Object.keys(TSG.TOWNS).filter(function (k) {
+        var owned = Object.keys(TSG.TOWNS).filter(function (k) {
           return TSG.Game.state.townOwners[k] === 'shu';
         }).length;
         var total = Object.keys(TSG.TOWNS).length;

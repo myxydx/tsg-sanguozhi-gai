@@ -318,6 +318,27 @@
   var _cacheById = null;
   var _cacheByName = null;
 
+  // 补录云端武将史中原名册未收的十七人，不改变旧条目次序。
+  EXT_ROWS.push(
+    ["chendeng","陈登","字元龙","qun","L3","SGZ","第3-5章","下邳淮浦","治广陵，兴水利，守郡有方。","arch_civil_official"],
+    ["yanyan","严颜","巴郡太守","shu","L2","SGZ","第6-7章","巴郡临江","守江州，为张飞所擒，临难不屈。","arch_general_heavy"],
+    ["guanxing","关兴","字安国","shu","L2","SGZ","第6-8章","河东解县","关羽之子，少有令问，为诸葛亮所器重。","arch_general_heavy"],
+    ["huojun","霍峻","字仲邈","shu","L2","SGZ","第6-7章","南郡枝江","以少守葭萌，拒敌经年。","arch_general_heavy"],
+    ["xizheng","郤正","字令先","shu","L3","SGZ","第9-10章","河南偃师","任蜀汉秘书令，蜀亡后随刘禅东迁。","arch_civil_official"],
+    ["lvyi","吕乂","字季阳","shu","L3","SGZ","第7-9章","南阳","历任郡县，治事严整，后为尚书令。","arch_civil_official"],
+    ["furong","傅肜","义阳将领","shu","L2","SGZ","第6-7章","义阳","夷陵兵败，率部断后，力战而死。","arch_general_heavy"],
+    ["liuyin","柳隐","字休然","shu","L2","SGZ","第8-10章","蜀郡成都","守黄金围拒钟会。","arch_general_heavy"],
+    ["zhangshao","张绍","西乡侯","shu","L3","SGZ","第8-10章","涿郡","张飞次子，袭西乡侯，历任侍中、尚书。","arch_civil_official"],
+    ["liaoli","廖立","字公渊","shu","L3","SGZ","第6-7章","武陵临沅","武陵人，曾任长沙太守。","arch_civil_official"],
+    ["caozhi","曹植","字子建","wei","L3","SGZ","第4-7章","沛国谯县","曹操之子，建安文士，后封陈王。","arch_civil_official"],
+    ["caochun","曹纯","字子和","wei","L2","SGZ","第4-5章","沛国谯县","统领虎豹骑，随曹操南北征战。","arch_general_heavy"],
+    ["feiyao","费曜","后将军","wei","L2","SGZ","第7-9章","陇右守将","久守陇右，参与西线战事。","arch_general_heavy"],
+    ["simalang","司马朗","字伯达","wei","L3","SGZ","第3-6章","河内温县","司马懿长兄，历任地方官，卒于军中。","arch_civil_official"],
+    ["wuyan","吾彦","字士则","wu","L2","SGZ","第8-10章","吴郡吴县","出身寒微，曾任建平太守，镇守江防。","arch_general_heavy"],
+    ["taohuang","陶璜","字世英","wu","L3","SGZ","第8-10章","丹阳秣陵","久镇交州，历仕吴、晋。","arch_civil_official"],
+    ["weiguan","卫瓘","字伯玉","jin","L3","PEIZHU","第9-10章","河东安邑","随军伐蜀，参与平定钟会之乱。","arch_civil_official"]
+  );
+
   // Task 18.11 · 首批 8 位核心将领《三国志》《华阳国志》正史定论与裴松之注（严格标注出处）
   var ROSTER_HIST_QUOTES = {
     liubei: {
@@ -369,6 +390,12 @@
       peiNote: '',
     },
   };
+  // 保留原有引文。云端资料含转述，另标为摘编，不当作逐字引文。
+  for(const [id,life] of Object.entries(TSG.RosterLives||{})){
+    if(life.histQuote)Object.assign(ROSTER_HIST_QUOTES[id]||={},{
+      histQuote:life.histQuote,source:life.source
+    });
+  }
   TSG.ROSTER_HIST_QUOTES = ROSTER_HIST_QUOTES;
 
   function buildCatalog() {
@@ -452,6 +479,25 @@
       byName[extObj.name] = extObj;
     }
 
+    // 风物志按阵营讲述用兵环境，勿把军中通例写作个人事迹。
+    const fieldNotes = {
+      shu:'蜀道多栈阁，转粮须分段接运。山道狭处，步卒据险，弩手隔谷相援。',
+      wei:'中原平野，屯田与转运相济。步卒持阵，骑兵远出侦察，护卫粮道。',
+      wu:'江东水网纵横。舟师运兵，登岸后还须步卒扼守津渡。',
+      yellow:'乡里聚众，随行粮械多取给当地。步众结队而行，凭乡道沟渠自守。',
+      dong:'凉州山川相间，骑队行远，须先寻水草，再定营地。',
+      yuan:'河北平野利于驰突。骑兵可掩护两翼，辎重仍须沿大道前行。',
+      qun:'州郡各守一方。守城以弓弩控远，出城则需步骑接应。',
+      jin:'伐吴须水陆并进。舟师沿江东下，步骑分道控制沿岸要地。'
+    };
+    for(const entry of list){
+      const life=TSG.RosterLives?.[entry.id];
+      if(life)Object.assign(entry,life);
+      else if(TSG.RosterLives){
+        entry.isFieldNote=true;
+        entry.bioLong=entry.bioShort+'　兵种考据：'+fieldNotes[entry.faction];
+      }
+    }
     _cacheList = list;
     _cacheById = byId;
     _cacheByName = byName;

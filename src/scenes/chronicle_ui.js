@@ -24,9 +24,63 @@
       this.rosterTierFilter = 'ALL';
       this.rosterFactionFilter = 'ALL';
       this.rosterDetailMode = 'bio';
+      this.lifeEntry=null;
       this.achScroll = 0;
       this.activeNote = null;
       this.activeHubrisDiagram = false;
+    },
+
+    // 右侧卡片固定 482 × 336，切人回到传首。分行按中文全角字宽留余量。
+    lifePages: function(entry){
+      if(this.lifeEntry===entry)return this.pages;
+      this.lifeEntry=entry;
+      this.lifePage=0;
+      const wrap=(text,n)=>{
+        const lines=[];
+        while(text){
+          let end=n;
+          while(end>1&&text.length>n&&('，。！？：、；）”》'.includes(text[end])||'“（《'.includes(text[end-1])))end--;
+          lines.push(text.slice(0,end));text=text.slice(end);
+        }
+        return lines;
+      };
+      const pages=[],note=wrap(entry.historianNote,29);
+      const size=note.length?Math.floor((336-150-46-note.length*19)/21):7;
+      function paginate(title,text,hist){
+        const lines=wrap(text,29);
+        while(lines.length)pages.push({title,hist,lines:lines.splice(0,size),note:note.length?note:null});
+      }
+      paginate(entry.isFieldNote?'阵营风物志':['chengyuanzhi','dengmao'].includes(entry.id)?'人物小传 · 故事演绎':'生平小传',entry.bioLong,false);
+      const q=TSG.ROSTER_HIST_QUOTES?.[entry.id];
+      if(q?.histQuote)paginate('史料摘编 · '+q.source,q.histQuote,true);
+      return this.pages=pages;
+    },
+
+    turnLife: function(entry,step){
+      const pages=this.lifePages(entry);
+      this.lifePage=(this.lifePage+step+pages.length)%pages.length;
+      this.rosterDetailMode=pages[this.lifePage].hist?'hist':'bio';
+    },
+
+    drawLife: function(ctx,ren,entry,x,y,w,h){
+      const pages=this.lifePages(entry),p=pages[this.lifePage];
+      ren.drawText(ctx,p.title,x+18,y+122,'#e8c57b',14,'left',true);
+      p.lines.forEach((line,i)=>ren.drawText(ctx,line,x+18,y+150+i*21,'#f1e8d8',14));
+      if(p.note){
+        const top=y+h-16-p.note.length*19-26;
+        ctx.fillStyle='#372c1b';ctx.fillRect(x+14,top,w-28,y+h-12-top);
+        ctx.fillStyle='#c29a51';ctx.fillRect(x+14,top,3,y+h-12-top);
+        ren.drawText(ctx,'史官简评',x+26,top+6,'#f4cc7a',13,'left',true);
+        p.note.forEach((line,i)=>ren.drawText(ctx,line,x+26,top+26+i*19,'#ebd2a6',13));
+      }
+      if(pages.length===1)return;
+      ren.drawText(ctx,(this.lifePage+1)+' / '+pages.length,x+w-114,y+124,'#e8c57b',12,'right');
+      for(const step of [-1,1]){
+        const left=x+w-(step===1?58:106);
+        ctx.strokeStyle='#94723e';ctx.strokeRect(left,y+116,44,26);
+        ren.drawText(ctx,step===1?'下页':'上页',left+22,y+122,'#ffdc93',13,'center');
+        TSG.UIHitbox?.register('life_'+step,left,y+114,44,30,()=>this.turnLife(entry,step));
+      }
     },
 
     setRosterFilter: function (tier, faction) {
@@ -513,6 +567,10 @@
           ctx.moveTo(rdx + 18, rdy + 112);
           ctx.lineTo(rdx + rdw - 18, rdy + 112);
           ctx.stroke();
+          if(curR.bioLong){
+            this.drawLife(ctx,ren,curR,rdx,rdy,rdw,rdh);
+          }else{
+          this.lifeEntry=null;
           var srcStr = srcLabelMap[curR.histSource] || '《三国志》';
           var hQuote = (curR.sgzQuote || curR.hygzQuote || curR.peiNote)
             ? curR
@@ -552,12 +610,15 @@
           } else {
             ren.drawText(ctx, '正史简传（' + srcStr + (curR.origin ? (' · ' + curR.origin) : '') + '）：', rdx + 18, rdy + 124, '#C8A252', 13, 'left', true);
             ren.drawWrappedText(ctx, curR.bioShort || curR.bio || '史册略载其名。', rdx + 18, rdy + 150, rdw - 36, 24, '#E6DEC8', 14, false);
+            var note=TSG.characterNotes?.[curR.id];
+            if(note&&rdh>237)ren.drawText(ctx,'人物札记 · '+note.split('。')[0].slice(0,22)+'…  [J]',rdx+18,rdy+rdh-52,'#dfc28b',12);
             if (hasHistQuotes) {
               ren.drawText(ctx, '提示：按 Enter 或点击右上角查阅《三国志》定论与裴注', rdx + 18, rdy + rdh - 26, '#A89F8D', 11, 'left', false);
             }
           }
+          }
         }
-        ren.drawText(ctx, '↑/↓ / 滚轮 浏览   点击层级/势力筛选   ←/→ 切页签   H / Esc 收卷   已收录 ' + rosterCounts.seen + '/' + rosterCatalogTotal, W / 2, by + bh - 34, '#B8B09A', 12, 'center');
+        ren.drawText(ctx, '↑↓ 浏览　确认翻页　点击层级/势力筛选   ←/→ 切页签   H / Esc 收卷   已收录 ' + rosterCounts.seen + '/' + rosterCatalogTotal, W / 2, by + bh - 34, '#B8B09A', 12, 'center');
       } else if (this.tab === 'achievements') {
         var achStats = (state && state.stats) || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0 };
         var achUlk = (state && state.unlockedAchievements) || {};
@@ -710,7 +771,9 @@
           else if (action === 'pageUp') { this.rosterIdx = (this.rosterIdx - 9 + rEntries.length) % rEntries.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
           else if (action === 'pageDown') { this.rosterIdx = (this.rosterIdx + 9) % rEntries.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
           else if (action === 'confirm') {
-            this.rosterDetailMode = (this.rosterDetailMode === 'hist') ? 'bio' : 'hist';
+            const selected=rEntries[this.rosterIdx];
+            if(selected?.bioLong)this.turnLife(selected,1);
+            else this.rosterDetailMode = (this.rosterDetailMode === 'hist') ? 'bio' : 'hist';
             if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
           }
         }
