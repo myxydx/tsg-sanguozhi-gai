@@ -364,7 +364,7 @@ function main() {
   // ── 16.4 · 9 文件文案扫描 P0=0、P1=2（由 18 降至 2）+ 底层视角与 A4_E05A/B 核查 ──
   execFileSync(process.execPath, [path.join(ROOT, 'tools', 'scan_text_audit.js')], { cwd: ROOT, stdio: 'pipe' });
   const ta = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'reports', 'text_audit_latest.json'), 'utf8'));
-  assert.strictEqual(ta.filesScanned.length, 15);
+  assert.strictEqual(ta.filesScanned.length, 17);
   assert.strictEqual(ta.summary.p0Count, 0);
   assert.strictEqual(ta.summary.byFile['src/data/story.js'].p1, 2, 'Expected story.js to retain only 2 verbatim quotes');
   assert.strictEqual(ta.summary.byFile['src/data/town_roster_npcs.js'].total, 0);

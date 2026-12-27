@@ -290,7 +290,7 @@ function main() {
   // 15 文件文案扫描 P0 = 0
   execFileSync(process.execPath, [path.join(ROOT, 'tools', 'scan_text_audit.js')], { cwd: ROOT, stdio: 'pipe' });
   const ta = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'reports', 'text_audit_latest.json'), 'utf8'));
-  assert.strictEqual(ta.filesScanned.length, 15);
+  assert.strictEqual(ta.filesScanned.length, 17);
   assert.strictEqual(ta.summary.p0Count, 0, `Expected 0 P0 findings across all 15 files, got ${ta.summary.p0Count}`);
 
   // ── 17.4 · 剑阁方向提示、石印原地重试、装备双维预览、山果选将、201 群像全覆盖、羁绊审计 ──
