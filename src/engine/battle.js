@@ -853,6 +853,11 @@
       return ' 【卧龙凤雏】引动天候转为「' + nw.name + '」，士气+8！';
     },
 
+    openingAttackScale: function () {
+      return this.isSiege && !this.isBranch && this.townId === 'hanzhong' &&
+        this.difficulty?.id === 'epic' && this.turnNum >= 1 && this.turnNum <= 2 ? 0.89 : 1;
+    },
+
     getDifficulty: function () {
       var id = (this.state && this.state.difficulty) || (TSG.SETTINGS && TSG.SETTINGS.difficulty) || 'normal';
       var map = TSG.DIFFICULTIES || {};
@@ -1485,6 +1490,7 @@
       // 难度与章节双防缩放（野外新手期柔和缩放；攻城与地宫读取 P3-4 声明式分段表）
       var isWild = !this.isSiege && !this.dungeonId;
       var diffAtk = (this.balanceTuning && this.balanceTuning.enemyAtk) ? this.balanceTuning.enemyAtk : ((this.difficulty && this.difficulty.enemyAtk) || 1);
+      if (side === 'enemy') diffAtk *= this.openingAttackScale();
       if (side === 'enemy' && diffAtk && diffAtk !== 1) {
         if (isWild && attacker.lv <= 3) {
           atkBase *= 1 + (diffAtk - 1) * 0.75;
@@ -2712,7 +2718,7 @@
               var mTakenR = (TSG.Buffs && TSG.Buffs.getModifiers) ? (TSG.Buffs.getModifiers(self.state).allyMagicTakenMult || 1) : 1;
               var stTraitR = (self.getStrategist && TSG.getStrategistTrait) ? TSG.getStrategistTrait(self.getStrategist()) : null;
               if (stTraitR && stTraitR.id === 'zhonghu') mTakenR *= 0.88;
-              var d = Math.floor((140 + caster.lv * 16) * mult * alResMult * mTakenR * (0.85 + Math.random() * 0.25));
+              var d = Math.floor((140 + caster.lv * 16) * self.openingAttackScale() * mult * alResMult * mTakenR * (0.85 + Math.random() * 0.25));
               if (al.id === 'jiangwei') d = Math.floor(d * 0.85);
               if (self.getUnitRow(al, 'ally') === 'mid') d = Math.floor(d * 0.95);
               if (self.shieldTurns > 0) d = Math.floor(d * 0.55);
@@ -2787,7 +2793,7 @@
             var mTakenS = (TSG.Buffs && TSG.Buffs.getModifiers) ? (TSG.Buffs.getModifiers(self.state).allyMagicTakenMult || 1) : 1;
             var stTraitS = (self.getStrategist && TSG.getStrategistTrait) ? TSG.getStrategistTrait(self.getStrategist()) : null;
             if (stTraitS && stTraitS.id === 'zhonghu') mTakenS *= 0.88;
-            var dmg = Math.floor((190 + caster.lv * 22) * mult * wModF * al2ResMult * mTakenS * (0.88 + Math.random() * 0.24));
+            var dmg = Math.floor((190 + caster.lv * 22) * self.openingAttackScale() * mult * wModF * al2ResMult * mTakenS * (0.88 + Math.random() * 0.24));
             if (al2.id === 'jiangwei') dmg = Math.floor(dmg * 0.85);
             if (self.getUnitRow(al2, 'ally') === 'mid') dmg = Math.floor(dmg * 0.95);
             if (self.shieldTurns > 0) dmg = Math.floor(dmg * 0.55);

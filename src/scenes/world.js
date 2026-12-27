@@ -797,7 +797,8 @@
       }
 
       if (this.mode === 'menu') {
-        var len = 7;
+        var front = TSG.Game.optionalFront?.() || [];
+        var len = 7 + front.length;
         if (action === 'up') { this.menuIdx = (this.menuIdx - 1 + len) % len; TSG.Audio.playSFX('cursor'); }
         else if (action === 'down') { this.menuIdx = (this.menuIdx + 1) % len; TSG.Audio.playSFX('cursor'); }
         else if (action === 'cancel') { this.mode = 'explore'; TSG.Audio.playSFX('cancel'); }
@@ -852,6 +853,15 @@
             this.subIdx = 0;
           } else if (this.menuIdx === 6) {
             TSG.Game.goTitle();
+          } else if(front[this.menuIdx-7]){
+            const id=front[this.menuIdx-7];
+            this.mode='explore';
+            if(id==='finale'){TSG.Game.finishCampaign();return;}
+            this.prevX=this.state.playerX;
+            this.prevY=this.state.playerY;
+            this.pendingTown=TSG.TOWNS[id];
+            this.confirmIdx=0;
+            this.mode='siegeConfirm';
           }
         }
       }
@@ -1078,6 +1088,7 @@
         if (!rbHud.guanyu) missB.push('关羽(涿郡)');
         if (missB.length > 0) targetNames = '结识' + missB.join('/');
       }
+      if(TSG.Game.optionalFront?.().length)targetNames=TSG.Game.optionalFront().includes('finale')?'行军菜单 · 终章或三城挑战':'行军菜单 · 三城挑战';
       if (targetNames.length > 20) targetNames = targetNames.slice(0, 19) + '…';
       // Task 13.7 · 顶部精简（去除彩色敌情条与冗杂按键提示）
       ren.drawText(ctx, '第' + ch.num + '章·' + ch.year + ' ' + ch.title, 18, 17, C.gold, 13, 'left', true);
@@ -1140,8 +1151,11 @@
       if (this.mode === 'menu') {
         var selfWm = this;
         var wMenuItems = ['队伍状态', '装备换装(6格)', '野外恢复(4SP)', '切换阵型', '快速存档', '读取存档', '返回标题'];
+        for(const id of TSG.Game.optionalFront?.()||[]){
+          wMenuItems.push(id==='finale'?'终章 · 剑阁抉择':'挑战 · '+TSG.TOWNS[id].name);
+        }
         if (this.menuIdx >= wMenuItems.length) this.menuIdx = 0;
-        ren.drawMenu(ctx, 20, 62, 236, 268, wMenuItems, this.menuIdx, {
+        ren.drawMenu(ctx, 20, 62, 236, 30 + 34*wMenuItems.length, wMenuItems, this.menuIdx, {
           lineH: 34, size: 15, hitboxPrefix: 'world_menu',
           onItemHover: function (i) { selfWm.menuIdx = i; },
           onItemClick: function (i) { selfWm.menuIdx = i; selfWm.handleKey('confirm'); },

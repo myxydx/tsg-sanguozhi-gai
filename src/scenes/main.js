@@ -1484,6 +1484,49 @@
       this.showChapterCard(TSG.CHAPTERS[0], null);
     },
 
+    // 以旧档已有的战果为准。挑战不补占城、不推进章节、不另发奖励。
+    optionalFront: function () {
+      var st=this.state, f=st?.storyState?.flags;
+      if(st?.townOwners?.wuzhang!=='shu'||!f?.ev_10_done||!f.act3_cleared)return [];
+      var ids=['changan','xuchang','jianye'].filter(id=>st.townOwners[id]!=='shu');
+      if(!f.ending_reached&&!f.ev_11_done&&!f.ev_12_done)ids.unshift('finale');
+      return ids;
+    },
+
+    finishCampaign: function () {
+      if(!this.optionalFront().includes('finale')||this.scene!=='world')return false;
+      const st=this.state;
+      const finish=()=>{
+        const f=st.storyState.flags;
+        if(!f.ending_reached||!!f.ev_11_done===!!f.ev_12_done)return;
+        f.postgame_complete=true;
+        this.scene='victory';
+        this.epilogueIdx=0;
+        TSG.checkAchievements?.(st);
+        TSG.Save?.save('auto',st);
+        TSG.Audio?.playBGM('epilogue');
+      };
+      this.runStoryCheckpoint('A4_E06','wuzhang',true,finish);
+      return true;
+    },
+
+    runStoryCheckpoint: function (through,townId,ending,finish) {
+      let previous=null;
+      const next=()=>{
+        const context={trigger:'siegeCheckpoint',through,townId};
+        const hit=TSG.StoryFlow.findLiveEventForContext(this.state,context);
+        if(hit&&hit.event.id!==previous){
+          previous=hit.event.id;
+          this.checkAndTriggerStoryFlow(context,next);
+          return;
+        }
+        if(ending&&this.state.storyState.flags.if_gate_check&&
+           TSG.CutscenePlayer?.playEndingIfReady(this.state,finish))return;
+        finish();
+      };
+      next();
+    },
+
     syncChapterProgress: function (showCard) {
       var prevIdx = this.state.chapterIdx || 0;
       var prevClear = null;
@@ -1735,7 +1778,8 @@
       this.storyEpitaphQueue = list.slice();
       this.afterStoryEpitaph = afterFn || null;
       this._epitaphPrevBgm = (TSG.Audio && TSG.Audio.bgmName) ? TSG.Audio.bgmName : 'world';
-      if (TSG.Audio && TSG.Audio.playBGM) TSG.Audio.playBGM('epitaph');
+      if(TSG.Audio?.playEpitaph)TSG.Audio.playEpitaph();
+      else if (TSG.Audio && TSG.Audio.playBGM) TSG.Audio.playBGM('epitaph');
       if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_seal');
       return true;
     },
@@ -1747,7 +1791,7 @@
       if (this.storyEpitaphQueue.length === 0) {
         var prevB = this._epitaphPrevBgm || 'world';
         this._epitaphPrevBgm = null;
-        if (TSG.Audio && TSG.Audio.playBGM) TSG.Audio.playBGM(prevB);
+        if(TSG.Audio?.bgmName==='epitaph')TSG.Audio.playBGM(prevB);
         var cb = this.afterStoryEpitaph;
         this.afterStoryEpitaph = null;
         if (cb) cb();
@@ -2247,6 +2291,12 @@
           return;
         }
         if (result.isSiege && result.townId) {
+          if(['changan','xuchang','jianye'].includes(result.townId)&&this.state.townOwners[result.townId]==='shu'){
+            this.scene='world';
+            TSG.WorldScene.enter(this.state);
+            this.syncWorldBGM();
+            return;
+          }
           TSG.EventStage?.after(this.state,result.townId);
           this.state.townOwners[result.townId] = 'shu';
           this.state.lastTownId = result.townId;
@@ -2355,7 +2405,10 @@
       var self = this;
       var afterPost = function () {
         var prevChIdx = self.state.chapterIdx || 0;
-        var outcome = self.syncChapterProgress(false);
+        const extra=['changan','xuchang','jianye'].includes(town.id);
+        const pending=extra&&self.optionalFront().some(id=>id!=='finale');
+        var outcome = extra&&(pending||self.state.storyState.flags.postgame_complete)
+          ? null : self.syncChapterProgress(false);
         // P0-1: 推进至第 2 章（广宗已破）后自动开通官驿传送
         if (self.state.chapterIdx >= 1) {
           self.state.fastTravelUnlocked = true;
@@ -2410,21 +2463,15 @@
               self.checkAndTriggerStoryFlow({ trigger: 'afterSiege', townId: town.id, chapterIdx: self.state.chapterIdx }, finish);
               return;
             }
-            var previous = null;
-            var next = function () {
-              var context = { trigger: 'siegeCheckpoint', through: through, townId: town.id };
-              var hit = TSG.StoryFlow.findLiveEventForContext(self.state, context);
-              if (hit && hit.event.id !== previous) {
-                previous = hit.event.id;
-                self.checkAndTriggerStoryFlow(context, next);
-                return;
-              }
-              var flags = self.state.storyState.flags;
-              // P0-5: 仅在终章建业决战后触发 EV_11 / EV_12 终局过场，严禁许昌提前播放
-              if (town.id === 'jianye' && flags.if_gate_check && TSG.CutscenePlayer && TSG.CutscenePlayer.playEndingIfReady(self.state, finish)) return;
-              finish();
-            };
-            next();
+            // 三城任意顺序。全部攻克仍兼容旧路线，也可提前在野外行军菜单收束。
+            const late=['changan','xuchang','jianye'];
+            const last=late.includes(town.id)&&late.every(id=>self.state.townOwners[id]==='shu');
+            if(late.includes(town.id)){
+              if(self.state.storyState.flags.ending_reached){finish();return;}
+              through=last?'A4_E06':'A4_E02';
+              if(town.id==='xuchang'&&!last)through='A4_E03';
+            }
+            self.runStoryCheckpoint(through,town.id,last,finish);
           });
         };
         if (TSG.CutscenePlayer && typeof TSG.CutscenePlayer.tryPlayAfterSiege === 'function') {

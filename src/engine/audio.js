@@ -2213,7 +2213,19 @@
       }
     },
 
+    // 任一新场景或停止操作都会使旧场景的延迟切曲失效。
+    sceneToken: 0,
+    playEpitaph: function () {
+      this.stopBGM();
+      const token=this.sceneToken;
+      this.bgmName='epitaph';
+      setTimeout(()=>{
+        if(this.sceneToken===token)this.playBGM('epitaph',true);
+      },600);
+    },
+
     playBGM: function (name, force) {
+      this.sceneToken++;
       if (!BATTLE_TRACKS[name]) {
         this.intensity = 0;
       }
@@ -2272,7 +2284,7 @@
 
         var fallbackDone = false;
         var handleFail = function () {
-          if (fallbackDone) return;
+          if (fallbackDone||self._hdCurrent!==el) return;
           fallbackDone = true;
           self._hdStatus[targetHdPath] = 'failed';
           if (self._hdCurrent === el) {
@@ -2298,6 +2310,7 @@
               self._pendingHdRetry = false;
               self._fadeAudioElement(el, 0, self.bgmVolume, CROSSFADE_SEC);
             }).catch(function (err) {
+              if(self._hdCurrent!==el)return;
               if (err && err.name === 'NotAllowedError') {
                 self._pendingHdRetry = true;
                 return;
@@ -2322,6 +2335,7 @@
     },
 
     stopBGM: function () {
+      this.sceneToken++;
       this._clearSynthFadeTimer();
       this._clearHdFaders();
       if (this.bgmTimer) {

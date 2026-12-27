@@ -430,7 +430,7 @@ function equipTierGear(TSG, state, targetLv) {
 }
 
 let ifRun = false;
-function runCampaign(historical) {
+function runCampaign(historical, probe) {
   ifRun = !!historical;
   const env = createBotEnv();
   const TSG = env.TSG;
@@ -563,6 +563,7 @@ function runCampaign(historical) {
       if (tid === 'wuzhang') {
         assert(!state.storyState.flags.ending_reached, 'Must not end before the Act 4 choice');
       }
+      if(probe&&probe({TSG,Game,state,tid,drain:()=>drainOverlays(Game,ctx)}))return;
       if (saveCheckpoints.has(tid)) {
         assert.strictEqual(TSG.Save.save(1, state), true, `Save checkpoint failed at ${tid}`);
         const reloaded = TSG.Save.load(1);
@@ -624,6 +625,8 @@ function writeReport(report) {
   fs.writeFileSync(path.join(outDir, 'e2e_bot_report.json'), JSON.stringify(report,null,2)+'\n');
 }
 
+module.exports={runCampaign};
+if(require.main===module){
 const hist = runCampaign(null);
 const alt = runCampaign(hist);
 const report = hist.report;
@@ -635,3 +638,4 @@ console.log('e2e_playthrough_bot PASS', JSON.stringify([hist,alt].map(({report:r
   ending:r.storyFlow.ending, events:r.storyFlow.eventsTriggered, sieges:r.sieges.length,
   saves:r.saveRoundtrips.length, softLocks:r.softLocksFound.length
 }))));
+}

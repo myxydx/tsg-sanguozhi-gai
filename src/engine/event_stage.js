@@ -19,6 +19,8 @@
     if(town==='taoyuan')return ch===0&&!state.recruitedBrothers?.oathDone&&
       !state.storyState?.flags?.stage_oath&&present(state,'guanyu')&&present(state,'zhangfei');
     if(town==='baidi')return ch>=6&&ch<=7;
+    if(ch>=7&&state.storyState?.flags?.act3_cleared&&state.townOwners?.wuzhang==='shu'&&
+       ['changan','xuchang','jianye'].includes(town))return state.townOwners[town]!=='shu';
     const targets=T.CHAPTERS[ch]?.targets;
     return !!targets?.includes(town)||(ch===2&&town==='guandu');
   }
