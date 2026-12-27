@@ -121,6 +121,9 @@ function createBotEnv() {
     'src/engine/story_flow.js',
     'src/data/story_cutscenes_full.js',
     'src/engine/cutscene_player.js',
+    'src/engine/director_lab.js',
+    'src/data/major_events_directing.js',
+    'src/engine/event_stage.js',
     'src/data/portraits.js',
     'src/engine/storage_adapter.js',
     'src/engine/steam_bridge.js',
@@ -147,6 +150,7 @@ function createBotEnv() {
 
   // 简化音频避免无头环境无 AudioContext
   sandbox.TSG.Audio = {
+    sfxMuted:true, stopBGM(){},
     playBGM() {}, playSFX() {}, setTempoScale() {},
     savePrefs() {}, loadPrefs() {}, applyVolumes() {},
   };
@@ -178,6 +182,7 @@ function drainOverlays(Game, ctx) {
       flushTransition(Game);
       continue;
     }
+    if(TSG_REF.EventStage.update(3))continue;
     if (TSG_REF.CutscenePlayer.isActive()) {
       TSG_REF.CutscenePlayer.advance();
       continue;
@@ -271,6 +276,7 @@ function fightCurrentBattle(TSG, Game, ctx, opts) {
   let steps = 0;
   let lastHealTurn = -1;
   while (B.active && steps++ < maxSteps) {
+    if(TSG.EventStage.update(3))continue;
     if (Game.transition) {
       flushTransition(Game);
       continue;

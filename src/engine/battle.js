@@ -404,6 +404,7 @@
       };
       this.enemyFormation = 'balanced';
       this.phaseShifted = false;
+      this.stageHalf = false;
       if (this.isSiege && this.townId) {
         if (this.townId === 'qingfeng') this.enemyFormation = 'balanced';
         else if (this.townId === 'hulao' || this.townId === 'sishui' || this.townId === 'guandu') this.enemyFormation = 'yulin';
@@ -579,6 +580,7 @@
         }
         TSG.Audio.playBGM(bgmKey);
       }
+      if(this.isSiege&&!this.isBranch)TSG.EventStage?.opening(gameState,this.townId);
       if (this.activeSynergies.length > 0) {
         this.logEvent('激活羁绊：' + this.activeSynergies.map(function (s) { return s.name; }).join('、'));
       }
@@ -2812,6 +2814,7 @@
       if (this.isSiege && !this.phaseShifted && this.enemies[0] && this.enemies[0].soldiers > 0 &&
           this.enemies[0].soldiers / this.enemies[0].maxSoldiers <= 0.5) {
         this.phaseShifted = true;
+        TSG.EventStage?.midBattleCue(this);
         this.addMorale(-5, '敌将变阵');
         if (TSG.Audio && TSG.Audio.setTempoScale) TSG.Audio.setTempoScale(1.08);
         this.syncAudioIntensity();
@@ -3581,6 +3584,7 @@
     },
 
     handleKey: function (action) {
+      if(TSG.EventStage?.current)return;
       if (!this.active) return;
 
       // 1226-Debug Item 31 · 战前前序过场动画

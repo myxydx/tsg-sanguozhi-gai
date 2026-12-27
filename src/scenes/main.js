@@ -778,6 +778,15 @@
         }
         var action = self.mapKeyAction(e.code);
         if (!action) return;
+        if(self.stageHeld===e.code)return;
+        if(TSG.EventStage?.current){
+          e.preventDefault();
+          if(!e.repeat&&(action==='confirm'||action==='cancel')){
+            self.stageHeld=e.code;
+            TSG.EventStage.skip();
+          }
+          return;
+        }
         e.preventDefault();
         self.setInputSource('keyboard');
         TSG.Audio.unlock();
@@ -817,7 +826,9 @@
         self.handleKey(action);
       });
 
+      window.addEventListener('blur', function(){ self.stageHeld=null; });
       window.addEventListener('keyup', function (e) {
+        if(self.stageHeld===e.code)self.stageHeld=null;
         var action = self.mapKeyAction(e.code);
         if (action === 'up' || action === 'down' || action === 'left' || action === 'right') {
           self.heldKeys[action] = false;
@@ -835,6 +846,7 @@
             TSG.Audio.unlock();
             var pt = self.canvasEventToLogical(e);
             if (!pt) return;
+            if(TSG.EventStage?.skip())return;
             if (!self.transition && !self.settingsOpen && TSG.UIHitbox && TSG.UIHitbox.handleClick(pt.x, pt.y)) {
               return;
             }
@@ -911,6 +923,7 @@
     },
 
     handleCanvasClick: function (cx, cy) {
+      if(TSG.EventStage?.skip())return;
       if (this.transition) return;
       if (this.chronicleOpen && this.state && TSG.Chronicle) {
         if (TSG.ChronicleUI && TSG.UIHitbox && TSG.UIHitbox.handleClick && TSG.UIHitbox.handleClick(cx, cy)) {
@@ -1126,6 +1139,11 @@
     },
 
     handleKey: function (action) {
+      if(this.stageHeld)return;
+      if(TSG.EventStage?.current){
+        if(action==='confirm'||action==='cancel')TSG.EventStage.skip();
+        return;
+      }
       if (this.transition) return;
       if (this.settingsOpen) {
         this.handleSettingsKey(action);
@@ -1747,6 +1765,7 @@
         if (afterFn) afterFn();
         return false;
       }
+      if(!ctxObj.choiceKey)TSG.EventStage?.story(this.state,hit.event.id);
       var evChoice = (typeof TSG.StoryFlow.getEventChoices === 'function')
         ? TSG.StoryFlow.getEventChoices(hit.event.id)
         : null;
@@ -1828,6 +1847,7 @@
           },
         });
       }
+      TSG.EventStage?.story(this.state,'oath');
       var oathLines = null;
       if (TSG.StoryFlow && typeof TSG.StoryFlow.findLiveEventForContext === 'function') {
         var hit = TSG.StoryFlow.findLiveEventForContext(this.state, { forceEventId: 'A1_E02_REC_GUAN_ZHANG' });
@@ -2227,6 +2247,7 @@
           return;
         }
         if (result.isSiege && result.townId) {
+          TSG.EventStage?.after(this.state,result.townId);
           this.state.townOwners[result.townId] = 'shu';
           this.state.lastTownId = result.townId;
           var town = TSG.TOWNS[result.townId];
@@ -2435,6 +2456,7 @@
         return;
       }
       if (TSG.Gamepad && TSG.Gamepad.poll) TSG.Gamepad.poll(dt);
+      if(TSG.EventStage?.update(dt))return;
       if (this.settingsOpen) return;
       if (this.storyEpitaphQueue && this.storyEpitaphQueue.length > 0) return;
       if (TSG.CutscenePlayer && TSG.CutscenePlayer.isActive && TSG.CutscenePlayer.isActive()) {
@@ -2799,6 +2821,7 @@
         }
         ctx.restore();
       }
+      if(!this.transition)TSG.EventStage?.draw(ctx,ren,W,H);
       } finally {
         this._inRender = false;
       }

@@ -276,6 +276,7 @@
 
       this.active = true;
       this.currentScene = scene;
+      this.stage?.story(gameState,sceneId==='EV_02'?'oath':sceneId);
       this.beatIdx = 0;
       this.stateRef = gameState;
       this.onComplete = opts.onComplete || null;

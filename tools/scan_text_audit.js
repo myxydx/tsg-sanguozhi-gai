@@ -25,6 +25,8 @@ const TARGET_FILES = [
   'data/story/act3_events.json',
   'data/story/act4_events.json',
   'src/data/story.js',
+  'src/data/major_events_directing.js',
+  'src/engine/event_stage.js',
   'src/data/story_assets.js',
   'src/data/roster_catalog_200.js',
   'src/data/town_roster_npcs.js',

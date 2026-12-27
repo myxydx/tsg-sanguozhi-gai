@@ -482,6 +482,7 @@
             var wasMoved = this._dragTouch.moved;
             this._dragTouch = null;
             if (type === 'touchend' && !wasMoved && TSG.Game) {
+              if(TSG.EventStage?.skip())continue;
               var handled = false;
               if (!TSG.Game.transition && !TSG.Game.settingsOpen && !TSG.Game.chronicleOpen && TSG.UIHitbox) {
                 if (typeof TSG.UIHitbox.handleMove === 'function') TSG.UIHitbox.handleMove(pt.x, pt.y);
