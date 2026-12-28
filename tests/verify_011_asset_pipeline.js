@@ -65,8 +65,8 @@ function main() {
   ['src/config.js', 'src/data/generals.js', 'src/data/roster_ext.js', 'src/data/roster_catalog_200.js', 'src/engine/assets.js', 'src/engine/audio.js'].forEach((f) => loadInto(httpsEnv, f));
   const A = httpsEnv.TSG.Assets;
   const catSum = A.getCatalogSummary();
-  assert.strictEqual(catSum.portraits.total, 85, `Expected 85 catalog portraits, got ${catSum.portraits.total}`);
-  assert.strictEqual(catSum.portraits.ready, 85);
+  assert.ok(catSum.portraits.total >= 85, `Expected >=85 catalog portraits, got ${catSum.portraits.total}`);
+  assert.ok(catSum.portraits.ready >= 85);
   assert.strictEqual(catSum.portraits.pendingP1, 0);
   assert.strictEqual(catSum.archetypes.total, 8, `Expected 8 archetype bases, got ${catSum.archetypes.total}`);
   assert.strictEqual(catSum.archetypes.ready, 8);

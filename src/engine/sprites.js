@@ -2744,14 +2744,18 @@
             var size = srcH * height / (anchor[1] - anchor[0]);
             var foot = isAtk && anchor[4] || anchor[1];
             var center = anchor[isAtk ? 3 : 2];
-            dx += sz / 2 - (flipX ? srcW - center : center) * size / srcW;
+            var sideStr = flipX ? 'enemy' : 'ally';
+            var effFlipA = (TSG.Assets && TSG.Assets.computeBattleFlipX) ? TSG.Assets.computeBattleFlipX(spriteId, sideStr) : !!flipX;
+            dx += sz / 2 - (effFlipA ? srcW - center : center) * size / srcW;
             dy += sz - foot * size / srcH;
             sz = size;
           }
         }
+        var renderSide = flipX ? 'enemy' : 'ally';
+        var effectiveFlip = (TSG.Assets && TSG.Assets.computeBattleFlipX) ? TSG.Assets.computeBattleFlipX(spriteId, renderSide) : !!flipX;
         ctx.save();
         ctx.imageSmoothingEnabled = false;
-        if (flipX) {
+        if (effectiveFlip) {
           ctx.translate(Math.round(dx + sz), dy);
           ctx.scale(-1, 1);
           if (isTwoFrame) ctx.drawImage(custom, srcX, 0, srcW, srcH, 0, 0, sz, sz);

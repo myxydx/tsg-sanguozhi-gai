@@ -283,6 +283,29 @@
     'yanliang', 'wenchou', 'zhangbao', 'zhangliang', 'huangyueying', 'tianchou',
   ];
 
+  // TASK-27.2 · 声明式战斗双帧精灵原始朝向表（'right' 默认朝右 / 'left' 原图朝左）
+  // 战斗渲染层统一按「我方朝右、敌方朝左」计算水平翻转，根治敌军背对我军 Bug
+  var SPRITE_NATIVE_FACING = {
+    // 7 组敌军/小兵双帧精灵（原图默认朝左）
+    shanzei: 'left', shanzei_2f: 'left',
+    huangjin: 'left', huangjin_2f: 'left',
+    huangjin_archer: 'left', huangjin_archer_2f: 'left',
+    guanbing: 'left', guanbing_2f: 'left',
+    xiliang: 'left', xiliang_2f: 'left',
+    enemy_general: 'left', enemy_general_2f: 'left',
+    enemy_boss: 'left', enemy_boss_2f: 'left',
+    // 我方与名将双帧精灵（原图朝右）
+    liubei: 'right', guanyu: 'right', zhangfei: 'right', zhaoyun: 'right',
+    caocao: 'right', zhugeliang: 'right', huangzhong: 'right', machao: 'right',
+    weiyan: 'right', jiangwei: 'right', pangtong: 'right', zhangjiao: 'right',
+    lvbu: 'right', dongzhuo: 'right', yuanshao: 'right', zhouyu: 'right',
+    simayi: 'right', simazhao: 'right', simayan: 'right', dengai: 'right',
+    zhonghui: 'right', zhangliao: 'right', huaxiong: 'right', caoren: 'right',
+    zhanghe: 'right', jianyon: 'right', guojia: 'right', xiahoudun: 'right',
+    xiahouyuan: 'right', xuchu: 'right', sunce: 'right', ganning: 'right',
+    taishici: 'right', luxun: 'right', lumeng: 'right', guohuai: 'right',
+  };
+
   var BATTLE_2F_PLANNED_IDS = [
     // 6 ready + 30 planned = 36 total
     'liubei', 'guanyu', 'zhangfei', 'zhaoyun', 'caocao', 'zhugeliang',
@@ -348,6 +371,7 @@
         path: CORE_BATTLE_FILES[bKey] || ('assets/battle/' + bKey + '.png'),
         tier: getTierForId(bid),
         status: bReady ? 'ready' : 'planned',
+        nativeFacing: (SPRITE_NATIVE_FACING[bid] || SPRITE_NATIVE_FACING[bKey] || 'right'),
       };
     }
 
@@ -424,6 +448,17 @@
     PLANNED_BG_FILES: PLANNED_BG_FILES,
     AUDIO_CATALOG_FILES: AUDIO_CATALOG_FILES,
     BATTLE_2F_PLANNED_IDS: BATTLE_2F_PLANNED_IDS,
+    SPRITE_NATIVE_FACING: SPRITE_NATIVE_FACING,
+    getSpriteNativeFacing: function (id) {
+      if (!id) return 'right';
+      var norm = String(id).replace(/_2f$/i, '');
+      return SPRITE_NATIVE_FACING[id] || SPRITE_NATIVE_FACING[norm] || 'right';
+    },
+    computeBattleFlipX: function (id, side) {
+      var nativeDir = this.getSpriteNativeFacing(id);
+      var targetDir = side === 'enemy' ? 'left' : 'right';
+      return nativeDir !== targetDir;
+    },
     EXTRA_SIDE_PORTRAITS: EXTRA_SIDE_PORTRAITS,
     LANDMARK_BG_ROUTES: LANDMARK_BG_ROUTES,
     TERRAIN_BG_ROUTES: TERRAIN_BG_ROUTES,

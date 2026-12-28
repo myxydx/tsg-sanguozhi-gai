@@ -40,6 +40,12 @@
     showMinimap: false,
     eraBriefExpanded: false,
 
+    getEncounterDangerRatio: function () {
+      var minSteps = (TSG.CONFIG && TSG.CONFIG.MIN_STEPS_BETWEEN_BATTLES) || 8;
+      var maxSteps = Math.max(minSteps + 4, Math.round(minSteps * 2));
+      return Math.max(0, Math.min(1, (this.stepsSinceBattle || 0) / maxSteps));
+    },
+
     enter: function (gameState, silent) {
       if (TSG.Branch && TSG.Branch.recoverIfCorrupted) {
         TSG.Branch.recoverIfCorrupted(gameState);
@@ -1130,12 +1136,16 @@
       if(TSG.Game.optionalFront?.().length)targetNames=TSG.Game.optionalFront().includes('finale')?'行军菜单 · 终章或三城挑战':'行军菜单 · 三城挑战';
       if(TSG.Front)targetNames=TSG.Front.hint(this.state);
       if (targetNames.length > 20) targetNames = targetNames.slice(0, 19) + '…';
-      // Task 13.7 · 顶部精简（去除彩色敌情条与冗杂按键提示）
+      // TASK-27.2 · 顶部 HUD 恢复克制 FC 风格遇敌警戒条（低饱和色板）
       ren.drawText(ctx, '第' + ch.num + '章·' + ch.year + ' ' + ch.title, 18, 17, C.gold, 13, 'left', true);
-      ren.drawText(ctx, '目标:' + targetNames, 214, 17, '#E6DEC8', 12);
-      ren.drawText(ctx, '金:' + this.state.gold, 496, 17, C.gold, 13);
-      ren.drawText(ctx, 'SP:' + this.state.sp + '/' + TSG.getMaxSP(st, this.state), 606, 17, '#E6DEC8', 13);
-      ren.drawText(ctx, '城:' + owned + '/' + totalTowns, 720, 17, '#E6DEC8', 13);
+      ren.drawText(ctx, '目标:' + targetNames, 206, 17, '#E6DEC8', 12);
+      ren.drawText(ctx, '金:' + this.state.gold, 464, 17, C.gold, 13);
+      ren.drawText(ctx, 'SP:' + this.state.sp + '/' + TSG.getMaxSP(st, this.state), 558, 17, '#E6DEC8', 13);
+      ren.drawText(ctx, '城:' + owned + '/' + totalTowns, 650, 17, '#E6DEC8', 13);
+      var encRatio = this.getEncounterDangerRatio ? this.getEncounterDangerRatio() : 0;
+      var encColor = encRatio >= 0.75 ? '#B83B2A' : (encRatio >= 0.45 ? '#C8A252' : '#5A8F7B');
+      ren.drawText(ctx, '敌情', 718, 17, '#A89F8D', 11, 'left', false);
+      ren.drawBar(ctx, 746, 19, 64, 8, encRatio, encColor, '#0E0D0C', { cells: 8 });
       var ftHudOk = TSG.isFastTravelUnlocked ? TSG.isFastTravelUnlocked(this.state) : false;
       ren.drawText(ctx, ftHudOk ? '[T]驿' : '[T]驿(未通)', W - 82, 17, ftHudOk ? '#C8A252' : '#6E685C', 12, 'right');
       ren.drawText(ctx, '[X]菜单', W - 18, 17, C.dim, 12, 'right');
