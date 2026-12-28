@@ -26,7 +26,8 @@
 
   function ensureDOM() {
     if (panel || typeof document === 'undefined' || !document.body) return;
-    panel = document.createElement('div');
+    panel = document.createElement('dialog');
+    panel.addEventListener('cancel',e=>{e.preventDefault();DC.toggle(false)});
     panel.id = 'tsgDebugConsole';
     panel.style.cssText = [
       'position:fixed',
@@ -36,17 +37,17 @@
       'max-width:calc(100vw - 32px)',
       'background:rgba(14,13,12,0.95)',
       'border:1px solid #c8a252',
-      'border-radius:4px',
-      'padding:10px',
+      'max-height:88dvh;overflow:auto;box-sizing:border-box',
+      'padding:14px',
       'z-index:99999',
       'color:#e6dec8',
       'font-family:monospace,sans-serif',
-      'box-shadow:0 8px 28px rgba(0,0,0,0.65)',
+      'box-shadow:inset 0 0 0 3px #0e0d0c,inset 0 0 0 4px #8c6d32,0 8px 28px #000b',
       'display:none',
     ].join(';');
 
     var header = document.createElement('div');
-    header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;color:#c8a252;font-weight:bold;font-size:13px;';
+    header.className='debugHeader';
     header.innerHTML = '<span>调试控制台 (` / F9)</span>';
     var closeBtn = document.createElement('button');
     closeBtn.type = 'button';
@@ -56,6 +57,37 @@
     header.appendChild(closeBtn);
     panel.appendChild(header);
 
+    const test=TSG.StageTest;
+    if(test){
+      const row=document.createElement('div');
+      row.className='stagePicker';
+      const route=document.createElement('select'),stage=document.createElement('select');
+      route.id='testRoute';stage.id='testStage';
+      route.setAttribute('aria-label','路线');stage.setAttribute('aria-label','战前关卡');
+      route.add(new Option('正史','history'));route.add(new Option('IF','if'));
+      route.value=test.route;
+      test.ids.forEach((id,i)=>{
+        const t=TSG.TOWNS[id];
+        stage.add(new Option(String(i+1).padStart(2,'0')+' · '+t.name+'  Lv.'+t.recLv,id));
+      });
+      if(test.active)stage.value=test.id;
+      const go=document.createElement('a');
+      go.id='startStage';go.textContent='进入战前';go.target='_blank';go.rel='noopener';
+      function link(){
+        const url=new URL(location.href);url.hash='';url.search='';
+        url.searchParams.set('stage',stage.value);url.searchParams.set('route',route.value);
+        go.href=url.href;
+      }
+      stage.onchange=route.onchange=link;link();
+      row.append(route,stage,go);panel.appendChild(row);
+      const note=document.createElement('p');
+      note.textContent=test.active?'临时测试页 · 刷新重试本关，关闭此页返回原游戏。':'选关将打开独立测试页，不写正式存档。下方指令会修改当前游戏。';
+      panel.appendChild(note);
+    }
+    panel.addEventListener('keydown',e=>{
+      e.stopPropagation();
+      if(['F9','Backquote'].includes(e.code)&&!e.repeat){e.preventDefault();DC.toggle(false)}
+    });
     var quick = document.createElement('div');
     quick.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;';
     var buttons = [
@@ -70,7 +102,7 @@
       var b = document.createElement('button');
       b.type = 'button';
       b.textContent = pair[0];
-      b.style.cssText = 'background:#1d1a15;color:#ffd85a;border:1px solid #6e5930;padding:3px 7px;cursor:pointer;font-size:11px;';
+      b.className='debugAction';
       b.onclick = function () {
         if (pair[1] === '+5lv') {
           var st = getState();
@@ -96,7 +128,9 @@
     inputEl.style.cssText = 'flex:1;background:#12100d;color:#fff;border:1px solid #8c6d32;padding:5px 7px;font-size:12px;';
     inputEl.addEventListener('keydown', function (e) {
       e.stopPropagation();
+      if (e.isComposing||e.repeat)return;
       if (e.key === 'Enter') {
+        e.preventDefault();
         var val = inputEl.value.trim();
         inputEl.value = '';
         if (val) DC.exec(val);
@@ -131,7 +165,17 @@
       if (typeof document === 'undefined' || !document.body) return false;
       ensureDOM();
       open = typeof forceState === 'boolean' ? forceState : !open;
-      if (panel) panel.style.display = open ? 'block' : 'none';
+      if(open){
+        const G=TSG.Game;
+        const host=document.fullscreenElement;
+        if(host&&host.tagName!=='CANVAS')host.appendChild(panel);
+        else if(panel.parentNode!==document.body)document.body.appendChild(panel);
+        Object.keys(G.heldKeys||{}).forEach(k=>G.heldKeys[k]=false);G.padKeys={};
+        panel.style.display='block';
+        if(!panel.open)panel.showModal();
+      }else{
+        panel.close();panel.style.display='none';TSG.Game.canvas?.focus();
+      }
       if (open && inputEl) {
         try { inputEl.focus(); } catch (_) {}
       }
@@ -293,4 +337,5 @@
   };
 
   TSG.DebugConsole = DC;
+  if(typeof document!=='undefined')document.getElementById?.('btnDebug')?.addEventListener?.('click',()=>DC.toggle());
 })();

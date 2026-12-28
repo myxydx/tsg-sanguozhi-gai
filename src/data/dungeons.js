@@ -392,7 +392,7 @@
       ],
       clearDialog: [
         { speaker: '关羽', text: '粮仓已毁，清风寨守军士气大挫。' },
-        { speaker: '提示', text: '[提示] 通关「清风山洞」：攻打清风寨时敌军兵力 -15%，获赠军略点 +1！' },
+        { speaker: '提示', text: '[提示] 通关「清风山洞」：攻打清风寨时敌军兵力 -15%！' },
       ],
       boss: [
         { id: 'dengmao', lv: 3 }, { id: 'shanzei', lv: 2 }, { id: 'shanzei', lv: 2 },
@@ -412,7 +412,7 @@
       recLv: 4,
       desc: '张角暗中祭炼「黄天残卷」的地下祭坛，摧毁后可大幅削弱广宗敌军！',
       spawn: gz.spawn,
-      encounterPool: [['huangjin', 'huangjin'], ['huangjin', 'xiliang']],
+      encounterPool: [['huangjin', 'huangjin'], ['huangjin', 'huangjin']],
       lvRange: [4, 5],
       introDialog: [
         { speaker: '简雍', text: '这股阴冷的黑气……果然是从广宗城外的地宫里散出来的。' },
@@ -423,7 +423,7 @@
       ],
       clearDialog: [
         { speaker: '刘备', text: '妖坛碎裂，黑雾消散了大半。' },
-        { speaker: '提示', text: '[提示] 通关「广宗黄巾地宫」：攻打广宗时敌军兵力 -15%，获赠军略点 +1！' },
+        { speaker: '提示', text: '[提示] 通关「广宗黄巾地宫」：攻打广宗时敌军兵力 -15%！' },
       ],
       boss: [
         { id: 'zhangbao', lv: 5 }, { id: 'huangjin', lv: 4 }, { id: 'huangjin', lv: 4 },
@@ -443,7 +443,7 @@
       recLv: 9,
       desc: '董卓偷藏第一枚暗影龙玺的皇陵地宫，毁掉祭坛后攻克洛阳事半功倍！',
       spawn: ly.spawn,
-      encounterPool: [['xiliang', 'xiliang'], ['xiliang', 'hubao']],
+      encounterPool: [['xiliang', 'xiliang'], ['xiliang', 'liangbu']],
       lvRange: [8, 10],
       introDialog: [
         { speaker: '简雍', text: '汉室先帝的皇陵竟被董卓改造成暗影祭坛……实在罪无可恕！' },
@@ -454,11 +454,11 @@
       ],
       clearDialog: [
         { speaker: '刘备', text: '皇陵暗影祭坛已毁，第一枚龙玺失去根基。' },
-        { speaker: '提示', text: '[提示] 通关「洛阳皇陵密道」：攻打洛阳时敌军兵力 -15%，获赠军略点 +1！' },
+        { speaker: '提示', text: '[提示] 通关「洛阳皇陵密道」：攻打洛阳时敌军兵力 -15%！' },
       ],
       boss: [
         { id: 'huaxiong', lv: 10 }, { id: 'xiliang', lv: 9 }, { id: 'xiliang', lv: 9 },
-        { id: 'hubao', lv: 8 },
+        { id: 'liangbu', lv: 8 },
       ],
       chests: ly.chests,
       map: ly.map,
@@ -475,7 +475,7 @@
       recLv: 16,
       desc: '曹军藏于长江北岸的铁索暗渠，截断火油补给可削弱赤壁水寨守军 15% 兵力！',
       spawn: cb.spawn,
-      encounterPool: [['shuijun', 'shuijun'], ['shuijun', 'hubao']],
+      encounterPool: [['weishui', 'weishui'], ['weishui', 'hubao']],
       lvRange: [15, 17],
       introDialog: [
         { speaker: '诸葛亮', text: '此暗道通向曹军铁索锚地。若能先行截断其火油与链索枢纽，赤壁一战胜算更增。' },
@@ -486,10 +486,10 @@
       ],
       clearDialog: [
         { speaker: '诸葛亮', text: '铁索枢纽已松，火油尽倾江心。' },
-        { speaker: '提示', text: '[提示] 通关「赤壁水寨暗道」：攻打赤壁水寨时敌军兵力 -15%，获赠军略点 +1！' },
+        { speaker: '提示', text: '[提示] 通关「赤壁水寨暗道」：攻打赤壁水寨时敌军兵力 -15%！' },
       ],
       boss: [
-        { id: 'caimao', lv: 16 }, { id: 'shuijun', lv: 15 }, { id: 'shuijun', lv: 15 },
+        { id: 'caimao', lv: 16 }, { id: 'weishui', lv: 15 }, { id: 'weishui', lv: 15 },
         { id: 'hubao', lv: 15 },
       ],
       chests: cb.chests,
@@ -507,7 +507,7 @@
       recLv: 21,
       desc: '入汉中必经的峭壁密栈，摧毁魏军前哨粮站可削弱汉中守军 15% 兵力！',
       spawn: jg.spawn,
-      encounterPool: [['hubao', 'xiliang'], ['hubao', 'hubao']],
+      encounterPool: [['hubao', 'weiqi'], ['hubao', 'hubao']],
       lvRange: [20, 22],
       introDialog: [
         { speaker: '黄忠', text: '嘿，蜀道难，这暗藏在绝壁里的古栈道更险。偏偏魏军把转运粮仓藏在了此处！' },
@@ -518,11 +518,11 @@
       ],
       clearDialog: [
         { speaker: '刘备', text: '粮道既断，汉中魏军必然人心惶惶。' },
-        { speaker: '提示', text: '[提示] 通关「剑阁古栈道」：攻打汉中时敌军兵力 -15%，获赠军略点 +1！' },
+        { speaker: '提示', text: '[提示] 通关「剑阁古栈道」：攻打汉中时敌军兵力 -15%！' },
       ],
       boss: [
         { id: 'zhanghe', lv: 21 }, { id: 'hubao', lv: 20 }, { id: 'hubao', lv: 20 },
-        { id: 'xiliang', lv: 20 },
+        { id: 'weiqi', lv: 20 },
       ],
       chests: jg.chests,
       map: jg.map,
@@ -539,7 +539,7 @@
       recLv: 24,
       desc: '司马懿暗设的渭南伏兵古营，破除后可削弱五丈原守军 15% 兵力，并稳固我军粮道！',
       spawn: wz.spawn,
-      encounterPool: [['hubao', 'jinbing'], ['hubao', 'hubao']],
+      encounterPool: [['hubao', 'weinu'], ['hubao', 'hubao']],
       lvRange: [23, 25],
       introDialog: [
         { speaker: '姜维', text: '丞相，北原谷底竟另有一处魏军暗营！司马懿是想暗中截断我军渭南粮道！' },
@@ -554,7 +554,7 @@
       ],
       boss: [
         { id: 'guohuai', lv: 25 }, { id: 'hubao', lv: 24 }, { id: 'hubao', lv: 24 },
-        { id: 'jinbing', lv: 23 },
+        { id: 'weinu', lv: 23 },
       ],
       chests: wz.chests,
       map: wz.map,
@@ -571,7 +571,7 @@
       recLv: 30,
       desc: '司马炎屯积江东楼船军械的水府旧库，毁掉军械枢纽可削弱建业终战守军 15% 兵力！',
       spawn: jy.spawn,
-      encounterPool: [['jinbing', 'jinbing'], ['jinbing', 'hubao']],
+      encounterPool: [['jinbing', 'jinbing'], ['jinbing', 'jinqi']],
       lvRange: [29, 31],
       introDialog: [
         { speaker: '刘备', text: '这便是建业外围最后一座军械水府了。破此一关，百年的烽火与遗憾，都该有个了结。' },

@@ -63,6 +63,7 @@
     enter: function (gameState, dungeon) {
       this.state = gameState;
       this.dungeon = dungeon;
+      this.gateFlash = null;
       this.floor = 1;
       // 1226-Debug Item 12 · 移除山洞 Roguelike 要素（固定单层布局，保留战争迷雾与宝箱持久化）
       this.maxFloors = 1;
@@ -116,7 +117,7 @@
         this.state.clearedDungeons = this.state.clearedDungeons || {};
         this.state.clearedDungeons[dg.id] = true;
         var firstGold = 240 + (dg.recLv || 2) * 30;
-        this.state.gold += firstGold;
+        TSG.changeGold(this.state, firstGold, '探险');
         if (TSG.checkAchievements) TSG.checkAchievements(this.state);
         this.playDialog(dg.clearDialog || [{ speaker: '系统', text: '迷宫守卫已被击破！获得黄金 ' + firstGold + '。' }]);
       } else {
@@ -249,7 +250,7 @@
       var pool = unheld.concat(already);
       this.usedNodes[nodeKey] = true;
       if (pool.length === 0) {
-        this.state.gold += 200;
+        TSG.changeGold(this.state, 200, '探险');
         this.playDialog([{ speaker: '秘策碑', text: '石碑灵气已尽，获赠黄金 200！' }]);
         return;
       }
@@ -300,7 +301,7 @@
         var rewardTxt = '';
         if (Math.random() < 0.5) {
           var gGain = 80 + (this.dungeon.recLv || 2) * 18 + (this.floor - 1) * 45;
-          this.state.gold += gGain;
+          TSG.changeGold(this.state, gGain, '探险');
           rewardTxt = '黄金 ' + gGain;
         } else {
           var itemId = Math.random() < 0.5 ? 'chixindan' : 'zhifudan';
@@ -320,7 +321,7 @@
         var mLore = this.pickLore('merchant', '');
         var mPre = mLore ? (mLore + ' ') : '';
         if (this.state.gold >= 90) {
-          this.state.gold -= 90;
+          TSG.changeGold(this.state, -90, '探险');
           this.state.items.chixindan = (this.state.items.chixindan || 0) + 2;
           this.state.items.zhifudan = (this.state.items.zhifudan || 0) + 1;
           if (TSG.Audio) TSG.Audio.playSFX('buy');
@@ -434,7 +435,7 @@
         this.state.stats = this.state.stats || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0, maxForge: 0 };
         this.state.stats.treasuresFound = (this.state.stats.treasuresFound || 0) + 1;
         var got = [];
-        if (chest.gold) { this.state.gold += chest.gold; got.push('黄金 ' + chest.gold); }
+        if (chest.gold) { TSG.changeGold(this.state, chest.gold, '探险'); got.push('黄金 ' + chest.gold); }
         if (chest.itemId && TSG.ITEMS[chest.itemId]) {
           this.state.gearBag = this.state.gearBag || [];
           this.state.gearBag.push({ id: chest.itemId, plus: 0 });
@@ -460,6 +461,7 @@
         if (ch === 'T' && this.openChestAt(tx, ty)) return true;
         if (ch === 'S' && !this.switchOn) {
           this.switchOn = true;
+          if (TSG.Journey) TSG.Journey.switchHint(this);
           if (TSG.Audio) TSG.Audio.playSFX('forge');
           this.playDialog([{ speaker: '机关', text: '咔嚓——！远处的铁闸门缓缓升起了！现在可以前往祭坛深处。' }]);
           return true;
@@ -501,6 +503,7 @@
       // 踩机关开启铁闸门
       if (ch === 'S' && !this.switchOn) {
         this.switchOn = true;
+        if (TSG.Journey) TSG.Journey.switchHint(this);
         if (TSG.Audio) TSG.Audio.playSFX('forge');
         this.playDialog([{ speaker: '机关', text: '咔嚓——！远处的铁闸门缓缓升起了！现在可以前往祭坛深处。' }]);
         return;
@@ -600,6 +603,7 @@
       if (this.mode === 'dialog') {
         if (action === 'confirm' || action === 'cancel') {
           TSG.Audio.playSFX('cursor');
+          if(TSG.Camp)TSG.Camp.read();
           this.dialogQueue.shift();
           if (this.dialogQueue.length === 0) {
             var cb = this.afterDialog; this.afterDialog = null;
@@ -662,7 +666,29 @@
       var wallTorches = this.getWallTorches();
       var lightPx = this.px;
       var lightPy = this.py;
-      var torchFlick = Math.floor(time / 240) % 2;
+      const still=this.state.journey?.still;
+      var torchFlick = still?0:Math.floor(time / 240) % 2;
+      // 光照仅绘在已点亮的格子中，探索和记忆判定沿用 computeTileLight。
+      const lights=[];
+      function glow(x,y,r,reach){
+        if(!ctx.createRadialGradient)return;
+        const cx=offX+(x+.5)*T,cy=offY+(y+.5)*T;
+        const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r*T);
+        g.addColorStop(0,'rgba(255,188,87,.20)');
+        g.addColorStop(.52,'rgba(236,148,50,.06)');
+        g.addColorStop(1,'rgba(14,13,12,0)');
+        // 每个光源共享一张连续渐变，跨砖缝保持一致。明暗判定仍按整数格。
+        const fog=ctx.createRadialGradient(cx,cy,0,cx,cy,reach*T);
+        for(const [stop,a] of [[0,0],[.36,0],[.56,.14],[.75,.34],[.9,.54],[1,.7]]){
+          fog.addColorStop(stop,'rgba(10,9,12,'+a+')');
+        }
+        lights.push({x,y,r,g,reach,fog});
+      }
+      glow(curPx,curPy,4.2,(this.TORCH_RADIUS||3.75)+.9);
+      for(const torch of wallTorches){
+        if(Math.hypot(torch.x-lightPx,torch.y-lightPy)>6.5)continue;
+        glow(torch.x,torch.y,2.4+(still?0:.08*Math.sin(time/260)),(this.WALL_TORCH_RADIUS||2.4)+.55);
+      }
 
       for (var y = startRow; y <= endRow; y++) {
         for (var x = startCol; x <= endCol; x++) {
@@ -714,7 +740,7 @@
               var permOpenB = chObjB && this.state.openedDungeonChests && this.state.openedDungeonChests[chObjB.id];
               var openedB = !!permOpenB;
               ren.drawTreasure(ctx, sx, sy, { hidden: false }, openedB, time, dist);
-              if (!openedB && dist <= 3 && (time % 1200) < 180) {
+              if(!openedB&&dist<=3&&(still||time%1200<180)){
                 ctx.fillStyle = '#C8A252';
                 ctx.fillRect(sx + 15, sy + 3, 2, 5);
                 ctx.fillRect(sx + 13, sy + 5, 6, 1);
@@ -723,7 +749,7 @@
               ctx.fillStyle = this.isRepeatRun ? 'rgba(200, 162, 82, 0.22)' : 'rgba(184, 59, 42, 0.26)';
               ctx.fillRect(sx + 2, sy + 2, T - 4, T - 4);
               var bGenB = TSG.GENERALS[this.dungeon.boss[0].id];
-              if (bGenB) ren.drawPlayerSprite(ctx, sx, sy, 'down', Math.floor(time / 400) % 2, bGenB.color, bGenB);
+              if (bGenB) ren.drawPlayerSprite(ctx, sx, sy, 'down', Math.floor(time / 400) % 2, bGenB.color, bGenB, false, { roleKind:'sentry' });
             }
           } else if (ch === '#') {
             ctx.fillStyle = '#2d2a36';
@@ -772,24 +798,33 @@
             } else if (isLit && ch === 'T') {
               var chObj = this.dungeon.chests && this.dungeon.chests[key];
               var permOpen = chObj && this.state.openedDungeonChests && this.state.openedDungeonChests[chObj.id];
-              var opened = (this.isRepeatRun || this.floor > 1) ? !!this.openedRunChests[key] : !!permOpen;
+              var opened=!!permOpen;
               ren.drawTreasure(ctx, sx, sy, { hidden: false }, opened, time, dist);
             } else if (isLit && ch === 'B' && !this.bossDefeatedThisRun) {
               ctx.fillStyle = this.isRepeatRun ? 'rgba(200, 162, 82, 0.28)' : 'rgba(184, 59, 42, 0.30)';
               ctx.fillRect(sx + 2, sy + 2, T - 4, T - 4);
               var bGen = TSG.GENERALS[this.dungeon.boss[0].id];
-              if (bGen) ren.drawPlayerSprite(ctx, sx, sy, 'down', Math.floor(time / 400) % 2, bGen.color, bGen);
+              if (bGen) ren.drawPlayerSprite(ctx, sx, sy, 'down', Math.floor(time / 400) % 2, bGen.color, bGen, false, { roleKind:'sentry' });
             }
           }
 
-          // 三态分阶像素光照遮罩：壁火暖晕 + 整数阶梯暗度（PC / 移动端零闪烁零撕裂）
-          if (light.warmGlow && isLit) {
-            ctx.fillStyle = torchFlick ? 'rgba(200, 162, 82, 0.06)' : 'rgba(200, 162, 82, 0.04)';
-            ctx.fillRect(sx, sy, T, T);
+          if(ch==='#'){
+            const seam=(x*7+y*13)%14;
+            ctx.fillStyle='#eddab126';ctx.fillRect(sx+3+seam,sy+3,11,2);
+            ctx.fillStyle='#0d0b0a55';ctx.fillRect(sx+5+seam,sy+5,2,6);
+            ctx.fillRect(sx+2,sy+T-4,T-4,2);
           }
-          if (light.darknessAlpha > 0) {
-            ctx.fillStyle = 'rgba(10, 9, 12, ' + light.darknessAlpha + ')';
-            ctx.fillRect(sx, sy, T, T);
+          if(TSG.Journey)TSG.Journey.wall(this,ctx,ch,x,y,sx,sy);
+          let nearest=null,distance=Infinity;
+          if(isLit)for(const source of lights){
+            const d=((x-source.x)**2+(y-source.y)**2)/source.reach**2;
+            if(d<distance){nearest=source;distance=d}
+            if(Math.abs(x-source.x)>source.r+1||Math.abs(y-source.y)>source.r+1)continue;
+            ctx.fillStyle=source.g;ctx.fillRect(sx,sy,T,T);
+          }
+          if(nearest||light.darknessAlpha>0){
+            ctx.fillStyle=nearest?.fog||'rgba(10,9,12,'+light.darknessAlpha+')';
+            ctx.fillRect(sx,sy,T,T);
           }
         }
       }
@@ -819,11 +854,17 @@
 
       if (this.mode === 'exitConfirm') {
         ren.drawBox(ctx, Math.floor(W / 2 - 150), Math.floor(H / 2 - 72), 300, 144, C.gold);
+        ren.drawGoldFrame(ctx,W/2-150,H/2-72,300,144);
         ren.drawText(ctx, '离开地宫？', W / 2, Math.floor(H / 2 - 50), C.gold, 18, 'center', true);
         ren.drawText(ctx, '离开将重置本窟机关进度', W / 2, Math.floor(H / 2 - 22), C.dim, 12, 'center');
+        if (TSG.Journey) ren.drawText(ctx,TSG.Journey.boxes(this),W/2,H/2-4,C.text,12,'center');
         var exOpts = ['继续探索', '确认离开'];
         for (var ei = 0; ei < 2; ei++) {
           var exSel = (this.exitIdx || 0) === ei;
+          ctx.fillStyle=exSel?'#684021':'#242019';
+          ctx.fillRect(W/2-122+ei*128,H/2+14,116,33);
+          ctx.strokeStyle=exSel?'#d9b35e':'#655133';
+          ctx.strokeRect(W/2-121.5+ei*128,H/2+14.5,115,32);
           ren.drawText(ctx, (exSel ? '▶ ' : '  ') + exOpts[ei], W / 2 - 64 + ei * 128, Math.floor(H / 2 + 22), exSel ? C.gold : C.text, 15, 'center', exSel);
         }
       }
@@ -835,12 +876,11 @@
           var gKeys = Object.keys(TSG.GENERALS);
           for (var gi = 0; gi < gKeys.length; gi++) if (TSG.GENERALS[gKeys[gi]].name === line.speaker) { sg = TSG.GENERALS[gKeys[gi]]; break; }
         }
-        ren.drawBox(ctx, 20, H - 150, W - 40, 130);
+        ren.dialogueFrame(ctx,20,H-150,W-40,130,line.speaker,sg?88:0);
         var tx = 44, mw = W - 108;
         if (sg && ren.drawPortrait) { ren.drawPortrait(ctx, 38, H - 130, 88, sg); tx = 146; mw = W - 208; }
-        ren.drawText(ctx, '【' + line.speaker + '】', tx, H - 132, C.gold, 16, 'left', true);
-        ren.drawWrappedText(ctx, line.text, tx, H - 98, mw, 24, C.text, 16, false);
-        ren.drawText(ctx, '▼', W - 52, H - 46, C.gold, 15);
+        ren.drawWrappedText(ctx,line.text,tx,H-120,mw,24,C.text,16,false);
+        ren.pageArrow(ctx,W-52,H-46);
       }
     },
   };

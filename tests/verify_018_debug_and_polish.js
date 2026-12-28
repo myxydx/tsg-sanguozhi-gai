@@ -279,7 +279,10 @@ function main() {
   ctx._texts.length = 0;
   B.phase = 'command';
   B.render(ctx);
-  assert.ok(ctx._texts.some((t) => t.text.includes('[大将]')));
+  // 主将身份集中显示在肖像栏，阵列行只留姓名。
+  assert.ok(ctx._texts.some(t=>t.text==='我军大将 · '+lb.name));
+  assert.ok(ctx._texts.some(t=>t.text===lb.name));
+  assert.ok(!ctx._texts.some(t=>t.text.includes('[大将]')));
 
   // ── 18.9 · 战斗菜单新增「敌情」查看对方部将（零回合消耗） ──
   assert.strictEqual(B.commands[6], '敌情');

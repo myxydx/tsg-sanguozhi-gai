@@ -732,25 +732,21 @@
     chibi_epic: true,
     uprising: true,
     northExp: true,
+    northSiege: true,
   };
 
   var HD_TRACK_MAP = {
     title: 'assets/audio/bgm_title.mp3',
     chronicle: 'assets/audio/bgm_chronicle.mp3',
     council: 'assets/audio/bgm_chronicle.mp3',
-    weiCourt: 'assets/audio/bgm_chronicle.mp3',
-    wuCourt: 'assets/audio/bgm_chronicle.mp3',
     epilogue: 'assets/audio/bgm_ending_hist.mp3',
-    ending_if: 'assets/audio/bgm_ending_hist.mp3',
     epitaph: 'assets/audio/bgm_epitaph.mp3',
     world: 'assets/audio/bgm_world.mp3',
-    town: 'assets/audio/bgm_world.mp3',
     northExp: 'assets/audio/bgm_world.mp3',
+    northSiege: 'assets/audio/bgm_boss.mp3',
     dungeon: 'assets/audio/bgm_dungeon.mp3',
     battle: 'assets/audio/bgm_battle.mp3',
-    chibi: 'assets/audio/bgm_battle.mp3',
     boss: 'assets/audio/bgm_boss.mp3',
-    finalBoss: 'assets/audio/bgm_boss.mp3',
     oath_peach: 'assets/audio/bgm_oath_peach.mp3',
     longzhong: 'assets/audio/bgm_longzhong.mp3',
     chibi_epic: 'assets/audio/bgm_chibi_epic.mp3',
@@ -759,6 +755,7 @@
   };
 
   var SYNTH_FALLBACK_ALIAS = {
+    northSiege: 'northExp',
     ending_if: 'epilogue',
     epitaph: 'chronicle',
   };
@@ -806,6 +803,9 @@
     tempoScale: 1.0,
     intensity: 0,
     step: 0,
+    _resumeSteps: {},
+    _resumeSeconds: {},
+    _synthPlaying: null,
     _hdStatus: {},
     _hdCurrent: null,
     _hdCurrentPath: null,
@@ -1175,7 +1175,7 @@
       if (s < 0.8) s = 0.8;
       if (s > 1.4) s = 1.4;
       this.tempoScale = s;
-      if (this.bgmTimer && this.bgmName && TRACKS[this.bgmName]) {
+      if (this.bgmTimer && this.bgmName && !this._hdCurrent && this._resolveSynthTrack(this.bgmName)) {
         this._startBGMTimer();
       }
       return this.tempoScale;
@@ -1744,10 +1744,11 @@
           this.tone(1479.98, 0.3, 'square', 0.028, 0.24);
           break;
         case 'bossIntro':
-          this.sweepTone(185, 92, 0.26, 'sawtooth', 0.06, 0);
-          this.noise(0.32, 0.06, 360, 0.08, 0.8);
-          this.sweepTone(155, 78, 0.38, 'sawtooth', 0.065, 0.24);
-          this.tone(110, 0.42, 'triangle', 0.06, 0.32);
+          this._hornAt=Date.now();
+          this.sweepTone(185, 92, 0.26, 'sawtooth', 0.038, 0);
+          this.noise(0.32, 0.038, 360, 0.08, 0.8);
+          this.sweepTone(155, 78, 0.38, 'sawtooth', 0.041, 0.24);
+          this.tone(110, 0.42, 'triangle', 0.038, 0.32);
           break;
         case 'hit':
           this.sweepTone(320, 72, 0.09, 'sawtooth', 0.06, 0);
@@ -1889,6 +1890,11 @@
           this.noise(0.26, 0.034, 210, 0.30, 0.7);
           break;
         case 'cutin':
+          if(Date.now()-this._hornAt<750){
+            // 号角尚未收束，只留下错开的鼓点，命中音效仍即时播放。
+            this.playTaiko(.047,Math.max(.04,.58-(Date.now()-this._hornAt)/1000));
+            break;
+          }
           // 武将切入特写：重击太鼓 + 凛冽刀光破空 + 雄壮五度/八度铜管齐鸣
           this.playTaiko(0.085, 0);
           this.noise(0.14, 0.048, 2200, 0, 1.1);
@@ -2121,6 +2127,7 @@
       }
       var synthKey = this._resolveSynthTrack(this.bgmName);
       if (this.muted || this.bgmMuted || this.bgmVolume <= 0 || !synthKey || !TRACKS[synthKey]) return;
+      this._synthPlaying = this.bgmName;
       var track = TRACKS[synthKey];
       var style = track.style || 'heroic';
       var baseStepMs = (60 / track.tempo) * 500;
@@ -2130,7 +2137,7 @@
       this.bgmTimer = setInterval(function () {
         if (self.muted || self.bgmMuted || self.bgmVolume <= 0 || !self.ctx || self.ctx.state !== 'running') return;
         // 音量与淡入淡出由 bgmGain 统一控制，步进音符使用归一化增益 1.0
-        var bVol = 1.0;
+        var bVol = ({chibi:.86, finalBoss:.88, town:.85, weiCourt:.8, wuCourt:.8, chronicle:.76})[self._synthPlaying] || 1;
         var len = track.lead.length;
         var idx = self.step % len;
         var lNote = NOTE[track.lead[idx]] || 0;
@@ -2322,17 +2329,19 @@
         if (this.bgmTimer) { clearInterval(this.bgmTimer); this.bgmTimer = null; }
         return;
       }
-      this._stopHdElement(CROSSFADE_SEC);
+      this._stopHdElement(this.bgmName==='ending_if' ? .65 : CROSSFADE_SEC);
       var hadTimer = !!this.bgmTimer;
+      const ending=this.bgmName==='ending_if';
+      const startStep=ending ? Math.floor(TRACKS[synthKey].lead.length/2) : this._resumeSteps[this.bgmName] || 0;
       if (hadTimer && fadeIn !== false) {
-        this._fadeSynthGainTo(0.0001, 0.22, function () {
+        this._fadeSynthGainTo(0.0001, ending ? .65 : .22, function () {
           if (self._resolveSynthTrack(self.bgmName) !== synthKey || self.muted || self.bgmMuted || self.bgmVolume <= 0) return;
-          self.step = 0;
+          self.step = startStep;
           self._startBGMTimer();
-          self._fadeSynthGainTo(self.bgmVolume, 0.23);
+          self._fadeSynthGainTo(self.bgmVolume, ending ? .7 : .23);
         });
       } else {
-        this.step = 0;
+        this.step = startStep;
         if (this.ctx && this.bgmGain && this.bgmGain.gain && fadeIn !== false) {
           var now = this.ctx.currentTime || 0;
           try {
@@ -2341,7 +2350,7 @@
           } catch (e) {}
         }
         this._startBGMTimer();
-        if (fadeIn !== false) this._fadeSynthGainTo(this.bgmVolume, CROSSFADE_SEC);
+        if (fadeIn !== false) this._fadeSynthGainTo(this.bgmVolume, ending ? .7 : CROSSFADE_SEC);
         else this._applyGainTargets();
       }
     },
@@ -2377,6 +2386,11 @@
         }
       }
 
+      // 短暂离场时保存播放位置。战斗始终从头开始。
+      if(this.bgmTimer && ['town','world','northExp','weiCourt','wuCourt','council','chronicle'].includes(this._synthPlaying))
+        this._resumeSteps[this._synthPlaying]=this.step;
+      if(this._hdCurrent && ['world','northExp','chronicle','council'].includes(this.bgmName))
+        this._resumeSeconds[this._hdCurrentPath]=this._hdCurrent.currentTime || 0;
       this.bgmName = name;
       this.tempoScale = 1.0;
 
@@ -2411,6 +2425,9 @@
           this._startSynthTrack(this._resolveSynthTrack(name), true);
           return;
         }
+        if(this._resumeSeconds[targetHdPath]){
+          try { el.currentTime=this._resumeSeconds[targetHdPath]; } catch(e) {}
+        }
         el.loop = true;
         el.volume = 0;
         this._hdCurrent = el;
@@ -2418,7 +2435,7 @@
 
         var fallbackDone = false;
         var handleFail = function () {
-          if (fallbackDone||self._hdCurrent!==el) return;
+          if (self._hdCurrent !== el || fallbackDone) return;
           fallbackDone = true;
           self._hdStatus[targetHdPath] = 'failed';
           if (self._hdCurrent === el) {
@@ -2433,6 +2450,7 @@
 
         el.onerror = handleFail;
         el.oncanplay = function () {
+          if (self._hdCurrent !== el || fallbackDone) return;
           self._hdStatus[targetHdPath] = 'ready';
         };
         try {
@@ -2444,7 +2462,7 @@
               self._pendingHdRetry = false;
               self._fadeAudioElement(el, 0, self.bgmVolume, CROSSFADE_SEC);
             }).catch(function (err) {
-              if(self._hdCurrent!==el)return;
+              if (self._hdCurrent !== el || fallbackDone) return;
               if (err && err.name === 'NotAllowedError') {
                 self._pendingHdRetry = true;
                 return;

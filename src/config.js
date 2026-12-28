@@ -89,18 +89,23 @@
         reason: '驿道未通：当前战局尚未开通官驿传送（需推进主线章节解锁）。',
       };
     }
+    if(townId&&!TSG.TOWNS?.[townId])return {unlocked:false,reason:'驿站不存在。'};
     if (townId && TSG.TOWNS && TSG.TOWNS[townId]) {
       var town = TSG.TOWNS[townId];
       var chIdx = (state && typeof state.chapterIdx === 'number') ? state.chapterIdx : 0;
       var visited = !!(state && state.visitedTowns && state.visitedTowns[townId]);
       var owned = !!(state && state.townOwners && state.townOwners[townId] === state.factionId);
-      if (typeof town.unlockChapter === 'number' && town.unlockChapter > chIdx) {
+      var roadChapter=({yecheng_v:1,chenliu_v:1,wancheng_v:2,longzhong_v:3,xiangyang_v:4,chaisang_v:4,baidi_v:5})[townId];
+      var targetChapter=TSG.CHAPTERS?.findIndex(c=>c.targets?.includes(townId))??-1;
+      if (Math.max(town.unlockChapter||0,roadChapter||0,targetChapter)>chIdx) {
         return {
           unlocked: false,
           reason: '该城驿道尚未打通，暂不可传送。',
         };
       }
-      if (!owned && !visited) {
+      var reached = visited || state.journey?.visits?.[townId] || state.lastTownId===townId ||
+        (owned && town.defaultOwner!==state.factionId);
+      if (!owned || !reached) {
         return {
           unlocked: false,
           reason: '该城驿道尚未打通，暂不可传送。',
@@ -153,6 +158,11 @@
       return { ok: true, count: count, required: req, reason: '' };
     }
     var fm = TSG.FORMATIONS && TSG.FORMATIONS[formationId];
+    if(!fm)return {ok:false,reason:'没有此阵法'};
+    if(fm.lakeBook&&!state?.reedLake?.book)return {ok:false,reason:'尚未取得阵书'};
+    var officer=state?.party?.find(g=>g.id===state.strategistId);
+    if(officer && fm.minInt && TSG.getGeneralInt && TSG.getGeneralInt(officer)<fm.minInt)
+      return {ok:false,reason:'军师智力须达到 '+fm.minInt};
     if (fm && fm.requireStrategist) {
       var stId = state && state.strategistId;
       if (stId !== fm.requireStrategist) {
@@ -199,6 +209,25 @@
     return { ok: true, count: count, required: req, reason: '' };
   };
 
+  TSG.formationCost=f=>({san:0,heyi:2,yulin:3,fengshi:4,bagua:6,yanxing:3}[f.id]||0);
+  TSG.modifierLabel=(key,n)=>n===1?'':key+(n>1?'+':'')+Math.round((n-1)*100)+'%';
+  TSG.positionText=(a,d)=>[TSG.modifierLabel('攻',a),TSG.modifierLabel('防',d)].filter(Boolean).join(' ')||'无修正';
+  TSG.attackCues={fan:'挥扇引风攻向',bow:'挽弓蓄势瞄准',melee:'挺兵疾冲攻向'};
+  TSG.slotSummary=f=>'位次攻/防%  '+f.slotAtk.map((v,i)=>Math.round(v*100)+'/'+Math.round(f.slotDef[i]*100)).join('  ');
+  TSG.castFormation=function(s,f){
+    var gate=TSG.canUseFormation(s,f.id);
+    if(!gate.ok)return gate;
+    if(f.id===s.formation)return {ok:true,reason:'当前已是'+f.name};
+    var cost=TSG.formationCost(f);
+    var reserved=0;
+    if(TSG.Battle?.active&&TSG.Battle.state===s){
+      var old=s.formation;
+      try{s.formation=f.id;reserved=TSG.Battle.getReservedSP()}finally{s.formation=old}
+    }
+    if(s.sp<cost+reserved)return {ok:false,reason:'策力不足，须为已下军令留出 '+reserved+' 点策力'};
+    s.sp-=cost;s.formation=f.id;
+    return {ok:true,reason:'布下'+f.name+' · 消耗 '+cost+' 点策力'};
+  };
   TSG.getEffectiveFormation = function (state) {
     var fallback = (TSG.FORMATIONS && TSG.FORMATIONS.san) || {
       id: 'san', name: '散开阵', atkMod: 1, defMod: 1, spMod: 1,
@@ -279,13 +308,13 @@
       name: '桃园结义',
       short: '桃园',
       color: '#fbbf24',
-      desc: '兄弟濒危时自动挡刀代承致命伤（每战限2次）',
+      desc: '刘关张同阵，兄弟濒危时自动挡刀代承致命伤（每战限2次）',
       check: function (ids) {
         var c = 0;
         if (ids.liubei) c++;
         if (ids.guanyu) c++;
         if (ids.zhangfei) c++;
-        return c >= 2;
+        return c === 3;
       },
     },
     {
@@ -293,13 +322,9 @@
       name: '五虎挟击',
       short: '五虎',
       color: '#f87171',
-      desc: '暴击或减防后，另一位五虎免费补一记合击（每回合1次）',
+      desc: '关羽、张飞、赵云、马超、黄忠同阵，暴击或减防后，另一位五虎免费补一记合击（每回合1次）',
       check: function (ids) {
-        var c = 0;
-        ['guanyu', 'zhangfei', 'zhaoyun', 'machao', 'huangzhong'].forEach(function (k) {
-          if (ids[k]) c++;
-        });
-        return c >= 2;
+        return ['guanyu','zhangfei','zhaoyun','machao','huangzhong'].every(id=>ids[id]);
       },
     },
     {
@@ -488,24 +513,24 @@
 
   // P3-4 · 逐章攻城单点声明式修正表（SPEC_10 4.2，无 battle.js 硬编码）
   TSG.SIEGE_BALANCE_OVERRIDES = {
-    qingfeng:  { normal: { hpMult: 1.42, atkMult: 1.18, defMult: 1.56 }, strategist: { hpMult: 1.50, atkMult: 1.44, defMult: 1.62 }, epic: { hpMult: 1.42, atkMult: 1.28, defMult: 1.56 } },
+    qingfeng:  { normal: { hpMult: 1.42, atkMult: 1.18, defMult: 1.56 }, strategist: { hpMult: 1.46, atkMult: 1.31, defMult: 1.58 }, epic: { hpMult: 1.42, atkMult: 1.28, defMult: 1.56 } },
     guangzong: { normal: { hpMult: 1.08, atkMult: 1.12, defMult: 1.60 }, strategist: { hpMult: 1.18, atkMult: 1.25, defMult: 1.50 }, epic: { hpMult: 1.18, atkMult: 1.16, defMult: 1.48 } },
     sishui:    { normal: { hpMult: 1.42 }, strategist: { hpMult: 1.25, atkMult: 1.12 }, epic: { hpMult: 1.20, atkMult: 1.00 } },
     hulao:     { all: { bossHpMult: 1.35, earlyTurnDmgCap: 0.25 }, normal: { hpMult: 0.62, atkMult: 0.90 }, strategist: { hpMult: 0.56, atkMult: 0.88 }, epic: { hpMult: 0.58, atkMult: 0.84, defMult: 0.94 } },
     luoyang:   { normal: { hpMult: 0.95 }, strategist: { hpMult: 0.86, atkMult: 0.92 }, epic: { hpMult: 0.80, atkMult: 0.87 } },
-    xuzhou:    { normal: { hpMult: 1.45 }, strategist: { hpMult: 1.50, atkMult: 1.46 }, epic: { hpMult: 1.35, atkMult: 1.22, defMult: 1.00 } },
-    guandu:    { all: { atkMult: 1.18 }, strategist: { hpMult: 1.15, atkMult: 1.10 }, epic: { hpMult: 0.98, atkMult: 0.98 } },
-    xinye:     { normal: { hpMult: 0.95 }, strategist: { hpMult: 1.04, atkMult: 1.14 }, epic: { hpMult: 0.90, atkMult: 1.11 } },
-    jiangxia:  { normal: { hpMult: 1.18, atkMult: 1.22 }, strategist: { hpMult: 1.10, atkMult: 1.14 }, epic: { hpMult: 0.96, atkMult: 1.04 } },
-    chibi:     { normal: { hpMult: 1.18 }, strategist: { hpMult: 1.00, atkMult: 1.02 }, epic: { hpMult: 0.90, atkMult: 0.95 } },
+    xuzhou:    { normal: { hpMult: 1.45 }, strategist: { hpMult: 1.48, atkMult: 1.33 }, epic: { hpMult: 1.35, atkMult: 1.25, defMult: 1.00 } },
+    guandu:    { normal: { hpMult: 1.10 }, all: { atkMult: 1.18 }, strategist: { hpMult: 1.15, atkMult: 1.10 }, epic: { hpMult: 0.98, atkMult: 0.98 } },
+    xinye:     { normal: { hpMult: 0.95, atkMult: 0.97 }, strategist: { hpMult: 1.04, atkMult: 1.14 }, epic: { hpMult: 0.90, atkMult: 1.06 } },
+    jiangxia:  { normal: { hpMult: 0.99, defMult: 0.91, atkMult: 1.10 }, strategist: { hpMult: 1.10, atkMult: 1.14 }, epic: { hpMult: 0.96, atkMult: 1.04 } },
+    chibi:     { normal: { hpMult: 1.03, defMult: 0.95 }, strategist: { hpMult: 1.00, atkMult: 1.02 }, epic: { hpMult: 0.90, atkMult: 0.95 } },
     jingzhou:  { normal: { hpMult: 1.22, atkMult: 1.32 }, strategist: { hpMult: 1.26, atkMult: 1.46 }, epic: { hpMult: 1.18, atkMult: 1.28 } },
     chengdu:   { normal: { hpMult: 1.18, atkMult: 1.32 }, strategist: { hpMult: 1.35, atkMult: 1.56 }, epic: { hpMult: 1.26, atkMult: 1.42 } },
-    hanzhong:  { normal: { hpMult: 1.20, atkMult: 1.30 }, strategist: { hpMult: 1.21, atkMult: 1.32 }, epic: { hpMult: 1.14, atkMult: 1.24 } },
-    qishan:    { normal: { hpMult: 1.15, atkMult: 1.26 }, strategist: { hpMult: 1.12, atkMult: 1.22 }, epic: { hpMult: 1.04, atkMult: 1.15 } },
-    wuzhang:   { all: { atkMult: 1.18 }, normal: { hpMult: 0.95 }, strategist: { hpMult: 0.86, atkMult: 0.96 }, epic: { hpMult: 0.70, atkMult: 0.90 } },
-    changan:   { all: { hpMult: 1.05, atkMult: 1.22 }, strategist: { hpMult: 0.89, atkMult: 1.02 }, epic: { hpMult: 0.84, atkMult: 0.94 } },
-    xuchang:   { all: { atkMult: 1.18 }, strategist: { hpMult: 0.91, atkMult: 1.00 }, epic: { hpMult: 0.82, atkMult: 0.98 } },
-    jianye:    { normal: { hpMult: 0.90 }, strategist: { hpMult: 1.00, atkMult: 1.11 }, epic: { hpMult: 0.78, atkMult: 1.06 } },
+    hanzhong:  { normal: { hpMult: 1.20, atkMult: 1.30 }, strategist: { hpMult: 1.21, atkMult: 1.32 }, epic: { hpMult: 1.14, atkMult: 1.18 } },
+    qishan:    { normal: { hpMult: 1.12, atkMult: 1.19 }, strategist: { hpMult: 1.12, atkMult: 1.22 }, epic: { hpMult: 1.04, atkMult: 1.15 } },
+    wuzhang:   { all: { atkMult: 1.18 }, normal: { hpMult: 0.86, atkMult: 0.86, defMult: 0.94 }, strategist: { hpMult: 0.86, atkMult: 0.96 }, epic: { hpMult: 0.70, atkMult: 0.90 } },
+    changan:   { normal: { defMult: 0.94, atkMult: 0.95 }, all: { hpMult: 1.05, atkMult: 1.22 }, strategist: { hpMult: 0.89, atkMult: 1.02 }, epic: { hpMult: 0.84, atkMult: 0.94 } },
+    xuchang:   { normal: { atkMult: 0.89, defMult: 0.91, hpMult: 0.95 }, all: { atkMult: 1.18 }, strategist: { hpMult: 0.91, atkMult: 1.00 }, epic: { hpMult: 0.82, atkMult: 0.98 } },
+    jianye:    { normal: { hpMult: 0.84, defMult: 0.93, atkMult: 0.96 }, strategist: { hpMult: 1.00, atkMult: 1.11 }, epic: { hpMult: 0.78, atkMult: 1.06 } },
   };
 
   TSG.getBattleBalanceTuning = function (chapterIdx, difficultyId, townId, isSiege) {
@@ -541,6 +566,16 @@
       applyOv(ov[diffKey]);
     }
     return out;
+  };
+
+  // 只折算野战新增战利品，低储备、攻城和固定收入照常。
+  TSG.changeGold = function(s, delta, label) {
+    s.gold = (s.gold || 0) + delta;
+    TSG.Journey?.cash(s,delta,label);
+  };
+  TSG.fieldGold = function(s, amount) {
+    var reserve = 6000 + 2000 * (s.chapterIdx || 0);
+    return Math.floor(amount / Math.pow(Math.max(1, s.gold / reserve), 3));
   };
 
   // 全局系统设置（通过 TSG.Save.saveSettings / loadSettings 持久化）
@@ -652,7 +687,7 @@
       title: '烈火赤壁',
       recLv: 16,
       targets: ['jiangxia', 'chibi'],
-      intro: '夺江夏水营、战赤壁巨舰。借东南风势与火攻水战，破曹军铁索连环！',
+      intro: '夺江夏水营，先护渔船离岸，再借东南风烧断赤壁连舟。',
       clearText: '赤壁烈火照彻江天，曹军北退，天下进入三分新局！',
     },
     {
@@ -765,18 +800,18 @@
       bonus: null,
     },
     {
-      id: 'town_5', name: '割据一方', desc: '己方占领城池达到 5 座',
+      id: 'town_5', name: '割据一方', desc: '亲自攻下 5 座敌城',
       rewardText: '荣誉战功',
       check: function (s) {
-        return Object.keys(s.townOwners || {}).filter(function (k) { return s.townOwners[k] === 'shu'; }).length >= 5;
+        return Object.keys(s.townOwners || {}).filter(function (k) { return TSG.TOWNS[k] && TSG.TOWNS[k].defaultOwner!=='shu' && s.townOwners[k] === 'shu'; }).length >= 5;
       },
       bonus: null,
     },
     {
-      id: 'town_12', name: '中兴汉室', desc: '己方占领城池达到 12 座',
+      id: 'town_12', name: '中兴汉室', desc: '亲自攻下 12 座敌城',
       rewardText: '荣誉战功',
       check: function (s) {
-        return Object.keys(s.townOwners || {}).filter(function (k) { return s.townOwners[k] === 'shu'; }).length >= 12;
+        return Object.keys(s.townOwners || {}).filter(function (k) { return TSG.TOWNS[k] && TSG.TOWNS[k].defaultOwner!=='shu' && s.townOwners[k] === 'shu'; }).length >= 12;
       },
       bonus: null,
     },
@@ -987,17 +1022,33 @@
     },
   };
 
+  TSG.LOCAL_HONOURS = [
+    ['oath_return','故园三盏','结义后与兄弟重返桃园',s=>s.journey?.bowls],
+    ['no_retreat','百战归来','赢得一百场战斗',s=>s.stats?.battlesWon>=100],
+    ['siege_rescue','生死相托','以招魂丹救回同伴并取胜',s=>s.honours?.rescue],
+    ['siege_shield','险中求生','替身木人挡下致命一击后取胜',s=>s.honours?.shield],
+    ['siege_rematch','卷土重来','攻下曾经失守的战场',s=>s.honours?.rematch],
+    ['siege_swift','疾如星火','三回合内攻下敌城',s=>s.honours?.swift],
+    ['witness','察敌先机','亲见三位守将变阵',s=>Object.keys(s.journey?.bosses||{}).length>=3],
+    ['road_notes','四方见闻','在酒馆记下五条不同线索',s=>s.journey?.notes?.length>=5]
+  ].map(([id,name,desc,check])=>({id,name,desc,check,rewardText:'荣誉战功',bonus:null}));
+  TSG.ALL_HONOURS=TSG.ACHIEVEMENTS.concat(TSG.LOCAL_HONOURS);
+  TSG.learnedSince=function(s,lv){
+    const now=TSG.getTeamLevel(s);
+    return [...Object.values(TSG.SKILLS||{}),...Object.values(TSG.FORMATIONS||{})]
+      .filter(k=>!k.workshop&&!k.lakeBook&&k.unlockLv>lv&&k.unlockLv<=now).map(k=>k.name).join('、');
+  };
   TSG.checkAchievements = function (state) {
     if (!state) return [];
     state.stats = state.stats || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0 };
     state.unlockedAchievements = state.unlockedAchievements || {};
     var newly = [];
-    for (var i = 0; i < TSG.ACHIEVEMENTS.length; i++) {
-      var a = TSG.ACHIEVEMENTS[i];
+    for (var i = 0; i < TSG.ALL_HONOURS.length; i++) {
+      var a = TSG.ALL_HONOURS[i];
       if (!state.unlockedAchievements[a.id] && a.check(state)) {
         state.unlockedAchievements[a.id] = true;
         newly.push(a);
-        if (TSG.SteamBridge && typeof TSG.SteamBridge.unlockAchievement === 'function') {
+        if (i<TSG.ACHIEVEMENTS.length && TSG.SteamBridge && typeof TSG.SteamBridge.unlockAchievement === 'function') {
           TSG.SteamBridge.unlockAchievement(a.id);
         }
       }

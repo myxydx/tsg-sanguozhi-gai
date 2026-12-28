@@ -100,6 +100,10 @@ function parseArgs(argv) {
   const out = raw.out || 'tests/reports/balance_latest.csv';
 
   return {
+    trace: raw.trace,
+    avoidDoubleBreak: parseBool(raw['avoid-double-break'],false),
+    traceAll:parseBool(raw['trace-all'],false),
+    paired: parseBool(raw.paired,false),
     runs,
     seed,
     diffs,
@@ -969,7 +973,7 @@ function chooseSmartOrder(TSG, battle, state, unit, turnCtx) {
     }
     if (!turnCtx.physSkillUsed) {
       const pojia = skills.find((s) => s.id === 'pojia' && availSp >= battle.getSkillCost(s));
-      if (pojia && leadUnbroken) {
+      if (pojia && leadUnbroken && !(turnCtx.avoidDoubleBreak && turnCtx.armorBreakItemQueued)) {
         turnCtx.physSkillUsed = true;
         return { side: 'ally', unit, kind: 'skill', skill: pojia, targetIdx: leadUnbroken.idx };
       }
@@ -1011,7 +1015,7 @@ function runSingleBattle(env, targetInfo, difficulty, policy, opts, battleSeed) 
 
   if (TSG.SETTINGS) TSG.SETTINGS.commandMode = 'manual';
   const state = buildBenchmarkState(TSG, targetInfo, difficulty, opts);
-  const enemies = targetInfo.subBoss ? TSG.Front.enemies(targetInfo.subBoss) : targetInfo.town.garrison.map((entry) => TSG.createGeneral(entry.id, entry.lv));
+  const enemies = targetInfo.subBoss ? TSG.Front.enemies(targetInfo.subBoss) : (typeof TSG.createSiegeEnemies === 'function' ? TSG.createSiegeEnemies(targetInfo.town, state) : targetInfo.town.garrison.map((entry) => TSG.createGeneral(entry.id, entry.lv)));
 
   const battleStats = { spUsed: 0 };
   setBattleStats(battleStats);
@@ -1026,6 +1030,7 @@ function runSingleBattle(env, targetInfo, difficulty, policy, opts, battleSeed) 
 
   let steps = 0;
   let timedOut = false;
+  const rounds = [];
   let lastTurnSeen = -1;
   let turnCtx = null;
 
@@ -1060,6 +1065,8 @@ function runSingleBattle(env, targetInfo, difficulty, policy, opts, battleSeed) 
       if (battle.turnNum !== lastTurnSeen || battle.orderIdx === 0) {
         if (battle.turnNum !== lastTurnSeen || !turnCtx) {
           lastTurnSeen = battle.turnNum;
+          if (opts.trace) rounds.push({ turn:lastTurnSeen, sp:state.sp,
+            party:state.party.map(g=>g.soldiers), enemies:battle.enemies.map(g=>g.soldiers), orders:[] });
           turnCtx = {
             items: {},
             healedIds: new Set(),
@@ -1068,6 +1075,7 @@ function runSingleBattle(env, targetInfo, difficulty, policy, opts, battleSeed) 
             spItemQueued: false,
             shieldQueued: false,
             confuseQueued: false,
+            avoidDoubleBreak: opts.avoidDoubleBreak,
             armorBreakItemQueued: false,
             smokeQueued: false,
             skillCastThisTurn: false,
@@ -1088,6 +1096,7 @@ function runSingleBattle(env, targetInfo, difficulty, policy, opts, battleSeed) 
         ? chooseSmartOrder(TSG, battle, state, unit, turnCtx)
         : chooseBasicOrder(TSG, battle, state, unit, turnCtx);
 
+      if (opts.trace) rounds[rounds.length-1].orders.push([unit.id,order.kind,(order.skill && order.skill.id) || order.itemId || '',order.targetIdx]);
       battle.pushManualOrder(order);
       continue;
     }
@@ -1103,6 +1112,11 @@ function runSingleBattle(env, targetInfo, difficulty, policy, opts, battleSeed) 
     TSG.Battle.active = false;
   }
 
+  if (opts.trace && (timedOut || opts.traceAll || (opts.samples || 0) < 3)) {
+    opts.samples = (opts.samples || 0) + 1;
+    fs.appendFileSync(opts.trace,JSON.stringify({town:targetInfo.townId,difficulty,policy,battleSeed,timedOut,
+      result:finishedResult && finishedResult.won, rounds:timedOut ? rounds.slice(-10) : rounds})+'\n');
+  }
   const won = !timedOut && !!(finishedResult && finishedResult.won === true);
   const turns = timedOut ? MAX_TURNS : Math.min(MAX_TURNS, TSG.Battle.turnNum || 1);
   const survivingAllies = state.party.filter((g) => g.soldiers > 0).length;
@@ -1273,8 +1287,8 @@ function main() {
           opts.seed,
           targetInfo.chapterIdx,
           targetInfo.townId,
-          difficulty,
-          opts.policy,
+          opts.paired ? 'paired' : difficulty,
+          opts.paired ? 'paired' : opts.policy,
           i,
           opts.withDungeonBuffs ? 'buffs' : 'base'
         );

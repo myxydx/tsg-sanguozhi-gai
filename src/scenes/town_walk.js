@@ -7,6 +7,12 @@
 
   // 6 套差异化城池规模与结构布局（village 18×14 / pass 20×18 / town 24×16 / mountain 24×18 / water 26×18 / capital 30×20）
   // # 城墙/栅栏  . 地面  = 石街  T 树木  ~ 水渠  ^ 峭壁  W 屋墙  1宿 2店 3铁 4酒 5府  D 屋门  H 隐藏角落宝物  E 出城口
+  // 复用东侧空宅，不改动共享模板。
+  const lodgings={
+    xiangyang_v:{id:'yangyi',decor:'grain',chapter:5,name:'襄阳粮署',label:'署',line:'一船米要过三道渡口。各营各派一队人来催，米还在船上，人倒先把路堵了。让我来排这趟船期吧。'},
+    chengdu:{id:'jiangwan',decor:'records',chapter:6,name:'成都留府',label:'阁',line:'北去的栈道容不下两辆车并行。我已把回程的空车另排在夜里，明日便能多送一营的口粮。'},
+    hanzhong:{id:'wangping',decor:'arms',chapter:7,name:'汉中戍楼',label:'戍',line:'从谷口看山上，什么也看不见。倒过来，山上却看得清每一辆粮车。请拨我一队人，先把山路守住。'}
+  };
   var LAYOUTS = {
     village: {
       label: '田园村落',
@@ -357,32 +363,32 @@
     var patrols = {
       village: {
         report: '村口木栅与东坡林道今早刚巡过一遍，眼下无贼踪扰民。乡亲们在驿道旁晒着粮草，只盼义军平安凯旋。',
-        tip: '对了将军，村北角老屋旁草丛里似乎遗落着一只补给匣，走近按 Enter 调查试试，或许能派上用场。',
+        tip: '对了将军，村北角老屋旁草丛里似乎遗落着一只补给匣，不妨去看看，或许能派上用场。',
         done: '角落里的补给匣已经被将军收妥了？如此便好，免得夜里招来山雀与野鼠糟蹋粮药。',
       },
       capital: {
         report: '内外宫墙与东西坊市皆已增设更哨，城中士民虽仍观望时局，倒也未再起喧哗。铁匠铺与军府今夜照常灯明。',
-        tip: '禀将军，皇城北墙僻角砖缝下常有前朝遗落的私藏军资，巡卒不便擅动，将军不妨走近按 Enter 查探。',
+        tip: '禀将军，皇城北墙僻角砖缝下常有前朝遗落的私藏军资，巡卒不便擅动，将军不妨亲自去瞧瞧。',
         done: '北角砖缝下的旧藏已由将军接管，卑职这便记入军册，免得闲杂人等再靠近窥伺。',
       },
       mountain: {
         report: '关楼烽燧与两侧峭壁栈道皆已逐一核验，山风骤紧，夜间寒露重，出关前务必先在宿屋补齐兵粮与伤药。',
-        tip: '崖壁转角背风处藏着一具昔年守军留下的行军秘匣，位置隐蔽，将军巡城时走近按 Enter 调查便知虚实。',
+        tip: '崖壁转角背风处藏着一具昔年守军留下的行军秘匣，位置隐蔽，将军巡城时时不妨细看。',
         done: '崖角那具旧匣既已取出，想必也能替三军添几分底气。卑职继续守望关道，随时听候调遣！',
       },
       water: {
         report: '水门铁链与渡口泊船今晨皆已查点，江雾散得慢，舟师哨卒正盯紧上下游帆影，城内坊市照常开张。',
-        tip: '将军留心：北面水渠尽头岸石边似有一只封蜡铜匣，许是往来商旅慌乱遗落，走近按 Enter 调查试试看。',
+        tip: '将军留心：北面水渠尽头岸石边似有一只封蜡铜匣，许是往来商旅慌乱遗落，沿岸寻寻便知。',
         done: '渠畔那只封蜡匣子已经收走了？眼下水路平顺，将军若要出海图谋大局，不妨再逛逛酒馆听听风声。',
       },
       town: {
         report: '本城四门守备严整，市井商旅往来有序。若有要事，可赴府邸或酒馆详问。',
-        tip: '城角墙根处似有前任留下的旧补给匣，走近按 Enter 调查或可有所收获。',
+        tip: '城角墙根处似有前任留下的旧补给匣，仔细找找或有收获。',
         done: '城角旧匣既已妥善收存，城中便再无遗留秘物。将军请自便！',
       },
       pass: {
         report: '雄关险隘，日夜烽堠不断。军士皆枕戈待旦，以防敌军突袭关门。',
-        tip: '关墙内侧石隙间偶见旧军遗匣，巡查至此不妨按 Enter 探看一番。',
+        tip: '关墙内侧石隙间偶见旧军遗匣，巡查至此不妨探看一番。',
         done: '关墙旧匣已经取出，守军士气大振。愿将军旗开得胜！',
       },
     };
@@ -499,6 +505,12 @@
       this.biomeTheme = (TSG.CITY_BIOMES && TSG.CITY_BIOMES[this.biomeKey]) || (TSG.CITY_BIOMES && TSG.CITY_BIOMES.north_plains) || null;
       this.landmarkId = (town && town.landmark_id) || (this.biomeTheme && this.biomeTheme.defaultLandmark) || 'oath_stele';
       this.layout = LAYOUTS[this.styleKey] || LAYOUTS.village;
+      this.lodging=lodgings[town.id];
+      if(this.lodging){
+        const x=this.layout.map[2].indexOf('3'),map=this.layout.map.slice();
+        map[3]=map[3].slice(0,x)+'D'+map[3].slice(x+1);
+        this.layout={...this.layout,map,doors:{...this.layout.doors,[x+',3']:{id:'visit',label:this.lodging.name,mode:'visit'}}};
+      }
       if (!keepPos) {
         this.px = this.layout.spawn.x;
         this.py = this.layout.spawn.y;
@@ -523,7 +535,7 @@
         if (ownTW === gameState.factionId) gameState.lastTownId = town.id;
       }
       var self = this;
-      this.npcs = this.layout.npcs.map(function (n) {
+      this.npcs = this.layout.npcs.filter(function(n){return n.kind!=='banter'}).map(function (n) {
         var lines = null;
         var txt = '';
         if (n.kind === 'info') {
@@ -593,6 +605,7 @@
         var activeLocals = TSG.TownRosterNPCs.getActiveTownNPCs(town.id, gameState, rosterSlots.length || 3);
         for (var rli = 0; rli < activeLocals.length; rli++) {
           var loc = activeLocals[rli];
+          if(Object.values(lodgings).some(r=>r.id===loc.id)&&((this.lodging?.id===loc.id&&gameState.chapterIdx>=this.lodging.chapter)||gameState.party.concat(gameState.reserves||[]).some(u=>u.id===loc.id)))continue;
           var chosenSlot = null;
           for (var si = 0; si < rosterSlots.length; si++) {
             var cand = rosterSlots[si];
@@ -630,6 +643,7 @@
           this.playDialog([{ speaker: fsHit.speaker || '军报', text: fsHit.text }]);
         }
       }
+      if (TSG.Journey && !keepPos) TSG.Journey.visit(this);
       if (TSG.Audio) TSG.Audio.playBGM('town');
     },
 
@@ -655,7 +669,21 @@
     },
 
     openService: function (doorMode) {
+      if(doorMode==='visit'){
+        const s=this.state,room=this.lodging,g=TSG.GENERALS[room.id];
+        const absent=TSG.isSpeakerDeceased?.(g.name,s)?g.name+'已故，故居仍留着旧日陈设。':
+          s.party.some(u=>u.id===room.id)?g.name+'已随军同行，屋中无人。':
+          s.reserves?.some(u=>u.id===room.id)?g.name+'已在营中候命。':'';
+        if(absent){
+          this.playDialog([{speaker:'旁白',text:absent}]);return;
+        }
+        if(s.chapterIdx<room.chapter||s.townOwners[this.town.id]!==s.factionId){
+          this.playDialog([{speaker:'旁白',text:room.name+'的主人外出未归。第'+(room.chapter+1)+'章起，待此地安定再来寻访。'}]);return;
+        }
+        TSG.Camp?.invite(this,room);return;
+      }
       if (doorMode === 'inn') {
+        if (TSG.Journey && TSG.Journey.inn(this)) return;
         var restCheck = TSG.needsInnRest ? TSG.needsInnRest(this.state) : { needed: true };
         if (!restCheck.needed) {
           if (TSG.Audio) TSG.Audio.playSFX('cancel');
@@ -667,7 +695,7 @@
           this.playDialog([{ speaker: '宿屋掌柜', text: '黄金不足！住店休整需要 ' + cost + ' 金。' }]);
           return;
         }
-        this.state.gold -= cost;
+        TSG.changeGold(this.state, -cost, '城务');
         this.state.party.forEach(function (g) { g.soldiers = g.maxSoldiers; g.wounded = false; });
         (this.state.reserves || []).forEach(function (g) { if (g) g.wounded = false; });
         var st = this.state.party.find(function (g) { return g.id === TSG.TownWalkScene.state.strategistId; }) || this.state.party[0];
@@ -684,7 +712,7 @@
       }
       if (doorMode === 'tavern') {
         var rm = this.town.rumor || '听说多探迷宫、多找角落秘宝，能大大提升攻城胜算！';
-        this.playDialog([{ speaker: '酒馆掌柜', text: rm }]);
+        this.playDialog(TSG.Journey ? TSG.Journey.tavern(this.state,this.town,rm) : [{ speaker: '酒馆掌柜', text: rm }]);
         return;
       }
       if (doorMode === 'fastTravel') {
@@ -711,7 +739,7 @@
       }
       this.state.townHiddenFound[this.town.id] = true;
       var gold = 140 + (this.town.tier || 1) * 90;
-      this.state.gold += gold;
+      TSG.changeGold(this.state, gold, '城务');
       this.state.items.chixindan = (this.state.items.chixindan || 0) + 1;
       this.state.stats = this.state.stats || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0, maxForge: 0 };
       this.state.stats.treasuresFound = (this.state.stats.treasuresFound || 0) + 1;
@@ -762,6 +790,7 @@
 
     interactWithNpc: function (npc) {
       if (!npc) return false;
+      if (TSG.Journey && TSG.Journey.greet(this,npc)) return true;
       // 1226-Debug Item 14 · 交互时 NPC 自动转向面向玩家
       if (this.dir === 'left') npc.dir = 'right';
       else if (this.dir === 'right') npc.dir = 'left';
@@ -795,6 +824,7 @@
         var dLines = gidRec === 'zhangfei'
           ? (TSG.RECRUIT_ZHANGFEI_DIALOG || [{ speaker: '张飞', text: '俺愿随大哥起事！' }])
           : (TSG.RECRUIT_GUANYU_DIALOG || [{ speaker: '关羽', text: '关某愿随玄德兄同行！' }]);
+        if (TSG.Journey) dLines = TSG.Journey.join(this,gidRec,dLines);
         this.playDialog(dLines, function () {
           var st = selfRec.state;
           st.recruitedBrothers = st.recruitedBrothers || { zhangfei: false, guanyu: false, oathDone: false };
@@ -802,17 +832,19 @@
           var already = (st.party || []).concat(st.reserves || []).some(function (u) { return u && u.id === gidRec; });
           if (!already && TSG.createGeneral) {
             var newGen = TSG.createGeneral(gidRec, lv);
+            if(TSG.Journey)TSG.Journey.meet(st,gidRec,'入队');
             if (st.party.length < (TSG.CONFIG.MAX_PARTY || 5)) st.party.push(newGen);
             else { st.reserves = st.reserves || []; st.reserves.push(newGen); }
           }
           st.recruitedBrothers[gidRec] = true;
+          if(!st.recruitedBrothers.guanyu||!st.recruitedBrothers.zhangfei)TSG.Save?.save('auto',st);
           if (TSG.Roster && typeof TSG.Roster.markStatus === 'function') TSG.Roster.markStatus(st, gidRec, 'recruited');
           else if (TSG.Roster && TSG.Roster.markSeen) TSG.Roster.markSeen(st, gidRec);
           selfRec.npcs = selfRec.npcs.filter(function (item) { return item !== npc; });
           if (TSG.Audio) TSG.Audio.playSFX('levelUp');
           if (TSG.Game && TSG.Game.toast) TSG.Game.toast('「' + (gidRec === 'zhangfei' ? '张飞' : '关羽') + '」加入了队伍！');
           if (st.recruitedBrothers.zhangfei && st.recruitedBrothers.guanyu && !st.recruitedBrothers.oathDone) {
-            st.gold = (st.gold || 0) + 100;
+            TSG.changeGold(st,100,'结义');
             if (TSG.Game && typeof TSG.Game.playPeachGardenOathCutscene === 'function') {
               TSG.Game.playPeachGardenOathCutscene();
             } else {
@@ -834,7 +866,7 @@
       if (npc.kind === 'banter') {
         if (TSG.getTavernFlavorEgg && this.state) {
           var eggLine = TSG.getTavernFlavorEgg(this.state, this.town && this.town.id);
-          if (eggLine) {
+          if (eggLine&&TSG.sanitizeDialogLines([eggLine],this.state).length) {
             this.playDialog([eggLine]);
             return true;
           }
@@ -970,6 +1002,7 @@
       if (this.mode === 'dialog') {
         if (action === 'confirm' || action === 'cancel') {
           TSG.Audio.playSFX(action === 'confirm' ? 'ui_confirm' : 'ui_scroll');
+          if(TSG.Camp)TSG.Camp.read();
           this.dialogQueue.shift();
           if (this.dialogQueue.length === 0) {
             var cb = this.afterDialog; this.afterDialog = null;
@@ -1094,9 +1127,26 @@
               ctx.fillRect(sx + 2, sy + 6, 2, T - 10);
               ctx.fillRect(sx + T - 4, sy + 6, 2, T - 10);
             }
-            var lbl = { '1': '宿', '2': '店', '4': '酒', '5': '府' }[ch];
+            if (hasAbove) {
+              ctx.fillStyle = '#2A1C17';
+              ctx.fillRect(sx,sy+4,T,2);
+              ctx.fillStyle = '#B78D54';
+              for (let i=3;i<T;i+=6) ctx.fillRect(sx+i,sy+3,3,2);
+              if (ch === 'W' && (map[y][x+1] !== 'W' || map[y][x-1] !== 'W')) {
+                const lamp = sx+13;
+                ctx.fillStyle = '#FFB35125';
+                ctx.fillRect(lamp-6,sy+6,18,21);
+                ctx.fillStyle = '#512A1D';
+                ctx.fillRect(lamp+2,sy+5,2,21);
+                ctx.fillStyle = '#B83B2A';
+                ctx.fillRect(lamp-1,sy+10,8,11);
+                ctx.fillStyle = '#FFCF72';
+                ctx.fillRect(lamp+1,sy+11,4,8);
+              }
+            }
+            var lbl = ch==='3'&&this.lodging?this.lodging.label:{ '1': '宿', '2': '店', '4': '酒', '5': '府' }[ch];
             if (lbl) {
-              var bannerBg = { '1': '#2C4A3A', '2': '#2B3E54', '4': '#5B4024', '5': '#4B2A26' }[ch];
+              var bannerBg = { '3':'#294749', '1': '#2C4A3A', '2': '#2B3E54', '4': '#5B4024', '5': '#4B2A26' }[ch];
               ctx.fillStyle = '#0E0D0C';
               ctx.fillRect(sx + 5, sy + 6, T - 10, T - 11);
               ctx.fillStyle = bannerBg;
@@ -1116,6 +1166,18 @@
             }
           } else if (ch === 'T' || ch === '~' || ch === '^' || ch === '=') {
             ren.drawTile(ctx, ch, sx, sy, time, 'shu', x, y);
+            if (ch === '=') {
+              for (let i=0;i<3;i++) {
+                const rowY = sy+1+i*10;
+                const seam = sx+((i+y)%2 ? 10 : 21);
+                ctx.fillStyle = (x+y+i)%3 ? '#867969AA' : '#9A8872AA';
+                ctx.fillRect(sx,rowY,T,9);
+                ctx.fillStyle = '#3B302897';
+                ctx.fillRect(seam,rowY,1,9);
+                ctx.fillStyle = '#E6DEC850';
+                ctx.fillRect(sx+2,rowY,6,1);
+              }
+            }
             if (ch === '~' && (x + y + Math.floor(time / 480)) % 3 === 0) {
               ctx.fillStyle = 'rgba(210,240,255,0.45)';
               ctx.fillRect(sx + 6, sy + 14, 8, 2);
@@ -1261,15 +1323,28 @@
       }
 
       // NPC 居民、可招募兄弟与随军幕僚（营地闲谈）
+      if (TSG.Journey) TSG.Journey.townArt(this,ctx,offX,offY,time);
       var selfTW = this;
       this.npcs.forEach(function (npc, npcIdx) {
-        var u = npc.unit || { id: npc.kind === 'banter' ? 'jianyon' : (npc.rosterId || 'soldier'), color: npc.color, accent: '#ffd85a' };
+        var u = npc.unit || { mapStyle: selfTW.styleKey, id: npc.kind === 'banter' ? 'jianyon' : (npc.rosterId || 'soldier'), color: npc.color, accent: '#ffd85a' };
         var nxPx = offX + npc.x * T;
         var nyPx = offY + npc.y * T;
+        var pose = TSG.Journey && TSG.Journey.pose(selfTW,npc,time);
+        if (pose==='shake') nxPx += Math.round(Math.sin(time/85)*2);
         ren.drawPlayerSprite(ctx, nxPx, nyPx, npc.dir || 'down', 0, npc.color, u, false, { roleKind: npc.kind });
+        if (TSG.Journey && npc.kind==='hint') {
+          TSG.Journey.flag(ctx,nxPx-23,nyPx+4,selfTW.state.townOwners[selfTW.town.id]||selfTW.town.defaultOwner,selfTW.styleKey);
+        }
+        if (pose) TSG.Journey.hand(ctx,nxPx,nyPx,npc,pose,time);
         if ((npc.kind === 'recruit_zhangfei' || npc.kind === 'recruit_guanyu')) {
           var qBob = Math.floor(time / 280) % 2;
-          ren.drawText(ctx, '！', nxPx + 16, nyPx - 18 - qBob * 2, '#ffd85a', 16, 'center', true);
+          ctx.save();
+          ctx.fillStyle = '#ffde76';
+          ctx.fillRect(nxPx+6,nyPx+27,20,2);
+          ctx.fillStyle = '#42230f';
+          ctx.fillRect(nxPx+28,nyPx-8-qBob*2,16,18);
+          ren.drawText(ctx, '！', nxPx+36, nyPx-8-qBob*2, '#ffd85a', 15, 'center', true);
+          ctx.restore();
         } else if (npc.kind === 'banter' && Math.floor(time / 400) % 2 === 0) {
           ren.drawText(ctx, '谈', nxPx + 16, nyPx - 14, '#ffd85a', 10, 'center', true);
         }
@@ -1292,7 +1367,7 @@
       var lwy = (this.moving ? this.fromY + (this.toY - this.fromY) * t : this.py) * T;
       for (var pi = this.state.party.length - 1; pi >= 1; pi--) {
         var fol = this.state.party[pi];
-        var tp = this.trail[pi - 1];
+        var tp = (TSG.Journey && TSG.Journey.spread(this,pi)) || this.trail[pi - 1];
         if (!tp) continue;
         var fx = Math.round(offX + (this.moving ? tp.prevX + (tp.x - tp.prevX) * t : tp.x) * T);
         var fy = Math.round(offY + (this.moving ? tp.prevY + (tp.y - tp.prevY) * t : tp.y) * T);
@@ -1322,6 +1397,8 @@
       // 顶部提示（Task 13.7 · 简洁标题与基础信息）
       ren.drawBox(ctx, 12, 8, W - 24, 38);
       ren.drawText(ctx, '【' + this.town.name + '】', 28, 18, C.gold, 14, 'left', true);
+      if(this.lodging&&this.state.chapterIdx>=this.lodging.chapter&&!this.state.party.concat(this.state.reserves||[]).some(g=>g.id===this.lodging.id)&&!TSG.isSpeakerDeceased?.(TSG.GENERALS[this.lodging.id].name,this.state))
+        ren.drawText(ctx,'城东北 · '+this.lodging.name+'可访贤',W/2,18,C.gold,13,'center');
       ren.drawText(ctx, '金:' + this.state.gold + '  [X]菜单', W - 28, 18, '#E6DEC8', 13, 'right');
 
       if (this.mode === 'dialog' && this.dialogQueue.length > 0) {

@@ -3,6 +3,9 @@ const assert = require('node:assert/strict');
 global.window = global;
 require('../src/config.js');
 require('../src/data/generals.js');
+require('../src/data/roster_ext.js');
+require('../src/data/roster_catalog_200.js');
+require('../src/engine/assets.js');
 require('../src/engine/sprites.js');
 require('../src/engine/actor_anim.js');
 require('../src/engine/renderer.js');
@@ -61,3 +64,25 @@ for (const id of ids) {
 }
 draw({id:'elder'},'down',-1,null,'info');
 console.log('PASS: ' + ids.length + ' generals, four directions, idle + four walking poses, turns and stationary followers');
+
+// A 方案也覆盖史册名士与城镇 NPC，避免只测核心战斗名单。
+const locals = TSG.RosterCatalog.getAll();
+assert(locals.length >= 220);
+const faces = new Set();
+for (const [unit,role] of [
+  ...locals.map(u => [u,'roster_local']),
+  ...['elder','info','guard','hint','banter'].map(role=>[{id:'soldier'},role])
+]) {
+  const render = (dir,phase) => draw(unit,dir,phase,null,role);
+  for (const dir of ['down','up','left','right']) {
+    const poses = [-1,0,1,2,3].map(phase => render(dir,phase));
+    assert.equal(new Set(poses.map(rows=>JSON.stringify(rows))).size,5,unit.id+' '+dir);
+    for (const rows of poses) {
+      assert(rows[21].some(c=>c!=='.'),unit.id+' feet off baseline');
+      assert(rows[22].every(c=>c==='.'),unit.id+' feet below baseline');
+    }
+  }
+  if (role==='roster_local') faces.add(JSON.stringify(render('down',-1)));
+}
+assert.equal(faces.size,locals.length,'duplicate map portraits');
+console.log('Map A:',locals.length,'catalog entries,',faces.size,'distinct front poses, plus five NPC roles');

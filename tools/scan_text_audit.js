@@ -102,6 +102,8 @@ function classifyLine(line, isJs, commentState) {
   if (/正史有云|正史里|史载|史笔|裴注|《三国志|《三国演义|《华阳国志|《后汉书|《资治通鉴|^\s*history\s*:|^\s*bio\s*:|"source"\s*:|source\s*:|"basis"\s*:\s*"history"|basis\s*:\s*'history'/.test(line)) {
     return 'historical_quote';
   }
+  if (/\b(bio|bioShort)\s*:/.test(line)) return 'biography';
+  if (/\bintro\s*:/.test(line)) return 'chapter_intro';
   return 'player_dialogue';
 }
 
@@ -115,9 +117,9 @@ function matchesRule(line, rule) {
 }
 
 function scanAll() {
-  const findings = [];
+  const findings = [], reviewed = [];
   const byFile = {};
-  const byCategory = { player_dialogue: 0, code_comment: 0, historical_quote: 0 };
+  const byCategory = { player_dialogue: 0, code_comment: 0, historical_quote: 0, biography: 0, chapter_intro: 0 };
   const p0ByTerm = {};
   let p0Count = 0;
   let p1Count = 0;
@@ -130,7 +132,7 @@ function scanAll() {
     const isJs = rel.endsWith('.js');
     const isJson = rel.endsWith('.json');
     const commentState = { inBlockComment: false };
-    byFile[rel] = { total: 0, p0: 0, p1: 0, player_dialogue: 0, code_comment: 0, historical_quote: 0 };
+    byFile[rel] = { total: 0, p0: 0, p1: 0, player_dialogue: 0, code_comment: 0, historical_quote: 0, biography: 0, chapter_intro: 0 };
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
@@ -145,6 +147,12 @@ function scanAll() {
         // JSON 字段名如 "basis": "history" 忽略，仅在非结构 key 文本或值命中时记录
         if (isJson && rule.term === 'SP' && !/"text"\s*:|"epitaph"\s*:|"farewell"\s*:|"premonition"\s*:/.test(line)) {
           continue;
+        }
+        // 经复核的引语和战术术语单列，保留出处，不豁免同词的其他语境。
+        if (rule.severity === 'P1' && (
+            (rule.term === '汉贼' && /诸葛亮.*汉贼不两立，王业不偏安/.test(line)) ||
+            (rule.term === '火攻' && /赤壁火攻名帅|火攻水战，破曹军铁索连环/.test(line)))) {
+          reviewed.push({file:rel,line:lineNo,term:rule.term,category});
         }
         findings.push({
           file: rel,
@@ -177,6 +185,7 @@ function scanAll() {
     filesScanned: TARGET_FILES.slice(),
     summary: {
       totalFindings: findings.length,
+      pendingCount: findings.length - reviewed.length,
       p0Count,
       p0DialogueCount,
       p1Count,
@@ -185,6 +194,7 @@ function scanAll() {
       p0ByTerm,
     },
     findings,
+    reviewed,
   };
 }
 

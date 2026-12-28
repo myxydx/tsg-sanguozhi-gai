@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-26T04:39:52.821Z",
+  "generatedAt": "2026-12-28T16:58:37.607Z",
   "peachGardenFix": "Narrator (旁白) explicitly returns null in TownWalkScene.resolveNpcPortrait and renderBanterOverlay; single-layer FC frame eliminates double strokeRect & radius clip mismatch; 15 event civilian/officer speakers deterministically resolve via PortraitVariants.",
   "totalEvents": 30,
-  "totalBeats": 604,
+  "totalBeats": 619,
   "narratorChecks": 203,
-  "speakerChecks": 401,
+  "speakerChecks": 416,
   "brokenCount": 0,
   "misalignedCount": 0,
   "issues": []

@@ -1213,6 +1213,15 @@
       ctx.fillRect(0, 0, W, H);
       ctx.strokeStyle = '#8C6D32';
       ctx.lineWidth = 1.5;
+      for(let x=boxX+8;x<boxX+boxW-24;x+=28){
+        ctx.fillStyle='rgba(200,162,82,.045)';ctx.fillRect(x,boxY+5,24,boxH-10);
+        ctx.fillStyle='#c8a25212';ctx.fillRect(x+1,boxY+5,1,boxH-10);
+        for(const y of [boxY+17,boxY+boxH-17]){
+          ctx.fillStyle='#614b2a';ctx.fillRect(x,y,26,1);
+          ctx.fillStyle='#ab884b';ctx.fillRect(x+10,y-2,4,5);
+        }
+      }
+      TSG.Renderer?.drawGoldFrame?.(ctx,boxX,boxY,boxW,boxH);
       ctx.strokeRect(boxX + 0.5, boxY + 0.5, boxW - 1, boxH - 1);
 
       var ren = TSG.Renderer;
@@ -1229,7 +1238,7 @@
 
       var curY = boxY + (isNarrow ? 34 : 52);
       if (card.era) {
-        drawT(card.era, cx, curY, '#8C6D32', eraSize, 'center', true);
+        drawT(card.era, cx, curY, '#c6a568', eraSize, 'center', true);
         curY += eraSize + (isNarrow ? 14 : 20);
       }
       drawT(card.name || '无名将士', cx, curY, '#E6DEC8', nameSize, 'center', true);

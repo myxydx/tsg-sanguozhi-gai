@@ -2,75 +2,203 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>行军图鉴 · 四向步态</title>
+<base href="../">
+<title>桃园演武 · 角色图鉴</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#171e21;color:#efdfb9;font:15px system-ui,"Microsoft YaHei",sans-serif}
-main{max-width:960px;margin:auto;padding:24px 16px}header,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-header{justify-content:space-between}h1{font:700 26px serif;letter-spacing:3px;margin:0}button,select{font:inherit;color:inherit;background:#293336;border:1px solid #566057;border-radius:4px;padding:6px 14px;cursor:pointer}
-button[aria-pressed=true]{color:#1e2825;background:#dfbf7e}canvas{display:block;width:100%;image-rendering:pixelated;margin:16px 0}
-small{color:#abc0b4}select{margin-left:auto}
+*{box-sizing:border-box}body{margin:0;color:#f9ead0;background:#101c21;font:15px system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1080px;margin:auto;padding:28px 24px}header,nav,.bar,.caption{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{margin-bottom:18px}h1{font:700 30px SimSun,serif;margin:0;letter-spacing:5px}h1 b{background:#b84530;color:#ffedcd;border:2px solid #d76e49;outline:1px solid #8d3125;padding:4px 6px;margin-right:14px;font-size:19px;letter-spacing:1px;vertical-align:4px}
+button,select{border:1px solid #465453;border-radius:4px;color:#ebdfc8;background:#1b2d31;cursor:pointer;font:inherit;padding:8px 17px}
+button:hover,select:hover,button:focus-visible{border-color:#e4c385}
+button[aria-pressed=true]{background:#eaca8e;color:#302515;border-color:#ffe3af;font-weight:bold}
+canvas{display:block;image-rendering:pixelated}#stage{width:100%;background:#c59472;border:2px solid #a78255}
+.bar{padding:14px 0}.bar nav{justify-content:flex-start}.bar label{font-size:14px;color:#ddc399;cursor:pointer}
+[hidden]{display:none!important}#roster{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+#roster button{padding:6px 0 9px;position:relative;background:#1d3136}
+#roster canvas{width:min(90%,84px);margin:auto}#roster button[aria-pressed=true]{background:#493b30;color:#ffdb99;border-color:#ffcf84;box-shadow:inset 0 0 0 2px #493b30,inset 0 0 0 3px #86623d}
+.caption{padding:20px 0 10px;border-top:1px solid #354344;margin-top:5px}small{color:#9eb3ae}
+#strip{width:100%;margin-top:12px}summary{cursor:pointer;color:#eac98c;padding:18px 0 0}
+@media(max-width:760px){main{padding:14px 10px}#roster{grid-template-columns:repeat(4,1fr)}button,select{font-size:14px;padding:7px 10px}h1{font-size:23px}header{gap:16px}.bar{gap:12px}small{font-size:11px}}
 </style>
 <main>
-<header><h1>行军图鉴</h1><nav id="dirs"><button>正面</button><button>背面</button><button>向左</button><button>向右</button><button id="pause">暂停</button></nav></header>
-<canvas id="line" width="464" height="64"></canvas>
-<nav><strong>四向分解</strong><small>站定　·　两步四拍</small><select aria-label="选择武将"></select></nav>
-<canvas id="poses" width="464" height="246"></canvas>
-<small>上排与村民、守卫同格对照。选择武将查看下方逐帧图，使用游戏内实际渲染器。</small>
+<header><h1><b>蜀</b>桃园演武</h1><nav id="mode"><button>四向行军</button><button>两军对阵</button></nav></header>
+<canvas id="stage" width="1024" height="380" aria-label="桃园渡口角色演示"></canvas>
+<div class="bar">
+<nav id="dirs"><button>↓ 正面</button><button>↑ 背面</button><button>← 向左</button><button>→ 向右</button></nav>
+<nav id="combat" hidden><select aria-label="敌方武将"></select><button id="strike">双方出招</button><label><input id="guides" type="checkbox" checked> 对齐线</label></nav>
+<nav><button id="stop">站定</button><button id="pause">暂停</button><button id="step">下一帧</button></nav>
+</div>
+<div class="caption"><strong id="name"></strong><small id="tip"></small></div>
+<div id="roster"></div>
+<details><summary>查看四向逐帧图</summary><canvas id="strip" width="1024" height="408"></canvas></details>
 </main>
-<script src="../src/config.js"></script>
-<script src="../src/data/generals.js"></script>
-<script src="../src/engine/sprites.js"></script>
-<script src="../src/engine/actor_anim.js"></script>
-<script src="../src/engine/renderer.js"></script>
+<script src="src/config.js"></script>
+<script src="src/data/generals.js"></script>
+<script src="src/engine/assets.js"></script>
+<script src="src/engine/sprites.js"></script>
+<script src="src/engine/actor_anim.js"></script>
+<script src="src/engine/renderer.js"></script>
 <script>
-const ids = ['liubei','guanyu','zhangfei','zhaoyun','zhugeliang','jiangwei','huangzhong','machao'];
-const dirs = ['down','up','left','right'], labels = ['正面','背面','向左','向右'];
-const heroes = ids.map(id => TSG.GENERALS[id]);
-const people = [{name:'村民',role:'info'},...heroes,{name:'守卫',role:'guard'}];
-const select = document.querySelector('select'), pause = document.querySelector('#pause');
-const buttons = [...document.querySelectorAll('#dirs button:not(#pause)')];
-const topCtx = document.querySelector('#line').getContext('2d');
-const grid = document.querySelector('#poses').getContext('2d');
-for(const c of [topCtx,grid]){c.canvas.width*=2;c.canvas.height*=2;c.scale(2,2);}
-let direction = 0, stopped = false, elapsed = 0, last = 0;
-function text(c, str, x, y) {
-  c.fillStyle='#e4d7b6'; c.font='9px sans-serif'; c.textAlign='center'; c.fillText(str,x,y);
+'use strict';
+const $=id=>document.getElementById(id);
+const ids=['liubei','guanyu','zhangfei','zhaoyun','zhugeliang','jiangwei','huangzhong','machao'];
+const heroes=ids.map(id=>({...TSG.GENERALS[id],soldiers:500}));
+const enemies=['zhangjiao','huangjin','dengmao','shanzei','chengyuanzhi','zhangbao','huaxiong','lvbu','dongzhuo','caocao','zhouyu','simayi','simayan'];
+const directions=['down','up','left','right'];
+let hero=0,dir=0,battle=false,paused=false,stand=false,clock=0,attack=-1000,previous=0;
+const bg=document.createElement('canvas');bg.width=512;bg.height=190;
+const g=bg.getContext('2d'), c=$('stage').getContext('2d');
+let seed=307;
+function rand(n){seed=(seed*16807)%2147483647;return Math.floor(seed*n/2147483647)}
+function box(x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)}
+function oval(x,y,w,h,col){for(let j=-h;j<=h;j++){let dx=Math.round(w*Math.sqrt(1-j*j/(h*h)));box(x-dx,y+j,dx*2+1,1,col)}}
+function branch(x,y,x1,y1,w,col){let d=Math.max(Math.abs(x-x1),Math.abs(y-y1));for(let i=0;i<=d;i++)box(x+(x1-x)*i/d,y+(y1-y)*i/d,w,w,col)}
+function tower(x,y,k){
+  box(x-11*k,y-16*k,22*k,16*k,'#59464a');box(x-9*k,y-14*k,18*k,14*k,'#b46d53');
+  for(let i=-2;i<=2;i++) box(x+i*4*k,y-13*k,2*k,10*k,'#503a3b');
+  for(let n=0;n<2;n++){
+    let ty=y-(18+10*n)*k;
+    box(x-8*k,ty,16*k,7*k,'#8f5046');
+    for(let i=0;i<8;i++){let w=(5+i*2-n*3)*k;box(x-w,ty+i*k,w*2,k,i===6?'#416064':'#293c47')}
+    for(let j of [-1,1])branch(x+j*(15-n*3)*k,ty+7*k,x+j*(21-n*3)*k,ty+4*k,k,'#283741');
+    box(x-10*k,ty+8*k,21*k,k,'#da985e');
+  }
+  box(x-1,y-34*k,2,8*k,'#333c46');
 }
-function actor(c,u,x,y,d,p) {
-  TSG.Renderer.drawPlayerSprite(c,x-16,y-16,d,p>>1,u.color,u,p>=0&&!u.role,
-    {roleKind:u.role,progress:p%2?0.75:0.25});
+function orchard(){
+  ['#7fa7b0','#a7bdb2','#e7c398','#ffcf95','#efaa77'].forEach((col,i)=>box(0,i*20,512,22,col));
+  oval(338,43,21,21,'#fff2b9');
+  for(let i=0;i<40;i++){let x=rand(512),y=rand(56);box(x,y,rand(50)+8,1,'#ffe3af');box(x+5,y-2,rand(30),2,'#ffdfae')}
+  for(let i=0;i<3;i++){
+    for(let x=0;x<512;x+=2){
+      let y=50+i*17+Math.sin(x/35+i*2)*11+Math.sin(x/13+2*i)*6+Math.sin(x/7)*2+rand(3);
+      box(x,y,2,110-Math.round(y),['#b29186','#787c80','#48656a'][i]);
+    }
+  }
+  box(0,99,512,46,'#699395');
+  for(let i=0;i<350;i++)box(rand(512),99+rand(44),rand(15)+1,1,['#95b2a7','#577e85','#76999a','#dfbf94'][rand(4)]);
+  for(let i=0;i<65;i++)box(315+rand(40),100+rand(39),rand(16)+2,1,'#f7ce92');
+  tower(417,98,2);tower(116,94,1);
+  for(let i=0;i<135;i++){
+    let x=rand(512);if(x>160&&x<369)continue;
+    oval(x,98-rand(6),rand(9)+4,rand(6)+2,['#355357','#34494e','#4c6661'][rand(3)]);
+  }
+  for(let i=0;i<22;i++){
+    const x=i*26;box(x,117,4,22,'#583e37');box(x-1,116,6,3,'#b5754b');box(x,116,4,1,'#f7c17e');
+  }
+  for(let y of [121,130]){box(0,y,512,3,'#59383a');box(0,y,512,1,'#d48954')}
+  box(0,138,512,52,'#ce9864');box(0,137,512,3,'#f3c181');
+  for(let i=0;i<480;i++)box(rand(512),141+rand(48),2+rand(12),rand(2)+1,['#bf8658','#deaa71','#ecc185','#cb935e'][rand(4)]);
+  for(let side of [-1,1]){
+    let x=side===1?0:512;
+    for(let i=0;i<80;i++){let dx=rand(104);oval(x+side*dx,172+Math.floor(dx/10)+rand(12),14,6,['#354e47','#5f714a','#958645'][rand(3)])}
+    for(let j=0;j<2;j++){
+      let wood=j?'#653e3a':'#302936',w=j?5:12;
+      branch(x+side*7,171,x+side*24,66,w+12,wood);branch(x+side*24,66,x+side*88,23,w,wood);branch(x+side*75,33,x+side*172,6,Math.ceil(w/2),wood);
+      branch(x+side*36,60,x+side*52,0,w,wood);
+    }
+    for(let i=0;i<158;i++){
+      let dx=rand(172),y=rand(86-Math.floor(dx*.43))-24;
+      let cx=x+side*dx;
+      oval(cx,y,7+rand(10),6+rand(6),['#833f50','#a84653','#c5555e','#e47974'][rand(4)]);
+      for(let n=0;n<7;n++)box(cx+rand(17)-8,y-rand(8),rand(4)+1,2,['#ffc1a0','#f99083','#ef776c'][rand(3)]);
+    }
+    let lx=x+side*100;box(lx,21,1,45,'#4f323a');oval(lx,73,7,9,'#992d37');oval(lx,72,5,8,'#e54b32');box(lx-3,67,2,10,'#ff9650');
+    for(let yy of [63,81])box(lx-4,yy,9,2,'#543434');
+    box(lx-1,83,3,7,'#c7482c');box(lx-2,84,5,1,'#ffd175');
+  }
+  for(let i=0;i<70;i++)box(rand(512),143+rand(46),3,1,i%2?'#ffb8a2':'#be5554');
+}
+orchard();
+// 提前加载图集，切换对手时不闪过占位图。
+for(const id of [...ids,...enemies,'enemy_general']) TSG.Assets.get('battle',id+'_2f');
+const opts=document.querySelector('select');
+for(const id of enemies)opts.add(new Option(TSG.GENERALS[id]?.name||id,id));
+function pixels(ctx,u,x,y,zoom,d,phase,role){
+  ctx.save();ctx.translate(x,y);ctx.scale(zoom,zoom);
+  TSG.Renderer.drawPlayerSprite(ctx,-16,-28,d,phase>>1,u.color,u,phase>=0,{progress:phase%2 ? .75 : .25,roleKind:role});
+  ctx.restore();
+}
+function caption(ctx,value,x,y,size=18){
+  ctx.font='bold '+size+'px "Microsoft YaHei",sans-serif';ctx.fillStyle='#f9e9c7';ctx.textAlign='center';ctx.fillText(value,x,y);
+}
+function tag(label,x){
+  let w=label.length*18+32;c.fillStyle='#172829ef';c.fillRect(x-w/2,328,w,34);
+  c.fillStyle='#dfb46a';c.fillRect(x-w/2,328,3,34);
+  caption(c,label,x,351);
 }
 function sheet(){
-  grid.fillStyle='#242f32'; grid.fillRect(0,0,464,246);
-  ['站定','收步 一','迈步 一','收步 二','迈步 二'].forEach((s,i)=>text(grid,s,83+i*84,15));
-  dirs.forEach((d,j)=>{
-    const y=24+j*55;
-    text(grid,labels[j],21,y+29);
+  const ctx=$('strip').getContext('2d');ctx.fillStyle='#203438';ctx.fillRect(0,0,1024,408);
+  ['站定','收步 一','迈步 一','收步 二','迈步 二'].forEach((s,i)=>caption(ctx,s,178+i*185,27));
+  directions.forEach((d,j)=>{
+    caption(ctx,['正面','背面','向左','向右'][j],46,92+j*92);
     for(let i=0;i<5;i++){
-      grid.fillStyle=i?'#445853':'#394949'; grid.fillRect(42+i*84,y,82,53);
-      actor(grid,heroes[select.selectedIndex],83+i*84,y+30,d,i-1);
+      ctx.fillStyle=i?'#455954':'#354747';ctx.fillRect(87+i*185,38+j*92,182,89);
+      pixels(ctx,heroes[hero],178+i*185,118+j*92,2,d,i-1);
     }
   });
 }
-function lineup(){
-  topCtx.fillStyle='#48594d'; topCtx.fillRect(0,0,464,64);
-  topCtx.fillStyle='#293639'; topCtx.fillRect(0,46,464,18);
-  people.forEach((u,i)=>{
-    const x=25+46*i;
-    actor(topCtx,u,x,26,dirs[direction],Math.floor(elapsed/78)%4);
-    text(topCtx,u.name,x,59);
-  });
+function fighter(u,x,attacking,enemy){
+  c.save();c.translate(x,302);c.scale(4,4);
+  TSG.ActorAnim.drawBattleActor(c,0,-25,u,enemy?'enemy':'ally',{attacking,timeMs:0});
+  c.restore();
 }
-function tick(now) {
-  if(!stopped){elapsed+=now-last;lineup();}
-  last=now; requestAnimationFrame(tick);
+function render(){
+  c.imageSmoothingEnabled=false;c.drawImage(bg,0,0,1024,380);
+  for(let i=0;i<32;i++){
+    let y=(i*53+clock*.029)%380;
+    let x=(i*181+clock*.036+Math.sin(y*.042+i)*20)%1024;
+    c.fillStyle=i%2?'#ff9e8b':'#ffdec4';c.fillRect(Math.round(x),Math.round(y),6,3);
+  }
+  const u=heroes[hero], phase=stand?-1:Math.floor(clock/122)%4;
+  if(!battle){
+    let d=directions[dir];
+    for(let i of [-2,-1,1,2,0]){
+      let selected=i===0,guest=Math.abs(i)===2;
+      let unit=guest?{}:heroes[(hero+i+heroes.length)%heroes.length];
+      let x=512+i*188;
+      pixels(c,unit,x,selected?304:288,selected?6:4,guest?'down':d,guest?-1:phase,guest?(i<0?'info':'guard'):null);
+      tag(guest?(i<0?'村民':'守卫'):unit.name,x);
+    }
+  } else {
+    const foe={...TSG.GENERALS[opts.value],id:opts.value,soldiers:500};
+    let time=clock-attack;
+    if(!stand&&time>1900){attack=clock;time=0}
+    const hit=time>=100&&time<420, offset=Math.round(86*Math.max(0,Math.min(1,time/125,(600-time)/190)));
+    fighter(u,306+offset,hit,false);fighter(foe,718-offset,hit,true);
+    if($('guides').checked){
+      c.save();c.strokeStyle='#fff9d3';c.lineWidth=2;c.setLineDash([9,7]);
+      for(const y of [110,302]){c.beginPath();c.moveTo(128,y);c.lineTo(896,y);c.stroke()}
+      c.restore();
+    }
+    tag('我方 · '+u.name,306);tag('敌方 · '+opts.selectedOptions[0].text,718);
+  }
 }
-heroes.forEach(u=>select.add(new Option(u.name)));
-select.onchange=sheet;
-buttons.forEach((b,i)=>b.onclick=()=>{
-  direction=i; buttons.forEach((el,j)=>el.setAttribute('aria-pressed',i===j)); lineup();
+function update(){
+  $('combat').hidden=!battle;$('dirs').hidden=battle;
+  $('stop').textContent=stand?'播放':(battle?'待机':'站定');
+  $('pause').textContent=paused?'继续':'暂停';
+  $('name').textContent=heroes[hero].name+'　／　'+(battle?'对阵演示':'行军演示');
+  $('tip').textContent=battle?'双方同倍率 · 虚线标记站姿高度与脚底':'两侧为村民与守卫 · 中间武将放大展示';
+  for(const [id,index] of [['mode',+battle],['dirs',dir],['roster',hero]])[...$(id).children].forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
+  sheet();render();
+}
+heroes.forEach((u,i)=>{
+  let b=document.createElement('button'),v=document.createElement('canvas');v.width=84;v.height=80;
+  pixels(v.getContext('2d'),u,42,75,2,'down',-1);
+  b.append(v,u.name);b.onclick=()=>{hero=i;update()};$('roster').append(b);
 });
-pause.onclick=()=>{stopped=!stopped;pause.textContent=stopped?'继续':'暂停';};
-buttons[0].click(); sheet(); requestAnimationFrame(tick);
+[...$('mode').children].forEach((b,i)=>b.onclick=()=>{battle=!!i;stand=battle;attack=-1000;paused=false;update()});
+[...$('dirs').children].forEach((b,i)=>b.onclick=()=>{dir=i;update()});
+$('pause').onclick=()=>{paused=!paused;update()};
+$('stop').onclick=()=>{stand=!stand;paused=false;attack=stand?-1000:clock;update()};
+$('strike').onclick=()=>{stand=true;attack=clock;paused=false;update()};
+$('step').onclick=()=>{paused=true;stand=false;clock=(Math.floor(clock/122)+1)*122;update()};
+opts.onchange=()=>{attack=-1000;stand=true;update()};$('guides').onchange=render;
+function tick(now){
+  if(!paused)clock+=Math.min(now-previous,100);
+  previous=now;render();requestAnimationFrame(tick);
+}
+update();requestAnimationFrame(tick);
 </script>
 </html>

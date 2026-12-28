@@ -100,7 +100,7 @@
     zhouyu: {
       id: 'zhouyu', name: '周瑜', faction: 'wu', str: 74, int: 96, spd: 90,
       baseSoldiers: 500, soldierGrowth: 94, color: '#d83838', accent: '#f5f5f5',
-      recruitable: true, recruitRate: 42, weapon: 'heyushan', armor: 'suozijia', bio: '美周郎，赤壁火攻名帅',
+      recruitable: true, recruitRate: 42, weapon: 'heyushan', armor: 'suozijia', bio: '江东周郎，善水战。赤壁一役，采黄盖之计，纵火船破曹军。',
     },
     ganning: {
       id: 'ganning', name: '甘宁', faction: 'wu', str: 94, int: 64, spd: 92,
@@ -132,17 +132,17 @@
     zhangbao: {
       id: 'zhangbao', name: '张宝', faction: 'yellow', str: 62, int: 68, spd: 64,
       baseSoldiers: 340, soldierGrowth: 62, color: '#cfa228', accent: '#805a10',
-      recruitable: true, recruitRate: 45, weapon: 'baiyushan', armor: 'bujia', bio: '地公将军',
+      recruitable: false, recruitRate: 0, weapon: 'baiyushan', armor: 'bujia', bio: '地公将军',
     },
     zhangliang: {
       id: 'zhangliang', name: '张梁', faction: 'yellow', str: 66, int: 54, spd: 60,
       baseSoldiers: 360, soldierGrowth: 64, color: '#b89020', accent: '#684810',
-      recruitable: true, recruitRate: 45, weapon: 'tieqiang', armor: 'bujia', bio: '人公将军',
+      recruitable: false, recruitRate: 0, weapon: 'tieqiang', armor: 'bujia', bio: '人公将军',
     },
     huaxiong: {
       id: 'huaxiong', name: '华雄', faction: 'dong', str: 90, int: 46, spd: 74,
       baseSoldiers: 540, soldierGrowth: 98, color: '#9c4ec4', accent: '#f0b830',
-      recruitable: true, recruitRate: 45, weapon: 'gangdao', armor: 'suozijia', bio: '西凉猛将，雄踞汜水虎牢',
+      recruitable: false, recruitRate: 0, weapon: 'gangdao', armor: 'suozijia', bio: '西凉猛将，雄踞汜水虎牢',
     },
     lvbu: {
       id: 'lvbu', name: '吕布', faction: 'dong', str: 100, int: 38, spd: 96,
@@ -162,12 +162,12 @@
     yanliang: {
       id: 'yanliang', name: '颜良', faction: 'yuan', str: 93, int: 48, spd: 78,
       baseSoldiers: 550, soldierGrowth: 102, color: '#c0a840', accent: '#e04838',
-      recruitable: true, recruitRate: 48, weapon: 'gangdao', armor: 'pijia', bio: '河北上将，勇冠三军',
+      recruitable: false, recruitRate: 0, weapon: 'gangdao', armor: 'pijia', bio: '河北上将，勇冠三军',
     },
     wenchou: {
       id: 'wenchou', name: '文丑', faction: 'yuan', str: 92, int: 46, spd: 80,
       baseSoldiers: 540, soldierGrowth: 100, color: '#b89e34', accent: '#f0f0f0',
-      recruitable: true, recruitRate: 48, weapon: 'tieqiang', armor: 'pijia', bio: '河北猛将，与颜良齐名',
+      recruitable: false, recruitRate: 0, weapon: 'tieqiang', armor: 'pijia', bio: '河北猛将，与颜良齐名',
     },
 
     // 野怪兵种
@@ -267,7 +267,7 @@
     },
     chengyuanzhi: {
       id: 'chengyuanzhi', name: '程远志', faction: 'yellow', str: 70, int: 40, spd: 56,
-      baseSoldiers: 300, soldierGrowth: 58, color: '#d4a628', accent: '#5a3e10',
+      baseSoldiers: 300, soldierGrowth: 68, color: '#d4a628', accent: '#5a3e10',
       recruitable: true, recruitRate: 58, weapon: 'tieqiang', armor: 'pijia', bio: '黄巾先锋大将，贪功轻敌',
     },
     dengmao: {
@@ -310,7 +310,7 @@
     var next = TSG.RANKS[cur + 1];
     if (g.lv < next.reqLv) return { ok: false, msg: '晋升「' + next.name + '」需武将达到 ' + next.reqLv + ' 级！' };
     if (state.gold < next.cost) return { ok: false, msg: '黄金不足！晋升「' + next.name + '」需要 ' + next.cost + ' 金。' };
-    state.gold -= next.cost;
+    TSG.changeGold(state, -next.cost, '晋升');
     g.rank = cur + 1;
     TSG.recalcGeneral(g, state);
     return { ok: true, rank: next, msg: g.name + ' 晋升为「' + next.name + '」！四维+' + next.statBonus + ' 兵力+' + Math.round(next.hpPct * 100) + '%！' };
@@ -449,6 +449,50 @@
     return { leveled: leveled, oldLv: oldLv, newLv: state.teamLv, entries: entries, leveledNames: leveledNames };
   };
 
+  // 地方部曲共用基础兵力曲线，名称、兵种、阵营及战场身份独立。
+  const localTroops={
+    hebei:['河北骑','yuan','xiliang','cav'],xuzubing:['徐州戍卒','qun','jingbing','inf'],
+    bingzhou:['并州骑','qun','xiliang','cav'],liangbu:['凉州枪兵','dong','jingbing','inf'],
+    weibu:['魏军盾卒','wei','jingbing','inf'],weiqi:['魏军轻骑','wei','xiliang','cav'],
+    weinu:['魏军劲弩','wei','hubao','arc'],weishui:['曹军水师','wei','shuijun','nav'],
+    jingshui:['荆州水师','qun','shuijun','nav'],jingnu:['荆州弩手','qun','hubao','arc'],
+    shubu:['益州戍卒','qun','jingbing','inf'],shunu:['益州强弩','qun','hubao','arc'],
+    shuqi:['蜀郡轻骑','qun','xiliang','cav'],jinqi:['晋军铁骑','jin','hubao','cav'],
+    jinshui:['晋军舟师','jin','shuijun','nav']
+  };
+  Object.entries(localTroops).forEach(([id,[name,faction,base,troopType]])=>{
+    TSG.GENERALS[id]={...TSG.GENERALS[base],id,name,faction,troopType,bio:name,localTroop:true,archetype:troopType==='cav'?'arch_frontier':'arch_general_light'};
+    if(TSG.ENEMY_TRAIT_MAP?.[base])TSG.ENEMY_TRAIT_MAP[id]=TSG.ENEMY_TRAIT_MAP[base];
+  });
+  // 沿用将录 ID，访贤入队的数值独立于史料名册。
+  for(const [id,name,str,int,spd,type,bio] of [
+    ['yangyi','杨仪',42,89,80,'str','字威公，襄阳人。长于筹算粮运，调度部伍。'],
+    ['jiangwan','蒋琬',52,93,73,'str','字公琰，诸葛亮北伐时留府，筹集兵粮。'],
+    ['wangping','王平',86,79,76,'inf','字子均，持重善守，镇汉中，拒强敌于兴势。']
+  ]){
+    const scholar=type==='str';
+    TSG.GENERALS[id]={id,name,str,int,spd,troopType:type,bio,faction:'shu',
+      baseSoldiers:scholar?360:430,soldierGrowth:scholar?89:104,color:scholar?'#468a88':'#448049',
+      accent:'#efc986',recruitable:false,recruitRate:0,weapon:scholar?'heyushan':'gangdao',
+      armor:scholar?'pijia':'tiekai',archetype:scholar?(id==='yangyi'?'arch_scribe':'arch_civil_official'):'arch_general_heavy'};
+  }
+  // 守军借用原席位的成长曲线。仅本战出场，不增加访贤或招降入口。
+  for (const [id,name,faction,base,troopType] of [
+    ['gaoshun','高顺','dong','xiliang','inf'], ['guosi','郭汜','dong','xiliang','cav'],
+    ['lijue','李傕','dong','xiliang','inf'], ['jiaxu','贾诩','dong','xiliang','str'],
+    ['zangba','臧霸','qun','bingzhou','inf'], ['lidian','李典','wei','weiqi','inf'],
+    ['wenpin','文聘','wei','weinu','inf'], ['yujin','于禁','wei','weishui','nav'],
+    ['wuyi','吴壹','qun','shubu','inf'], ['huangquan','黄权','qun','shubu','str'],
+    ['caohong','曹洪','wei','hubao','inf'], ['caozhen','曹真','wei','weinu','inf'],
+    ['wangshuang','王双','wei','hubao','cav']
+  ]) {
+    const scholar=troopType==='str';
+    const model=TSG.GENERALS[scholar?'chengong':base];
+    const {baseSoldiers,soldierGrowth}=TSG.GENERALS[base];
+    TSG.GENERALS[id]={...model,id,name,faction,troopType,baseSoldiers,soldierGrowth,
+      weapon:scholar ? model.weapon : (model.weapon ? 'gangdao' : null),localTroop:false,recruitable:false,recruitRate:0,
+      bio:name+'奉命守关。',archetype:scholar?'arch_strategist':'arch_general_heavy'};
+  }
   TSG.getTroopType = function (gOrId) {
     var id = typeof gOrId === 'string' ? gOrId : (gOrId && gOrId.id) || '';
     var map = {
@@ -459,7 +503,7 @@
       caimao: 'nav', shuijun: 'nav', ganning: 'nav', huanggai: 'nav', chengpu: 'nav', caoren: 'nav', wangjun: 'nav',
       caozhang: 'cav', caozhen: 'cav', wenqin: 'cav', sunli: 'cav',
     };
-    return map[id] || 'inf';
+    return TSG.GENERALS[id]?.troopType || map[id] || 'inf';
   };
 
   // TASK-27.1 · 敌将隐藏忠诚度（hiddenLoyalty 0-100）与永不入队（unrecruitable）
@@ -679,15 +723,15 @@
     return g;
   };
 
-  TSG.getGeneralAtk = function (g) {
-    var eq = TSG.getGeneralEquipBonuses(g);
+  TSG.getGeneralAtk = function (g, bonuses) {
+    var eq = bonuses?.atk!=null ? bonuses : TSG.getGeneralEquipBonuses(g);
     var rk = TSG.getRankMeta(g);
     var tm = (g && g.temper && g.temper.blade) ? g.temper.blade : 0;
     return Math.floor((g.str + rk.statBonus + eq.strBonus + eq.atk + tm) * (1 + eq.allPct));
   };
 
-  TSG.getGeneralDef = function (g) {
-    var eq = TSG.getGeneralEquipBonuses(g);
+  TSG.getGeneralDef = function (g, bonuses) {
+    var eq = bonuses?.atk!=null ? bonuses : TSG.getGeneralEquipBonuses(g);
     var rk = TSG.getRankMeta(g);
     var tmG = (g && g.temper && g.temper.guard) ? g.temper.guard : 0;
     var tmS = (g && g.temper && g.temper.swift) ? g.temper.swift : 0;
@@ -696,17 +740,17 @@
     return Math.floor((Math.floor(strVal * 0.45 + spdVal * 0.25) + eq.def + tmG) * (1 + eq.allPct));
   };
 
-  TSG.getGeneralInt = function (g) {
+  TSG.getGeneralInt = function (g, bonuses) {
     if (!g) return 60;
-    var eq = TSG.getGeneralEquipBonuses(g);
+    var eq = bonuses?.atk!=null ? bonuses : TSG.getGeneralEquipBonuses(g);
     var rk = TSG.getRankMeta(g);
     var tm = (g.temper && g.temper.mind) ? g.temper.mind : 0;
     return g.int + rk.statBonus + eq.intBonus + tm;
   };
 
-  TSG.getGeneralSpd = function (g) {
+  TSG.getGeneralSpd = function (g, bonuses) {
     if (!g) return 50;
-    var eq = TSG.getGeneralEquipBonuses(g);
+    var eq = bonuses?.atk!=null ? bonuses : TSG.getGeneralEquipBonuses(g);
     var rk = TSG.getRankMeta(g);
     var tm = (g.temper && g.temper.swift) ? g.temper.swift : 0;
     var wt = TSG.getUnitWeaponType ? TSG.getUnitWeaponType(g) : (g.weaponType || '');
@@ -715,9 +759,28 @@
     return g.spd + rk.statBonus + eq.spdBonus + tm + wSpd;
   };
 
-  TSG.getMaxSP = function (strategist, state) {
-    var eqSp = strategist ? TSG.getGeneralEquipBonuses(strategist).spBonus : 0;
-    var base = strategist ? Math.floor(TSG.getGeneralInt(strategist) * 0.5 + strategist.lv * 4 + 12 + eqSp) : 15;
+  // Caller has already checked compatibility and removed the incoming item from the bag.
+  TSG.replaceGear = function (s,u,slot,entry) {
+    const locks=u.gearLocks||={};
+    if(u.equip[slot]){
+      const old={id:u.equip[slot],plus:u.equipPlus[slot]||0};
+      if(locks[slot])old.locked=true;
+      s.gearBag.push(old);
+    }
+    if(entry?.locked)locks[slot]=true;else delete locks[slot];
+    u.equip[slot]=entry?.id||null;
+    u.equipPlus[slot]=entry?.plus||0;
+    TSG.syncLegacyEquipFields(u);
+    TSG.recalcGeneral(u,s);
+    if(u.id===s.strategistId){
+      s.sp=Math.min(s.sp,TSG.getMaxSP(u,s));
+      s.formation=TSG.getEffectiveFormation(s).id;
+    }
+  };
+
+  TSG.getMaxSP = function (strategist, state, bonuses) {
+    var eqSp = strategist ? (bonuses||TSG.getGeneralEquipBonuses(strategist)).spBonus : 0;
+    var base = strategist ? Math.floor(TSG.getGeneralInt(strategist,bonuses) * 0.5 + strategist.lv * 4 + 12 + eqSp) : 15;
     var treeBonus = (state && TSG.getTreeBonuses) ? (TSG.getTreeBonuses(state).spMaxBonus || 0) : 0;
     return base + treeBonus;
   };
@@ -744,6 +807,7 @@
 
   // G1 · 六大战术职能映射（覆盖全部 54 名武将 + 兵种/属性兜底）
   TSG.GENERAL_ROLE_MAP = {
+    gaoshun:'bulwark', lidian:'bulwark', wenpin:'bulwark', caohong:'bulwark',
     // 先登破阵 (vanguard)
     guanyu: 'vanguard',
     zhangfei: 'vanguard',

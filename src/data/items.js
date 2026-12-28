@@ -17,20 +17,20 @@
     qingtongjian: { id: 'qingtongjian', name: '青铜双剑', type: 'weapon', weaponType: 'sword', atk: 40, spdBonus: 4, price: 520, desc: '攻击+40 速度+4' },
     yitianjian: { id: 'yitianjian', name: '倚天佩剑', type: 'weapon', weaponType: 'sword', atk: 74, spdBonus: 6, price: 1520, desc: '攻击+74 速度+6' },
     tieqiang: { id: 'tieqiang', name: '铁枪', type: 'weapon', weaponType: 'spear', atk: 24, price: 280, desc: '攻击+24' },
-    liangyinqiang: { id: 'liangyinqiang', name: '亮银枪', type: 'weapon', weaponType: 'spear', atk: 52, price: 720, desc: '攻击+52' },
-    longdanqiang: { id: 'longdanqiang', name: '龙胆亮银枪', type: 'weapon', weaponType: 'spear', atk: 80, spdBonus: 6, price: 1680, desc: '攻击+80 速度+6' },
+    liangyinqiang: { id: 'liangyinqiang', name: '镔铁枪', type: 'weapon', weaponType: 'spear', atk: 52, price: 720, desc: '攻击+52' },
+    longdanqiang: { id: 'longdanqiang', name: '龙胆亮银枪', type: 'weapon', weaponType: 'spear', atk: 92, spdBonus: 9, price: 1680, desc: '攻击+92 速度+9' },
     huanshoudao: { id: 'huanshoudao', name: '环首大刀', type: 'weapon', weaponType: 'blade', atk: 20, price: 230, desc: '攻击+20' },
     gangdao: { id: 'gangdao', name: '钢刀', type: 'weapon', weaponType: 'blade', atk: 38, price: 460, desc: '攻击+38' },
-    gudingdao: { id: 'gudingdao', name: '古锭刀', type: 'weapon', weaponType: 'blade', atk: 54, price: 760, desc: '攻击+54' },
+    gudingdao: { id: 'gudingdao', name: '厚背刀', type: 'weapon', weaponType: 'blade', atk: 54, price: 760, desc: '攻击+54' },
     qinglongdao: { id: 'qinglongdao', name: '青龙偃月刀', type: 'weapon', weaponType: 'blade', atk: 76, armorPierce: 0.05, price: 1580, desc: '攻击+76 破甲+5%' },
     pozhidao: { id: 'pozhidao', name: '破阵重刀', type: 'weapon', weaponType: 'blade', atk: 84, price: 1860, desc: '攻击+84' },
     sangmugong: { id: 'sangmugong', name: '桑木猎弓', type: 'weapon', weaponType: 'bow', atk: 16, price: 180, desc: '攻击+16' },
-    luorigong: { id: 'luorigong', name: '落日强弓', type: 'weapon', weaponType: 'bow', atk: 44, price: 580, desc: '攻击+44' },
+    luorigong: { id: 'luorigong', name: '角背弓', type: 'weapon', weaponType: 'bow', atk: 44, price: 580, desc: '攻击+44' },
     chuanyunnu: { id: 'chuanyunnu', name: '穿云连弩', type: 'weapon', weaponType: 'bow', atk: 72, critBonus: 0.04, price: 1480, desc: '攻击+72 暴击+4%' },
     baiyushan: { id: 'baiyushan', name: '白羽策扇', type: 'weapon', weaponType: 'fan', atk: 10, intBonus: 5, price: 200, desc: '攻击+10 智力+5' },
-    heyushan: { id: 'heyushan', name: '鹤羽宝扇', type: 'weapon', weaponType: 'fan', atk: 26, intBonus: 10, spBonus: 6, price: 620, desc: '攻击+26 智力+10 SP+6' },
+    heyushan: { id: 'heyushan', name: '雁羽扇', type: 'weapon', weaponType: 'fan', atk: 26, intBonus: 10, spBonus: 6, price: 620, desc: '攻击+26 智力+10 SP+6' },
     qixingshan: { id: 'qixingshan', name: '七星羽扇', type: 'weapon', weaponType: 'fan', atk: 44, intBonus: 15, spSave: 0.04, price: 1420, desc: '攻击+44 智力+15 节谋+4%' },
-    fangtianji: { id: 'fangtianji', name: '方天画戟', type: 'weapon', weaponType: 'spear', atk: 96, armorPierce: 0.07, lifesteal: 0.04, price: 2480, desc: '攻击+96 破甲+7% 吸血+4%' },
+    fangtianji: { id: 'fangtianji', name: '方天画戟', type: 'weapon', weaponType: 'spear', atk: 89, armorPierce: 0.05, lifesteal: 0.02, price: 2180, desc: '攻击+89 破甲+5% 吸血+2%' },
     zhangbashemao: {
       id: 'zhangbashemao', name: '丈八蛇矛', type: 'weapon', weaponType: 'spear', atk: 84, strBonus: 8, armorPierce: 0.06, price: 0, hidden: true,
       desc: '神兵·攻击+84 武力+8 破甲+6%',
@@ -62,7 +62,7 @@
     pijia: { id: 'pijia', name: '皮甲', type: 'armor', def: 20, price: 260, desc: '防御+20' },
     suozijia: { id: 'suozijia', name: '锁子甲', type: 'armor', def: 32, price: 440, desc: '防御+32' },
     tiekai: { id: 'tiekai', name: '铁铠', type: 'armor', def: 46, price: 780, desc: '防御+46' },
-    huangjinkai: { id: 'huangjinkai', name: '黄金铠', type: 'armor', def: 64, magicResist: 0.06, price: 1680, desc: '防御+64 策防+6%' },
+    huangjinkai: { id: 'huangjinkai', name: '黄金铠', type: 'armor', def: 64, magicResist: 0.06, price: 1480, desc: '防御+64 策防+6%' },
     chitu_armor: {
       id: 'chitu_armor', name: '赤兔铁甲', type: 'armor', def: 58, spdBonus: 15, price: 0, hidden: true,
       desc: '神铠·防御+58 速度+15',
@@ -160,6 +160,11 @@
     return item && TSG.EQUIP_SLOTS.indexOf(item.type) >= 0;
   };
 
+  // 商店只卖制式兵器。旧存档、武将原配与剧情奖励仍使用原 ID。
+  for(const [base,name] of Object.entries({yitianjian:'百炼长剑',longdanqiang:'精钢长枪',qinglongdao:'偃月大刀',fangtianji:'破甲重戟',qixingshan:'军师羽扇',jueying:'乌骓马'})){
+    const id='army_'+base;
+    TSG.ITEMS[id]={...TSG.ITEMS[base],id,name};
+  }
   TSG.SHOPS = {
     1: [
       'duanjian', 'huanshoudao', 'tieqiang', 'sangmugong', 'baiyushan',
@@ -168,14 +173,14 @@
     ],
     2: [
       'qingtongjian', 'tieqiang', 'liangyinqiang', 'gangdao', 'gudingdao', 'luorigong', 'heyushan',
-      'tiedoumou', 'pijia', 'suozijia',
+      'tiedoumou', 'pijia', 'suozijia', 'tiekai',
       'tiedun', 'zaohongma', 'sanlue', 'chixindan', 'dachixindan', 'zhifudan', 'zhaohundan', 'zhaoxiangling',
       'yanmudan', 'pojiashi', 'zhifengfu', 'tishenmuren',
     ],
     3: [
-      'yitianjian', 'longdanqiang', 'gudingdao', 'qinglongdao', 'pozhidao', 'chuanyunnu', 'qixingshan', 'fangtianji',
+      'army_yitianjian', 'army_longdanqiang', 'gudingdao', 'army_qinglongdao', 'pozhidao', 'chuanyunnu', 'army_qixingshan', 'army_fangtianji',
       'liangyinkui', 'tiekai', 'huangjinkai',
-      'xipidun', 'jueying', 'sanlue', 'chixindan', 'dachixindan', 'zhifudan', 'ningshendan', 'zhaohundan', 'zhaoxiangling',
+      'xipidun', 'army_jueying', 'sanlue', 'chixindan', 'dachixindan', 'zhifudan', 'ningshendan', 'zhaohundan', 'zhaoxiangling',
       'yanmudan', 'pojiashi', 'zhifengfu', 'tishenmuren',
     ],
   };

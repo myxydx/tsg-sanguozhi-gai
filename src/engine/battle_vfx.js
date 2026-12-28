@@ -275,6 +275,7 @@
     draw: function (ctx, fx) {
       if (!ctx || !fx) return false;
       var p = Math.max(0, Math.min(1, typeof fx.progress === 'number' ? fx.progress : 0));
+      if(fx.still)p=.48;
       var f = stepFrame(p);
       var cx = Math.round(fx.x || 0);
       var cy = Math.round(fx.y || 0);
@@ -285,7 +286,37 @@
       ctx.imageSmoothingEnabled = false;
       ctx.globalAlpha *= alpha;
 
-      if (type === 'fire') drawFire(ctx, cx, cy, p, f);
+      const light=({fire:'#ff862f',water:'#7fdfff',heal:'#8effc7',rock:'#ebbd78',flash:'#ffedc3',mind:'#d6adff',slash:'#ffe8b1'})[type];
+      if(light){
+        ctx.save();
+        ctx.shadowColor=light;
+        ctx.shadowBlur=fx.chain?22:9;
+        ctx.globalAlpha*=fx.chain ? .85 : .48;
+        const radius=12+f*6;
+        for(let i=0;i<8;i++){
+          const angle=i*Math.PI/4;
+          const x=cx+Math.round(radius*Math.cos(angle));
+          const y=cy+Math.round(radius*Math.sin(angle)*.55);
+          pxRect(ctx,x-3,y,7,2,light);
+          if(type==='heal'||type==='flash')pxRect(ctx,x,y-3,2,8,'#fffbe3');
+          if(type==='rock')pxRect(ctx,x+2,y+2,4,4,'#563c29');
+          if(type==='water')pxRect(ctx,x,y-4,2,3,'#f0ffff');
+          if(type==='fire')pxRect(ctx,x,y-8-f*4,3,8+f*4,light);
+        }
+        ctx.restore();
+      }
+      if (type === 'fire') {
+        if(fx.chain){
+          ctx.shadowColor='#ff650e';ctx.shadowBlur=14;
+          drawFire(ctx,cx-37,cy+8,p,(f+1)%4);
+          drawFire(ctx,cx+36,cy+5,p,(f+2)%4);
+        }
+        drawFire(ctx,cx,cy,p,f);
+      }
+      else if(type==='flash'){
+        pxRect(ctx,cx-24,cy-1,48,3,'#fff6d5');
+        pxRect(ctx,cx-1,cy-26,3,52,'#fff6d5');
+      }
       else if (type === 'water') drawWater(ctx, cx, cy, p, f);
       else if (type === 'rock') drawRock(ctx, cx, cy, p, f);
       else if (type === 'heal') drawHeal(ctx, cx, cy, p, f);

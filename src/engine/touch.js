@@ -181,12 +181,19 @@
     },
 
     _shouldShowDpad: function (sceneName) {
+      if (this._hasExternalPad()) return false;
       if (!this.enabled || this._isModalOpen() || this._isBattleOpenDialogue()) return false;
       if (sceneName !== 'world' && sceneName !== 'town' && sceneName !== 'dungeon') return false;
       return this._getSceneMode(sceneName) === 'explore';
     },
 
+    _hasExternalPad: function () {
+      var pad = typeof document !== 'undefined' && document.getElementById && document.getElementById('fieldKeys');
+      return !!(pad && pad.offsetHeight && !document.fullscreenElement);
+    },
+
     _shouldShowActionBtns: function (sceneName) {
+      if (this._hasExternalPad()) return false;
       if (!this.enabled || this._isBattleOpenDialogue()) return false;
       var g = TSG.Game;
       if (g && (g.settingsOpen || g.chronicleOpen || g.transition)) return false;
@@ -569,7 +576,7 @@
       ctx.arc(btn.cx, btn.cy, btn.r, 0, Math.PI * 2);
       ctx.fillStyle = pressed
         ? (primary ? PALETTE.goldFill : PALETTE.cinnabarFill)
-        : PALETTE.inkSoft;
+        : 'rgba(24,19,14,.79)';
       ctx.fill();
       ctx.lineWidth = primary ? 2 : 1.5;
       ctx.strokeStyle = primary ? PALETTE.gold : PALETTE.cinnabar;
@@ -578,14 +585,14 @@
       ctx.beginPath();
       ctx.arc(btn.cx, btn.cy, btn.r - 4, 0, Math.PI * 2);
       ctx.lineWidth = 1;
-      ctx.strokeStyle = primary ? 'rgba(200, 162, 82, 0.32)' : 'rgba(184, 59, 42, 0.32)';
+      ctx.strokeStyle = primary?'rgba(232,188,94,.62)':'rgba(215,117,80,.58)';
       ctx.stroke();
 
-      ctx.fillStyle = PALETTE.paper;
+      ctx.fillStyle = pressed ? '#fff0c4' : PALETTE.paper;
       ctx.font = 'bold 14px "Microsoft YaHei", "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(btn.label, btn.cx, btn.cy + 1);
+      ctx.fillText(btn.label, btn.cx, btn.cy + (pressed?2:0));
       ctx.restore();
     },
 

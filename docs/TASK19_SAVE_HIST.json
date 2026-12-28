@@ -325,7 +325,8 @@
       "if_score_met": false,
       "if_score_below_threshold": true,
       "if_gate_check": true,
-      "if_route_unlocked": false
+      "if_route_unlocked": false,
+      "route54": true
     },
     "if_metrics": {
       "loyalty": 0,
@@ -362,7 +363,7 @@
   "workshops": {},
   "townVisitCounts": {},
   "triggeredRivalDialogues": {},
-  "skillPoints": 1,
+  "skillPoints": 0,
   "unlockedNodes": {},
   "gearBag": [],
   "openingPlayed": true,
@@ -424,5 +425,9 @@
   },
   "mapVersion": 2,
   "playerX": 324,
-  "playerY": 31
+  "playerY": 31,
+  "prologueCompleted": true,
+  "villageQuestsDone": {},
+  "retiredGenerals": {},
+  "strategistId": "liubei"
 }

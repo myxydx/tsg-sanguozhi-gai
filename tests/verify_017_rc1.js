@@ -252,7 +252,10 @@ function main() {
   // 虎牢关吕布半血锁定预告
   const hulaoSt = makeGuangzongState(TSG);
   const lvbu = TSG.createGeneral('lvbu', 8);
-  B.start(hulaoSt, [lvbu], { isSiege: true, townId: 'hulao', skipRivalDialogue: true }, () => {});
+  const four=Array.from({length:4},()=>TSG.createGeneral('xiliang',8));
+  B.start(hulaoSt,four,{isSiege:true,townId:'hulao'},()=>{});
+  assert.strictEqual(B.enemyFormation,'balanced');
+  B.start(hulaoSt, [lvbu,...four], { isSiege: true, townId: 'hulao', skipRivalDialogue: true }, () => {});
   B.phase = 'turnStep'; B.msgQueue = [];
   lvbu.soldiers = Math.floor(lvbu.maxSoldiers * 0.45);
   B.stepTurn();
@@ -262,7 +265,7 @@ function main() {
   // 五丈原司马懿半血严整阵提示「重整」而非「改列」（Item 25：八卦阵诸葛亮专属）
   const wzSt = makeGuangzongState(TSG);
   const smy = TSG.createGeneral('simayi', 25);
-  B.start(wzSt, [smy], { isSiege: true, townId: 'wuzhang', skipRivalDialogue: true }, () => {});
+  B.start(wzSt, [smy,...Array.from({length:4},()=>TSG.createGeneral('xiliang',25))], { isSiege: true, townId: 'wuzhang', skipRivalDialogue: true }, () => {});
   assert.strictEqual(B.enemyFormation, 'yanzheng');
   smy.soldiers = Math.floor(smy.maxSoldiers * 0.45);
   B.msgQueue = [];

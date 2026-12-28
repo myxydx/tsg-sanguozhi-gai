@@ -44,27 +44,29 @@
         }
         return lines;
       };
-      const pages=[],note=wrap(entry.historianNote,29);
-      const size=note.length?Math.floor((336-150-46-note.length*19)/21):7;
-      function paginate(title,text,hist){
-        const lines=wrap(text,29);
-        while(lines.length)pages.push({title,hist,lines:lines.splice(0,size),note:note.length?note:null});
+      const pages = [], note = wrap(entry.historianNote, 29);
+      const size = note.length ? Math.floor((336 - 150 - 46 - note.length * 19) / 21) : 7;
+      function paginate(title, text, hist) {
+        const lines = wrap(text, 29);
+        while (lines.length) pages.push({ title, hist, lines: lines.splice(0, size), note: note.length ? note : null });
       }
-      paginate(entry.isFieldNote?'阵营风物志':['chengyuanzhi','dengmao'].includes(entry.id)?'人物小传 · 故事演绎':'生平小传',entry.bioLong,false);
-      const q=TSG.ROSTER_HIST_QUOTES?.[entry.id];
-      if(q?.histQuote)paginate('史料摘编 · '+q.source,q.histQuote,true);
+      paginate(entry.isFieldNote ? '阵营风物志' : ['chengyuanzhi', 'dengmao'].includes(entry.id) ? '人物小传 · 故事演绎' : '生平小传', entry.bioLong, false);
+      const q = TSG.ROSTER_HIST_QUOTES?.[entry.id];
+      if (q?.histQuote) paginate('史料摘编 · ' + q.source, q.histQuote, true);
+      else if (entry.histQuote) paginate('史料摘编 · ' + (entry.source || '三国志'), entry.histQuote, true);
       return this.pages=pages;
     },
 
     turnLife: function(entry,step){
       const pages=this.lifePages(entry);
       this.lifePage=(this.lifePage+step+pages.length)%pages.length;
-      this.rosterDetailMode=pages[this.lifePage].hist?'hist':'bio';
+      this.rosterDetailMode = pages[this.lifePage].hist ? 'hist' : 'bio';
     },
 
     drawLife: function(ctx,ren,entry,x,y,w,h){
       const pages=this.lifePages(entry),p=pages[this.lifePage];
-      ren.drawText(ctx,p.title,x+18,y+122,'#e8c57b',14,'left',true);
+      if (ren.drawFittedText) ren.drawFittedText(ctx, p.title, x + 18, y + 122, w - 184, '#e8c57b', 14, true);
+      else ren.drawText(ctx, p.title, x + 18, y + 122, '#e8c57b', 14, 'left', true);
       p.lines.forEach((line,i)=>ren.drawText(ctx,line,x+18,y+150+i*21,'#f1e8d8',14));
       if(p.note){
         const top=y+h-16-p.note.length*19-26;
@@ -77,7 +79,9 @@
       ren.drawText(ctx,(this.lifePage+1)+' / '+pages.length,x+w-114,y+124,'#e8c57b',12,'right');
       for(const step of [-1,1]){
         const left=x+w-(step===1?58:106);
-        ctx.strokeStyle='#94723e';ctx.strokeRect(left,y+116,44,26);
+        const hover = TSG.UIHitbox?.hoverId === 'life_' + step;
+        if (this.drawPill) this.drawPill(ctx, left, y + 116, 44, 26, true, hover ? '#ffe7a2' : '#c8a252', hover ? '#905133' : step > 0 ? '#703022' : '#302719');
+        else { ctx.strokeStyle = '#94723e'; ctx.strokeRect(left, y + 116, 44, 26); }
         ren.drawText(ctx,step===1?'下页':'上页',left+22,y+122,'#ffdc93',13,'center');
         TSG.UIHitbox?.register('life_'+step,left,y+114,44,30,()=>this.turnLife(entry,step));
       }
@@ -169,6 +173,23 @@
       });
     },
 
+    drawPill(ctx,x,y,w,h,active,accent,fill){
+      ctx.save();
+      ctx.fillStyle=active?fill:'#100f0c';
+      ctx.lineWidth=1;
+      ctx.strokeStyle=active?accent:'#746344';
+      if(ctx.beginPath && (ctx.roundRect || ctx.rect)){
+        ctx.beginPath();
+        if(ctx.roundRect)ctx.roundRect(x+.5,y+.5,w-1,h-1,h/2);
+        else ctx.rect(x+.5,y+.5,w-1,h-1);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillRect(x,y,w,h);
+        ctx.strokeRect(x+.5,y+.5,w-1,h-1);
+      }
+      ctx.restore();
+    },
     drawBambooSkin: function (ctx, bx, by, bw, bh) {
       // 深褐墨底 + 竖向竹片拼接 + 暗金编绳（无噪点暗纹）
       ctx.fillStyle = '#161411';
@@ -185,6 +206,14 @@
         ctx.moveTo(sx + 0.5, by + 6);
         ctx.lineTo(sx + 0.5, by + bh - 6);
         ctx.stroke();
+        if(sx+12<bx+bw){
+          ctx.fillStyle='#f2d1920d';ctx.fillRect(sx+3,by+6,2,bh-12);
+          ctx.fillStyle='#100b0766';ctx.fillRect(sx+9,by+22,1,bh-44);
+          for(const cy of [by+102,by+bh-88]){
+            ctx.fillStyle='#946937';ctx.fillRect(sx+4,cy-3,6,6);
+            ctx.fillStyle='#ebc680';ctx.fillRect(sx+6,cy-3,2,6);
+          }
+        }
       }
       // 上下两道编简丝绳
       ctx.strokeStyle = 'rgba(200, 162, 82, 0.42)';
@@ -243,11 +272,11 @@
         ? TSG.RosterCatalog.getStats().total
         : rosterEntries.length;
       var rosterCounts = (TSG.Roster && TSG.Roster.getCounts) ? TSG.Roster.getCounts(state) : { seen: rosterEntries.length, total: rosterCatalogTotal };
-      ren.drawText(ctx, '谥评：【' + ep.title + '】  |  直书 ' + ch.honest + ' · 润色 ' + ch.spin + '  |  密信 ' + dispatches.length + '  |  将录 ' + rosterCounts.seen + '/' + rosterCounts.total, W / 2, by + 48, '#E6DEC8', 13, 'center', false);
+      ren.drawText(ctx, '密信 ' + dispatches.length + '  |  将录 ' + rosterCounts.seen + '/' + rosterCounts.total, W / 2, by + 48, '#E6DEC8', 13, 'center', false);
 
       // 顶部页签：[本纪] / [密信] / [将录] / [战功]（1226-Debug Item 20：已移除「史传」）
       if (this.tab === 'story') this.tab = 'chronicle';
-      var achsAll = TSG.ACHIEVEMENTS || [];
+      var achsAll = TSG.ALL_HONOURS || [];
       var achUlkMap = (state && state.unlockedAchievements) || {};
       var achUnlockedCnt = achsAll.filter(function (a) { return a && achUlkMap[a.id]; }).length;
       var tabs = [
@@ -261,12 +290,19 @@
       for (var ti = 0; ti < tabs.length; ti++) {
         var tx = tStartX + ti * (tw + tGap), ty = by + 72, th = 26;
         var tAct = this.tab === tabs[ti].id;
-        ctx.fillStyle = tAct ? 'rgba(200, 162, 82, 0.25)' : 'rgba(14, 13, 12, 0.72)';
+        ctx.fillStyle=tAct?'#79291c':'#16120e';
         ctx.fillRect(tx, ty, tw, th);
         ctx.strokeStyle = tAct ? '#C8A252' : '#8C6D32';
         ctx.lineWidth = tAct ? 1.5 : 1;
         ctx.strokeRect(tx + 0.5, ty + 0.5, tw - 1, th - 1);
-        ren.drawText(ctx, tabs[ti].label, tx + tw / 2, ty + 6, tAct ? '#C8A252' : '#B8B09A', 12, 'center', tAct);
+        if(tAct){
+          ctx.fillStyle='#e7af59';ctx.fillRect(tx+5,ty+th-3,tw-10,2);
+          for(const edge of [tx+6,tx+tw-15]){
+            ctx.strokeStyle='#f0bc7e';ctx.strokeRect(edge+.5,ty+8.5,8,8);
+            ctx.fillRect(edge+3,ty+11,3,3);
+          }
+        }
+        ren.drawText(ctx,tabs[ti].label,tx+tw/2,ty+6,tAct?'#fff0c3':'#c9bea6',13,'center',tAct);
         if (TSG.UIHitbox) {
           (function (tabId) {
             TSG.UIHitbox.register('chronicle_tab_' + tabId, tx, ty, tw, th, function () {
@@ -372,8 +408,8 @@
           var vby = by + bh - 76;
           var vbw = Math.floor((bw - 96) / 2);
           var vOpts = [
-            { label: '直书不讳（声望 +10 · 骄心 -20）', sub: '不隐得失 · 青史留名' },
-            { label: '润色粉饰（+260G / 下战士气 +10）', sub: '鼓舞人心 · 史留微言' },
+            { label: '得失都记下，不必替我遮掩。', sub: '直书得失' },
+            { label: '先把捷报传给将士们。', sub: '润色捷报' },
           ];
           for (var vi = 0; vi < 2; vi++) {
             var vbx = bx + 38 + vi * (vbw + 20);
@@ -455,12 +491,16 @@
         for (var fpi = 0; fpi < facPills.length; fpi++) {
           var fp = facPills[fpi];
           var fpAct = (this.rosterFactionFilter || 'ALL') === fp.id;
-          ctx.fillStyle = fpAct ? 'rgba(90, 143, 123, 0.30)' : 'rgba(14, 13, 12, 0.78)';
-          ctx.fillRect(fpx, fpy, fp.w, fph);
-          ctx.strokeStyle = fpAct ? '#5A8F7B' : '#6A5B3A';
-          ctx.lineWidth = fpAct ? 1.5 : 1;
-          ctx.strokeRect(fpx + 0.5, fpy + 0.5, fp.w - 1, fph - 1);
-          ren.drawText(ctx, fp.label, fpx + fp.w / 2, fpy + 4, fpAct ? '#E6DEC8' : '#B8B09A', 11, 'center', fpAct);
+          if (this.drawPill) {
+            this.drawPill(ctx, fpx, fpy, fp.w, fph, fpAct, '#83c5a8', '#224738');
+          } else {
+            ctx.fillStyle = fpAct ? 'rgba(90, 143, 123, 0.30)' : 'rgba(14, 13, 12, 0.78)';
+            ctx.fillRect(fpx, fpy, fp.w, fph);
+            ctx.strokeStyle = fpAct ? '#5A8F7B' : '#6A5B3A';
+            ctx.lineWidth = fpAct ? 1.5 : 1;
+            ctx.strokeRect(fpx + 0.5, fpy + 0.5, fp.w - 1, fph - 1);
+          }
+          ren.drawText(ctx, fp.label, fpx + fp.w / 2, fpy + 4, fpAct ? '#bff3d7' : '#cec3ac', 11, 'center', fpAct);
           if (TSG.UIHitbox) {
             (function (fid) {
               TSG.UIHitbox.register('chronicle_fac_' + fid, fpx, fpy, fp.w, fph, function () {
@@ -608,7 +648,7 @@
       } else if (this.tab === 'achievements') {
         var achStats = (state && state.stats) || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0 };
         var achUlk = (state && state.unlockedAchievements) || {};
-        var achsAllList = TSG.ACHIEVEMENTS || [];
+        var achsAllList = (TSG.ACHIEVEMENTS && TSG.ACHIEVEMENTS.length >= 30) ? TSG.ACHIEVEMENTS : (TSG.ALL_HONOURS || TSG.ACHIEVEMENTS || []);
         var achTotalUnlocked = achsAllList.filter(function (a) { return !!achUlk[a.id]; }).length;
         var activeCat = this.achCatFilter || 'all';
         var achs = activeCat === 'all'
@@ -796,7 +836,7 @@
           }
         }
       } else if (this.tab === 'achievements') {
-        var achTotalRows = Math.ceil(((TSG.ACHIEVEMENTS || []).length) / 2);
+        var achTotalRows = Math.ceil(((TSG.ALL_HONOURS || []).length) / 2);
         var achMax = Math.max(0, achTotalRows - 7);
         if (action === 'up') {
           this.achScroll = Math.max(0, (this.achScroll || 0) - 1);
@@ -876,10 +916,10 @@
       ctx.fillText('《季汉本纪》战史长卷', W / 2, 54);
       ctx.font = 'bold 18px sans-serif';
       ctx.fillStyle = '#E6DEC8';
-      ctx.fillText('谥评：【' + ep.title + '】   直书 ' + ch.honest + ' · 润色 ' + ch.spin, W / 2, 108);
+      ctx.fillText('季汉军报 · 编年纪事', W / 2, 108);
       ctx.font = '14px sans-serif';
       ctx.fillStyle = '#B8B09A';
-      ctx.fillText(ep.desc || '', W / 2, 140);
+      ctx.fillText('军中录事整理', W / 2, 140);
 
       // 分隔线
       ctx.strokeStyle = '#8C6D32';
@@ -891,7 +931,7 @@
       ctx.textAlign = 'left';
       ctx.font = 'bold 20px sans-serif';
       ctx.fillStyle = '#C8A252';
-      ctx.fillText('一、季汉列传（主力五虎）', 56, 198);
+      ctx.fillText('一、季汉列传（随军诸将）', 56, 198);
 
       var y = 236;
       top5.forEach(function (g, idx) {

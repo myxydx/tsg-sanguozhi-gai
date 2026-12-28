@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
   <title>吞食天地：三国志改 v1.1.0</title>
   <link rel="stylesheet" href="style.css" />
@@ -11,17 +11,20 @@
   <div class="cabinet">
     <header class="cabinet-header">
       <div class="brand">
-        <span class="dot red"></span>
+        <span class="brand-seal" aria-hidden="true">漢</span>
         <span class="title">吞食天地：三国志改</span>
         <span class="tag">v1.1.0</span>
       </div>
       <div class="actions">
+        <button type="button" id="btnMore" aria-expanded="false">更多</button>
+        <button id="btnDebug" type="button" title="关卡测试与调试指令 (F9)">调试</button>
+        <button id="btnCamp" type="button" title="行囊 · 回看、插旗、将录、军报 (J)">行囊</button>
         <button id="btnSpeed" type="button" title="切换战斗速度 1x/2x (V)">⏩ 1x</button>
-        <button id="btnBgm" type="button" title="开关背景音乐">🎵 音乐</button>
+        <button id="btnBgm" type="button" title="循环调节背景音乐音量">🎵 音乐</button>
         <button id="btnSfx" type="button" title="开关音效">🔊 音效</button>
         <button id="btnMute" type="button" title="全部静音/开启 (M)">静音</button>
-        <button id="btnQuickSave" type="button" title="快速存档">存档</button>
-        <button id="btnQuickLoad" type="button" title="快速读档">读档</button>
+        <button id="btnQuickSave" type="button" title="快速保存至栏位 1">快存 1</button>
+        <button id="btnQuickLoad" type="button" title="从栏位 1 读取，返回世界地图">快读 1</button>
         <button id="btnSettings" type="button" title="系统设置 (O / F2)">⚙ 设置</button>
         <button id="btnChronicle" type="button" title="季汉本纪·史官竹简 (H)">📜 史册</button>
         <button id="btnFullscreen" type="button" title="切换全屏">⛶ 全屏</button>
@@ -29,8 +32,9 @@
     </header>
     <input type="file" id="saveImportInput" accept=".json" style="display:none" />
 
+    <div id="fieldStatus" aria-live="polite"></div>
     <main class="screen-wrap">
-      <canvas id="gameCanvas" width="960" height="640" tabindex="0"></canvas>
+      <canvas aria-label="吞食天地游戏画面" aria-describedby="fieldStatus" id="gameCanvas" width="960" height="640" tabindex="0"></canvas>
       <div id="fallbackEntryOverlay" class="fallback-entry-overlay" hidden aria-live="polite">
         <div class="fallback-entry-card">
           <div id="fallbackEntryMsg" class="fallback-entry-msg">画面加载缓慢或遇到异常，可直接继续进入游戏</div>
@@ -39,6 +43,14 @@
       </div>
     </main>
 
+    <nav id="fieldKeys" aria-label="游戏控制">
+      <button data-action="up" aria-label="上">↑</button>
+      <button data-action="left" aria-label="左">←</button>
+      <button data-action="right" aria-label="右">→</button>
+      <button data-action="down" aria-label="下">↓</button>
+      <button data-action="cancel">返回</button>
+      <button data-action="confirm">确认</button>
+    </nav>
     <footer class="controls-bar">
       <span><kbd>↑↓←→</kbd> / <kbd>WASD</kbd> 移动</span>
       <span><kbd>Z</kbd> / <kbd>Enter</kbd> / <kbd>Space</kbd> 确认</span>
@@ -77,6 +89,7 @@
   <script src="src/data/portraits.js"></script>
   <script src="src/engine/storage_adapter.js"></script>
   <script src="src/engine/steam_bridge.js"></script>
+  <script src="src/engine/stage_test.js"></script>
   <script src="src/engine/audio.js"></script>
   <script src="src/engine/save.js"></script>
   <script src="src/engine/assets.js"></script>
@@ -104,6 +117,12 @@
   <script src="src/scenes/world.js"></script>
   <script src="src/scenes/chronicle_ui.js"></script>
   <script src="src/engine/debug_console.js"></script>
+  <dialog id="camp" aria-labelledby="campTitle">
+    <header><h2 id="campTitle">行囊</h2><button id="campClose" type="button">返回 ×</button></header>
+    <nav id="campTabs"></nav><section id="campBody"></section>
+  </dialog>
+  <script src="src/engine/journey.js"></script>
   <script src="src/scenes/main.js"></script>
+  <script src="src/scenes/camp.js"></script>
 </body>
 </html>

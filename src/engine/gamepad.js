@@ -16,6 +16,7 @@
   };
 
   function getCurrentContext() {
+    if(TSG.Camp?.active())return 'camp';
     if (!TSG.Game) return 'other';
     if (TSG.Game.settingsOpen) return 'settings';
     if (TSG.Game.chronicleOpen) return 'chronicle';
@@ -87,6 +88,7 @@
 
   function dispatchAction(action) {
     if (!action || !TSG.Game) return;
+    if(TSG.Camp?.active()){TSG.Camp.pad(action);return;}
     if (action === 'settings' && typeof TSG.Game.toggleSettings === 'function') {
       TSG.Game.toggleSettings();
       return;

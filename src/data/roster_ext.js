@@ -166,7 +166,7 @@
       var bios = TSG.CHARACTER_BIOS || {};
       var core = TSG.GENERALS || {};
       Object.keys(core).forEach(function (id) {
-        if (GENERIC_TROOP_IDS[id] || seen[id]) return;
+        if (core[id]?.archetype || GENERIC_TROOP_IDS[id] || seen[id]) return;
         var g = core[id];
         if (!g || !g.name) return;
         seen[id] = true;
