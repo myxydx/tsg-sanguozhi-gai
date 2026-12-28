@@ -1890,6 +1890,11 @@
         if (afterFn) afterFn();
         return false;
       }
+      if (TSG.Audio && TSG.Audio.playBGM) {
+        var evtIdM = hit && hit.event && hit.event.id;
+        if (evtIdM === 'A1_E10_THREE_VISITS_LONGZHONG' || evtIdM === 'A1_E10') TSG.Audio.playBGM('longzhong');
+        else if (evtIdM === 'A1_E02_REC_GUAN_ZHANG') TSG.Audio.playBGM('oath_peach');
+      }
       if(!ctxObj.choiceKey)TSG.EventStage?.story(this.state,hit.event.id);
       var evChoice = (typeof TSG.StoryFlow.getEventChoices === 'function')
         ? TSG.StoryFlow.getEventChoices(hit.event.id)
@@ -1964,6 +1969,7 @@
       var hasZF = !!rb.zhangfei || pool.some(function (u) { return u && u.id === 'zhangfei'; });
       var hasGY = !!rb.guanyu || pool.some(function (u) { return u && u.id === 'guanyu'; });
       if (!hasZF || !hasGY) return false;
+      if (TSG.Audio && TSG.Audio.playBGM) TSG.Audio.playBGM('oath_peach');
       // 1226-full · 优先通过 CutscenePlayer 严格门控播放 EV_02 桃园结义
       if (TSG.CutscenePlayer && typeof TSG.CutscenePlayer.canTriggerScene === 'function' &&
           TSG.CutscenePlayer.canTriggerScene('EV_02', this.state).ok) {

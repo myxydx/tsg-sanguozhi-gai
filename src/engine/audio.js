@@ -606,6 +606,122 @@
       ],
       drum: new Array(64).fill(0),
     },
+    // TASK-26.5 · 重要剧情节点专属音乐通道（原声 MP3 占位 + 专属 Web Audio 原创五声合成器兜底）
+    oath_peach: {
+      tempo: 88,
+      style: 'guqin',
+      lead: [
+        'G4', 'R', 'A4', 'R', 'B4', 'R', 'D5', 'R',
+        'E5', 'R', 'D5', 'B4', 'A4', 'R', 'G4', 'R',
+        'E4', 'R', 'G4', 'R', 'A4', 'R', 'B4', 'R',
+        'A4', 'R', 'G4', 'R', 'E4', 'R', 'R',  'R',
+      ],
+      harmony: [
+        'D4', 'R', 'R',  'R', 'G4', 'R', 'R',  'R',
+        'B4', 'R', 'R',  'R', 'E4', 'R', 'R',  'R',
+        'B3', 'R', 'R',  'R', 'D4', 'R', 'R',  'R',
+        'E4', 'R', 'R',  'R', 'B3', 'R', 'R',  'R',
+      ],
+      bass: [
+        'G2', 'R', 'R', 'R', 'R', 'R', 'R', 'R',
+        'E2', 'R', 'R', 'R', 'A2', 'R', 'R', 'R',
+        'C3', 'R', 'R', 'R', 'G2', 'R', 'R', 'R',
+        'D3', 'R', 'R', 'R', 'G2', 'R', 'R', 'R',
+      ],
+      drum: new Array(32).fill(0),
+    },
+    longzhong: {
+      tempo: 72,
+      style: 'guqin',
+      lead: [
+        'A4', 'R', 'R', 'E4', 'G4', 'R', 'A4', 'R',
+        'C5', 'R', 'R', 'A4', 'G4', 'R', 'E4', 'R',
+        'D4', 'R', 'E4', 'R', 'G4', 'R', 'A4', 'R',
+        'E4', 'R', 'R', 'R', 'D4', 'R', 'R',  'R',
+      ],
+      harmony: [
+        'E4', 'R', 'R', 'R', 'D4', 'R', 'R', 'R',
+        'A4', 'R', 'R', 'R', 'E4', 'R', 'R', 'R',
+        'A3', 'R', 'R', 'R', 'D4', 'R', 'R', 'R',
+        'C4', 'R', 'R', 'R', 'A3', 'R', 'R', 'R',
+      ],
+      bass: [
+        'A2', 'R', 'R', 'R', 'R', 'R', 'R', 'R',
+        'F2', 'R', 'R', 'R', 'C3', 'R', 'R', 'R',
+        'D3', 'R', 'R', 'R', 'G2', 'R', 'R', 'R',
+        'E2', 'R', 'R', 'R', 'A2', 'R', 'R', 'R',
+      ],
+      drum: new Array(32).fill(0),
+    },
+    chibi_epic: {
+      tempo: 138,
+      style: 'martial',
+      lead: [
+        'E4', 'E4', 'G4', 'A4', 'B4', 'R', 'D5', 'B4',
+        'A4', 'G4', 'E4', 'G4', 'A4', 'R', 'R',  'R',
+        'E5', 'R',  'D5', 'B4', 'A4', 'B4', 'G4', 'E4',
+        'D4', 'E4', 'G4', 'A4', 'B4', 'R', 'E5', 'R',
+      ],
+      harmony: [
+        'B3', 'R', 'E4', 'R', 'G4', 'R', 'B4', 'R',
+        'E4', 'R', 'B3', 'R', 'E4', 'R', 'R',  'R',
+        'B4', 'R', 'A4', 'R', 'E4', 'R', 'D4', 'R',
+        'A3', 'R', 'D4', 'R', 'G4', 'R', 'B4', 'R',
+      ],
+      bass: [
+        'E2', 'R', 'E2', 'R', 'G2', 'R', 'B2', 'R',
+        'A2', 'R', 'G2', 'R', 'E2', 'R', 'B2', 'R',
+        'C3', 'R', 'B2', 'R', 'A2', 'R', 'G2', 'R',
+        'D3', 'R', 'B2', 'R', 'E2', 'R', 'E2', 'R',
+      ],
+      drum: [1,0,2,0,1,0,2,1,1,0,2,0,1,1,2,0,1,0,2,0,1,0,2,1,1,1,2,0,1,0,2,1],
+    },
+    uprising: {
+      tempo: 132,
+      style: 'martial',
+      lead: [
+        'D4', 'R', 'F4', 'G4', 'A4', 'R', 'C5', 'A4',
+        'G4', 'F4', 'D4', 'R', 'A4', 'G4', 'F4', 'R',
+        'D5', 'R', 'C5', 'A4', 'G4', 'A4', 'F4', 'D4',
+        'C4', 'D4', 'F4', 'G4', 'A4', 'R', 'D5', 'R',
+      ],
+      harmony: [
+        'A3', 'R', 'D4', 'R', 'F4', 'R', 'A4', 'R',
+        'D4', 'R', 'A3', 'R', 'F4', 'R', 'D4', 'R',
+        'A4', 'R', 'G4', 'R', 'D4', 'R', 'C4', 'R',
+        'G3', 'R', 'C4', 'R', 'F4', 'R', 'A4', 'R',
+      ],
+      bass: [
+        'D2', 'R', 'D2', 'R', 'F2', 'R', 'A2', 'R',
+        'G2', 'R', 'F2', 'R', 'D2', 'R', 'A2', 'R',
+        'A2', 'R', 'G2', 'R', 'F2', 'R', 'D2', 'R',
+        'C3', 'R', 'A2', 'R', 'D2', 'R', 'D2', 'R',
+      ],
+      drum: [1,0,1,0,2,0,1,1,1,0,2,0,1,0,2,1,1,0,1,0,2,0,1,1,1,1,2,0,1,0,2,1],
+    },
+    prologue: {
+      tempo: 68,
+      style: 'guqin',
+      lead: [
+        'D4', 'R', 'R', 'F4', 'E4', 'R', 'D4', 'R',
+        'A3', 'R', 'R', 'C4', 'D4', 'R', 'R',  'R',
+        'G4', 'R', 'F4', 'R', 'E4', 'R', 'D4', 'R',
+        'C4', 'R', 'A3', 'R', 'D4', 'R', 'R',  'R',
+      ],
+      harmony: [
+        'A3', 'R', 'R', 'R', 'C4', 'R', 'R', 'R',
+        'F3', 'R', 'R', 'R', 'A3', 'R', 'R', 'R',
+        'D4', 'R', 'R', 'R', 'A3', 'R', 'R', 'R',
+        'G3', 'R', 'R', 'R', 'A3', 'R', 'R', 'R',
+      ],
+      bass: [
+        'D2', 'R', 'R', 'R', 'R', 'R', 'R', 'R',
+        'A2', 'R', 'R', 'R', 'D2', 'R', 'R', 'R',
+        'G2', 'R', 'R', 'R', 'A2', 'R', 'R', 'R',
+        'C3', 'R', 'R', 'R', 'D2', 'R', 'R', 'R',
+      ],
+      drum: new Array(32).fill(0),
+    },
   };
 
   var BATTLE_TRACKS = {
@@ -613,6 +729,8 @@
     boss: true,
     finalBoss: true,
     chibi: true,
+    chibi_epic: true,
+    uprising: true,
     northExp: true,
   };
 
@@ -633,6 +751,11 @@
     chibi: 'assets/audio/bgm_battle.mp3',
     boss: 'assets/audio/bgm_boss.mp3',
     finalBoss: 'assets/audio/bgm_boss.mp3',
+    oath_peach: 'assets/audio/bgm_oath_peach.mp3',
+    longzhong: 'assets/audio/bgm_longzhong.mp3',
+    chibi_epic: 'assets/audio/bgm_chibi_epic.mp3',
+    uprising: 'assets/audio/bgm_uprising.mp3',
+    prologue: 'assets/audio/bgm_prologue.mp3',
   };
 
   var SYNTH_FALLBACK_ALIAS = {
@@ -653,6 +776,15 @@
     { id: 'bgm_boss',        path: 'assets/audio/bgm_boss.mp3',        title: '决战/首领（天下三分）',  synthKey: 'boss',      targetLufs: TARGET_LUFS, targetBitrateKbps: 128, loopDurationSec: 30, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
     { id: 'bgm_ending_hist', path: 'assets/audio/bgm_ending_hist.mp3', title: '正史/IF 结局曲',         synthKey: 'epilogue',  targetLufs: TARGET_LUFS, targetBitrateKbps: 128, loopDurationSec: 30, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
     { id: 'bgm_epitaph',     path: 'assets/audio/bgm_epitaph.mp3',     title: '挽歌铭文专曲',           synthKey: 'chronicle', targetLufs: TARGET_LUFS, targetBitrateKbps: 128, loopDurationSec: 30, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
+  ];
+
+  // TASK-26.5 · 重要历史节点专属音乐通道声明（缺 MP3 时自动静默回退至专属合成器旋律）
+  var MILESTONE_CHANNEL_SPECS = [
+    { id: 'bgm_oath_peach', path: 'assets/audio/bgm_oath_peach.mp3', title: '桃园结义（义结金兰）', synthKey: 'oath_peach', crossfadeSec: CROSSFADE_SEC },
+    { id: 'bgm_longzhong',  path: 'assets/audio/bgm_longzhong.mp3',  title: '三顾茅庐（隆中对策）', synthKey: 'longzhong',  crossfadeSec: CROSSFADE_SEC },
+    { id: 'bgm_chibi_epic', path: 'assets/audio/bgm_chibi_epic.mp3', title: '赤壁鏖兵（借风连营）', synthKey: 'chibi_epic', crossfadeSec: CROSSFADE_SEC },
+    { id: 'bgm_uprising',   path: 'assets/audio/bgm_uprising.mp3',   title: '太平起义（苍黄更替）', synthKey: 'uprising',   crossfadeSec: CROSSFADE_SEC },
+    { id: 'bgm_prologue',   path: 'assets/audio/bgm_prologue.mp3',   title: '汉末灾荒（序章启幕）', synthKey: 'prologue',   crossfadeSec: CROSSFADE_SEC },
   ];
 
   TSG.Audio = {
@@ -682,6 +814,7 @@
     _pendingHdRetry: false,
     NOTE: NOTE,
     TRACKS: TRACKS,
+    MILESTONE_CHANNEL_SPECS: MILESTONE_CHANNEL_SPECS,
     HD_TRACK_MAP: HD_TRACK_MAP,
 
     _getStorage: function () {

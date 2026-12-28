@@ -594,9 +594,11 @@
         if (TSG.Audio.setTempoScale) TSG.Audio.setTempoScale(1.0);
         if (this.isSiege) TSG.Audio.playSFX('bossIntro');
         var bgmKey = 'battle';
-        if (this.isSiege) {
+        if (this.isPrologueBattle) {
+          bgmKey = 'uprising';
+        } else if (this.isSiege) {
           if (this.townId === 'jianye') bgmKey = 'finalBoss';
-          else if (this.townId === 'chibi') bgmKey = 'chibi';
+          else if (this.townId === 'chibi') bgmKey = 'chibi_epic';
           else if (this.townId === 'hanzhong' || this.townId === 'qishan' || this.townId === 'wuzhang') bgmKey = 'northExp';
           else bgmKey = 'boss';
         }
