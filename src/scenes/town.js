@@ -332,22 +332,31 @@
       if (this.mode === 'shop') {
         var list = TSG.SHOPS[this.town.tier] || TSG.SHOPS[1];
         var totalOpt = list.length + 1;
-        if (action === 'up') { this.subIdx = (this.subIdx - 1 + totalOpt) % totalOpt; TSG.Audio.playSFX('cursor'); }
-        else if (action === 'down') { this.subIdx = (this.subIdx + 1) % totalOpt; TSG.Audio.playSFX('cursor'); }
-        else if (action === 'cancel') { this.mode = 'menu'; TSG.Audio.playSFX('cancel'); }
+        if (action === 'up') { this.subIdx = (this.subIdx - 1 + totalOpt) % totalOpt; this.shopConfirmIdx = -1; TSG.Audio.playSFX('cursor'); }
+        else if (action === 'down') { this.subIdx = (this.subIdx + 1) % totalOpt; this.shopConfirmIdx = -1; TSG.Audio.playSFX('cursor'); }
+        else if (action === 'cancel') { this.mode = 'menu'; this.shopConfirmIdx = -1; TSG.Audio.playSFX('cancel'); }
         else if (action === 'confirm') {
           if (this.subIdx >= list.length) {
             this.mode = 'sellGear';
             this.subIdx = 0;
+            this.shopConfirmIdx = -1;
             TSG.Audio.playSFX('confirm');
             return;
           }
           var itemId = list[this.subIdx];
           var item = TSG.ITEMS[itemId];
           if (this.state.gold < item.price) {
+            this.shopConfirmIdx = -1;
             this.say('黄金不足！需要 ' + item.price + ' 金。', 'shop');
             return;
           }
+          // TASK-26.3 · 商店快捷购买：连续两次确认直购（第 1 次选中高亮预览，第 2 次直接成交）
+          if (this.shopConfirmIdx !== this.subIdx) {
+            this.shopConfirmIdx = this.subIdx;
+            if (TSG.Audio) TSG.Audio.playSFX('cursor');
+            return;
+          }
+          this.shopConfirmIdx = -1;
           this.state.gold -= item.price;
           TSG.Audio.playSFX('buy');
           if (item.type === 'consumable') {
@@ -775,7 +784,12 @@
             this.drawWeaponBadgeLine(ctx, ren, cur, 290, botY + 20);
           }
           ren.drawText(ctx, cur.desc, 36, botY + 50, C.text, 16);
-          ren.drawText(ctx, '购买后装备自动存入军械库 | Enter/双击 购买 | 右键/X 返回', 36, botY + 80, C.dim, 13);
+          var readyBuy = this.shopConfirmIdx === this.subIdx;
+          ren.drawText(
+            ctx,
+            readyBuy ? ('▶ 再次按确认或点击即可直接购入「' + cur.name + '」（' + cur.price + ' 金）') : '连按两次确认快捷购买 | 右键/X 返回',
+            36, botY + 80, readyBuy ? C.gold : C.dim, 13, 'left', readyBuy
+          );
         } else {
           ren.drawText(ctx, '出售军械库中的多余装备（半价回收，含强化折价）', 36, botY + 38, C.gold, 16, 'left', true);
         }

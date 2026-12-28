@@ -422,7 +422,8 @@
     update: function (dt, heldKeys) {
       if (this.mode !== 'explore') return;
       if (this.moving) {
-        this.moveProgress += dt / this.moveDuration;
+        var stepDur = (TSG.getWalkStepDuration && this.state) ? TSG.getWalkStepDuration(this.state, 'world') : this.moveDuration;
+        this.moveProgress += dt / stepDur;
         if (this.moveProgress >= 1) {
           var overflow = this.moveProgress - 1;
           this.moveProgress = 0;
@@ -939,6 +940,17 @@
             var opened = !!(this.state.openedTreasures && this.state.openedTreasures[tr.id]);
             var dPlayer = Math.hypot(mx - this.state.playerX, my - this.state.playerY);
             ren.drawTreasure(ctx, sx, sy, tr, opened, time, dPlayer);
+            // TASK-26.3 · 隐藏道具/补给点克制像素闪光亮点提示
+            if (tr.hidden && !opened) {
+              var pulse = Math.sin(time * 0.006 + mx * 0.7 + my * 1.1);
+              if (pulse > -0.25) {
+                var cxH = sx + Math.floor(T / 2);
+                var cyH = sy + Math.floor(T / 2);
+                ctx.fillStyle = pulse > 0.45 ? '#FFF3C4' : '#C8A252';
+                ctx.fillRect(cxH - 1, cyH - 4, 2, 8);
+                ctx.fillRect(cxH - 4, cyH - 1, 8, 2);
+              }
+            }
           } else {
             // 丰富大地图地貌景致（纯视觉装饰，零碰撞影响）
             var hSc = ((mx * 73856093) ^ (my * 19349663)) >>> 0;

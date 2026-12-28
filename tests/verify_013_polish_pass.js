@@ -226,7 +226,7 @@ function main() {
 
   // 13.2 · 数据统计/成就剥离数值 Buff
   assert.strictEqual(state.activeBuffs.some((b) => b.source === 'achievement'), false, 'Save.normalize must strip achievement buffs');
-  assert.strictEqual(TSG.ACHIEVEMENTS.length, 20);
+  assert.ok(TSG.ACHIEVEMENTS.length >= 30);
   const newly = TSG.checkAchievements(state);
   assert.ok(newly.length >= 15, 'Should still unlock honor achievements');
   TSG.ACHIEVEMENTS.forEach((a) => {

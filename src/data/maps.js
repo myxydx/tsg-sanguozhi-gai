@@ -1156,6 +1156,70 @@
     return TSG.ENCOUNTER_ZONES.central;
   };
 
+  // TASK-26.3 · 大地图区域区隔（声明式渡口坐船 / 栈道山洞衔接配置，保留洛阳北侧封门）
+  TSG.REGION_TRANSITIONS = [
+    {
+      id: 'jiangxia_ferry',
+      name: '江夏渡口航线',
+      kind: 'ferry',
+      from: { x: 210, y: 204 },
+      to: { x: 210, y: 214 },
+      radius: 4,
+      requireChapter: 4,
+      desc: '乘楼船横渡汉江，直抵荆南水路。',
+    },
+    {
+      id: 'chibi_ferry',
+      name: '赤壁过江航线',
+      kind: 'ferry',
+      from: { x: 243, y: 222 },
+      to: { x: 256, y: 222 },
+      radius: 4,
+      requireChapter: 4,
+      desc: '乘战船自赤壁水寨东渡江东岸线。',
+    },
+    {
+      id: 'jiange_cave_link',
+      name: '秦蜀栈道山洞',
+      kind: 'cave',
+      dungeonId: 'jiange_pass',
+      from: { x: 78, y: 171 },
+      to: { x: 84, y: 159 },
+      radius: 4,
+      requireChapter: 5,
+      desc: '穿行剑阁古栈道单层迷宫，连通巴蜀与汉中秦川。',
+    },
+  ];
+
+  TSG.getRegionTransitionAt = function (x, y, state) {
+    var ch = (state && typeof state.chapterIdx === 'number') ? state.chapterIdx : 0;
+    for (var i = 0; i < TSG.REGION_TRANSITIONS.length; i++) {
+      var rt = TSG.REGION_TRANSITIONS[i];
+      if (Math.hypot(x - rt.from.x, y - rt.from.y) <= (rt.radius || 3)) {
+        return { transition: rt, direction: 'forward', unlocked: ch >= (rt.requireChapter || 0) };
+      }
+      if (Math.hypot(x - rt.to.x, y - rt.to.y) <= (rt.radius || 3)) {
+        return { transition: rt, direction: 'backward', unlocked: ch >= (rt.requireChapter || 0) };
+      }
+    }
+    return null;
+  };
+
+  // TASK-26.3 · 步行速度曲线（前期略慢、随章节推进 / 良马 / 通驿逐步提速）
+  TSG.getWalkStepDuration = function (state, scope) {
+    var base = scope === 'town' ? 0.155 : 0.175;
+    if (!state) return base;
+    var ch = Math.max(0, Math.min(9, state.chapterIdx || 0));
+    var dur = base - ch * 0.006;
+    var hasFineMount = Array.isArray(state.party) && state.party.some(function (g) {
+      var m = g && g.equip && g.equip.mount;
+      return m === 'chitu' || m === 'dilu' || m === 'jueying' || m === 'zaohongma' || m === 'liema';
+    });
+    if (hasFineMount) dur -= 0.022;
+    if (TSG.isFastTravelUnlocked && TSG.isFastTravelUnlocked(state)) dur -= 0.012;
+    return Math.max(0.095, Math.min(0.18, Number(dur.toFixed(4))));
+  };
+
   TSG.rollWildEncounter = function (x, y, gameState) {
     var zone = TSG.getZoneAt(x, y);
     var pool = zone.pools[Math.floor(Math.random() * zone.pools.length)];

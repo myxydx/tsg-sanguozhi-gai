@@ -606,15 +606,33 @@
         var achStats = (state && state.stats) || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0 };
         var achUlk = (state && state.unlockedAchievements) || {};
         var achs = TSG.ACHIEVEMENTS || [];
+        var achTotalUnlocked = achs.filter(function (a) { return !!achUlk[a.id]; }).length;
         var achRows = Math.ceil(achs.length / 2);
-        var achVisRows = 7;
+        var achVisRows = 6;
         var achMaxScroll = Math.max(0, achRows - achVisRows);
         this.achScroll = Math.max(0, Math.min(achMaxScroll, this.achScroll || 0));
         ren.drawText(
           ctx,
-          '战功成就录（只读荣誉 · 无属性加成）   歼敌: ' + (achStats.killsSoldiers || 0) + '兵 / ' + (achStats.killsGenerals || 0) + '将   胜场: ' + (achStats.battlesWon || 0) + '   迷宫: ' + Object.keys((state && state.clearedDungeons) || {}).length + '/7',
-          W / 2, by + 114, '#E6DEC8', 12, 'center', false
+          '战功成就录（只读荣誉 · 零数值加成）   已达成 ' + achTotalUnlocked + '/' + achs.length + '   歼敌: ' + (achStats.killsSoldiers || 0) + '兵 / ' + (achStats.killsGenerals || 0) + '将',
+          W / 2, by + 104, '#E6DEC8', 12, 'center', false
         );
+        // TASK-26.3 · 分类进度条（战役/战术/探索/抉择/挑战）
+        var cats = TSG.ACHIEVEMENT_CATEGORIES || [];
+        var catW = Math.floor((bw - 52 - Math.max(0, cats.length - 1) * 8) / Math.max(1, cats.length));
+        for (var ci = 0; ci < cats.length; ci++) {
+          var cat = cats[ci];
+          var catAll = achs.filter(function (a) { return (a.category || 'campaign') === cat.id; });
+          var catDone = catAll.filter(function (a) { return !!achUlk[a.id]; }).length;
+          var cx = bx + 26 + ci * (catW + 8);
+          var cy = by + 124;
+          ctx.fillStyle = 'rgba(14, 13, 12, 0.82)';
+          ctx.fillRect(cx, cy, catW, 24);
+          ctx.fillStyle = 'rgba(200, 162, 82, 0.28)';
+          ctx.fillRect(cx + 1, cy + 1, Math.round((catW - 2) * (catDone / Math.max(1, catAll.length))), 22);
+          ctx.strokeStyle = '#6A5B3A';
+          ctx.strokeRect(cx + 0.5, cy + 0.5, catW - 1, 23);
+          ren.drawText(ctx, cat.label + ' ' + catDone + '/' + catAll.length, cx + catW / 2, cy + 5, '#E6DEC8', 11, 'center', false);
+        }
         var achColW = Math.floor((bw - 68) / 2);
         var startRow = this.achScroll;
         for (var ai = startRow * 2; ai < Math.min(achs.length, (startRow + achVisRows) * 2); ai++) {
@@ -622,7 +640,7 @@
           var aCol = ai % 2;
           var aRow = Math.floor(ai / 2) - startRow;
           var ax = bx + 26 + aCol * (achColW + 16);
-          var ay = by + 142 + aRow * 50;
+          var ay = by + 158 + aRow * 50;
           var aOk = !!achUlk[aItem.id];
           ctx.fillStyle = aOk ? 'rgba(200, 162, 82, 0.14)' : 'rgba(230, 222, 200, 0.04)';
           ctx.fillRect(ax, ay, achColW, 42);

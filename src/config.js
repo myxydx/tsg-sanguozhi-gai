@@ -831,11 +831,129 @@
     },
     {
       id: 'flawless_jianye', name: '太平盛世', desc: '无一人阵亡通关终章建业',
+      category: 'challenge',
       rewardText: '荣誉战功',
       check: function (s) { return (s.stats.flawlessJianye || 0) >= 1; },
       bonus: null,
     },
+    // TASK-26.3 · 战功扩容（保留原 20 项兼容 SteamBridge，扩充至 32 项，严格只读零加成）
+    {
+      id: 'prologue_done', name: '太平初起', desc: '完成第 0 章太平道起事序章',
+      category: 'campaign',
+      rewardText: '荣誉战功',
+      check: function (s) { return !!s.prologueCompleted; },
+      bonus: null,
+    },
+    {
+      id: 'village_helper', name: '乡里义助', desc: '完成任意桃园或涿郡乡民互动小任务',
+      category: 'explore',
+      rewardText: '荣誉战功',
+      check: function (s) { return Object.keys(s.villageQuestsDone || {}).length >= 1; },
+      bonus: null,
+    },
+    {
+      id: 'oath_brothers', name: '桃园结义', desc: '刘关张三兄弟聚首桃园完成结义',
+      category: 'campaign',
+      rewardText: '荣誉战功',
+      check: function (s) { return !!(s.recruitedBrothers && s.recruitedBrothers.oathDone); },
+      bonus: null,
+    },
+    {
+      id: 'subboss_10', name: '征战十阵', desc: '累计攻克 10 场主线子战关隘',
+      category: 'campaign',
+      rewardText: '荣誉战功',
+      check: function (s) {
+        var f = (s.storyState && s.storyState.flags) || {};
+        return Object.keys(f).filter(function (k) { return k.indexOf('won_') === 0 && f[k]; }).length >= 10;
+      },
+      bonus: null,
+    },
+    {
+      id: 'subboss_25', name: '沙场宿将', desc: '累计攻克 25 场主线子战关隘',
+      category: 'challenge',
+      rewardText: '荣誉战功',
+      check: function (s) {
+        var f = (s.storyState && s.storyState.flags) || {};
+        return Object.keys(f).filter(function (k) { return k.indexOf('won_') === 0 && f[k]; }).length >= 25;
+      },
+      bonus: null,
+    },
+    {
+      id: 'choice_recorded', name: '史笔留痕', desc: '完成任意一次历史双选项抉择',
+      category: 'choice',
+      rewardText: '荣誉战功',
+      check: function (s) {
+        var f = (s.storyState && s.storyState.flags) || {};
+        return Object.keys(f).some(function (k) { return k.indexOf('choice_applied_') === 0 && f[k]; });
+      },
+      bonus: null,
+    },
+    {
+      id: 'honest_scribe', name: '秉笔直书', desc: '在【史册】本纪累计直书达 3 次',
+      category: 'choice',
+      rewardText: '荣誉战功',
+      check: function (s) { return ((s.chronicle && s.chronicle.honest) || 0) >= 3; },
+      bonus: null,
+    },
+    {
+      id: 'civilians_guard', name: '济世安民', desc: '在乱世抉择中护持百姓免遭兵燹',
+      category: 'choice',
+      rewardText: '荣誉战功',
+      check: function (s) { return !!(s.storyState && s.storyState.flags && s.storyState.flags.civilians_saved); },
+      bonus: null,
+    },
+    {
+      id: 'roster_50', name: '群英荟萃', desc: '【将录】累计收录 50 位正史人物',
+      category: 'explore',
+      rewardText: '荣誉战功',
+      check: function (s) { return Object.keys(s.rosterSeen || {}).length >= 50; },
+      bonus: null,
+    },
+    {
+      id: 'roster_100', name: '汉末群像', desc: '【将录】累计收录 100 位正史人物',
+      category: 'explore',
+      rewardText: '荣誉战功',
+      check: function (s) { return Object.keys(s.rosterSeen || {}).length >= 100; },
+      bonus: null,
+    },
+    {
+      id: 'formation_master', name: '阵法初成', desc: '启用非散开阵法编队征战',
+      category: 'tactics',
+      rewardText: '荣誉战功',
+      check: function (s) { return !!(s.formation && s.formation !== 'san' && (s.stats && s.stats.battlesWon || 0) >= 1); },
+      bonus: null,
+    },
+    {
+      id: 'retire_witness', name: '功成身退', desc: '见证麾下老将年届归隐山林',
+      category: 'choice',
+      rewardText: '荣誉战功',
+      check: function (s) { return Object.keys(s.retiredGenerals || {}).length >= 1; },
+      bonus: null,
+    },
   ];
+  // 补齐既有 20 项战功分类标签（战役/战术/探索/抉择/挑战）
+  TSG.ACHIEVEMENT_CATEGORIES = [
+    { id: 'campaign', label: '战役' },
+    { id: 'tactics', label: '战术' },
+    { id: 'explore', label: '探索' },
+    { id: 'choice', label: '抉择' },
+    { id: 'challenge', label: '挑战' },
+  ];
+  (function assignDefaultAchCategories() {
+    var catMap = {
+      kill_5k: 'campaign', kill_25k: 'campaign', kill_80k: 'challenge',
+      gen_15: 'campaign', gen_40: 'challenge',
+      win_10: 'campaign', win_30: 'campaign', win_80: 'challenge',
+      town_5: 'campaign', town_12: 'campaign', town_20: 'challenge',
+      treasure_5: 'explore', treasure_15: 'explore',
+      dungeon_3: 'explore', dungeon_all: 'explore',
+      forge_5: 'tactics', no_dungeon_boss: 'challenge',
+      underdog_win: 'tactics', temper_master: 'tactics', event_6: 'choice',
+    };
+    TSG.ACHIEVEMENTS.forEach(function (a) {
+      if (!a.category) a.category = catMap[a.id] || 'campaign';
+    });
+  })();
 
   // Phase 4 / P4-1 · 声明式品牌与发行更名配置（严禁改动下列冻结存档 Key 以保障旧档 100% 兼容）
   // 商业化发行前可通过 window.TSG_BRAND_OVERRIDE = TSG.BRAND.steamCandidate 一键切换原创标题

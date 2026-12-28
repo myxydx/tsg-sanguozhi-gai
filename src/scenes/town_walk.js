@@ -930,7 +930,8 @@
       if (this.lake) { TSG.ReedLake.update(this, dt, heldKeys); return; }
       if (this.mode !== 'explore') return;
       if (this.moving) {
-        this.moveProgress += dt / this.moveDuration;
+        var stepDur = (TSG.getWalkStepDuration && this.state) ? TSG.getWalkStepDuration(this.state, 'town') : this.moveDuration;
+        this.moveProgress += dt / stepDur;
         if (this.moveProgress >= 1) {
           var ov = this.moveProgress - 1;
           this.moveProgress = 0;
