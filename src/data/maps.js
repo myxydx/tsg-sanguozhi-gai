@@ -1156,14 +1156,23 @@
     return TSG.ENCOUNTER_ZONES.central;
   };
 
-  TSG.rollWildEncounter = function (x, y) {
+  TSG.rollWildEncounter = function (x, y, gameState) {
     var zone = TSG.getZoneAt(x, y);
     var pool = zone.pools[Math.floor(Math.random() * zone.pools.length)];
     var minLv = zone.lvRange[0];
     var maxLv = zone.lvRange[1];
+    var st = gameState || (TSG.Game && TSG.Game.state) || null;
+    var cal = TSG.STARTER_WILD_CALIBRATION;
+    var teamLv = st ? (TSG.getTeamLevel ? TSG.getTeamLevel(st) : ((st.party && st.party[0] && st.party[0].lv) || 1)) : 1;
+    var useStarterCal = !!(cal && (!st || (st.chapterIdx || 0) <= cal.maxChapterIdx) && teamLv <= cal.maxTeamLv && (zone === TSG.ENCOUNTER_ZONES.starter || zone === TSG.ENCOUNTER_ZONES.north));
     return pool.map(function (gid) {
       var lv = minLv + Math.floor(Math.random() * (maxLv - minLv + 1));
-      return TSG.createGeneral(gid, lv);
+      var g = TSG.createGeneral(gid, lv);
+      if (useStarterCal) {
+        g.soldiers = g.maxSoldiers = Math.max(cal.minSoldiers || 45, Math.round(g.maxSoldiers * cal.soldierScale));
+        g.atk = Math.max(10, Math.round(g.atk * cal.atkScale));
+      }
+      return g;
     });
   };
 })();

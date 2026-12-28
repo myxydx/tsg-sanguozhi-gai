@@ -405,6 +405,8 @@
         d.playerX = home.x;
         d.playerY = home.y + 1;
       }
+      if (typeof d.prologueCompleted !== 'boolean') d.prologueCompleted = true;
+      if (!d.villageQuestsDone || typeof d.villageQuestsDone !== 'object') d.villageQuestsDone = {};
       TSG.CampaignRoute?.reconcile(d);
       return d;
     },

@@ -1352,21 +1352,93 @@
     },
 
     showPrologueBrief: function () {
-      // 取消开局史期导语（避免剧透），直接切入第一章序幕
+      if (TSG.PrologueCh0) {
+        TSG.PrologueCh0.reset();
+        this.scene = 'prologueBrief';
+        var ph0 = TSG.PrologueCh0.getCurrentPhase();
+        if (TSG.Audio && TSG.Audio.playBGM) {
+          TSG.Audio.playBGM((ph0 && ph0.bgm) || 'council');
+        }
+        return;
+      }
       this.showChapterCard(TSG.CHAPTERS[0], null);
     },
 
     advancePrologueBrief: function () {
-      var slides = Array.isArray(TSG.PROLOGUE_BRIEF) ? TSG.PROLOGUE_BRIEF : [];
-      if (this.prologueIdx + 1 < slides.length) {
-        this.prologueIdx++;
-        if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_scroll');
-      } else {
+      if (!TSG.PrologueCh0 || !TSG.PrologueCh0.active) {
         this.skipPrologueBrief();
+        return;
+      }
+      var ph = TSG.PrologueCh0.getCurrentPhase();
+      if (!ph) {
+        this.skipPrologueBrief();
+        return;
+      }
+      if (ph.type === 'battle') {
+        this._launchPrologueBattle(ph);
+        return;
+      }
+      var beats = Array.isArray(ph.beats) ? ph.beats : [];
+      if (TSG.PrologueCh0.beatIdx + 1 < beats.length) {
+        TSG.PrologueCh0.beatIdx++;
+        if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_scroll');
+        return;
+      }
+      TSG.PrologueCh0.phaseIdx++;
+      TSG.PrologueCh0.beatIdx = 0;
+      var nextPh = TSG.PrologueCh0.getCurrentPhase();
+      if (!nextPh) {
+        this.skipPrologueBrief();
+        return;
+      }
+      if (nextPh.type === 'battle') {
+        this._launchPrologueBattle(nextPh);
+        return;
+      }
+      if (TSG.Audio && TSG.Audio.playBGM && nextPh.bgm) {
+        TSG.Audio.playBGM(nextPh.bgm);
+      }
+      if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_scroll');
+    },
+
+    _launchPrologueBattle: function (ph) {
+      if (!this.state || !TSG.PrologueCh0) return;
+      this._prologueBackup = {
+        party: this.state.party,
+        reserves: this.state.reserves,
+        strategistId: this.state.strategistId,
+        sp: this.state.sp,
+      };
+      var tmpParty = TSG.PrologueCh0.buildTempParty();
+      this.state.party = tmpParty;
+      this.state.reserves = [];
+      this.state.strategistId = 'zhangjiao';
+      this.state.sp = TSG.getMaxSP ? TSG.getMaxSP(tmpParty[0], this.state) : 45;
+      var enemies = TSG.PrologueCh0.buildBattleEnemies();
+      var spec = TSG.PROLOGUE_CH0.battleSpec;
+      this.startBattle(enemies, {
+        isPrologueBattle: true,
+        bgType: spec.bgType || 'plain',
+        introText: spec.introText || spec.title,
+        openDialogue: ph.openDialogue || null,
+        skipRivalDialogue: true,
+      });
+    },
+
+    _restorePrologueParty: function () {
+      if (this._prologueBackup && this.state) {
+        this.state.party = this._prologueBackup.party;
+        this.state.reserves = this._prologueBackup.reserves;
+        this.state.strategistId = this._prologueBackup.strategistId;
+        this.state.sp = this._prologueBackup.sp;
+        this._prologueBackup = null;
       }
     },
 
     skipPrologueBrief: function () {
+      this._restorePrologueParty();
+      if (TSG.PrologueCh0) TSG.PrologueCh0.active = false;
+      if (this.state) this.state.prologueCompleted = true;
       if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_seal');
       this.showChapterCard(TSG.CHAPTERS[0], null);
     },
@@ -1423,7 +1495,8 @@
       else this.transitionTo(go, 'fade', 0.35);
     },
 
-    startNewGame: function () {
+    startNewGame: function (opts) {
+      opts = opts || {};
       var fac = TSG.PROTAGONIST;
       var startTown = TSG.TOWNS[fac.startTown];
       var townOwners = {};
@@ -1467,6 +1540,8 @@
           { id: 'liema', plus: 0 },
         ],
         openingPlayed: false,
+        prologueCompleted: !!opts.skipPrologue,
+        villageQuestsDone: {},
         seenBondBanters: {},
         choices: {},
         exploredWorld: [],
@@ -1481,7 +1556,11 @@
       if (TSG.Save && TSG.Save.normalize) {
         this.state = TSG.Save.normalize(this.state);
       }
-      this.showChapterCard(TSG.CHAPTERS[0], null);
+      if (!this.state.prologueCompleted && TSG.PrologueCh0) {
+        this.showPrologueBrief();
+      } else {
+        this.showChapterCard(TSG.CHAPTERS[0], null);
+      }
     },
 
     // 以旧档已有的战果为准。挑战不补占城、不推进章节、不另发奖励。
@@ -2265,6 +2344,20 @@
     },
 
     onBattleFinish: function (result) {
+      if (result && result.isPrologueBattle) {
+        this._restorePrologueParty();
+        if (TSG.PrologueCh0) {
+          TSG.PrologueCh0.phaseIdx = 2; // 聚众起义
+          TSG.PrologueCh0.beatIdx = 0;
+          TSG.PrologueCh0.active = true;
+          var nextPh = TSG.PrologueCh0.getCurrentPhase();
+          if (TSG.Audio && TSG.Audio.playBGM && nextPh && nextPh.bgm) {
+            TSG.Audio.playBGM(nextPh.bgm);
+          }
+        }
+        this.scene = 'prologueBrief';
+        return;
+      }
       if(result?.subBoss && TSG.Front.finish(this,result))return;
       // P3-1 · 支线战斗回流：由 TSG.Branch 无损还原原阵容
       if (result && result.isBranch && TSG.Branch && TSG.Branch.isActive()) {
@@ -3120,65 +3213,92 @@
     },
 
     renderPrologueBrief: function (ctx, W, H, ren) {
-      var slides = Array.isArray(TSG.PROLOGUE_BRIEF) ? TSG.PROLOGUE_BRIEF : [];
-      var idx = Math.max(0, Math.min(Math.max(0, slides.length - 1), this.prologueIdx || 0));
-      var slide = slides[idx] || { tag: '开局导语', era: '中平元年（184）', lines: ['东汉末年，中平元年。'] };
       var selfP = this;
+      var ph = (TSG.PrologueCh0 && TSG.PrologueCh0.getCurrentPhase) ? TSG.PrologueCh0.getCurrentPhase() : null;
+      var beat = (TSG.PrologueCh0 && TSG.PrologueCh0.getCurrentBeat) ? TSG.PrologueCh0.getCurrentBeat() : null;
+      var isDark = !!(ph && ph.darkScreen);
 
       ctx.save();
-      ctx.fillStyle = '#0E0D0C';
+      ctx.fillStyle = '#0B0A09';
       ctx.fillRect(0, 0, W, H);
+      // 背景图 + 像素剪影暗化层（复用现有背景资源，零 fetch/getImageData）
+      var bgImg = (TSG.Assets && TSG.Assets.getBG && ph && ph.bgKey) ? TSG.Assets.getBG(ph.bgKey) : null;
+      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.globalAlpha = isDark ? 0.24 : 0.42;
+        ctx.drawImage(bgImg, 0, 0, W, H);
+        ctx.restore();
+      }
+      ctx.fillStyle = isDark ? 'rgba(8, 8, 10, 0.72)' : 'rgba(14, 13, 12, 0.56)';
+      ctx.fillRect(0, 0, W, H);
+
       ctx.strokeStyle = '#8C6D32';
       ctx.lineWidth = 2;
-      ctx.strokeRect(56.5, 48.5, W - 113, H - 97);
+      ctx.strokeRect(48.5, 40.5, W - 97, H - 81);
       ctx.strokeStyle = 'rgba(200, 162, 82, 0.30)';
       ctx.lineWidth = 1;
-      ctx.strokeRect(68.5, 60.5, W - 137, H - 121);
+      ctx.strokeRect(58.5, 50.5, W - 117, H - 101);
 
-      // 顶部史期角标与跳过按钮
-      ren.drawText(ctx, '史 期 导 语', 96, 84, '#8C6D32', 14, 'left', true);
-      var skX = W - 196, skY = 76, skW = 100, skH = 34;
-      ctx.fillStyle = 'rgba(14, 13, 12, 0.88)';
+      // 顶部章节标与跳过按钮
+      ren.drawText(ctx, (TSG.PROLOGUE_CH0 && TSG.PROLOGUE_CH0.title) || '第 0 章 · 太平道起事', 84, 72, '#C8A252', 16, 'left', true);
+      ren.drawText(ctx, (ph && ph.label) || '序幕', 84, 98, '#5A8F7B', 14, 'left', true);
+      var skX = W - 196, skY = 66, skW = 112, skH = 34;
+      ctx.fillStyle = 'rgba(14, 13, 12, 0.90)';
       ctx.fillRect(skX, skY, skW, skH);
       ctx.strokeStyle = '#C8A252';
       ctx.lineWidth = 1;
       ctx.strokeRect(skX + 0.5, skY + 0.5, skW - 1, skH - 1);
-      ren.drawText(ctx, '跳过 [Esc]', skX + skW / 2, skY + 9, '#E6DEC8', 13, 'center', false);
+      ren.drawText(ctx, '跳过序章 [Esc]', skX + skW / 2, skY + 9, '#E6DEC8', 13, 'center', false);
       if (TSG.UIHitbox) {
         TSG.UIHitbox.register('prologue_skip', skX, skY, skW, skH, function () {
           selfP.skipPrologueBrief();
         });
       }
 
-      // 中央竹简细线与纪年标题
-      ctx.strokeStyle = 'rgba(140, 109, 50, 0.32)';
-      ctx.beginPath();
-      ctx.moveTo(140, 162);
-      ctx.lineTo(W - 140, 162);
-      ctx.moveTo(140, H - 162);
-      ctx.lineTo(W - 140, H - 162);
-      ctx.stroke();
-
-      ren.drawText(ctx, slide.tag || '', W / 2, 196, '#5A8F7B', 15, 'center', true);
-      ren.drawText(ctx, slide.era || '', W / 2, 238, '#C8A252', 32, 'center', true);
-
-      var lines = Array.isArray(slide.lines) ? slide.lines : [];
-      var ly = 318;
-      for (var i = 0; i < lines.length; i++) {
-        ren.drawText(ctx, lines[i], W / 2, ly + i * 44, '#E6DEC8', 22, 'center', false);
+      if (isDark) {
+        // 黑屏大势旁白模式
+        ren.drawText(ctx, (TSG.PROLOGUE_CH0 && TSG.PROLOGUE_CH0.year) || '中平元年 · 184年春', W / 2, 180, '#C8A252', 26, 'center', true);
+        var darkText = (beat && beat.text) || '';
+        var chunks = darkText.match(/.{1,24}/gu) || [darkText];
+        for (var ci = 0; ci < chunks.length; ci++) {
+          ren.drawText(ctx, chunks[ci], W / 2, 260 + ci * 42, '#E6DEC8', 21, 'center', false);
+        }
+      } else {
+        // 三兄弟像素剪影/立绘展示 + 底部对话框
+        var castIds = (TSG.PROLOGUE_CH0 && TSG.PROLOGUE_CH0.partyIds) || ['zhangjiao', 'zhangbao', 'zhangliang'];
+        for (var pi = 0; pi < castIds.length; pi++) {
+          var cid = castIds[pi];
+          var px = Math.round(W / 2 + (pi - 1) * 168 - 54);
+          var py = 186;
+          var isSpeaking = !!(beat && beat.portraitId === cid);
+          ctx.save();
+          ctx.globalAlpha = (!beat || !beat.portraitId || isSpeaking) ? 1.0 : 0.52;
+          if (ren.drawPortrait) {
+            ren.drawPortrait(ctx, px, py, 108, (TSG.GENERALS && TSG.GENERALS[cid]) || { id: cid }, { breathAmp: 0 });
+          }
+          ctx.restore();
+          ctx.strokeStyle = isSpeaking ? '#C8A252' : '#574329';
+          ctx.lineWidth = isSpeaking ? 2 : 1;
+          ctx.strokeRect(px + 0.5, py + 0.5, 107, 107);
+        }
+        // 底部对话框
+        var bx = 78, by = H - 208, bw = W - 156, bh = 132;
+        ctx.fillStyle = 'rgba(14, 13, 12, 0.92)';
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = '#C8A252';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+        var spk = (beat && beat.speaker) || '旁白';
+        ren.drawText(ctx, spk, bx + 22, by + 16, spk === '旁白' ? '#A89F8D' : '#C8A252', 16, 'left', true);
+        var lineTxt = (beat && beat.text) || '';
+        var wrapped = lineTxt.match(/.{1,34}/gu) || [lineTxt];
+        for (var wi = 0; wi < wrapped.length; wi++) {
+          ren.drawText(ctx, wrapped[wi], bx + 22, by + 48 + wi * 28, '#E6DEC8', 17, 'left', false);
+        }
       }
 
-      // 进度点（1/3 ~ 3/3）
-      var total = Math.max(1, slides.length);
-      var dotGap = 24;
-      var dotStartX = W / 2 - ((total - 1) * dotGap) / 2;
-      for (var d = 0; d < total; d++) {
-        var dx = dotStartX + d * dotGap;
-        ctx.fillStyle = d === idx ? '#C8A252' : 'rgba(140, 109, 50, 0.38)';
-        ctx.fillRect(Math.round(dx - (d === idx ? 7 : 4)), H - 134, d === idx ? 14 : 8, 4);
-      }
-      var hint = (idx + 1 < total) ? '点击 / Enter 继续下一屏' : '点击 / Enter 启卷第一章';
-      ren.drawText(ctx, hint + '  （' + (idx + 1) + ' / ' + total + '）', W / 2, H - 102, '#A89F8D', 13, 'center', false);
+      ren.drawText(ctx, '点击 / Enter 继续', W / 2, H - 62, '#A89F8D', 13, 'center', false);
       ctx.restore();
     },
 

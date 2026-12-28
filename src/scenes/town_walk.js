@@ -558,6 +558,24 @@
           text: '关某愿随玄德兄同行！',
         });
       }
+      // TASK-26.1 · 桃园/涿郡乡民互动小任务 NPC
+      if (Array.isArray(TSG.VILLAGE_QUESTS) && town && town.id) {
+        var selfVQ = this;
+        TSG.VILLAGE_QUESTS.forEach(function (vq) {
+          if (!vq || vq.townId !== town.id) return;
+          var qx = vq.x, qy = vq.y;
+          if (!selfVQ.isWalkable(qx, qy) || selfVQ.npcs.some(function (n) { return n.x === qx && n.y === qy; })) {
+            var alt = (selfVQ.layout && selfVQ.layout.rosterSlots || []).find(function (c) {
+              return c && selfVQ.isWalkable(c.x, c.y) && !selfVQ.npcs.some(function (n) { return n.x === c.x && n.y === c.y; });
+            });
+            if (alt) { qx = alt.x; qy = alt.y; }
+          }
+          selfVQ.npcs.push({
+            x: qx, y: qy, name: vq.npcName, color: '#C8A252', kind: 'village_quest', dir: 'down',
+            questId: vq.id, role: vq.role || 'elder', text: (vq.dialog && vq.dialog[0] && vq.dialog[0].text) || '',
+          });
+        });
+      }
       // 若队伍有第二名武将，用其配色装饰随军幕僚NPC
       if (gameState.party && gameState.party[1]) {
         var p1 = gameState.party[1];
@@ -742,6 +760,24 @@
       else if (this.dir === 'right') npc.dir = 'left';
       else if (this.dir === 'up') npc.dir = 'down';
       else if (this.dir === 'down') npc.dir = 'up';
+      if (npc.kind === 'village_quest' && TSG.PrologueCh0) {
+        var selfVq = this;
+        var vqDef = (TSG.VILLAGE_QUESTS || []).find(function (x) { return x.id === npc.questId; });
+        if (!vqDef) return false;
+        var doneMap = (this.state && this.state.villageQuestsDone) || {};
+        if (doneMap[vqDef.id]) {
+          this.playDialog(vqDef.doneDialog || [{ speaker: vqDef.npcName, text: '一路保重！' }]);
+          return true;
+        }
+        this.playDialog(vqDef.dialog || [], function () {
+          var res = TSG.PrologueCh0.completeVillageQuest(selfVq.state, vqDef.id);
+          if (res && res.ok) {
+            if (TSG.Audio) TSG.Audio.playSFX('levelUp');
+            if (TSG.Game && TSG.Game.toast) TSG.Game.toast(res.label || '乡民相助完成！');
+          }
+        });
+        return true;
+      }
       if (npc.kind === 'recruit_zhangfei' || npc.kind === 'recruit_guanyu') {
         var selfRec = this;
         var gidRec = npc.generalId;
