@@ -1252,19 +1252,6 @@
         ren.drawLocalTaskMinimap(ctx, mmX, 54, 146, 98, this.state, time);
       }
 
-      // 左下角地宫携带词条（克制单色纯文字）
-      var wCave = (TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || [])).filter(function (e) { return e && e.battlesLeft > 0; });
-      if (wCave.length > 0 && this.mode === 'explore') {
-        var caveNames = wCave.map(function (ef) {
-          var def = TSG.ROGUE_EFFECTS && TSG.ROGUE_EFFECTS[ef.id];
-          return def ? (def.name + '(' + ef.battlesLeft + ')') : '';
-        }).filter(Boolean);
-        if (caveNames.length > 0) {
-          var cStr = '词条：' + caveNames.join(' · ');
-          ren.drawText(ctx, cStr, 14, H - 24, '#C8A252', 12, 'left', true);
-        }
-      }
-
       // 右下角仅在显著状态时显示克制文本（骄心 >= 40 或哀兵必胜）
       if (this.mode === 'explore') {
         var brTexts = [];
@@ -1420,8 +1407,6 @@
           if (TSG.UIHitbox && TSG.UIHitbox.register) TSG.UIHitbox.register(bt.id, bt.x, bY, bt.w, 26, bt.fn);
         });
         ren.drawText(ctx, '按 X 返回', W - 84, bY + 6, C.dim, 13, 'right');
-      } else if (this.mode === 'map') {
-        ren.drawStrategicMap(ctx, 56, 56, W - 112, H - 112, this.state);
       } else if (this.mode === 'loadSlot') {
         var selfWl = this;
         var slots = ['auto', 1, 2, 3].map(function (s) {

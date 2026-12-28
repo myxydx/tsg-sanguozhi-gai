@@ -111,15 +111,17 @@ for (const id of ['simayi', 'caocao', 'sunquan', 'luxun', 'simashi', 'simazhao',
   assert(T.getRefusalLine(id).length > 5);
 }
 
-// ─── 27.2: Sprite nativeFacing Unification & World Encounter Danger Bar ───
+// ─── 27.2: Sprite nativeFacing Unification (43-sprite visual audit) & World Encounter Danger Bar ───
 assert.strictEqual(T.Assets.getSpriteNativeFacing('liubei'), 'right');
-assert.strictEqual(T.Assets.getSpriteNativeFacing('guanbing'), 'left');
-assert.strictEqual(T.Assets.getSpriteNativeFacing('xiliang'), 'left');
+assert.strictEqual(T.Assets.getSpriteNativeFacing('guanbing'), 'right');
+assert.strictEqual(T.Assets.getSpriteNativeFacing('simayi'), 'left');
+assert.strictEqual(T.Assets.getSpriteNativeFacing('dengai'), 'left');
 // Ally wants right; enemy wants left
 assert.strictEqual(T.Assets.computeBattleFlipX('liubei', 'ally'), false, 'right-facing ally should NOT flip');
 assert.strictEqual(T.Assets.computeBattleFlipX('caocao', 'enemy'), true, 'right-facing enemy MUST flip to face left');
-assert.strictEqual(T.Assets.computeBattleFlipX('guanbing', 'enemy'), false, 'left-facing enemy must NOT flip (prevents back-turn bug)');
-assert.strictEqual(T.Assets.computeBattleFlipX('guanbing', 'ally'), true, 'left-facing ally MUST flip to face right');
+assert.strictEqual(T.Assets.computeBattleFlipX('guanbing', 'enemy'), true, 'right-facing guanbing_2f enemy MUST flip to face left');
+assert.strictEqual(T.Assets.computeBattleFlipX('simayi', 'enemy'), false, 'left-facing simayi_2f enemy must NOT flip');
+assert.strictEqual(T.Assets.computeBattleFlipX('simayi', 'ally'), true, 'left-facing simayi_2f ally MUST flip to face right');
 
 T.WorldScene.stepsSinceBattle = 0;
 assert.strictEqual(T.WorldScene.getEncounterDangerRatio(), 0);

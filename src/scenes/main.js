@@ -1882,9 +1882,6 @@
       if (TSG.HERO_SHORT_STORIES && Object.keys(TSG.HERO_SHORT_STORIES).length > 0) {
         items.push('名将短章（五虎）');
       }
-      if (TSG.Save && TSG.Save.isCleared && TSG.Save.isCleared() && TSG.MODERN_GIFT_EGG) {
-        items.push('武侯锦囊');
-      }
       if (TSG.JinConquestWu && TSG.JinConquestWu.isUnlocked(this.state)) {
         items.push('太康元年·晋军伐吴');
       }

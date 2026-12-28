@@ -2764,8 +2764,8 @@
           const k=sz/srcW;
           const hand=battleAnchors[spriteId][isAtk?3:2];
           ctx.save();
-          ctx.translate(Math.round(dx+(flipX?srcW-hand:hand)*k),Math.round(dy+31*k));
-          ctx.scale(flipX?-1:1,1);
+          ctx.translate(Math.round(dx+(effectiveFlip?srcW-hand:hand)*k),Math.round(dy+31*k));
+          ctx.scale(effectiveFlip?-1:1,1);
           this.drawBow(ctx,isAtk,0,0);
           ctx.restore();
         }

@@ -284,27 +284,36 @@
     'yanliang', 'wenchou', 'zhangbao', 'zhangliang', 'huangyueying', 'tianchou',
   ];
 
-  // TASK-27.2 · 声明式战斗双帧精灵原始朝向表（'right' 默认朝右 / 'left' 原图朝左）
-  // 战斗渲染层统一按「我方朝右、敌方朝左」计算水平翻转，根治敌军背对我军 Bug
+  // TASK-27.2 · 声明式战斗双帧精灵原始朝向表（按 43 张实图逐张核验：'right' 原图朝右 / 'left' 原图朝左）
+  // 战斗渲染层统一按「我方朝右、敌方朝左」计算水平翻转，根治敌我背对 Bug
   var SPRITE_NATIVE_FACING = {
-    // 7 组敌军/小兵双帧精灵（原图默认朝左）
-    shanzei: 'left', shanzei_2f: 'left',
-    huangjin: 'left', huangjin_2f: 'left',
-    huangjin_archer: 'left', huangjin_archer_2f: 'left',
-    guanbing: 'left', guanbing_2f: 'left',
-    xiliang: 'left', xiliang_2f: 'left',
-    enemy_general: 'left', enemy_general_2f: 'left',
-    enemy_boss: 'left', enemy_boss_2f: 'left',
-    // 我方与名将双帧精灵（原图朝右）
+    // 通用敌军与小兵双帧精灵（实图均朝右，作为敌军时自动水平翻转朝左）
+    shanzei: 'right', shanzei_2f: 'right',
+    huangjin: 'right', huangjin_2f: 'right',
+    huangjin_archer: 'right', huangjin_archer_2f: 'right',
+    guanbing: 'right', guanbing_2f: 'right',
+    xiliang: 'right', xiliang_2f: 'right',
+    enemy_general: 'right', enemy_general_2f: 'right',
+    enemy_boss: 'right', enemy_boss_2f: 'right',
+    // 原图朝左的 10 名将领（晋/吴系：敌方不翻转，我方翻转朝右）
+    dengai: 'left', dengai_2f: 'left',
+    ganning: 'left', ganning_2f: 'left',
+    lumeng: 'left', lumeng_2f: 'left',
+    luxun: 'left', luxun_2f: 'left',
+    simayan: 'left', simayan_2f: 'left',
+    simayi: 'left', simayi_2f: 'left',
+    simazhao: 'left', simazhao_2f: 'left',
+    sunce: 'left', sunce_2f: 'left',
+    taishici: 'left', taishici_2f: 'left',
+    zhonghui: 'left', zhonghui_2f: 'left',
+    // 原图朝右的我方与群雄/魏/蜀/吴名将
     liubei: 'right', guanyu: 'right', zhangfei: 'right', zhaoyun: 'right',
     caocao: 'right', zhugeliang: 'right', huangzhong: 'right', machao: 'right',
     weiyan: 'right', jiangwei: 'right', pangtong: 'right', zhangjiao: 'right',
     lvbu: 'right', dongzhuo: 'right', yuanshao: 'right', zhouyu: 'right',
-    simayi: 'right', simazhao: 'right', simayan: 'right', dengai: 'right',
-    zhonghui: 'right', zhangliao: 'right', huaxiong: 'right', caoren: 'right',
-    zhanghe: 'right', jianyon: 'right', guojia: 'right', xiahoudun: 'right',
-    xiahouyuan: 'right', xuchu: 'right', sunce: 'right', ganning: 'right',
-    taishici: 'right', luxun: 'right', lumeng: 'right', guohuai: 'right',
+    zhangliao: 'right', huaxiong: 'right', caoren: 'right', chengyuanzhi: 'right',
+    dengmao: 'right', zhanghe: 'right', jianyon: 'right', guojia: 'right',
+    xiahoudun: 'right', xiahouyuan: 'right', xuchu: 'right', guohuai: 'right',
   };
 
   var BATTLE_2F_PLANNED_IDS = [
