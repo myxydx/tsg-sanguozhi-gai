@@ -61,6 +61,8 @@
     朱然:'zhuran',孙桓:'sunhuan',李异:'liyi',徐盛:'xusheng',陆逊:'luxun',韩当:'handang',雍闿:'yongkai',
     孟获:'menghuo',费曜:'feiyao',郝昭:'haozhao',王经:'wangjing',陈泰:'chentai',徐质:'xuzhi',满宠:'manchong',
     步协:'buxie',丁奉:'dingfeng'};
+  // key 维持既有存档与模拟种子，id 为制作人剧本标识。
+  const sceneIds={"bianshui":"five_passes_gauntlet","xiangfan_water":"xiangfan_flood","nanzhong":"nanzhong_menghuo","shouchun":"shouchun_yuanshu","jiangzhou":"jiangzhou_yanyan","jiameng":"jiameng_machao","hanshui":"hanshui_empty_camp","xingshi":"xingshi_wangping","lucheng":"lucheng_beifa","jiange":"jiange_defense","mianzhu":"mianzhu_last_stand"};
   const list=T.SUB_BOSSES=[];
   const route=T.MAIN_ROUTE=[];
   const cues={shouchun:'袁术称帝，寿春粮尽，破其中军！',jiangzhou:'巴郡守军誓与城池共存亡！',jiameng:'夜骑来袭，挫其锐气，劝马超归附。',hanshui:'大开营门，偃旗息鼓，待追骑近前再击！',xingshi:'王平据险列阵，待魏军疲惫再反击。',nanzhong:'山中瘴雾深重，此行当以攻心为上。',maicheng_breakout:'麦城粮尽，护住退路，坚持四回合！',yiling:'暑气逼人，守住山口四回合，掩护诸营撤离！',changban:'百姓还在渡河，挡住追骑！',jieting:'汲道已断，药草须省着用。'};
@@ -70,7 +72,7 @@
     const prerequisiteId=route[i-1]?.id||null;
     if(!name){
       const town=T.TOWNS[id];
-      route.push({id,name:town.name,chapterIdx,mapPos:{x:town.x,y:town.y},target:id,prerequisiteId});
+      route.push({id,key:id,name:town.name,chapterIdx,mapPos:{x:town.x,y:town.y},target:id,prerequisiteId});
       continue;
     }
     const target=rows.slice(i).find(r=>!r.includes(' '));
@@ -86,6 +88,14 @@
     if(id==='bianshui')node.waves=[
       ['东岭守将','洛阳守将'],['荥阳守将','滑州守将'],['黄河渡口守将','蔡阳']
     ];
+    node.key=id;
+    node.id=sceneIds[id]||id;
+    if(id==='shouchun')node.expMult=.42;
+    const script=T.CampaignDirecting?.[node.id];
+    if(script){
+      Object.assign(node,script);
+      if(node.waves)node.waveCues=[script.wave2,script.wave3];
+    }
     list.push(node);
     route.push(node);
   }

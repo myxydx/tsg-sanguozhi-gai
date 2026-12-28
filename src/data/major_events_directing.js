@@ -538,4 +538,90 @@
     }
   }
 ];
+  // TASK-24 v1.0。每句为 [发言人、正文、缺席代言人、回退正文]。
+  T.CampaignDirecting={
+    five_passes_gauntlet:{
+      prelude:{"lines":[["旁白","许都渐远，官道尽头烟尘骤起，三道关隘依次闭门。"],["关羽","封金挂印已毕，今日只寻兄长，挡路者莫怪。","军士","前方三关紧闭，曹营守将已列阵拦截。"]],"bgDim":"0.45","sfx":"horse_neigh","spriteMove":"guanyu -> center_left"},
+      openingCue:{"lines":[["东岭/洛阳守将","丞相军令未至，无文书者，休想过关！"],["关羽","某去意已决，请借道一过！","大将","既无通路，便杀出一条生路！"]]},
+      wave2:{"lines":[["荥阳守将","休走！两侧伏兵已备，火起封道！"],["关羽","暗箭伏火，终非正道——破阵！","大将","稳住阵脚，防其火攻！"]],"bgDim":"0.35","sfx":"fire_whoosh","shake":"light","spriteMove":"wave2_enemies -> right_enter"},
+      wave3:{"lines":[["蔡阳","渡口已断！今日便拿你首级，去见丞相！"],["关羽","鼓声未歇，这一刀便了结此行！","大将","渡口就在眼前，击溃追兵！"]],"bgmShift":"bgm_boss","sfx":"war_drum","shake":"medium","spriteMove":"caiyang -> right_charge"},
+      postBattleBeats:{"lines":[["旁白","渡船离岸，北风卷起残旗。五关尘烟落定，兄长音讯已在河北。"]],"bgmShift":"fade_out_600ms -> bgm_world","sfx":"water_flow"}
+    },
+    xiangfan_flood:{
+      prelude:{"lines":[["旁白","建安二十四年秋，霖雨十余日，汉水暴涨，平地水深数丈。"],["庞德","某受魏王厚恩，今日唯死战耳，休谈旧情！"],["于禁","汉水势急，各营速向高处结阵，不可自乱！"]],"bgDim":"0.4","sfx":"rain_heavy","spriteMove":"pangde -> right_advance"},
+      openingCue:{"lines":[["关羽","白马庞德？且看尔等能否挡住荆州水师！","大将","曹军七军压境，迎战！"],["庞德","宁为国家鬼，不为降将——接招！"]]},
+      threshold:0.55,
+      turn:3,
+      midBattleCue:{"lines":[["旁白","堤口崩决，汉水奔涌漫入七军营盘，魏军阵脚大乱！"],["于禁","水势已没营垒……七军难支，这可如何是好！"],["庞德","纵使船覆堤溃，某亦绝不降敌！"]],"bgDim":"0.5","sfx":"flood_roar","shake":"heavy","spriteMove":"enemy_all -> knockback"},
+      postBattleBeats:{"lines":[["旁白","七军覆没，庞德力战殉命，襄樊震动。然降卒数万日耗民粮，江东舟师亦已在下游集结。"]],"bgmShift":"fade_out_600ms -> bgm_chronicle"}
+    },
+    nanzhong_menghuo:{
+      prelude:{"lines":[["旁白","泸水雾重，山道崎岖。南中诸部因征粮赋役聚兵拒守。"],["孟获","成都连年征调牛马粮草，山中百姓如何活命？今日休想再进一步！"],["诸葛亮","南中动荡，非兵威可久安。此战重在服其心，莫伤无辜。","大将","严明军纪，勿扰山寨百姓。"]],"bgDim":"0.4","sfx":"mountain_wind","spriteMove":"menghuo -> right_enter"},
+      openingCue:{"lines":[["孟获","既敢深入险地，便尝尝南中山兵的厉害！"],["诸葛亮","稳步推进，破其锐气即可，切勿赶尽杀绝。","大将","稳住阵线，防备山林毒雾！"]]},
+      threshold:0.45,
+      turn:0,
+      midBattleCue:{"lines":[["孟获","还没完！山道险隘我们比你们熟，再来过！"],["诸葛亮","纵使再起，破绽仍在阵中。待其心服，方能永定南疆。"]],"bgDim":"0.35","sfx":"war_drum","shake":"medium","spriteMove":"menghuo -> right_rally"},
+      postBattleBeats:{"lines":[["孟获","丞相待南人不欺不杀，某心服矣！此后南中必不复反。"],["旁白","蜀军不留外戍，仍任南中大姓自治。后方渐稳，北伐军资始得周转。"]],"bgmShift":"fade_out_600ms -> bgm_world"}
+    },
+    shouchun_yuanshu:{
+      prelude:{"lines":[["旁白","淮南旱荒，百姓流离，袁术却于寿春僭号称帝，天下共讨之。"],["纪灵","陛下既已受命，尔等织席之辈，也敢犯我淮南中军？"]],"bgDim":"0.35","sfx":"war_drum","spriteMove":"jiling -> right_advance"},
+      openingCue:{"lines":[["刘备","民饥而僭号，失信于天下，今日奉诏讨之！","大将","寿春失道寡助，破其中军！"],["纪灵","休得狂言，看枪！"]]},
+      threshold:0.5,
+      turn:0,
+      midBattleCue:{"lines":[["纪灵","中军粮草已竭，各部死战，绝不可退！"]],"shake":"light","sfx":"blade_clash"},
+      postBattleBeats:{"lines":[["旁白","淮南中军溃散，袁术穷蹙呕血而亡。中原东路既开，徐州近在眼前。"]]}
+    },
+    jiangzhou_yanyan:{
+      prelude:{"lines":[["旁白","江州城坚水急，巴郡太守严颜白发披甲，亲自登城督战。"],["严颜","昔日曾言\"独坐穷山，放虎自卫\"，今日果然如此！巴郡儿郎，随老夫死守！"]],"bgDim":"0.4","sfx":"war_drum","spriteMove":"yanyan -> right_hold"},
+      openingCue:{"lines":[["张飞","老将军好胆色！可这江州城，俺今日定要拿下！","大将","严颜老将死守，全力攻城！"],["严颜","城在人在，放马过来！"]]},
+      threshold:0.5,
+      turn:0,
+      midBattleCue:{"lines":[["严颜","巴郡守军宁折不弯——死战不退！"]],"shake":"medium","sfx":"war_drum"},
+      postBattleBeats:{"lines":[["张飞","大军压境，何以不降而敢拒战？"],["严颜","卿等无状，侵夺我州。我州但有断头将军，无有降将军也！"],["旁白","张飞怒极旋即释然，亲解其缚，引为宾客。自江州以西，沿途守军闻风多降。"]],"bgDim":"0.5","bgmShift":"fade_out_600ms -> bgm_chronicle","spriteMove":"zhangfei -> center_left"}
+    },
+    jiameng_machao:{
+      prelude:{"lines":[["旁白","葭萌关外火把连天，西凉铁骑夜袭关前，蹄声震彻山谷。"],["马超","宗族覆灭，无处容身！今日借此关试一试刘玄德麾下成色！"]],"bgDim":"0.55","sfx":"horse_neigh","spriteMove":"machao -> right_charge"},
+      openingCue:{"lines":[["张飞","西凉马孟起？挑灯夜战，正合俺意！","大将","西凉骑兵锋芒正盛，切勿轻退！"],["马超","来得好——看枪！"]]},
+      threshold:0.45,
+      turn:0,
+      midBattleCue:{"lines":[["马超","关中豪杰零落殆尽，竟在此处遇得如此敌手……"],["刘备","孟起之仇在曹不在蜀，何苦为张鲁耗尽残部？","李恢","成都势孤，将军何不弃暗投明？"]],"bgDim":"0.4","sfx":"blade_clash","shake":"medium"},
+      postBattleBeats:{"lines":[["旁白","马超罢兵归附，兵临成都城下，益州上下震动。"]],"bgmShift":"fade_out_600ms -> bgm_world"}
+    },
+    hanshui_empty_camp:{
+      prelude:{"lines":[["旁白","汉水之畔，曹军大队追骑压境，我军前营兵力单薄，形势危急。"],["徐晃","蜀军孤营在前，全军压上，务必一举踏平！"]],"bgDim":"0.4","sfx":"horse_neigh","spriteMove":"xuhuang -> right_charge"},
+      openingCue:{"lines":[["赵云","偃旗息鼓，大开营门！没有我的号令，谁也不许轻动！","大将","沉住气，列阵拒敌！"],["徐晃","营门洞开，莫非内有重伏？前军试探！"]]},
+      threshold:0,
+      turn:2,
+      midBattleCue:{"lines":[["赵云","就是此刻——擂鼓齐射，反击！"],["徐晃","果然有伏！阵脚已乱，速退汉水北岸！"]],"bgDim":"0.35","sfx":"war_drum","shake":"medium","spriteMove":"zhaoyun -> center_advance"},
+      postBattleBeats:{"lines":[["旁白","曹军自相践踏退走。次日刘备亲视营垒，叹曰：\"子龙一身都是胆也。\""]]}
+    },
+    xingshi_wangping:{
+      prelude:{"lines":[["旁白","魏大将军曹爽率十余万众南犯汉中，诸将皆议退守汉、乐二城。"],["王平","汉中距涪千里，若放敌入关，便成大祸。今当据兴势险隘死守，绝其后路！"]],"bgDim":"0.45","sfx":"war_drum","spriteMove":"caoshuang -> right_advance"},
+      openingCue:{"lines":[["曹爽","蜀军不过数万，竟敢在山隘阻我大军？全线强攻！"],["王平","兴势山道狭窄，步卒结盾，放近再打！"]]},
+      threshold:0.55,
+      turn:3,
+      midBattleCue:{"lines":[["夏侯玄","山道转运艰难，牛马死伤过半，军粮难继，再战必危！"],["王平","魏军粮尽心乱——全军反击！"]],"shake":"light","sfx":"mountain_wind"},
+      postBattleBeats:{"lines":[["旁白","魏军久攻不下，粮尽退走，沿途折损甚众。汉中重门由是复安。"]]}
+    },
+    lucheng_beifa:{
+      prelude:{"lines":[["旁白","四出祁山，卤城麦熟。司马懿受诸将所迫，终离营垒列阵迎战。"],["司马懿","诸将皆言畏蜀如虎，今日便与孔明正面一决雌雄。"],["诸葛亮","仲达既出营垒，正合我意。依八阵法度，迎击魏军主力！","大将","魏军主力出营，稳阵迎敌！"]],"bgDim":"0.4","sfx":"war_drum","spriteMove":"simayi -> right_enter"},
+      openingCue:{"lines":[["张郃","蜀军阵型严整，不可轻进！"],["诸葛亮","魏延、吴班分翼合击，破其前锋！"]]},
+      threshold:0.55,
+      turn:0,
+      midBattleCue:{"lines":[["司马懿","阵势被破……全军退入大营，闭垒不出！"],["诸葛亮","莫贪深追，速收卤城麦粮以济大军！"]],"bgDim":"0.35","sfx":"blade_clash","shake":"medium"},
+      postBattleBeats:{"lines":[["旁白","此战斩获甲首三千，魏军复闭壁自守。然运道逢雨，北伐之难仍在粮草。"]]}
+    },
+    jiange_defense:{
+      openingCue:{"lines":[["钟会","姜伯约，十万大军已抵关下，这剑阁天险你守得住几日？"],["姜维","只要剑阁旗号未倒，尔等便休想越雷池一步！","大将","死守剑阁，绝不退让！"]]},
+      postBattleBeats:{"lines":[["旁白","钟会受阻关外，粮道渐竭；然急报忽至，邓艾已偷渡阴平，直逼绵竹。"]]}
+    },
+    mianzhu_last_stand:{
+      prelude:{"lines":[["旁白","阴平绝径已被魏军凿通，江油失守。绵竹城外，诸葛瞻斩杀邓艾诱降使者，列阵迎敌。"],["诸葛瞻","吾父子荷国重恩，今日唯有死战，以报先帝与先父！"],["邓艾","孤军深入，退无归路——全军死战，破绵竹者赏！"]],"bgDim":"0.55","sfx":"war_drum","spriteMove":"dengai -> right_advance"},
+      openingCue:{"lines":[["诸葛瞻","宁死疆场，绝不屈膝！"],["邓艾","列阵强攻，一举定蜀！"]]},
+      threshold:0.5,
+      turn:3,
+      midBattleCue:{"lines":[["诸葛尚","父子受国厚恩，未能早除奸佞以致倾败，今日唯以死谢国！"],["邓艾","顽抗至此……邓忠、师纂，合围中军！"]],"bgDim":"0.45","sfx":"blade_clash","shake":"heavy"},
+      postBattleBeats:{"lines":[["旁白","绵竹血战既终，残阳映照蜀道。成都与关中之命数，已悬于最后抉择。"]],"bgmShift":"fade_out_600ms -> bgm_epitaph"}
+    }
+  };
 })(window.TSG);

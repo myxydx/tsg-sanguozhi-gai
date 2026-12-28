@@ -313,6 +313,11 @@
       if (d.storyState && d.storyState.flags && typeof d.storyState.flags === 'object') {
         var sf = d.storyState.flags;
         // 旧版剑阁与绵竹共用一个胜场。仅首次迁移补齐，避免新版过剑阁即跳过绵竹。
+        for(const id of ['hanjin_escort','wulin_camp','wancheng_line']){
+          delete sf[id];
+          delete sf['won_'+id];
+          delete sf['sub_'+id+'_done'];
+        }
         delete sf.won_hanjin;
         delete sf.won_wulin;
         delete sf.won_wancheng;
@@ -322,7 +327,7 @@
         if (sf.a2_e08_guan_family_deceased || sf.dead_guan_family) sf.dead_guan_yu = true;
         if (sf.a2_e09_zhangfei_deceased || sf.epitaph_zhang_fei_unlocked) sf.dead_zhang_fei = true;
         if (sf.epitaph_zhao_yun_unlocked) sf.dead_zhao_yun = true;
-        if (sf.epitaph_zhuge_liang_unlocked) sf.dead_zhuge_liang = true;
+        if (sf.epitaph_zhuge_liang_unlocked || (sf.act3_cleared && d.townOwners?.wuzhang==='shu')) sf.dead_zhuge_liang = true;
       }
       // P3-2 · 大地图与地宫战争迷雾持久化字段归一化
       if (Array.isArray(d.exploredWorld)) {

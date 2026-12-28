@@ -17,9 +17,10 @@ const gate=(id)=>F.eventAllowed(s,id);
 assert(!gate('A1_E06_FIVE_PASSES_SLICE')&&!gate('EV_08'));
 // 旧档中已完成的合战只迁移一次。新版剑阁胜利不跳过绵竹。
 const prior=JSON.parse(JSON.stringify(s));
-Object.assign(prior.storyState.flags,{won_hanjin:true,won_wulin:true,won_wancheng:true,won_jiange:true,custom_flag:true});
+Object.assign(prior.storyState.flags,{sub_hanjin_escort_done:true,won_wulin_camp:true,wancheng_line:true,won_hanjin:true,won_wulin:true,won_wancheng:true,won_jiange:true,custom_flag:true});
 delete prior.storyState.flags.route54;
 const old=T.Save.normalize(prior);
+assert(!old.storyState.flags.sub_hanjin_escort_done&&!old.storyState.flags.won_wulin_camp&&!old.storyState.flags.wancheng_line);
 assert(old.storyState.flags.won_mianzhu&&old.storyState.flags.custom_flag);
 for(const key of ['hanjin','wulin','wancheng']){
   assert(!('won_'+key in old.storyState.flags));
@@ -27,8 +28,21 @@ for(const key of ['hanjin','wulin','wancheng']){
 }
 delete old.storyState.flags.won_mianzhu;
 assert(!T.Save.normalize(old).storyState.flags.won_mianzhu);
-const order=T.MAIN_ROUTE.map(n=>n.id).join(' ');
+const order=T.MAIN_ROUTE.map(n=>n.key).join(' ');
 for(const chain of ['luoyang shouchun xuzhou','luocheng jiameng chengdu','dingjun hanshui hanzhong','qishan xingshi chencang lucheng mumen','jiange mianzhu changan','tongguan xuchang'])assert(order.includes(chain),chain);
+const scripted=T.SUB_BOSSES.filter(n=>T.CampaignDirecting[n.id]);
+assert.equal(scripted.length,11);
+for(const n of scripted){
+  assert(n.openingCue.lines.length<=2&&n.postBattleBeats.lines.length);
+  const absent={...s,party:[],reserves:[],storyState:{flags:{dead_guan_yu:true,dead_zhang_fei:true,dead_zhuge_liang:true,dead_liu_bei:true,dead_zhao_yun:true,dead_jiang_wei:true}}};
+  for(const beat of [n.prelude,n.openingCue,n.midBattleCue,n.postBattleBeats,...(n.waveCues||[])].filter(Boolean)){
+    for(const line of F.dialogue(absent,beat)){
+      assert(!['关羽','张飞','诸葛亮','刘备','赵云','姜维'].includes(line.speaker),n.id);
+      assert(line.text.length<=45,n.id);
+    }
+  }
+}
+assert.equal(T.SUB_BOSSES.find(n=>n.id==='shouchun_yuanshu').expMult,.42);
 const hints=new Set();
 for(const n of T.MAIN_ROUTE){
   s.chapterIdx=n.chapterIdx;
@@ -36,7 +50,7 @@ for(const n of T.MAIN_ROUTE){
   assert.equal(F.next(s),n);
   assert(F.allowed(s,n)&&hint.includes(n.name)&&!hint.includes('\n'),n.id);
   hints.add(hint);
-  if(n.id==='shouchun'){
+  if(n.key==='shouchun'){
     assert(hint.includes('东进徐州'));
     s.playerX=114;s.playerY=138;s.party[0].lv=10;
     W.enter(s);
@@ -59,7 +73,8 @@ for(const n of T.MAIN_ROUTE){
     assert.equal(called,1);
     G.startBattle=start;
   }
-  if(n.id==='mianzhu')assert(!gate('A4_E04')&&!gate('EV_11')&&!gate('EV_12'));
+  if(n.id==='wuzhang')f.dead_zhuge_liang=true;
+  if(n.key==='mianzhu')assert(!gate('A4_E04')&&!gate('EV_11')&&!gate('EV_12'));
   if(n.id==='guandu')assert(gate('EV_08'));
   if(n.id==='maicheng_breakout')assert(!gate('A2_E08'));
   if(n.id==='wuxia_zigui'){
@@ -93,7 +108,7 @@ for(const [town,ids,endFlag] of [
     for(const id of ids){
       assert(!state.storyState.flags[endFlag]);
       const n=TSG.Front.next(state);
-      assert.equal(n.id,id);
+      assert.equal(n.key,id);
       if(n.holdTurns){
         const b={subBoss:n,state,turnNum:3,aliveAllies:()=>state.party,pushMsg(){}};
         assert.equal(TSG.Front.advance(b),false);
@@ -131,10 +146,11 @@ function testPhases(T){
   G.startNewGame();
   const state=G.state;
   function start(id){
-    const n=T.SUB_BOSSES.find(x=>x.id===id);
+    const n=T.SUB_BOSSES.find(x=>x.key===id);
     state.party=[T.createGeneral('liubei',n.recLv),T.createGeneral('guanyu',n.recLv)];
     state.chapterIdx=n.chapterIdx;
     B.start(state,F.enemies(n),F.options(n,state),()=>{throw Error('提前结算 '+id);});
+    T.EventStage.skip();
     B.roundQueue=[];
     B.msgQueue.length=0;
     return B.enemies[0];
@@ -149,6 +165,7 @@ function testPhases(T){
     B.stepTurn();
     check(B.active&&B.frontPhase.wave===wave&&B.turnNum===turn&&state.sp===sp&&B.morale===morale,'连战状态');
     check(B.msgQueue.length===1&&B.roundQueue.length===1&&B.roundQueue[0]===order,'保留我方指令');
+    T.EventStage.skip();
     B.msgQueue.length=0;
     if(wave===1)check(state.party[0].soldiers<hp&&B.enemies[0].name==='荥阳守将','伏兵火计');
   }
@@ -156,7 +173,7 @@ function testPhases(T){
   for(const half of [true,false]){
     const yu=start('xiangfan_water'),pang=B.enemies[1];
     check(B.terrain.id==='water'&&B.weather==='rain'&&pang.troopType==='cav','襄樊水战');
-    if(half)yu.soldiers=Math.floor(yu.maxSoldiers/2);
+    if(half)yu.soldiers=Math.floor(yu.maxSoldiers*.55);
     const hp=yu.soldiers;
     if(half)B.stepTurn();
     else {B.turnNum=2;B.stepTurn();}
@@ -171,7 +188,7 @@ function testPhases(T){
   }
   for(const lethal of [false,true]){
     const m=start('nanzhong'),kills=state.stats.killsGenerals;
-    m.soldiers=lethal?0:Math.floor(m.maxSoldiers*.5);
+    m.soldiers=lethal?0:Math.floor(m.maxSoldiers*.45);
     B.recordDamage(m,m.maxSoldiers-m.soldiers);
     B.stepTurn();
     check(B.frontPhase.risen&&m.soldiers>m.maxSoldiers*.5,'孟获再起');
@@ -181,7 +198,7 @@ function testPhases(T){
     check(B.frontPhase.surrender&&m.soldiers===0&&state.stats.killsGenerals===kills,'孟获归附不计击杀');
   }
   const ma=start('jiameng');
-  ma.soldiers=Math.floor(ma.maxSoldiers*.5);
+  ma.soldiers=Math.floor(ma.maxSoldiers*.45);
   B.stepTurn();
   check(B.frontPhase.surrender&&!B.aliveEnemies().length,'葭萌劝降');
   return 'PASS 五关三波 / 汉水双触发 / 孟获再起与归附 / 葭萌劝降';

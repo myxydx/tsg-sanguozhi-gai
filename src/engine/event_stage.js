@@ -29,6 +29,7 @@
   function sfx(key){
     const a=T.Audio;
     if(!a||a.muted||a.sfxMuted||a.sfxVolume<=0)return;
+    if(key==='water'||key==='wind'||key==='fire')a.noiseSweep(key==='fire'?4000:1300,220,.45,.09,0,2);
     if(key==='drum')a.playTaiko(.12,0);
     if(key==='blade')a.noiseSweep(6400,900,.24,.12,0,2);
     if(key==='horse')a.sweepTone(990,430,.36,'triangle',.045,0);
@@ -201,26 +202,52 @@
     T.UIHitbox?.beginFrame();
     const {cast,actor,line,move,title,fx}=current,t=Math.min(1,time/(current.duration||1.8));
     ctx.save();
+    ctx.globalAlpha=current.dim?Math.min(1,current.dim*1.8):1;
     bgDim(ctx,w,h);
-    if(move==='rush')ctx.translate(shake(t),0);
+    ctx.globalAlpha=1;
+    if(move==='rush')ctx.translate(shake(t)*(current.force??1),0);
     particles(ctx,fx,w,h,t);
     cast.forEach((id,i)=>{
-      const x=w/2+(i-(cast.length-1)/2)*184+spriteMove(i,cast.length,t,move==='rush');
+      const motion=current.motion||'';
+      const offset=motion.includes('knockback')?t*140:motion.includes('right')?180*(1-Math.min(1,t*3)):spriteMove(i,cast.length,t,move==='rush');
+      const x=w/2+(i-(cast.length-1)/2)*184+offset;
       ctx.save();
       if(i&&move==='rush')ctx.globalAlpha=Math.max(0,1-(t-.42)*2);
-      ren.drawPortrait(ctx,x-72,h*.42-72,144,T.GENERALS[id]||T.RosterCatalog.getById(id)||{id},{breathAmp:0});
+      ren.drawPortrait(ctx,x-72,h*.42-72,144,T.GENERALS[id]||T.RosterCatalog?.getById(id)||{id},{breathAmp:0});
       ctx.restore();
     });
     ren.drawText(ctx,title,w/2,88,'#eac67f',24,'center',true);
-    const name=actor&&(T.GENERALS[actor]||T.RosterCatalog.getById(actor))?.name;
+    const name=current.label||actor&&(T.GENERALS[actor]||T.RosterCatalog?.getById(actor))?.name;
     if(name)ren.drawText(ctx,name,w/2,h*.67,'#ecc488',19,'center',true);
-    ren.drawText(ctx,line,w/2,h*.74,'#fff1d7',21,'center',true);
+    const parts=current.label!==undefined?line.match(/.{1,20}/gu)||[]:[line];
+    parts.forEach((str,i)=>ren.drawText(ctx,str,w/2,h*.74+28*i,'#fff1d7',21,'center',true));
     ctx.restore();
   }
   const stage=T.EventStage={
     opening,after,story,midBattleCue,present,allowed,draw,
-    campaign(state,title,line,fx='arrows',actor=''){
-      enqueue(state,{title,fx},[{line,actor,sound:'drum',duration:2.1,move:'rush'}]);
+    campaign(state,n,beat){
+      if(!beat)return;
+      const lines=T.Front.dialogue(state,beat);
+      // 涨水旁白并入战场消息，随后保留两句武将转折。
+      if(n.key==='xiangfan_water'&&beat===n.midBattleCue&&lines[0]?.speaker==='旁白')lines.shift();
+      const shots=[];
+      const music=beat.bgmShift?.split('bgm_')[1];
+      if(beat.bgmShift?.includes('600ms'))shots.push({line:'',music:'pause',duration:.6});
+      const fx=n.key==='xiangfan_water'?'water':beat.sfx==='fire_whoosh'?'fire':
+        beat.sfx==='blade_clash'?'slash':n.key==='mianzhu'?'lamp':'smoke';
+      const sound={horse_neigh:'horse',blade_clash:'blade',war_drum:'drum',
+        water_flow:'water',rain_heavy:'water',flood_roar:'water',fire_whoosh:'fire',mountain_wind:'wind'}[beat.sfx];
+      for(const [i,l] of lines.entries()){
+        const speaker=l.speaker;
+        const actor=Object.keys(T.GENERALS).find(id=>T.GENERALS[id].name===speaker)||
+          n.enemyIds[n.enemyNames.indexOf(speaker)]||'';
+        shots.push({line:l.text,label:speaker==='旁白'?'':speaker,cast:actor?[actor]:[],
+          duration:Math.min(3.8,1.5+l.text.length*.065),sound:i?null:sound,music:i?null:music,
+          move:beat.spriteMove||beat.shake?'rush':'',motion:beat.spriteMove,dim:Number(beat.bgDim)||.4,
+          force:{light:.5,medium:1,heavy:1.6}[beat.shake]||0});
+      }
+      const title=beat===n.midBattleCue&&n.key==='xiangfan_water'?'汉水暴涨':n.name;
+      enqueue(state,{title,fx},shots);
     },
     withdrawal(state,n){
       const fire=n.id==='yiling';

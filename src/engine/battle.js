@@ -579,7 +579,10 @@
         if (hTierStart.moralePenalty) startMorale += hTierStart.moralePenalty;
       }
       this.morale = Math.max(mCfg.MIN, Math.min(mCfg.MAX, startMorale));
-      if(this.subBoss)TSG.Front.begin(this);
+      if(this.subBoss){
+        TSG.Front.begin(this);
+        TSG.EventStage?.campaign(this.state,this.subBoss,this.subBoss.prelude);
+      }
       // 触发统一 Buff 调度层：onBattleStart
       if (TSG.Buffs && TSG.Buffs.trigger) {
         TSG.Buffs.trigger('onBattleStart', { state: this.state, battle: this });
@@ -4145,7 +4148,7 @@
         if(this.subBoss.waves)fieldLabel='五关 '+(this.frontPhase.wave+1)+'/3';
         if(this.frontPhase.flooded)fieldLabel='汉水暴涨';
         if(this.frontPhase.risen)fieldLabel=this.frontPhase.surrender?'心服':'再起';
-        if(this.subBoss.id==='jiangzhou'&&this.enemies.some(e=>e.soldiers>0&&e.ironStance>0))fieldLabel='死守';
+        if(this.subBoss.key==='jiangzhou'&&this.enemies.some(e=>e.soldiers>0&&e.ironStance>0))fieldLabel='死守';
       }
       ren.drawText(ctx, fieldLabel + '[' + trLabel + ']' + efLabel, W - 24, 22, '#E6DEC8', 12, 'right', false);
 

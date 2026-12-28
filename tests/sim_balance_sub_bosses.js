@@ -2,6 +2,7 @@
 const sim=require('./sim_balance');
 const opts=sim.parseArgs(process.argv.slice(2));
 const env=sim.createSandbox(opts.seed);
+env.loadScript('src/data/major_events_directing.js');
 env.loadScript('src/data/sub_bosses_32.js');
 env.loadScript('src/engine/front.js');
 let passes=0,totalTimeout=0;
@@ -10,7 +11,7 @@ for(const difficulty of ['normal','strategist','epic']){
     const target={town:n,townId:n.id,chapterIdx:n.chapterIdx,subBoss:n,isFirstTargetOfChapter:true};
     let wins=0,turns=0,timeoutCount=0;
     for(let i=0;i<opts.runs;i++){
-      const seed=sim.deriveBattleSeed(opts.seed,n.chapterIdx,n.id,difficulty,opts.policy,i,'sub');
+      const seed=sim.deriveBattleSeed(opts.seed,n.chapterIdx,n.key,difficulty,opts.policy,i,'sub');
       const r=sim.runSingleBattle(env,target,difficulty,opts.policy,opts,seed);
       if(r.won)wins++;
       if(r.timedOut)timeoutCount++;
