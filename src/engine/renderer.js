@@ -862,17 +862,74 @@
       this.drawText(ctx, '↑↓ 选择   Enter 进入/穿戴   X / ESC 返回上一栏或退出', x + 144, botY + 101, C.dim, 12);
     },
 
-    drawBar: function (ctx, x, y, w, h, ratio, color, bg) {
-      // Task 13.6 · 还原 FC 简洁高对比平涂兵力/血条（无渐变与高光条）
+    // TASK-26.4 · FC 原版 5 人平行前后错位阵型偏移表（-1 后排 / 0 中排 / 1 前排，严禁 9 宫格）
+    FORMATION_STAGGER: {
+      san:       [0, 0, 0, 0, 0],
+      heyi:      [1, 0, -1, 0, 1],
+      chongfang: [1, -1, 1, -1, 1],
+      bailang:   [-1, 1, 1, 1, -1],
+      yulin:     [-1, 0, 1, 0, -1],
+      fengshi:   [-1, 0, 1, 0, -1],
+      fangyuan:  [0, 1, -1, 1, 0],
+      bagua:     [0, 1, 0, -1, 0],
+    },
+
+    drawFormationDiagram: function (ctx, x, y, w, h, formationId) {
+      var bx = Math.round(x), by = Math.round(y), bw = Math.round(w), bh = Math.round(h);
+      var stg = (this.FORMATION_STAGGER && this.FORMATION_STAGGER[formationId]) || [0, 0, 0, 0, 0];
+      ctx.save();
+      ctx.fillStyle = '#12100E';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = '#8C6D32';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+      // 3 条纵向虚参考线（后 / 中 / 前），明确 5 人平行前后错位
+      var colX = [bx + Math.round(bw * 0.24), bx + Math.round(bw * 0.50), bx + Math.round(bw * 0.76)];
+      ctx.fillStyle = 'rgba(140, 109, 50, 0.25)';
+      for (var ci = 0; ci < 3; ci++) {
+        ctx.fillRect(colX[ci], by + 16, 1, bh - 22);
+      }
+      this.drawText(ctx, '后   中   前', bx + bw / 2, by + 3, '#A89F8D', 10, 'center', false);
+      var rowStep = Math.floor((bh - 22) / 5);
+      for (var i = 0; i < 5; i++) {
+        var offset = stg[i] || 0;
+        var px = colX[offset + 1];
+        var py = by + 18 + i * rowStep + Math.floor(rowStep / 2);
+        ctx.fillStyle = i === 0 ? '#C8A252' : '#5A8F7B';
+        ctx.fillRect(px - 6, py - 4, 12, 8);
+        ctx.strokeStyle = '#E6DEC8';
+        ctx.strokeRect(px - 5.5, py - 3.5, 11, 7);
+        this.drawText(ctx, String(i + 1), bx + 9, py - 5, '#A89F8D', 9, 'left', false);
+      }
+      ctx.restore();
+    },
+
+    drawBar: function (ctx, x, y, w, h, ratio, color, bg, opts) {
+      // TASK-26.4 · 还原 FC 原版分格小方块血条（无渐变，高对比平涂）
       var r = Math.max(0, Math.min(1, ratio || 0));
       var bx = Math.round(x), by = Math.round(y), bw = Math.max(2, Math.round(w)), bh = Math.max(2, Math.round(h));
+      var useCells = !(opts && opts.segmented === false) && bw >= 36;
       ctx.save();
       ctx.fillStyle = bg || '#0E0D0C';
       ctx.fillRect(bx, by, bw, bh);
-      var fillW = Math.max(0, Math.round((bw - 2) * r));
-      if (fillW > 0) {
-        ctx.fillStyle = color || C.hpGreen;
-        ctx.fillRect(bx + 1, by + 1, fillW, Math.max(1, bh - 2));
+      if (useCells) {
+        var cells = (opts && opts.cells) || (bw >= 70 ? 10 : 8);
+        var innerW = Math.max(2, bw - 2);
+        var innerH = Math.max(1, bh - 2);
+        var filledCells = r <= 0 ? 0 : Math.max(1, Math.min(cells, Math.round(r * cells)));
+        for (var ci = 0; ci < cells; ci++) {
+          var cLeft = bx + 1 + Math.floor((ci * innerW) / cells);
+          var cRight = bx + 1 + Math.floor(((ci + 1) * innerW) / cells);
+          var cw = Math.max(1, cRight - cLeft - (ci < cells - 1 ? 1 : 0));
+          ctx.fillStyle = ci < filledCells ? (color || C.hpGreen) : '#1B1917';
+          ctx.fillRect(cLeft, by + 1, cw, innerH);
+        }
+      } else {
+        var fillW = Math.max(0, Math.round((bw - 2) * r));
+        if (fillW > 0) {
+          ctx.fillStyle = color || C.hpGreen;
+          ctx.fillRect(bx + 1, by + 1, fillW, Math.max(1, bh - 2));
+        }
       }
       ctx.strokeStyle = '#E6DEC8';
       ctx.lineWidth = 1;

@@ -881,6 +881,9 @@
           TSG.UIHitbox.register('form_quick_form', W - 288, botY + 14, 122, 30, function () { self.handleKey('quickForm'); });
         }
         var curFmT = TSG.getEffectiveFormation ? TSG.getEffectiveFormation(this.state) : (TSG.FORMATIONS[this.state.formation] || TSG.FORMATIONS.san);
+        if (ren.drawFormationDiagram) {
+          ren.drawFormationDiagram(ctx, W - 434, botY + 12, 134, botH - 22, curFmT.id);
+        }
         var curStT = this.getStrategist();
         var stSkillsT = (curStT && TSG.SKILL_ORDER)
           ? TSG.SKILL_ORDER.map(function (id) { return TSG.SKILLS[id]; }).filter(function (sk) {
