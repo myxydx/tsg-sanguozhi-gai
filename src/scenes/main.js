@@ -1536,7 +1536,9 @@
       var beats = Array.isArray(ph.beats) ? ph.beats : [];
       if (TSG.PrologueCh0.beatIdx + 1 < beats.length) {
         TSG.PrologueCh0.beatIdx++;
-        if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_scroll');
+        var nb = beats[TSG.PrologueCh0.beatIdx];
+        if (nb && nb.flash) this._prologueFlash = 0.45;
+        if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX((nb && nb.sfx) || 'ui_scroll');
         return;
       }
       TSG.PrologueCh0.phaseIdx++;
@@ -1553,7 +1555,9 @@
       if (TSG.Audio && TSG.Audio.playBGM && nextPh.bgm) {
         TSG.Audio.playBGM(nextPh.bgm);
       }
-      if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_scroll');
+      var firstB = Array.isArray(nextPh.beats) ? nextPh.beats[0] : null;
+      if (firstB && firstB.flash) this._prologueFlash = 0.45;
+      if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX((firstB && firstB.sfx) || 'ui_scroll');
     },
 
     _launchPrologueBattle: function (ph) {
@@ -3559,10 +3563,18 @@
         ctx.fillStyle = piDot < curPhIdx ? '#5A8F7B' : (piDot === curPhIdx ? '#C8A252' : '#332C24');
         ctx.fillRect(dotX, dotY, 34, 4);
       }
-      if (ph && ph.id === 'uprising_oath') {
-        ctx.fillStyle = 'rgba(200, 146, 48, 0.14)';
-        ctx.fillRect(60, 128, W - 120, 42);
-        ren.drawText(ctx, '【苍天已死 · 黄天当立】冀州三十六方同日举事', W / 2, 141, '#F2C96B', 15, 'center', true);
+      var bannerTxt = (beat && beat.banner) || (ph && ph.id === 'uprising_oath' ? '【苍天已死 · 黄天当立】冀州三十六方同日举事' : '');
+      if (bannerTxt) {
+        ctx.fillStyle = (ph && ph.id === 'uprising_oath') ? 'rgba(200, 146, 48, 0.18)' : 'rgba(90, 143, 123, 0.14)';
+        ctx.fillRect(60, 126, W - 120, 36);
+        ctx.strokeStyle = (ph && ph.id === 'uprising_oath') ? 'rgba(242, 201, 107, 0.45)' : 'rgba(90, 143, 123, 0.35)';
+        ctx.strokeRect(60.5, 126.5, W - 121, 35);
+        ren.drawText(ctx, bannerTxt, W / 2, 136, (ph && ph.id === 'uprising_oath') ? '#F2C96B' : '#9DC9AF', 14, 'center', true);
+      }
+      if (this._prologueFlash && this._prologueFlash > 0) {
+        ctx.fillStyle = 'rgba(242, 201, 107, ' + Math.min(0.45, this._prologueFlash) + ')';
+        ctx.fillRect(0, 0, W, H);
+        this._prologueFlash = Math.max(0, this._prologueFlash - 0.03);
       }
       var skX = W - 196, skY = 66, skW = 112, skH = 34;
       ctx.fillStyle = 'rgba(14, 13, 12, 0.90)';
@@ -3586,22 +3598,26 @@
           ren.drawText(ctx, chunks[ci], W / 2, 260 + ci * 42, '#E6DEC8', 21, 'center', false);
         }
       } else {
-        // 三兄弟像素剪影/立绘展示 + 底部对话框
+        // 三兄弟像素剪影/立绘展示（说话者上浮高亮+名牌）+ 底部对话框
         var castIds = (TSG.PROLOGUE_CH0 && TSG.PROLOGUE_CH0.partyIds) || ['zhangjiao', 'zhangbao', 'zhangliang'];
+        var castTitles = { zhangjiao: '天公 · 张角', zhangbao: '地公 · 张宝', zhangliang: '人公 · 张梁' };
         for (var pi = 0; pi < castIds.length; pi++) {
           var cid = castIds[pi];
-          var px = Math.round(W / 2 + (pi - 1) * 168 - 54);
-          var py = 186;
           var isSpeaking = !!(beat && beat.portraitId === cid);
+          var px = Math.round(W / 2 + (pi - 1) * 184 - 56);
+          var py = isSpeaking ? 178 : 190;
           ctx.save();
-          ctx.globalAlpha = (!beat || !beat.portraitId || isSpeaking) ? 1.0 : 0.52;
+          ctx.globalAlpha = (!beat || !beat.portraitId || isSpeaking) ? 1.0 : 0.48;
           if (ren.drawPortrait) {
-            ren.drawPortrait(ctx, px, py, 108, (TSG.GENERALS && TSG.GENERALS[cid]) || { id: cid }, { breathAmp: 0 });
+            ren.drawPortrait(ctx, px, py, 112, (TSG.GENERALS && TSG.GENERALS[cid]) || { id: cid }, { breathAmp: isSpeaking ? 1.5 : 0 });
           }
           ctx.restore();
-          ctx.strokeStyle = isSpeaking ? '#C8A252' : '#574329';
+          ctx.strokeStyle = isSpeaking ? '#F2C96B' : '#574329';
           ctx.lineWidth = isSpeaking ? 2 : 1;
-          ctx.strokeRect(px + 0.5, py + 0.5, 107, 107);
+          ctx.strokeRect(px + 0.5, py + 0.5, 111, 111);
+          ctx.fillStyle = isSpeaking ? 'rgba(200, 162, 82, 0.22)' : 'rgba(14, 13, 12, 0.78)';
+          ctx.fillRect(px, py + 114, 112, 22);
+          ren.drawText(ctx, castTitles[cid] || cid, px + 56, py + 118, isSpeaking ? '#F2C96B' : '#A89F8D', 12, 'center', isSpeaking);
         }
         // 底部对话框
         var bx = 78, by = H - 208, bw = W - 156, bh = 132;

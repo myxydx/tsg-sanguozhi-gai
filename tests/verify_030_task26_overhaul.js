@@ -72,7 +72,7 @@ assert(T.PROLOGUE_CH0 && T.PROLOGUE_CH0.phases.length === 4, 'PROLOGUE_CH0 must 
 const pParty = T.PrologueCh0.buildTempParty();
 assert.strictEqual(pParty.map((g) => g.id).join(','), 'zhangjiao,zhangbao,zhangliang');
 const pEnemies = T.PrologueCh0.buildBattleEnemies();
-assert.strictEqual(pEnemies.length, 3);
+assert(pEnemies.length >= 3 && pEnemies.length <= 5, 'Prologue battle must have 3-5 enemies');
 
 // Legacy save without prologueCompleted must auto-migrate to prologueCompleted = true
 const legacySave = T.Save.normalize({

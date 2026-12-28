@@ -15,11 +15,12 @@
     battleSpec: {
       title: '痛击贪官污吏',
       bgType: 'plain',
-      introText: '冀州荒村 · 郡吏催租逼民，张角三兄弟挺身抗拒！',
+      introText: '冀州巨鹿荒村 · 郡吏督邮强征暴敛，张角三兄弟挺身迎战！',
       enemies: [
-        { templateId: 'shanzei', id: 'corrupt_duyou', name: '贪官督邮', lv: 2, hpScale: 0.72, atkScale: 0.72, faction: 'qun', troopType: 'inf' },
-        { templateId: 'shanzei', id: 'tax_bailiff_1', name: '催租郡兵', lv: 1, hpScale: 0.62, atkScale: 0.68, faction: 'qun', troopType: 'inf' },
-        { templateId: 'shanzei', id: 'tax_bailiff_2', name: '催租郡兵', lv: 1, hpScale: 0.62, atkScale: 0.68, faction: 'qun', troopType: 'inf' },
+        { templateId: 'shanzei', id: 'corrupt_duyou', name: '贪官督邮', lv: 4, hpScale: 1.25, atkScale: 1.05, faction: 'qun', troopType: 'inf' },
+        { templateId: 'xiliang', id: 'tax_captain', name: '催租郡尉', lv: 4, hpScale: 1.05, atkScale: 1.02, faction: 'qun', troopType: 'cav' },
+        { templateId: 'shanzei', id: 'tax_archer', name: '官府弓手', lv: 3, hpScale: 0.92, atkScale: 1.00, faction: 'qun', troopType: 'arc' },
+        { templateId: 'shanzei', id: 'tax_bailiff', name: '催租郡兵', lv: 3, hpScale: 0.95, atkScale: 0.95, faction: 'qun', troopType: 'inf' },
       ],
     },
     phases: [
@@ -29,10 +30,13 @@
         bgKey: 'plain',
         bgm: 'prologue',
         beats: [
-          { speaker: '旁白', text: '汉末灾荒连年，冀州旱蝗交作，乡民易子而食，官府仍苛征田赋不止。' },
-          { speaker: '张角', portraitId: 'zhangjiao', text: '（舀起草药煎汤）乡亲们慢些饮，先护住脾胃。朝廷不管百姓死活，太平道不能坐视。' },
-          { speaker: '张宝', portraitId: 'zhangbao', text: '兄长，村口来了一队催租的郡吏，正强抢乡亲仅剩的口粮！' },
-          { speaker: '张梁', portraitId: 'zhangliang', text: '走！今日便叫这些鱼肉乡里的贪官看看，穷苦人不是任人宰割的羔羊！' },
+          { speaker: '旁白', banner: '中平元年春 · 冀州巨鹿', text: '汉末灾荒连年，冀州旱蝗交作，赤地千里，乡民易子而食，官府仍苛征田赋不止。' },
+          { speaker: '巨鹿灾民', text: '（跪倒药棚前，声嘶力竭）大贤良师救命啊！家中小儿染了疫热三日未退，官仓紧闭，俺们实在熬不下去了……' },
+          { speaker: '张角', portraitId: 'zhangjiao', text: '（俯身扶起灾民，舀起草药煎汤）老人家快起身，这碗清瘟汤先给孩子温服。朝廷只顾在洛阳卖官鬻爵，百姓的活路，太平道来给！' },
+          { speaker: '张宝', portraitId: 'zhangbao', text: '（眉峰紧锁，快步入棚）兄长，十余年来我等遍走八州施药救人，徒众已逾数十万——可方才村口又来了一队催租的郡吏！' },
+          { speaker: '巨鹿灾民', text: '天杀的督邮！前月刚交完口赋，如今连乡亲们留作来春谷种的半袋粗粮也要强抢，不给便打断腿脚！' },
+          { speaker: '张梁', portraitId: 'zhangliang', sfx: 'war_drum', text: '（一把抄起铁枪，怒目圆睁）忍了十年，他们越发把穷苦人当牲口宰割！大哥，莫再与这群虎狼讲什么王法了！' },
+          { speaker: '张角', portraitId: 'zhangjiao', sfx: 'ui_seal', banner: '民怨沸腾 · 决意抗官', text: '（缓缓放下药勺，目光冷如寒铁）医得了一时疫病，医不了吃人的世道。二弟、三弟——随我出村，先拿这伙鱼肉乡里的贪官开刀！' },
         ],
       },
       {
@@ -41,8 +45,11 @@
         type: 'battle',
         bgm: 'uprising',
         openDialogue: [
-          { speaker: '贪官督邮', text: '好大胆的乱民！敢抗拒官府催租，统统拿入大牢！' },
-          { speaker: '张角', portraitId: 'zhangjiao', text: '横征暴敛，逼民绝路——今日替冀州父老讨个公道！' },
+          { speaker: '贪官督邮', text: '（马鞭指向药棚，冷笑）好大胆的妖道乱民！蝗灾旱涝关本官何事？京中公卿等着田赋修园囿，少交一粒粟米，统统下狱问斩！' },
+          { speaker: '催租郡尉', text: '弓手列阵、骑兵压前！敢抗拒官府催租者，格杀勿论！' },
+          { speaker: '张宝', portraitId: 'zhangbao', text: '兄长小心，这伙官兵配有骑卒与弓弩手，不可轻敌——请兄长居中施策，我与三弟护住前阵！' },
+          { speaker: '张梁', portraitId: 'zhangliang', text: '管他是郡尉还是督邮，今日叫他们尝尝冀州父老积了十年的怒火！' },
+          { speaker: '张角', portraitId: 'zhangjiao', text: '横征暴敛，逼民绝路！太平道众听令——结阵迎敌，替冀州百姓讨个公道！' },
         ],
       },
       {
@@ -51,9 +58,12 @@
         bgKey: 'hulao',
         bgm: 'uprising',
         beats: [
-          { speaker: '旁白', text: '贪官溃逃，四方饥民闻风而聚，头系黄巾，十余万众一时响应。' },
-          { speaker: '张角', portraitId: 'zhangjiao', text: '苍天已死，黄天当立！岁在甲子，天下大吉！' },
-          { speaker: '张梁', portraitId: 'zhangliang', text: '三十六方同日举事，直指州郡官署！' },
+          { speaker: '旁白', sfx: 'war_drum', banner: '官兵溃逃 · 饥民响应', text: '贪官督邮弃甲鼠窜，村口粮车被夺回。四方饥民闻风而聚，纷纷撕下黄布裹头，火把连绵十余里。' },
+          { speaker: '巨鹿灾民', text: '官府逼死人啦！横竖是个死，大贤良师带我们活命，咱们跟定太平道了！' },
+          { speaker: '张角', portraitId: 'zhangjiao', sfx: 'ui_seal', flash: true, banner: '【苍天已死 · 黄天当立】', text: '（登高举起黄幡，声震原野）四百年大汉气数已尽！苍天已死，黄天当立！岁在甲子，天下大吉！' },
+          { speaker: '张宝', portraitId: 'zhangbao', text: '（执符令传檄四方）地公将军张宝在此！传令青、徐、幽、冀、荆、扬、兖、豫八州渠帅，焚官署、开粮仓！' },
+          { speaker: '张梁', portraitId: 'zhangliang', sfx: 'war_drum', text: '人公将军张梁领前锋！三十六方同日举事，直指州郡城关！' },
+          { speaker: '旁白', text: '烈焰照彻冀州夜空。一场席卷九州的黄巾风暴骤然掀开，也将垂暮的东汉帝国彻底推入群雄并起的乱世。' },
         ],
       },
       {
@@ -63,9 +73,11 @@
         bgm: 'council',
         darkScreen: true,
         beats: [
-          { speaker: '旁白', text: '中平元年春，黄巾席卷八州，四百年大汉威权自此倾颓。' },
-          { speaker: '旁白', text: '朝廷急诏各地募兵平乱，州牧割据渐起，乱世群雄纷纷踏上舞台。' },
-          { speaker: '旁白', text: '幽州涿郡，一处寻常桃林之下，织席贩履的刘备正望向榜文——三国大幕，由此开启。' },
+          { speaker: '旁白', text: '中平元年春，黄巾席卷八州，旬月之间天下震动，四百年大汉威权自此倾颓。' },
+          { speaker: '旁白', text: '朝廷急诏各地州郡募兵平乱，世家豪强趁势拥兵自重，西凉董卓、陈留曹操、河北袁绍、江东孙坚各怀其志。' },
+          { speaker: '旁白', text: '官军与义众的烽火燃遍中原，真正受苦的，仍是流离失所的九州黎民。' },
+          { speaker: '旁白', text: '幽州涿郡，一处寻常桃林之下，织席贩履的刘备正凝望城门募兵榜文，长叹一声——' },
+          { speaker: '旁白', sfx: 'ui_seal', text: '「大丈夫不与国家出力，何故长叹？」身后传来一声如雷大喝。三国长歌，由此启幕。' },
         ],
       },
     ],
@@ -172,7 +184,7 @@
         g.troopType = e.troopType || 'inf';
         g.recruitable = false;
         g.soldiers = g.maxSoldiers = Math.max(35, Math.round(g.maxSoldiers * (e.hpScale || 0.7)));
-        g.atk = Math.max(12, Math.round(g.atk * (e.atkScale || 0.72)));
+        g.str = Math.max(18, Math.round((g.str || 40) * (e.atkScale || 0.9)));
         return g;
       });
     },
