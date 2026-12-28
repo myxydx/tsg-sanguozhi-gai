@@ -1,0 +1,84 @@
+// 依战役顺序布点，城池归属仍由原有攻城结算维护。将名参考《三国志》魏、蜀、吴书。
+(function(T){
+  'use strict';
+  const rows = [
+    'qingfeng','guangzong','sishui','hulao','luoyang','xuzhou',
+    'baima 白马渡口 渡口 264 111 13 颜良 北骑 plain rush',
+    'yanjin 延津南岸 渡口 264 110 14 文丑 弓骑 plain volley',
+    'bianshui 汴水关隘 关隘 264 109 14 蔡阳 守军 siege guard',
+    'guandu',
+    'bowang 博望坡 伏击 200 171 16 夏侯惇 李典 mountain fire',
+    'xinye_outpost 新野前哨 前哨 199 171 17 吕旷 吕翔 plain rush',
+    'xinye',
+    'changban 当阳长坂 阻击 216 196 17 曹纯 曹休 plain rush',
+    'hanjin 汉津接应战 渡口 216 197 18 文聘 曹仁 water river',
+    'jiangxia',
+    'fankou 樊口水哨 水战 282 196 19 张允 水军 water river',
+    'wulin 乌林前寨 营寨 282 197 20 徐晃 于禁 siege guard',
+    'chibi',
+    'huarong 华容追击道 追击 168 230 21 乐进 曹仁 plain rush',
+    'lingling 零陵道 前哨 168 231 21 刘度 郡兵 plain mend',
+    'guiyang 桂阳武陵道 前哨 168 232 22 赵范 金旋 plain guard',
+    'changsha 长沙城下 外郭 168 233 22 韩玄 黄忠 魏延 siege volley',
+    'jingzhou',
+    'fushui 涪水关 关隘 56 234 23 杨怀 高沛 mountain guard',
+    'luocheng 雒城外围 关隘 55 234 24 张任 刘璝 mountain volley',
+    'chengdu',
+    'xiangfan_water 襄樊水哨 水战 54 172 25 于禁 庞德 water river',
+    'maicheng_breakout 麦城突围战 突围 54 171 25 吕蒙 潘璋 朱然 siege breakout',
+    'dangqu 宕渠隘口 关隘 54 170 25 张郃 轻步 mountain flank',
+    'dingjun 定军山 山战 54 169 26 夏侯渊 郭淮 mountain rush',
+    'hanzhong',
+    'wuxia_zigui 巫峡秭归前哨 前哨 54 125 27 孙桓 李异 water river',
+    'xiaoting_outpost 猇亭前哨 前哨 54 124 27 徐盛 潘璋 water guard',
+    'yiling 夷陵之战 守险 54 123 28 陆逊 朱然 韩当 mountain burn',
+    'nanzhong 昆明南中道 营寨 54 122 29 雍闿 孟获 mountain guard',
+    'jieting 街亭隘口 关隘 54 121 30 张郃 费曜 mountain drought',
+    'qishan',
+    'chencang 陈仓孤城 攻坚 72 83 30 郝昭 弩兵 siege guard',
+    'mumen 木门道 伏击 72 82 31 张郃 魏军 mountain ambush',
+    'wuzhang',
+    'taoxi 洮西段谷 野战 112 81 33 王经 邓艾 plain flank',
+    'jiange 剑阁绵竹 关隘 113 81 34 钟会 邓艾 mountain guard',
+    'changan',
+    'tongguan 潼关东口 关隘 268 156 35 陈泰 徐质 siege rush',
+    'wancheng 宛城防线 外郭 269 156 37 满宠 文聘 siege guard',
+    'xuchang',
+    'xiling 西陵峡口 水战 334 234 39 步协 陆抗 water river',
+    'shitou 石头城外郭 外郭 335 234 41 丁奉 朱然 siege assault',
+    'jianye'
+  ];
+  const units={北骑:'河北重骑',弓骑:'河北弓骑',守军:'曹营守军',水军:'荆州水军',郡兵:'零陵郡兵',轻步:'魏军轻步',弩兵:'魏军弩兵',魏军:'魏军前锋'};
+  // 模板只提供基础数值，战斗身份和头像使用本人的 ID。
+  const ids={蔡阳:'caiyang',李典:'lidian',吕旷:'lvkuang',吕翔:'lvxiang',曹纯:'caochun',曹休:'caoxiu',文聘:'wenpin',
+    张允:'zhangyun',徐晃:'xuhuang',于禁:'yujin',乐进:'lejin',刘度:'liudu',赵范:'zhaofan',金旋:'jinxuan',
+    韩玄:'hanxuan',杨怀:'yanghuai',高沛:'gaopei',刘璝:'liugui',庞德:'pangde',吕蒙:'lvmeng',潘璋:'panzhang',
+    朱然:'zhuran',孙桓:'sunhuan',李异:'liyi',徐盛:'xusheng',陆逊:'luxun',韩当:'handang',雍闿:'yongkai',
+    孟获:'menghuo',费曜:'feiyao',郝昭:'haozhao',王经:'wangjing',陈泰:'chentai',徐质:'xuzhi',满宠:'manchong',
+    步协:'buxie',丁奉:'dingfeng'};
+  const list=T.SUB_BOSSES=[];
+  const route=T.MAIN_ROUTE=[];
+  const cues={maicheng_breakout:'麦城粮尽，护住退路，坚持四回合！',yiling:'暑气逼人，守住山口四回合，掩护诸营撤离！',changban:'百姓还在渡河，挡住追骑！',jieting:'汲道已断，药草须省着用。'};
+  for(const [i,row] of rows.entries()){
+    const chapterIdx=[2,4,6,13,20,29,38,44,47,50].findIndex(n=>i<n);
+    const [id,name,kind,x,y,lv,...names]=row.split(' ');
+    const prerequisiteId=route[i-1]?.id||null;
+    if(!name){
+      const town=T.TOWNS[id];
+      route.push({id,name:town.name,chapterIdx,mapPos:{x:town.x,y:town.y},target:id,prerequisiteId});
+      continue;
+    }
+    const target=rows.slice(i).find(r=>!r.includes(' '));
+    const battleRule=names.pop(),terrain=names.pop();
+    const enemyNames=names.map(n=>units[n]||n);
+    const templateIds=names.map((n,j)=>Object.keys(T.GENERALS).find(k=>T.GENERALS[k].name===n)||
+      (units[n]?(terrain==='water'?'shuijun':'jingbing'):['caoren','zhangliao','guohuai'][j]));
+    const enemyIds=names.map((name,i)=>ids[name]||templateIds[i]);
+    const node={id,name,chapterIdx,kind,mapPos:{x:+x,y:+y},recLv:+lv,target,
+      gateRule:target==='changan'?'finale':target,prerequisiteId,enemyNames,enemyIds,templateIds,terrain,
+      expMult:0.45,oneTimeFlag:'won_'+id,battleRule,openingCue:cues[id]||'',
+      holdTurns:['breakout','burn'].includes(battleRule)?4:0};
+    list.push(node);
+    route.push(node);
+  }
+})(window.TSG);

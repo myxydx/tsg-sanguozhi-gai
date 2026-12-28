@@ -317,7 +317,7 @@ function createSandbox(initialSeed) {
 
   return {
     TSG,
-    hasBuffsEngine,
+    loadScript, hasBuffsEngine,
     setSeed: function (s) { activeRng = createMulberry32(s); },
     setBattleStats: function (stats) { currentBattleStats = stats; },
     clearStorage: function () { store.clear(); },
@@ -1011,7 +1011,7 @@ function runSingleBattle(env, targetInfo, difficulty, policy, opts, battleSeed) 
 
   if (TSG.SETTINGS) TSG.SETTINGS.commandMode = 'manual';
   const state = buildBenchmarkState(TSG, targetInfo, difficulty, opts);
-  const enemies = targetInfo.town.garrison.map((entry) => TSG.createGeneral(entry.id, entry.lv));
+  const enemies = targetInfo.subBoss ? TSG.Front.enemies(targetInfo.subBoss) : targetInfo.town.garrison.map((entry) => TSG.createGeneral(entry.id, entry.lv));
 
   const battleStats = { spUsed: 0 };
   setBattleStats(battleStats);
@@ -1020,7 +1020,7 @@ function runSingleBattle(env, targetInfo, difficulty, policy, opts, battleSeed) 
   TSG.Battle.start(
     state,
     enemies,
-    { isSiege: true, townId: targetInfo.townId },
+    targetInfo.subBoss ? TSG.Front.options(targetInfo.subBoss,state) : { isSiege: true, townId: targetInfo.townId },
     (res) => { finishedResult = res; }
   );
 
@@ -1422,7 +1422,8 @@ function main() {
   }
 }
 
-try {
+module.exports={parseArgs,createSandbox,deriveBattleSeed,runSingleBattle,evaluateStatus};
+if(require.main===module) try {
   main();
 } catch (err) {
   console.error('[SIM_BALANCE ERROR]', err && err.stack ? err.stack : err);

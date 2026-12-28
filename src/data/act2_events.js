@@ -674,7 +674,7 @@
         "mechanic_tag": "rising_water",
         "basis": "history",
         "requires_flags": [
-          "a2_e06_hanzhong_secured"
+          "yi_acquired"
         ],
         "sets_flags": [
           "a2_e07_xiangfan_flood_done"

@@ -8,6 +8,7 @@
     machao:'ma_chao',weiyan:'wei_yan',lukang:'lu_kang',yanghu:'yang_hu'};
   function present(state,id){
     if(!id)return true;
+    if(T.Front&&!T.Front.canSpeak(state,T.GENERALS[id]?.name))return false;
     const flags=state.storyState?.flags||{};
     if(flags['dead_'+id]||flags['dead_'+aliases[id]]||state['dead_'+id])return false;
     if(id==='guanyu'||id==='zhangfei')return !!(state.recruitedBrothers?.[id]||flags['recruited_'+id]);
@@ -15,6 +16,7 @@
   }
   function allowed(state,town){
     if(!state||!byTown[town])return false;
+    if(town==='guandu'&&T.Front&&!T.Front.eventAllowed(state,'EV_08'))return false;
     const ch=state.chapterIdx||0;
     if(town==='taoyuan')return ch===0&&!state.recruitedBrothers?.oathDone&&
       !state.storyState?.flags?.stage_oath&&present(state,'guanyu')&&present(state,'zhangfei');
@@ -204,6 +206,14 @@
   }
   const stage=T.EventStage={
     opening,after,story,midBattleCue,present,allowed,draw,
+    withdrawal(state,n){
+      const fire=n.id==='yiling';
+      enqueue(state,{title:n.name,fx:fire?'fire':'arrows'},[
+        {music:'pause',sound:'drum',move:'rush',cast:fire?['liubei']:['jingbing'],
+          line:fire?'东风已起！沿江数营同时起火！':'追兵已截断临沮小道！'},
+        {sound:'horse',move:'rush',line:fire?'断后诸军，护送陛下退往白帝城！':'护住伤兵，趁夜出城！'}
+      ]);
+    },
     get current(){return current;},
     update(dt){
       if(!current)return false;

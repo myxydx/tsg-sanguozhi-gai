@@ -274,7 +274,18 @@
       this.state.unlockedAchievements = this.state.unlockedAchievements || {};
       var bonus = {};
 
-      this.enemies = enemies.map(function (e) {
+      const relief=opts.townId==='guandu'&&TSG.Front?.guandu(this.state);
+      if(relief){
+        opts.preDialogBeats=[{speaker:'袁绍',text:'张郃守住正面，淳于琼回护粮道！'}];
+        opts.skipRivalDialogue=true;
+      }
+      this.enemies = enemies.map(function (e,i) {
+        if(relief&&i>0){
+          e.name=relief[i];
+          e.faction='yuan';
+          e.recruitable=false;
+          e.id=['yuanshao','hebei_guard','zhanghe','chunyuqiong'][i];
+        }
         e.confused = 0;
         e.armorBreak = 0;
         e.mDefBreak = 0;
@@ -288,6 +299,8 @@
       });
       this.difficulty = this.getDifficulty();
       this.isSiege = !!opts.isSiege;
+      this.withdrawing=false;
+      this.subBoss = opts.subBoss || null;
       this.townId = opts.townId || null;
       this.dungeonId = opts.dungeonId || null;
       this.dungeonFloor = opts.dungeonFloor || 1;
@@ -374,7 +387,11 @@
         siege:    { id: 'siege',    name: '城关', fireMod: 1.15, waterMod: 1.0,  rockMod: 1.0,  confuseBonus: 0 },
         dungeon:  { id: 'dungeon',  name: '地宫', fireMod: 1.0,  waterMod: 1.0,  rockMod: 1.15, confuseBonus: 0.10 },
       };
-      if (tKey === 'jiangxia' || tKey === 'chibi' || tKey === 'chibi_waterway') this.terrain = TERRAIN_DEFS.water;
+      if (this.subBoss) {
+        this.terrain = Object.assign({}, TERRAIN_DEFS[this.subBoss.terrain]);
+        if(this.subBoss.battleRule==='fire')this.terrain.fireMod=1.4;
+        if(this.subBoss.battleRule==='ambush')this.terrain.rockMod=1.4;
+      } else if (tKey === 'jiangxia' || tKey === 'chibi' || tKey === 'chibi_waterway') this.terrain = TERRAIN_DEFS.water;
       else if (tKey === 'qingfeng' || tKey === 'sishui' || tKey === 'hulao' || tKey === 'hanzhong' || tKey === 'qishan' || tKey === 'jiange_pass' || tKey === 'wuzhang' || tKey === 'wuzhang_altar') this.terrain = TERRAIN_DEFS.mountain;
       else if (this.dungeonId) this.terrain = TERRAIN_DEFS.dungeon;
       else if (this.isSiege) this.terrain = TERRAIN_DEFS.siege;
@@ -586,7 +603,7 @@
       }
       // P3-1 · 阵前交锋开战台词（校验 requireParty 与章节；计入整场最多 2 句预算）
       var duelLineMsg = '';
-      if (this.isSiege && this.townId && TSG.BATTLE_DUEL_LINES && TSG.BATTLE_DUEL_LINES[this.townId]) {
+      if (!relief && this.isSiege && this.townId && TSG.BATTLE_DUEL_LINES && TSG.BATTLE_DUEL_LINES[this.townId]) {
         var dl = TSG.BATTLE_DUEL_LINES[this.townId];
         var reqOk = !dl.requireParty || dl.requireParty.some(function (id) {
           return this.state.party.some(function (g) { return g.id === id && g.soldiers > 0; });
@@ -925,7 +942,7 @@
     showCutIn: function (id, name, title, quote, faction, color, opts) {
       opts = opts || {};
       // 台词硬节流：野战/地宫小怪 0 次；攻城/Boss 战最多 2 次（仅放行入场与半血变阵）
-      if (opts.isPassive) return false;
+      if (opts.isPassive || (TSG.Front&&!TSG.Front.canSpeak(this.state,name))) return false;
       if (!opts.allowQuote || !this.isSiege) return false;
       if ((this.quoteCount || 0) >= (this.maxQuotes || 0)) return false;
       this.quoteCount = (this.quoteCount || 0) + 1;
@@ -1027,13 +1044,17 @@
         this.pushMsg('刘关张同气连枝，全军士气高涨恢复 180 兵力并获护盾！', 'command');
       } else if (this.townId === 'guandu' && this.turnNum === 1 && has('guanyu') && mark('guandu_yanliang')) {
         // P3-1 · 官渡颜良关键剧情杀（严格遵守整场 ≤2 句台词）
-        var yl = this.enemies.find(function (e) { return e.id === 'yanliang' && e.soldiers > 0; });
+        var yl = this.enemies.find(function (e) { return (e.id === 'yanliang'||e.id==='hebei_guard') && e.soldiers > 0; });
         if (yl) {
           var ylDmg = yl.soldiers;
           yl.soldiers = 0;
           this.recordDamage(yl, ylDmg, this.state.party.find(function (g) { return g.id === 'guanyu'; }));
           this.onEnemyKilled(yl);
           this.triggerShake(8, 0.28);
+          if(yl.id==='hebei_guard'){
+            this.pushMsg('关羽击溃河北前锋，袁军中阵已露！','command');
+            return;
+          }
           var gyLine = (TSG.BATTLE_DUEL_LINES && TSG.BATTLE_DUEL_LINES.guandu && TSG.BATTLE_DUEL_LINES.guandu.scriptedKill)
             ? TSG.BATTLE_DUEL_LINES.guandu.scriptedKill.line
             : '关羽：「吾观颜良，如插标卖首耳！」';
@@ -2394,7 +2415,7 @@
               }
               var hBase = skill.healPctBase || 0.25;
               var hMax = Math.min(skill.id === 'chixin' ? 0.40 : 0.75, skill.healPctMax || 0.38);
-              var hRatio = Math.min(hMax, hBase + Math.max(0, intel - 50) * 0.002 + (tree.magicPct || 0) * 0.15);
+              var hRatio = (self.subBoss?.battleRule==="drought"?0.65:1)*Math.min(hMax, hBase + Math.max(0, intel - 50) * 0.002 + (tree.magicPct || 0) * 0.15);
               var heal = Math.max(1, Math.floor(a.maxSoldiers * hRatio));
               a.soldiers = Math.min(a.maxSoldiers, a.soldiers + heal);
               var ap = self.getAllyPos(self.state.party.indexOf(a));
@@ -2404,7 +2425,7 @@
             } else {
               var haBase = skill.healPctBase || 0.35;
               var haMax = Math.min(0.45, skill.healPctMax || 0.45);
-              var haRatio = Math.min(haMax, haBase + Math.max(0, intel - 60) * 0.0015 + (tree.magicPct || 0) * 0.12);
+              var haRatio = (self.subBoss?.battleRule==="drought"?0.65:1)*Math.min(haMax, haBase + Math.max(0, intel - 60) * 0.0015 + (tree.magicPct || 0) * 0.12);
               self.aliveAllies().forEach(function (al) {
                 var each = Math.max(1, Math.floor(al.maxSoldiers * haRatio));
                 al.soldiers = Math.min(al.maxSoldiers, al.soldiers + each);
@@ -2904,6 +2925,7 @@
         });
         this.phase = 'command';
         this.turnNum++;
+        if(this.subBoss && TSG.Front.advance(this))return;
         this.applyStartOfTurnPassives(false);
         this.checkBattleEvents();
         this.checkBossTurnEffects(guarded);
@@ -3064,6 +3086,7 @@
     },
 
     handleVictory: function () {
+      if(this.subBoss)TSG.Front.withdraw(this);
       if (TSG.Audio) TSG.Audio.playSFX('victory');
       if (this.isBranch) {
         // P3-1 · 支线战斗严格隔离：不计主线经验、金币、骄心、负伤、劝降与成就
@@ -3125,6 +3148,7 @@
         ((this.dungeonFloor > 1) ? (1 + 0.20 * (this.dungeonFloor - 1)) : 1)
       );
       if (this.dungeonFloor > 1) expGain = Math.floor(expGain * (1 + 0.20 * (this.dungeonFloor - 1)));
+      if(this.subBoss)expGain=Math.floor(expGain*this.subBoss.expMult);
       expGain = Math.floor(expGain * (bModsWin.expMult || 1));
       if (this.difficulty && this.difficulty.expMult && this.difficulty.expMult !== 1) {
         expGain = Math.floor(expGain * this.difficulty.expMult);
@@ -3280,7 +3304,7 @@
       var expHint = (leveled.length === 0 && lead && lead.lv < TSG.CONFIG.MAX_LEVEL)
         ? ('（距Lv.' + (lead.lv + 1) + '还差' + Math.max(1, lead.nextExp - lead.exp) + '经验）')
         : '';
-      var summary = '大胜！获得经验 ' + expGain + '、黄金 ' + goldGain + '！' + streakMsg + dropMsg + expHint;
+      var summary = (this.subBoss?.holdTurns?'掩护撤军，获得经验 ':'大胜！获得经验 ') + expGain + '、黄金 ' + goldGain + '！' + streakMsg + dropMsg + expHint;
       var levelMsg = null;
       var levelUpSummary = null;
       if (leveled.length > 0) {
@@ -3317,6 +3341,11 @@
     },
 
     handleDefeat: function () {
+      if(this.subBoss?.holdTurns){
+        TSG.Front.withdraw(this);
+        this.pushMsg('后队已出险，收拢残军，撤！','finishLose');
+        return;
+      }
       if (this.state) this.state.wildStreak = 0;
       if (TSG.Audio) TSG.Audio.playSFX('defeat');
       this.pushMsg('全军覆没……撤回后方休整重整旗鼓！', 'finishLose');
@@ -3417,7 +3446,7 @@
           this.state.caveEffects = [];
         }
       }
-      if (this.onFinish) this.onFinish({ won: won, isSiege: this.isSiege, townId: this.townId, dungeonId: this.dungeonId, isRepeatDelve: this.isRepeatDelve, returnScene: this.returnScene });
+      if (this.onFinish) this.onFinish({ subBoss:this.subBoss, won: won, isSiege: this.isSiege, townId: this.townId, dungeonId: this.dungeonId, isRepeatDelve: this.isRepeatDelve, returnScene: this.returnScene });
     },
 
     repeatLastRound: function () {

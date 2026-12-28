@@ -184,6 +184,7 @@
       if (!scene) return { ok: false, reason: 'scene_not_found' };
       var ss = this.syncCutsceneFlags(gameState);
 
+      if(TSG.Front&&!TSG.Front.eventAllowed(gameState,sceneId))return {ok:false,reason:'campaign_gate'};
       if (opts.force) return { ok: true, reason: '', scene: scene };
 
       // 严禁跨章复用：只要已记录 played_cutscene_<id> 或任一 lock_flag 已写入，立即拒绝
@@ -275,7 +276,10 @@
       if (!Array.isArray(scene.beats) || scene.beats.length === 0) return false;
 
       this.active = true;
-      this.currentScene = scene;
+      this.currentScene = TSG.Front ? {...scene,beats:scene.beats.map(b=>{
+        if(TSG.Front.canSpeak(gameState,b.speaker))return b;
+        return {...b,speaker:'旁白',role:'narrator',text:'帐中传令，诸军各守本阵。'};
+      })} : scene;
       this.stage?.story(gameState,sceneId==='EV_02'?'oath':sceneId);
       this.beatIdx = 0;
       this.stateRef = gameState;

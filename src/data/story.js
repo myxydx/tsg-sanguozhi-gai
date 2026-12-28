@@ -1298,7 +1298,7 @@
       for (var i = 0; i < candidates.length; i++) {
         var name = candidates[i];
         if (!name || name === excludedSpeaker) continue;
-        if (TSG.isSpeakerDeceased(name, state)) continue;
+        if (TSG.isSpeakerDeceased(name, state)||(TSG.Front&&!TSG.Front.canSpeak(state,name))) continue;
         var mCh = TSG.LATE_JOIN_MIN_CHAPTER[name];
         if (typeof mCh === 'number' && chIdx < mCh && !rosterNames[name]) continue;
         return name;
@@ -1323,14 +1323,14 @@
     return lines.map(function (ln) {
       if (!ln || typeof ln !== 'object') return ln;
       var sp = ln.speaker || '';
-      var deceased = TSG.isSpeakerDeceased(sp, state);
+      var deceased = TSG.isSpeakerDeceased(sp, state) || (TSG.Front&&!TSG.Front.canSpeak(state,sp));
       var minCh = TSG.LATE_JOIN_MIN_CHAPTER[sp];
       var notInRoster = nonInitialChecks.indexOf(sp) >= 0 && !rosterNames[sp];
       var tooEarly = typeof minCh === 'number' && chIdx < minCh && !rosterNames[sp];
       if (deceased || notInRoster || tooEarly) {
         var newSpeaker = pickAliveFallback(sp);
         var newText = rewriteSelfRef(sp, newSpeaker, ln.text);
-        return Object.assign({}, ln, { speaker: newSpeaker, text: newText });
+        return Object.assign({}, ln, { speaker: newSpeaker, portraitId:null, text: newText });
       }
       return ln;
     });

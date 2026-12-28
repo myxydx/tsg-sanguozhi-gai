@@ -1495,6 +1495,7 @@
 
     finishCampaign: function () {
       if(!this.optionalFront().includes('finale')||this.scene!=='world')return false;
+      if(TSG.Front?.intercept(this,'changan'))return true;
       const st=this.state;
       const finish=()=>{
         const f=st.storyState.flags;
@@ -2258,6 +2259,7 @@
     },
 
     onBattleFinish: function (result) {
+      if(result?.subBoss && TSG.Front.finish(this,result))return;
       // P3-1 · 支线战斗回流：由 TSG.Branch 无损还原原阵容
       if (result && result.isBranch && TSG.Branch && TSG.Branch.isActive()) {
         TSG.Branch.onStageResult(!!result.won);
@@ -2452,7 +2454,7 @@
             // 同一城池可承载多个前后相依的事件。每次等待对白、抉择和挽歌全部结束。
             var through = {
               chibi: 'A1_E10', jingzhou: 'A2_E03', chengdu: 'A2_E05',
-              hanzhong: 'A2_E10', qishan: 'A3_E04', wuzhang: 'A3_E05',
+              hanzhong: TSG.Front?'A2_E09':'A2_E10', qishan: 'A3_E04', wuzhang: 'A3_E05',
               changan: 'A4_E02', xuchang: 'A4_E04', jianye: 'A4_E06',
             }[town.id];
             var finish = function () {

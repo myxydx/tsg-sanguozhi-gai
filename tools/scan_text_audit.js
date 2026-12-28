@@ -26,6 +26,7 @@ const TARGET_FILES = [
   'data/story/act4_events.json',
   'src/data/story.js',
   'src/data/major_events_directing.js',
+  ...(process.argv.includes('--campaign') ? ['src/data/sub_bosses_32.js','src/engine/front.js'] : []),
   'src/engine/event_stage.js',
   'src/data/story_assets.js',
   'src/data/roster_catalog_200.js',
@@ -191,7 +192,7 @@ function main() {
   const report = scanAll();
   const outDir = path.join(ROOT, 'tests', 'reports');
   fs.mkdirSync(outDir, { recursive: true });
-  const outPath = path.join(outDir, 'text_audit_latest.json');
+  const outPath = path.join(outDir, process.argv.includes('--campaign') ? 'text_audit_campaign.json' : 'text_audit_latest.json');
   fs.writeFileSync(outPath, JSON.stringify(report, null, 2), 'utf8');
   console.log('TEXT_AUDIT_DONE', JSON.stringify({
     outPath,

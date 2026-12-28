@@ -224,6 +224,10 @@
       var nx = this.state.playerX + dx;
       var ny = this.state.playerY + dy;
       var ch = TSG.getTile(nx, ny);
+      if(TSG.Front?.northGate(this.state,nx,ny)){
+        this.say('北道栈桥已断，暂缓西行。'+TSG.Front.hint(this.state));
+        return false;
+      }
       if (!TSG.isWalkableTile(ch)) return false;
 
       // 更新队列目标与平滑插值起点
@@ -330,6 +334,8 @@
       var ny = this.state.playerY;
       var ch = TSG.getTile(nx, ny);
 
+      const node=TSG.SUB_BOSSES?.find(n=>n.mapPos.x===nx&&n.mapPos.y===ny);
+      if(node&&TSG.Front.launch(TSG.Game,node))return;
       this.stepsSinceBattle++;
       if (this.state.taxStepsLeft > 0) this.state.taxStepsLeft--;
 
@@ -514,6 +520,14 @@
             this.mode = 'explore';
             TSG.Branch.start(this.state, preBr.id, null, { returnScene: 'world', returnTown: pt });
           } else if (this.confirmIdx === 0 && pt) {
+            if(TSG.Front){
+              this.mode='explore';
+              if(TSG.Front.intercept(TSG.Game,pt.id)){
+                this.state.playerX=this.fromX=this.toX=this.prevX;
+                this.state.playerY=this.fromY=this.toY=this.prevY;
+                return;
+              }
+            }
             var enemies = pt.garrison.map(function (entry) {
               return TSG.createGeneral(entry.id, entry.lv);
             });
@@ -982,6 +996,19 @@
         }
       }
 
+      if(TSG.Front&&this.state.chapterIdx<6&&Math.abs(this.state.playerX-114)<18&&Math.abs(this.state.playerY-137)<12){
+        const x=114*T-camPxX,y=137*T-camPxY;
+        ctx.fillStyle='#593928';
+        ctx.fillRect(x,y+T/2-3,T,6);
+        ren.drawText(ctx,'断桥',x+T/2,y-4,C.gold,12,'center',true);
+      }
+      for(const node of TSG.SUB_BOSSES||[]){
+        const x=node.mapPos.x*T-camPxX,y=node.mapPos.y*T-camPxY;
+        if(x<0||x>W||y<0||y>H||!TSG.Front.allowed(this.state,node))continue;
+        ctx.fillStyle='#501e19';
+        ctx.fillRect(x+3,y+2,T-6,T-4);
+        ren.drawText(ctx,'战',x+T/2,y+T/2,C.gold,14,'center',true);
+      }
       // 若在桃园近郊，飘散柔和粉色花瓣
       if (Math.abs(this.state.playerX - 324) <= 18 && Math.abs(this.state.playerY - 30) <= 16) {
         ctx.fillStyle = 'rgba(249, 168, 212, 0.72)';
@@ -1089,6 +1116,7 @@
         if (missB.length > 0) targetNames = '结识' + missB.join('/');
       }
       if(TSG.Game.optionalFront?.().length)targetNames=TSG.Game.optionalFront().includes('finale')?'行军菜单 · 终章或三城挑战':'行军菜单 · 三城挑战';
+      if(TSG.Front)targetNames=TSG.Front.hint(this.state);
       if (targetNames.length > 20) targetNames = targetNames.slice(0, 19) + '…';
       // Task 13.7 · 顶部精简（去除彩色敌情条与冗杂按键提示）
       ren.drawText(ctx, '第' + ch.num + '章·' + ch.year + ' ' + ch.title, 18, 17, C.gold, 13, 'left', true);
@@ -1315,11 +1343,12 @@
         var pt = this.pendingTown;
         var avgLv = Math.round(this.state.party.reduce(function (s, g) { return s + g.lv; }, 0) / Math.max(1, this.state.party.length));
         var warn = avgLv < (pt.recLv || 1) ? ('均Lv.' + avgLv + ' 偏低') : ('均Lv.' + avgLv + ' 充足');
-        var garSummary = (pt.garrison || []).map(function (ge) {
+        var relief=pt.id==='guandu'&&TSG.Front?.guandu(this.state);
+        var garSummary = (pt.garrison || []).map(function (ge,i) {
           var tpl = TSG.GENERALS && TSG.GENERALS[ge.id];
           var tt = (tpl && TSG.getTroopType) ? TSG.getTroopType(tpl) : 'inf';
           var ts = (TSG.TROOP_TYPES && TSG.TROOP_TYPES[tt]) ? TSG.TROOP_TYPES[tt].short : '步';
-          return (tpl ? tpl.name : ge.id) + '[' + ts + ']';
+          return (relief?relief[i]:(tpl ? tpl.name : ge.id)) + '[' + ts + ']';
         }).join(' · ');
         var curFmObj = TSG.getEffectiveFormation ? TSG.getEffectiveFormation(this.state) : ((TSG.FORMATIONS && TSG.FORMATIONS[this.state.formation]) || { name: '散开阵' });
         var fmUnder5 = this.state.party && this.state.party.length < (TSG.FORMATION_MIN_PARTY || 5);

@@ -1,4 +1,31 @@
 (function(T){
+  // 以已攻克城池和战役标志判定，避免跨章节共用的城池别名提前触发。
+  const gate=(minChapter,maxChapter,town,requiredFlags=[],forbiddenFlags=[],inParty=[])=>({
+    minChapter,maxChapter,requiredTowns:town?[town]:[],requiredFlags,forbiddenFlags,inParty
+  });
+  T.EventGates={
+    EV_01:gate(0,0),EV_02:gate(0,1,null,[],['dead_guan_yu','dead_zhang_fei'],['guanyu','zhangfei']),
+    EV_03:gate(0,0,'qingfeng'),EV_04:gate(0,1,'guangzong'),EV_05:gate(1,1,'guangzong'),
+    EV_06:gate(1,2,'hulao'),EV_07:gate(2,3,'xuzhou'),
+    EV_08:gate(3,3,'xuzhou',['won_bianshui'],['dead_guan_yu']),
+    EV_09:gate(5,5,'jingzhou'),EV_10:gate(7,7,'qishan'),
+    EV_11:gate(7,10,'wuzhang',['won_jiange'],['ev_12_done']),
+    EV_12:gate(7,10,'wuzhang',['won_jiange'],['ev_11_done']),
+    A1_E06:gate(3,4,'xuzhou',['won_bianshui'],['dead_guan_yu']),
+    A1_E08:gate(3,4,'guandu'),A1_E09:gate(4,5,'xinye',['won_changban']),
+    A1_E10:gate(4,5,'chibi'),
+    A2_E01:gate(5,6,'jingzhou'),A2_E02:gate(5,6,'jingzhou'),A2_E03:gate(5,6,'jingzhou'),
+    A2_E04:gate(5,6,'chengdu'),A2_E05:gate(5,6,'chengdu'),
+    A2_E06:gate(6,6,'hanzhong'),A2_E07:gate(6,6,'chengdu',['won_xiangfan_water']),
+    A2_E08:gate(6,6,'chengdu',['won_maicheng_breakout']),
+    A2_E09:gate(6,6,'hanzhong',['dead_guan_yu']),
+    A2_E10:gate(6,6,'hanzhong',['won_yiling','dead_guan_yu','dead_zhang_fei']),
+    A3_E01:gate(6,7,'hanzhong',['won_nanzhong']),A3_E02:gate(6,7,'hanzhong',['won_jieting']),
+    A3_E03:gate(6,7,'qishan'),A3_E04:gate(6,7,'qishan'),A3_E05:gate(7,8,'wuzhang'),
+    A4_E01:gate(7,10,'wuzhang'),A4_E02:gate(7,10,'wuzhang',['won_taoxi']),
+    A4_E03:gate(7,10,'wuzhang'),A4_E04:gate(7,10,'wuzhang',['won_jiange']),
+    A4_E05:gate(7,10,'wuzhang',['won_jiange']),A4_E06:gate(7,10,'wuzhang',['won_jiange'])
+  };
   T.MajorEvents = [
   {
     "id": 1,

@@ -640,6 +640,7 @@
       }
       if (!meetsRequires(evt, ss)) return { ok: false, reason: 'requires_flags_unmet' };
 
+      if(TSG.Front&&!TSG.Front.eventAllowed(gameState,evt.id))return {ok:false,reason:'campaign_gate'};
       var rule = getEventGateRule(evt.id);
       if (rule) {
         if (rule.requireBrothersOath && !meetsBrotherOathPrereq(gameState)) {

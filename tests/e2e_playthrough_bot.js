@@ -138,6 +138,8 @@ function createBotEnv() {
     'src/engine/touch.js',
     'src/engine/gamepad.js',
     'src/engine/buffs.js',
+    'src/data/sub_bosses_32.js',
+    'src/engine/front.js',
     'src/engine/battle.js',
     'src/engine/branch.js',
     'src/scenes/town.js',
@@ -519,8 +521,8 @@ function runCampaign(historical, probe) {
 
     // 3. 主线 18 座核心城池/关隘攻城战 + on_battle_open 校验 + 4 幕存读档往返
     const siegeOrder = [
-      'qingfeng', 'guangzong', 'sishui', 'hulao', 'luoyang', 'guandu',
-      'xuzhou', 'xinye', 'jiangxia', 'chibi', 'jingzhou', 'chengdu',
+      'qingfeng', 'guangzong', 'sishui', 'hulao', 'luoyang', 'xuzhou',
+      'guandu', 'xinye', 'jiangxia', 'chibi', 'jingzhou', 'chengdu',
       'hanzhong', 'qishan', 'wuzhang', 'changan', 'xuchang', 'jianye',
     ];
     const saveCheckpoints = new Set(['luoyang', 'jingzhou', 'wuzhang', 'jianye']);
@@ -532,6 +534,16 @@ function runCampaign(historical, probe) {
       const targetLv = Math.min(40, (town.recLv || 3) + 6);
       levelAndGearParty(TSG, state, targetLv);
       equipTierGear(TSG, state, targetLv);
+      function clearFront(target){
+        for(const node of TSG.SUB_BOSSES.filter(n=>n.target===target&&!state.storyState.flags[n.oneTimeFlag])){
+          if(!TSG.Front.launch(Game,node))throw Error('Cannot launch '+node.id);
+          fightCurrentBattle(TSG,Game,ctx,{label:node.id});
+          assert(state.storyState.flags[node.oneTimeFlag],node.id);
+          levelAndGearParty(TSG,state,targetLv);
+          equipTierGear(TSG,state,targetLv);
+        }
+      }
+      clearFront(tid);
       const foes = town.garrison.map((e) => TSG.createGeneral(e.id, e.lv));
       let launches = 0;
       TSG.CutscenePlayer.tryPlayBeforeSiege(town, state, opts => {
@@ -562,6 +574,7 @@ function runCampaign(historical, probe) {
 
       if (tid === 'wuzhang') {
         assert(!state.storyState.flags.ending_reached, 'Must not end before the Act 4 choice');
+        clearFront('changan');
       }
       if(probe&&probe({TSG,Game,state,tid,drain:()=>drainOverlays(Game,ctx)}))return;
       if (saveCheckpoints.has(tid)) {
@@ -625,7 +638,7 @@ function writeReport(report) {
   fs.writeFileSync(path.join(outDir, 'e2e_bot_report.json'), JSON.stringify(report,null,2)+'\n');
 }
 
-module.exports={runCampaign};
+module.exports={runCampaign,createBotEnv};
 if(require.main===module){
 const hist = runCampaign(null);
 const alt = runCampaign(hist);
