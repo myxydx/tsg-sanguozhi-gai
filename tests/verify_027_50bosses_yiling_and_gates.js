@@ -4,10 +4,10 @@ const {createBotEnv,runCampaign}=require('./e2e_playthrough_bot');
 const {TSG:T}=createBotEnv(),G=T.Game,W=T.WorldScene,F=T.Front;
 G.startNewGame();
 const s=G.state,f=s.storyState.flags;
-assert.equal(T.SUB_BOSSES.length,32);
-assert.equal(new Set(T.MAIN_ROUTE.map(n=>n.id)).size,50);
-assert.equal(new Set(T.MAIN_ROUTE.map(n=>JSON.stringify(n.mapPos))).size,50);
-assert.deepEqual(Array.from({length:10},(_,i)=>T.MAIN_ROUTE.filter(n=>n.chapterIdx===i).length),[2,2,2,7,7,9,9,6,3,3]);
+assert.equal(T.SUB_BOSSES.length,36);
+assert.equal(new Set(T.MAIN_ROUTE.map(n=>n.id)).size,54);
+assert.equal(new Set(T.MAIN_ROUTE.map(n=>JSON.stringify(n.mapPos))).size,54);
+assert.deepEqual(Array.from({length:10},(_,i)=>T.MAIN_ROUTE.filter(n=>n.chapterIdx===i).length),[2,2,3,7,5,11,11,8,2,3]);
 for(const n of T.SUB_BOSSES){
   assert(!T.TOWNS[n.id]&&T.isWalkableTile(T.getTile(n.mapPos.x,n.mapPos.y)));
   assert(n.expMult>=.40&&n.expMult<=.50&&n.templateIds.every(id=>T.GENERALS[id]));
@@ -15,6 +15,20 @@ for(const n of T.SUB_BOSSES){
 }
 const gate=(id)=>F.eventAllowed(s,id);
 assert(!gate('A1_E06_FIVE_PASSES_SLICE')&&!gate('EV_08'));
+// 旧档中已完成的合战只迁移一次。新版剑阁胜利不跳过绵竹。
+const prior=JSON.parse(JSON.stringify(s));
+Object.assign(prior.storyState.flags,{won_hanjin:true,won_wulin:true,won_wancheng:true,won_jiange:true,custom_flag:true});
+delete prior.storyState.flags.route54;
+const old=T.Save.normalize(prior);
+assert(old.storyState.flags.won_mianzhu&&old.storyState.flags.custom_flag);
+for(const key of ['hanjin','wulin','wancheng']){
+  assert(!('won_'+key in old.storyState.flags));
+  assert(!T.MAIN_ROUTE.some(n=>n.id===key||n.prerequisiteId===key));
+}
+delete old.storyState.flags.won_mianzhu;
+assert(!T.Save.normalize(old).storyState.flags.won_mianzhu);
+const order=T.MAIN_ROUTE.map(n=>n.id).join(' ');
+for(const chain of ['luoyang shouchun xuzhou','luocheng jiameng chengdu','dingjun hanshui hanzhong','qishan xingshi chencang lucheng mumen','jiange mianzhu changan','tongguan xuchang'])assert(order.includes(chain),chain);
 const hints=new Set();
 for(const n of T.MAIN_ROUTE){
   s.chapterIdx=n.chapterIdx;
@@ -22,7 +36,7 @@ for(const n of T.MAIN_ROUTE){
   assert.equal(F.next(s),n);
   assert(F.allowed(s,n)&&hint.includes(n.name)&&!hint.includes('\n'),n.id);
   hints.add(hint);
-  if(n.id==='xuzhou'){
+  if(n.id==='shouchun'){
     assert(hint.includes('东进徐州'));
     s.playerX=114;s.playerY=138;s.party[0].lv=10;
     W.enter(s);
@@ -45,6 +59,7 @@ for(const n of T.MAIN_ROUTE){
     assert.equal(called,1);
     G.startBattle=start;
   }
+  if(n.id==='mianzhu')assert(!gate('A4_E04')&&!gate('EV_11')&&!gate('EV_12'));
   if(n.id==='guandu')assert(gate('EV_08'));
   if(n.id==='maicheng_breakout')assert(!gate('A2_E08'));
   if(n.id==='wuxia_zigui'){
@@ -59,7 +74,7 @@ for(const n of T.MAIN_ROUTE){
   if(n.id==='yiling')assert(gate('A2_E10'));
   assert(!F.allowed(s,n));
 }
-assert.equal(hints.size,50);
+assert.equal(hints.size,54);
 assert(!F.next(s));
 assert(F.hint(s).length>0);
 // 在真实全流程的中间存档分叉，验证战败撤离、重复回调与挽歌队列。
@@ -109,4 +124,66 @@ for(const file of fs.readdirSync(path.join(__dirname,'../src'),{recursive:true})
   if(/\b(?:fetch|getImageData)\s*\(/.test(source)){console.warn(file);forbidden++;}
 }
 assert.equal(forbidden,0);
-console.log('PASS 10 chapters / 50 hints / 32 encounters / Luoyang / Maicheng / Yiling / FORBIDDEN_API=0');
+console.log('PASS 10 chapters / 54 hints / 36 encounters / Luoyang / Maicheng / Yiling / FORBIDDEN_API=0');
+function testPhases(T){
+  const B=T.Battle,G=T.Game,F=T.Front;
+  const check=(condition,label)=>{if(!condition)throw Error(label);};
+  G.startNewGame();
+  const state=G.state;
+  function start(id){
+    const n=T.SUB_BOSSES.find(x=>x.id===id);
+    state.party=[T.createGeneral('liubei',n.recLv),T.createGeneral('guanyu',n.recLv)];
+    state.chapterIdx=n.chapterIdx;
+    B.start(state,F.enemies(n),F.options(n,state),()=>{throw Error('提前结算 '+id);});
+    B.roundQueue=[];
+    B.msgQueue.length=0;
+    return B.enemies[0];
+  }
+  start('bianshui');
+  check(B.enemies[1].troopType==='arc','首波弓兵');
+  const order={side:'ally',unit:state.party[0],kind:'defend'};
+  B.roundQueue.push(order,{side:'enemy',unit:B.enemies[1]});
+  const sp=state.sp,turn=B.turnNum,morale=B.morale,hp=state.party[0].soldiers;
+  for(let wave=1;wave<=2;wave++){
+    B.enemies.forEach(e=>{e.soldiers=0;});
+    B.stepTurn();
+    check(B.active&&B.frontPhase.wave===wave&&B.turnNum===turn&&state.sp===sp&&B.morale===morale,'连战状态');
+    check(B.msgQueue.length===1&&B.roundQueue.length===1&&B.roundQueue[0]===order,'保留我方指令');
+    B.msgQueue.length=0;
+    if(wave===1)check(state.party[0].soldiers<hp&&B.enemies[0].name==='荥阳守将','伏兵火计');
+  }
+  check(B.enemies[1].id==='caiyang'&&B.enemies.every(e=>e.troopType==='cav'),'黄河重骑');
+  for(const half of [true,false]){
+    const yu=start('xiangfan_water'),pang=B.enemies[1];
+    check(B.terrain.id==='water'&&B.weather==='rain'&&pang.troopType==='cav','襄樊水战');
+    if(half)yu.soldiers=Math.floor(yu.maxSoldiers/2);
+    const hp=yu.soldiers;
+    if(half)B.stepTurn();
+    else {B.turnNum=2;B.stepTurn();}
+    check(B.frontPhase.flooded&&T.EventStage.current.title==='汉水暴涨','涨水演出');
+    check(yu.soldiers<hp&&yu.confused&&pang.soldiers<pang.maxSoldiers&&pang.ironStance,'动摇与死战');
+    const after=pang.soldiers;
+    F.advance(B);
+    check(pang.soldiers===after,'涨水仅触发一次');
+    pang.soldiers=1;
+    check(!B.checkResidualRout(pang,'enemy'),'庞德不溃');
+    T.EventStage.skip();
+  }
+  for(const lethal of [false,true]){
+    const m=start('nanzhong'),kills=state.stats.killsGenerals;
+    m.soldiers=lethal?0:Math.floor(m.maxSoldiers*.5);
+    B.recordDamage(m,m.maxSoldiers-m.soldiers);
+    B.stepTurn();
+    check(B.frontPhase.risen&&m.soldiers>m.maxSoldiers*.5,'孟获再起');
+    m.soldiers=0;
+    B.recordDamage(m,50);
+    B.stepTurn();
+    check(B.frontPhase.surrender&&m.soldiers===0&&state.stats.killsGenerals===kills,'孟获归附不计击杀');
+  }
+  const ma=start('jiameng');
+  ma.soldiers=Math.floor(ma.maxSoldiers*.5);
+  B.stepTurn();
+  check(B.frontPhase.surrender&&!B.aliveEnemies().length,'葭萌劝降');
+  return 'PASS 五关三波 / 汉水双触发 / 孟获再起与归附 / 葭萌劝降';
+}
+console.log(testPhases(createBotEnv().TSG));

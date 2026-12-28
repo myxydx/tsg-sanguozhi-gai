@@ -1842,6 +1842,7 @@
         var curLvRec = TSG.getTeamLevel ? TSG.getTeamLevel(this.state) : ((this.state.party && this.state.party[0]) ? this.state.party[0].lv : 1);
         var selfRec = this;
         res.recruits.forEach(function (rid) {
+          if(rid==='ma_chao')rid='machao';
           if (!rid || !TSG.GENERALS[rid]) return;
           var poolAll = (selfRec.state.party || []).concat(selfRec.state.reserves || []);
           if (poolAll.some(function (u) { return u && u.id === rid; })) return;
@@ -2017,6 +2018,10 @@
             afterEvFn();
           }
         };
+        if(hitEv.event.id==='A4_E04_JIange_YINPING_MIANZHU'&&this.state.storyState.flags.won_mianzhu){
+          // 守城对白已在绵竹开战时演出，战报后承接成都军情和原版挽歌。
+          evRes.dialogue=evRes.dialogue.slice(-1);
+        }
         var combinedLines = []
           .concat(Array.isArray(opt.aftermathLines) ? opt.aftermathLines : [])
           .concat(Array.isArray(evRes.dialogue) ? evRes.dialogue.filter(function (l) { return l && l.text; }) : []);

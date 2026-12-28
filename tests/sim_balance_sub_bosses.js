@@ -23,5 +23,5 @@ for(const difficulty of ['normal','strategist','epic']){
     console.log(difficulty,n.id,status,wins+'/'+opts.runs,metrics.avgTurns.toFixed(2),timeoutCount);
   }
 }
-console.log('normal PASS',passes+'/32','timeoutCount='+totalTimeout);
-if(passes!==32||totalTimeout)process.exitCode=1;
+console.log('normal PASS',passes+'/36','timeoutCount='+totalTimeout);
+if(passes!==36||totalTimeout)process.exitCode=1;

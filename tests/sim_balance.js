@@ -1033,6 +1033,11 @@ function runSingleBattle(env, targetInfo, difficulty, policy, opts, battleSeed) 
     steps++;
     const battle = TSG.Battle;
 
+    if (battle.phase === 'openDialogue') {
+      battle.advanceOpenDialogue();
+      continue;
+    }
+
     if (battle.phase === 'message') {
       battle.advanceMessage();
       continue;

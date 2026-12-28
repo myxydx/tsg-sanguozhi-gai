@@ -579,6 +579,7 @@
         if (hTierStart.moralePenalty) startMorale += hTierStart.moralePenalty;
       }
       this.morale = Math.max(mCfg.MIN, Math.min(mCfg.MAX, startMorale));
+      if(this.subBoss)TSG.Front.begin(this);
       // 触发统一 Buff 调度层：onBattleStart
       if (TSG.Buffs && TSG.Buffs.trigger) {
         TSG.Buffs.trigger('onBattleStart', { state: this.state, battle: this });
@@ -1274,6 +1275,12 @@
     },
 
     recordDamage: function (enemy, dmg, actor) {
+      // 保留最后一兵，交给下一行动边界处理再起或劝降，避免误记击杀。
+      if(this.subBoss&&enemy===this.enemies[0]&&enemy.soldiers<=0&&
+         ((this.subBoss.battleRule==='pacify'&&!this.frontPhase.surrender)||this.subBoss.battleRule==='persuade')){
+        enemy.soldiers=1;
+        dmg--;
+      }
       if (dmg <= 0) return;
       if (!this.isBranch && this.state && this.state.stats) {
         this.state.stats.killsSoldiers = (this.state.stats.killsSoldiers || 0) + dmg;
@@ -1481,6 +1488,7 @@
     // 1226-Debug Item 16 · 极低兵力普通敌兵溃散判定（不适用于玩家及核心攻城 Boss）
     checkResidualRout: function (attacker, side) {
       if (side !== 'enemy' || !attacker || attacker.soldiers <= 0) return false;
+      if(this.subBoss&&(attacker.id==='pangde'||this.subBoss.battleRule==='resolve'))return false;
       var maxS = Math.max(1, attacker.maxSoldiers || attacker.soldiers);
       var ratio = attacker.soldiers / maxS;
       if (attacker.soldiers > 10 && ratio > 0.035) return false;
@@ -1651,6 +1659,11 @@
       var moraleCrit = (side === 'ally' && this.morale >= mHigh) ? 0.08 : 0;
       var hubrisEnemyCrit = (side === 'enemy' && TSG.Hubris) ? (TSG.Hubris.getTier(TSG.Hubris.getValue(this.state)).enemyCritBonus || 0) : 0;
       var critChance = 0.06 + spdVal * 0.0008 + passiveCrit + moraleCrit + hubrisEnemyCrit + (side === 'ally' ? ((bonus.critBonus || 0) + (eqAtk.critBonus || 0) + (rkAtk.critBonus || 0) + dmgCtx.critBonus + (this.autoRound ? 0 : (tree.manualCrit || 0))) : 0);
+      if(this.subBoss&&side==='enemy'){
+        if(attacker.id==='pangde')critChance+=.25;
+        if(this.subBoss.battleRule==='persuade')critChance+=.15;
+        if(this.turnNum<3&&['emptyCamp','hold'].includes(this.subBoss.battleRule))raw*=.72;
+      }
       critChance = Math.max(0.01, critChance);
       var crit = Math.random() < critChance;
       if (crit) {
@@ -1999,6 +2012,7 @@
             self.spawnFloat(tp.x + 10, tp.y - 48, dblLabel + ' -' + sd2, '#C8A252');
             txt += ' 【' + dblLabel + '】追加 ' + sd2 + ' 伤害！';
           }
+          if(self.subBoss&&side==="enemy")txt+=TSG.Front.counter(self,attacker,actualTarget);
           // Task 18.6 · 大刀：受近战/普攻存活时概率防反（防御状态下概率提升，仅我方武器特效）
           if (side === 'enemy' && tWDef.counterChance && actualTarget.soldiers > 0 && attacker.soldiers > 0 && !isRanged) {
             var cProb = tWDef.counterChance + (actualTarget.defending ? (tWDef.counterDefBonus || 0) : 0);
@@ -2835,6 +2849,7 @@
     stepTurn: function () {
       this.lungeUnit = null;
       this.flashUnit = null;
+      if(this.subBoss&&TSG.Front.phase(this))return;
       if (this.aliveEnemies().length === 0) { this.handleVictory(); return; }
       if (this.aliveAllies().length === 0) { this.handleDefeat(); return; }
       // 敌方主将半血变阵（每场攻城触发 1 次）
@@ -4124,7 +4139,15 @@
 
       var trLabel = this.terrain ? this.terrain.name : '平原';
       var efLabel = (this.isSiege && this.enemyFormations && this.enemyFormations[this.enemyFormation]) ? ('·' + this.enemyFormations[this.enemyFormation].name) : '';
-      ren.drawText(ctx, (this.dungeonId ? '地宫' : (this.isSiege ? '攻城' : '野战')) + '[' + trLabel + ']' + efLabel, W - 24, 22, '#E6DEC8', 12, 'right', false);
+      var fieldLabel=this.dungeonId?'地宫':(this.isSiege?'攻城':'野战');
+      if(this.subBoss){
+        fieldLabel=this.subBoss.kind;
+        if(this.subBoss.waves)fieldLabel='五关 '+(this.frontPhase.wave+1)+'/3';
+        if(this.frontPhase.flooded)fieldLabel='汉水暴涨';
+        if(this.frontPhase.risen)fieldLabel=this.frontPhase.surrender?'心服':'再起';
+        if(this.subBoss.id==='jiangzhou'&&this.enemies.some(e=>e.soldiers>0&&e.ironStance>0))fieldLabel='死守';
+      }
+      ren.drawText(ctx, fieldLabel + '[' + trLabel + ']' + efLabel, W - 24, 22, '#E6DEC8', 12, 'right', false);
 
       var modePillX = 520;
       var modePillW = 92;

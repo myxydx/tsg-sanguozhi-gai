@@ -159,6 +159,19 @@
     return i===n-1?-180*(1-u)**3:0;
   }
   function particles(ctx,fx,w,h,t){
+    if(fx==='water'){
+      ctx.save();
+      for(let layer=0;layer<3;layer++){
+        const level=h*(1-t*.52+layer*.07);
+        ctx.fillStyle=['#b1ecffd0','#39789fda','#163954ed'][layer];
+        ctx.beginPath();
+        ctx.moveTo(0,h);
+        for(let x=0;x<=w+6;x+=6)ctx.lineTo(x,level+12*Math.sin(x*.026+layer+t*14));
+        ctx.lineTo(w,h);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
     for(let i=0;i<36;i++){
       const x=(i*139)%w,y=(i*71+t*180)%(h*.68);
       ctx.beginPath();
@@ -171,7 +184,7 @@
         ctx.stroke();
       }else{
         const smoke=fx==='smoke',petal=fx==='petals';
-        ctx.fillStyle=petal?'#f2bec1':smoke?'rgba(80,76,72,.4)':fx==='fire'?'#ff8134':'#c3a36e';
+        ctx.fillStyle=fx==='water'?'#79ceef':petal?'#f2bec1':smoke?'rgba(80,76,72,.4)':fx==='fire'?'#ff8134':'#c3a36e';
         ctx.ellipse(x+Math.sin(t*4+i)*20,petal?y:h*.7-y,smoke?26:petal?5:2,smoke?19:2,t*4+i,0,Math.PI*2);
         ctx.fill();
       }
@@ -206,6 +219,9 @@
   }
   const stage=T.EventStage={
     opening,after,story,midBattleCue,present,allowed,draw,
+    campaign(state,title,line,fx='arrows',actor=''){
+      enqueue(state,{title,fx},[{line,actor,sound:'drum',duration:2.1,move:'rush'}]);
+    },
     withdrawal(state,n){
       const fire=n.id==='yiling';
       enqueue(state,{title:n.name,fx:fire?'fire':'arrows'},[

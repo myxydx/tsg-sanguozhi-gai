@@ -312,6 +312,12 @@
       // TASK-19.3-WIRE · 旧档已故将领显式 dead_* 标志位非破坏补齐（保留原有 IF 指标与城池归属）
       if (d.storyState && d.storyState.flags && typeof d.storyState.flags === 'object') {
         var sf = d.storyState.flags;
+        // 旧版剑阁与绵竹共用一个胜场。仅首次迁移补齐，避免新版过剑阁即跳过绵竹。
+        delete sf.won_hanjin;
+        delete sf.won_wulin;
+        delete sf.won_wancheng;
+        if(!sf.route54&&sf.won_jiange)sf.won_mianzhu=true;
+        sf.route54=true;
         if (sf.a2_e05_pangtong_deceased) sf.dead_pang_tong = true;
         if (sf.a2_e08_guan_family_deceased || sf.dead_guan_family) sf.dead_guan_yu = true;
         if (sf.a2_e09_zhangfei_deceased || sf.epitaph_zhang_fei_unlocked) sf.dead_zhang_fei = true;

@@ -1258,6 +1258,8 @@
     '庞统': ['dead_pang_tong', 'a2_e05_pangtong_deceased'],
     '周瑜': ['a2_e03_zhouyu_deceased', 'dead_zhou_yu'],
     '赵云': ['dead_zhao_yun', 'epitaph_zhao_yun_unlocked'],
+    '诸葛瞻': ['dead_zhuge_zhan'],
+    '诸葛尚': ['dead_zhuge_shang','epitaph_zhuge_shang_unlocked'],
     '诸葛亮': ['dead_zhuge_liang', 'epitaph_zhuge_liang_unlocked'],
     '姜维': ['dead_jiang_wei', 'epitaph_jiang_wei_unlocked'],
     '陆抗': ['dead_lu_kang', 'epitaph_lu_kang_unlocked'],
