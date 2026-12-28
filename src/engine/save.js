@@ -408,6 +408,9 @@
       if (typeof d.prologueCompleted !== 'boolean') d.prologueCompleted = true;
       if (!d.villageQuestsDone || typeof d.villageQuestsDone !== 'object') d.villageQuestsDone = {};
       if (!d.retiredGenerals || typeof d.retiredGenerals !== 'object') d.retiredGenerals = {};
+      if (d.storyState && d.storyState.flags && d.storyState.flags.zhuge_survived) {
+        d.storyState.flags.dead_zhuge_liang = false;
+      }
       TSG.CampaignRoute?.reconcile(d);
       TSG.OfficerAge?.checkRetirements(d);
       TSG.OfficerAge?.reconcileActiveSpan(d);

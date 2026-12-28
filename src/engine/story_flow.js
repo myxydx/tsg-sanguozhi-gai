@@ -369,6 +369,10 @@
     for (var i = 0; i < pairs.length; i++) {
       var sources = pairs[i][0];
       var target = pairs[i][1];
+      if (target === 'dead_zhuge_liang' && ss.flags.zhuge_survived) {
+        ss.flags.dead_zhuge_liang = false;
+        continue;
+      }
       if (ss.hasFlag(target)) continue;
       for (var j = 0; j < sources.length; j++) {
         if (ss.hasFlag(sources[j])) {

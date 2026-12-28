@@ -355,6 +355,8 @@
       this.roguePerks = this.caveEffects;
       this.isBranch = !!opts.isBranch;
       this.isPrologueBattle = !!opts.isPrologueBattle;
+      this.isPostgameBattle = !!opts.isPostgameBattle;
+      this.postgameId = opts.postgameId || null;
       this.branchId = opts.branchId || null;
       if (this.state && TSG.Roster) {
         var partyIds = (this.state.party || []).map(function (u) { return u && u.id; });
@@ -3109,6 +3111,11 @@
     handleVictory: function () {
       if(this.subBoss)TSG.Front.withdraw(this);
       if (!this.subBoss?.holdTurns && TSG.Audio) TSG.Audio.playSFX('victory');
+      if (this.isPostgameBattle) {
+        this.pendingRecruits = [];
+        this.pushMsg('此战告捷！史册新章已成……', 'finishWin');
+        return;
+      }
       if (this.isPrologueBattle) {
         this.pendingRecruits = [];
         this.pushMsg('贪官溃逃！四方乡民闻风而聚……', 'finishWin');
@@ -3433,6 +3440,12 @@
       if (TSG.Audio) {
         if (TSG.Audio.setTempoScale) TSG.Audio.setTempoScale(1.0);
         if (TSG.Audio.setIntensity) TSG.Audio.setIntensity(0);
+      }
+      if (this.isPostgameBattle) {
+        if (this.onFinish) {
+          this.onFinish({ won: won, isPostgameBattle: true, postgameId: this.postgameId });
+        }
+        return;
       }
       if (this.isPrologueBattle) {
         if (this.onFinish) {

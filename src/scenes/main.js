@@ -1218,6 +1218,8 @@
           } else if (this.titleIdx === 2) {
             this.settingsOpen = true;
             this.settingsIdx = 0;
+          } else if (tItems[this.titleIdx] === '太康元年·晋军伐吴' && TSG.JinConquestWu) {
+            TSG.JinConquestWu.start(this);
           } else if (this.titleIdx === 3) {
             this.startModernEgg('title');
           }
@@ -1694,6 +1696,9 @@
       var items = ['开始征战（黄巾之乱）', '读取存档', '系统设置'];
       if (TSG.Save && TSG.Save.isCleared && TSG.Save.isCleared() && TSG.MODERN_GIFT_EGG) {
         items.push('武侯锦囊');
+      }
+      if (TSG.JinConquestWu && TSG.JinConquestWu.isUnlocked(this.state)) {
+        items.push('太康元年·晋军伐吴');
       }
       return items;
     },
@@ -2350,6 +2355,18 @@
     },
 
     onBattleFinish: function (result) {
+      if (result && result.isPostgameBattle) {
+        if (this._postgameBackup && this.state) {
+          this.state.party = this._postgameBackup.party;
+          this.state.reserves = this._postgameBackup.reserves;
+          this.state.strategistId = this._postgameBackup.strategistId;
+          this.state.sp = this._postgameBackup.sp;
+          this._postgameBackup = null;
+        }
+        this.goTitle();
+        if (this.toast) this.toast(result.won ? '短章通关！历史长卷已收束。' : '短章暂歇，可于标题随时再战。');
+        return;
+      }
       if (result && result.isPrologueBattle) {
         this._restorePrologueParty();
         if (TSG.PrologueCh0) {
@@ -2712,7 +2729,7 @@
         ren.drawText(ctx, '— 三 国 志 改 —', W / 2, titleY + 98, '#C8A252', 20, 'center', true);
 
         var titleItems = this.getTitleMenuItems();
-        var titleMenuH = titleItems.length === 4 ? 196 : 152;
+        var titleMenuH = 20 + titleItems.length * 44;
         ren.drawMenu(ctx, W / 2 - 160, 324, 320, titleMenuH, titleItems, this.titleIdx, {
           lineH: 44, size: 19,
         });
