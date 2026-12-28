@@ -28,6 +28,7 @@
     var hasCatalog = !!(TSG.GENERALS && Object.keys(TSG.GENERALS).length > 0);
     if (!hasCatalog) return true;
     if (TSG.GENERALS && Object.prototype.hasOwnProperty.call(TSG.GENERALS, id)) return true;
+    if (TSG.EXTRA_BATTLE_TEMPLATES && Object.prototype.hasOwnProperty.call(TSG.EXTRA_BATTLE_TEMPLATES, id)) return true;
     if (TSG.ROSTER_EXT && Object.prototype.hasOwnProperty.call(TSG.ROSTER_EXT, id)) return true;
     if (TSG.BRANCH_GUEST_TEMPLATES && Object.prototype.hasOwnProperty.call(TSG.BRANCH_GUEST_TEMPLATES, id)) return true;
     return false;

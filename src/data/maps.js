@@ -468,8 +468,8 @@
         { speaker: '刘备', text: '（凝望北地关山）旧识虽渐凋零，然贤才代兴，此志不绝。全军整备，进军祁山，会一会那位麒麟儿！' },
       ],
       garrison: [
-        { id: 'caocao', lv: 18 }, { id: 'caozhang', lv: 18 }, { id: 'xuhuang', lv: 18 },
-        { id: 'zhanghe', lv: 17 }, { id: 'guohuai', lv: 17 },
+        { id: 'caocao', lv: 15 }, { id: 'caozhang', lv: 15 }, { id: 'xuhuang', lv: 14 },
+        { id: 'zhanghe', lv: 14 }, { id: 'guohuai', lv: 13 },
       ],
     },
     qishan: {

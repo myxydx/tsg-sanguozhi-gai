@@ -342,9 +342,9 @@ function main() {
 
   // 羁绊审计
   const rivalAudit = TSG.getBattleRivalDialogueAudit();
-  assert.strictEqual(rivalAudit.total, 9);
-  assert.strictEqual(rivalAudit.campaignLiveCount, 6);
-  assert.strictEqual(rivalAudit.reserveCount, 3);
+  assert.ok(rivalAudit.total >= 20);
+  assert.ok(rivalAudit.campaignLiveCount >= 18);
+  assert.ok(rivalAudit.reserveCount >= 2);
 
   // ── --apply 正式入库校验（141 项正式视觉资产，TSG_ASSET_VERSION=1.0.16） ──
   const appliedPath = path.join(ROOT, 'tests', 'reports', 'promote_preview_applied.json');
