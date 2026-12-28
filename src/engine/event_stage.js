@@ -53,7 +53,7 @@
     current=queue.shift()||null;
     time=0;
     if(!current)return;
-    if(current.music)bgmShift(current.music);
+    if(current.music&&current.music!=='silence')bgmShift(current.music);
     if(current.sound)sfx(current.sound);
   }
   function enqueue(state,e,shots){
@@ -140,9 +140,9 @@
     }
     const e=byTown.baidi;
     if(allowed(state,'baidi')){
-      if(id.startsWith('A2_E08'))enqueue(state,e,[e.prelude]);
+      if(id.startsWith('A2_E08')&&!state.storyState?.flags?.won_maicheng_breakout)enqueue(state,e,[e.prelude]);
       if(id.startsWith('A2_E09'))enqueue(state,e,[e.open]);
-      if(id.startsWith('A2_E10'))enqueue(state,e,[e.half,e.after]);
+      if(id.startsWith('A2_E10')&&!state.storyState?.flags?.yiling_settled)enqueue(state,e,[e.half,e.after]);
     }
     if(id.startsWith('A2_E05')&&allowed(state,'chengdu'))enqueue(state,byTown.chengdu,[{line:'雒城箭落。军中为庞士元举哀。',music:'pause',duration:.6,fx:'lamp'}]);
   }
@@ -199,6 +199,7 @@
   }
   function draw(ctx,ren,w,h){
     if(!current)return;
+    if(current.music==='silence'){ctx.fillStyle='#08090e';ctx.fillRect(0,0,w,h);return;}
     T.UIHitbox?.beginFrame();
     const {cast,actor,line,move,title,fx}=current,t=Math.min(1,time/(current.duration||1.8));
     ctx.save();
@@ -227,13 +228,14 @@
     opening,after,story,midBattleCue,present,allowed,draw,
     campaign(state,n,beat){
       if(!beat)return;
-      const lines=T.Front.dialogue(state,beat);
+      const lines=T.Front.dialogue(state,beat,n);
       // 涨水旁白并入战场消息，随后保留两句武将转折。
-      if(n.key==='xiangfan_water'&&beat===n.midBattleCue&&lines[0]?.speaker==='旁白')lines.shift();
+      if(['xiangfan_water','yiling'].includes(n.key)&&beat===n.midBattleCue&&lines[0]?.speaker==='旁白')lines.shift();
       const shots=[];
-      const music=beat.bgmShift?.split('bgm_')[1];
-      if(beat.bgmShift?.includes('600ms'))shots.push({line:'',music:'pause',duration:.6});
-      const fx=n.key==='xiangfan_water'?'water':beat.sfx==='fire_whoosh'?'fire':
+      const mourning=n.holdTurns&&beat===n.postBattleBeats;
+      const music=mourning?null:beat.bgmShift?.split('bgm_')[1];
+      if(beat.bgmShift?.includes('600ms'))shots.push({line:'',music:mourning?'silence':'pause',duration:.6});
+      const fx=n.key==='maicheng_breakout'&&beat===n.midBattleCue?'arrows':n.key==='xiangfan_water'||beat.sfx==='water_flow'?'water':beat.sfx==='fire_whoosh'?'fire':
         beat.sfx==='blade_clash'?'slash':n.key==='mianzhu'?'lamp':'smoke';
       const sound={horse_neigh:'horse',blade_clash:'blade',war_drum:'drum',
         water_flow:'water',rain_heavy:'water',flood_roar:'water',fire_whoosh:'fire',mountain_wind:'wind'}[beat.sfx];
@@ -246,7 +248,7 @@
           move:beat.spriteMove||beat.shake?'rush':'',motion:beat.spriteMove,dim:Number(beat.bgDim)||.4,
           force:{light:.5,medium:1,heavy:1.6}[beat.shake]||0});
       }
-      const title=beat===n.midBattleCue&&n.key==='xiangfan_water'?'汉水暴涨':n.name;
+      const title=beat===n.midBattleCue?({xiangfan_water:'汉水暴涨',yiling:'暑夏连营烈焰'}[n.key]||n.name):n.name;
       enqueue(state,{title,fx},shots);
     },
     withdrawal(state,n){

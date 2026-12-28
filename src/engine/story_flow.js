@@ -747,7 +747,14 @@
       var res = this.triggerEvent(eventId, ss, targetAct, opts);
       if (res.ok && gameState) {
         ss.setFlag('played_event_' + eventId, true);
+        if(res.event.if_gate_eval==='ACT4_RESTORE_CHANGAN'&&['history','fantasy'].includes(gameState.campaignRoute)){
+          const alternate=gameState.campaignRoute==='fantasy';
+          ss.setFlag('if_route_unlocked',alternate);
+          ss.setFlag('if_score_met',alternate);
+          ss.setFlag('if_score_below_threshold',!alternate);
+        }
         gameState.storyState = ss.toPlain();
+        TSG.CampaignRoute?.reconcile(gameState);
         if (TSG.Save && typeof TSG.Save.save === 'function') {
           TSG.Save.save('auto', gameState);
         }

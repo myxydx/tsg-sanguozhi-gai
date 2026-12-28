@@ -745,6 +745,10 @@
       if (npc.kind === 'recruit_zhangfei' || npc.kind === 'recruit_guanyu') {
         var selfRec = this;
         var gidRec = npc.generalId;
+        if(TSG.CampaignRoute?.retired(this.state,gidRec)){
+          this.playDialog([{speaker:'乡人',text:'故人已去，乡里仍念他的恩义。'}]);
+          return;
+        }
         var dLines = gidRec === 'zhangfei'
           ? (TSG.RECRUIT_ZHANGFEI_DIALOG || [{ speaker: '张飞', text: '俺愿随大哥起事！' }])
           : (TSG.RECRUIT_GUANYU_DIALOG || [{ speaker: '关羽', text: '关某愿随玄德兄同行！' }]);

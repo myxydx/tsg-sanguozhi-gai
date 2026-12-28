@@ -405,6 +405,7 @@
         d.playerX = home.x;
         d.playerY = home.y + 1;
       }
+      TSG.CampaignRoute?.reconcile(d);
       return d;
     },
 
@@ -468,6 +469,7 @@
         return {
           savedAt: parsed.savedAt || '',
           factionName: TSG.PROTAGONIST.name,
+          campaignRoute:d.campaignRoute,
           chapterNum: ch.num,
           chapterYear: ch.year,
           chapterTitle: ch.title,

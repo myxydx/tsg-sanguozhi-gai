@@ -624,4 +624,215 @@
       postBattleBeats:{"lines":[["旁白","绵竹血战既终，残阳映照蜀道。成都与关中之命数，已悬于最后抉择。"]],"bgmShift":"fade_out_600ms -> bgm_epitaph"}
     }
   };
+  // TASK-25 制作人剧本 v1.0，复用 TASK-24 发言人及缺席回退结构。
+  Object.assign(T.CampaignDirecting,{
+    baima_ferry:{
+      prelude:{"lines":[["旁白","白马津外旌旗蔽日，河北重骑连破曹军前锋，阵前无人敢应。"],["颜良","曹营诸将，竟无一人敢出阵接某三合？"]],"bgDim":"0.4","sfx":"horse_neigh","spriteMove":"yanliang -> right_advance"},
+      openingCue:{"lines":[["关羽","观尔标首，如插标卖首耳——看刀！","大将","河北重骑势急，稳住前阵迎击！"],["颜良","来将何人，竟敢单骑冲阵！"]]},
+      threshold:0.5,
+      turn:0,
+      midBattleCue:{"lines":[["颜良","阵势被冲散了……护卫中军，不可后退！"]],"shake":"heavy","sfx":"blade_clash","spriteMove":"yanliang -> knockback"},
+      postBattleBeats:{"lines":[["旁白","白马之围既解，颜良阵亡。然黄河对岸，袁军主力正沿延津南压。"]],"bgmShift":"fade_out_600ms -> bgm_world"}
+    },
+    yanjin_south:{
+      prelude:{"lines":[["旁白","延津南岸辎重散落，河北骑兵见利争抢，阵型渐乱。"],["文丑","颜良既殁，今日必踏平延津南岸以雪前耻！"]],"bgDim":"0.35","sfx":"war_drum","spriteMove":"wenchou -> right_charge"},
+      openingCue:{"lines":[["文丑","弓骑齐射，莫放一人渡河！"],["大将","敌骑贪重阵乱，借高坡列盾反击！"]]},
+      threshold:0.5,
+      turn:3,
+      midBattleCue:{"lines":[["文丑","辎重是饵？全军速收阵脚，防其两翼包抄！"]],"shake":"medium","sfx":"horse_neigh"},
+      postBattleBeats:{"lines":[["旁白","延津一战再折河北名将，袁军士气受挫，官渡决战已近在咫尺。"]]}
+    },
+    bowang_slope:{
+      prelude:{"lines":[["旁白","博望山道狭窄，两侧枯草丛生。曹军先锋长驱直入。"],["李典","狭道草深，前军不可轻进，恐有伏兵。"],["夏侯惇","刘备势孤，正该一鼓作气踏平新野！"]],"bgDim":"0.45","sfx":"mountain_wind","spriteMove":"xiahoudun -> right_advance"},
+      openingCue:{"lines":[["夏侯惇","装神弄鬼！冲过这道山坡便是平川！"],["赵云","伏兵已成合围，请将军留步！","大将","狭道已封，截击曹军先锋！"]]},
+      threshold:0.55,
+      turn:2,
+      midBattleCue:{"lines":[["旁白","坡顶烈焰骤起，烟尘封死狭道，曹军前队自相拥挤。"],["李典","果然中伏！后军急开退路，接应元让撤离！"]],"bgDim":"0.5","sfx":"fire_whoosh","shake":"medium","spriteMove":"enemy_all -> knockback"},
+      postBattleBeats:{"lines":[["旁白","博望一胜稍解新野燃眉之急，然曹军大部仍在许都整备南下。"]]}
+    },
+    xinye_outpost:{
+      prelude:{"lines":[["旁白","曹仁遣河北降将吕旷、吕翔为先锋，抵近新野外围试探虚实。"],["吕旷","曹将军命我兄弟先探虚实，破此哨寨，头功便归我等！"]],"bgDim":"0.35","sfx":"war_drum","spriteMove":"lvkuang -> right_enter"},
+      openingCue:{"lines":[["吕翔","新野兵微，随我冲垮前营！"],["大将","先锋轻进，稳守迎击，挫其锐气！"]]},
+      threshold:0.5,
+      turn:0,
+      cueTarget:"any",
+      midBattleCue:{"lines":[["吕旷","不可恋战，速发信号请曹仁主力接应！"]],"shake":"light","sfx":"blade_clash"},
+      postBattleBeats:{"lines":[["旁白","前哨既破，曹仁中军已逼近新野城下，硬仗就在眼前。"]]}
+    },
+    changban_rearguard:{
+      prelude:{"lines":[["旁白","虎豹骑一日一夜急行三百里，当阳长坂尘烟蔽空，随行百姓踉跄南行。"],["曹纯","追上了！虎豹骑全速突击，截断刘备后队！"]],"bgDim":"0.5","sfx":"horse_neigh","spriteMove":"caochun -> right_charge"},
+      openingCue:{"lines":[["张飞","百姓还在渡桥！谁敢过此一步，先问俺手中长矛！","大将","死守桥头，护住随行百姓！"],["曹纯","区区断后残部，也想挡我五千虎豹骑？"]]},
+      threshold:0.55,
+      turn:2,
+      midBattleCue:{"lines":[["赵云","幼主与甘夫人已脱险，我军稳住桥头，切勿散阵！","大将","桥南百姓已散入林中，坚持住！"],["曹休","桥后尘土飞扬，恐有重伏，不可冒进！"]],"bgDim":"0.4","sfx":"war_drum","shake":"heavy","spriteMove":"zhaoyun -> center_advance"},
+      postBattleBeats:{"lines":[["旁白","断桥阻骑，余众辗转南奔夏口。汉水南岸，江夏已在望中。"]],"bgmShift":"fade_out_600ms -> bgm_world"}
+    },
+    fankou_navy:{
+      prelude:{"lines":[["旁白","江雾弥漫，荆州水军沿樊口列舰封江，楼船高耸。"],["张允","江面宽阔，北军虽众，终究要靠我荆州水师定鼎！"]],"bgDim":"0.4","sfx":"water_flow","spriteMove":"zhangyun -> right_enter"},
+      openingCue:{"lines":[["张允","艨艟合围，莫令一艘轻舟冲过樊口！"],["大将","水战借风势而行，以轻舟切其侧翼！"]]},
+      threshold:0.5,
+      turn:0,
+      midBattleCue:{"lines":[["张允","船队首尾难顾……快收拢斗舰，守住主航道！"]],"shake":"medium","sfx":"water_flow"},
+      postBattleBeats:{"lines":[["旁白","樊口水哨告破，大江航道已开，赤壁水寨近在咫尺。"]]}
+    },
+    huarong_pursuit:{
+      prelude:{"lines":[["旁白","赤壁烟焰未息，华容泥道泥泞难行。曹军败卒负草填泥，乐进率精骑断后。"],["乐进","丞相尚未出谷，我等便死战于此，寸步不退！"]],"bgDim":"0.5","sfx":"rain_heavy","spriteMove":"yuejin -> right_hold"},
+      openingCue:{"lines":[["大将","曹军败势已成，截住断后骑兵！"],["乐进","纵是残师，也要让尔等崩掉门牙！"]]},
+      threshold:0.5,
+      turn:0,
+      midBattleCue:{"lines":[["乐进","后队已过泥淖，交替掩护北撤！"]],"shake":"light","sfx":"horse_neigh"},
+      postBattleBeats:{"lines":[["旁白","曹操脱身北还，荆襄大势已变。南收江南四郡，正当其时。"]],"bgmShift":"fade_out_600ms -> bgm_world"}
+    },
+    lingling_road:{
+      prelude:{"lines":[["旁白","荆南四郡初闻赤壁胜讯，零陵太守刘度犹据隘口观望。"],["刘度","荆州易主未定，我零陵郡兵岂能不战而降？"]],"bgDim":"0.35","sfx":"war_drum","spriteMove":"liudu -> right_hold"},
+      openingCue:{"lines":[["大将","大势已明，开城安民方为上策！"],["刘度","先过我郡兵防线再谈归附！"]]},
+      threshold:0.5,
+      turn:0,
+      midBattleCue:{"lines":[["刘度","郡中粮草难支久战……稳住后阵！"]],"shake":"light"},
+      postBattleBeats:{"lines":[["旁白","零陵归附，百姓照常耕作，南路军资始有依托。"]]}
+    },
+    guiyang_wuling_road:{
+      prelude:{"lines":[["旁白","武陵金旋与桂阳赵范合兵山道，意图互为犄角。"],["金旋","刘玄德兵力有限，两郡合守，未必不能拒之于外！"]],"bgDim":"0.35","sfx":"war_drum","spriteMove":"jinxuan -> right_enter"},
+      openingCue:{"lines":[["赵范","莫逞血气，先看对方兵势如何。"],["大将","两郡离心，先破前锋，其阵自解！"]]},
+      threshold:0.5,
+      turn:0,
+      cueTarget:"any",
+      midBattleCue:{"lines":[["金旋","桂阳军为何后退？莫要自乱阵脚！"]],"shake":"light"},
+      postBattleBeats:{"lines":[["旁白","武陵、桂阳相继平定，荆南仅余长沙一郡。"]]}
+    },
+    changsha_outer:{
+      prelude:{"lines":[["旁白","长沙城外箭楼林立，中郎将黄忠白须挽弓，立于阵前。"],["韩玄","城外便是刘备兵马，黄忠、魏延，还不迎敌！"]],"bgDim":"0.4","sfx":"war_drum","spriteMove":"huangzhong -> right_advance"},
+      openingCue:{"lines":[["黄忠","老夫食荆州禄，今日奉命出战，请赐教！"],["关羽","老将军箭法沉稳，某正欲领教！","大将","阵前老将弓马娴熟，切勿轻敌！"]]},
+      threshold:0.5,
+      turn:0,
+      cueTarget:1,
+      midBattleCue:{"lines":[["魏延","韩玄刻薄寡恩，城中百姓早已怨声载道，何苦为他死战！"],["黄忠","军令在身，终需有个交代……"]],"bgDim":"0.35","sfx":"blade_clash","shake":"medium"},
+      postBattleBeats:{"lines":[["旁白","长沙开城，黄忠、魏延归附，荆南四郡至此全定。"]],"bgmShift":"fade_out_600ms -> bgm_world"}
+    },
+    fushui_pass:{
+      prelude:{"lines":[["旁白","益州门户涪水关地势险峻，守将杨怀、高沛早已严阵以待。"],["杨怀","客军久驻葭萌，今既反戈，休想越过涪水半步！"]],"bgDim":"0.45","sfx":"mountain_wind","spriteMove":"yanghuai -> right_hold"},
+      openingCue:{"lines":[["高沛","依托关墙箭石，耗死来军！"],["庞统","速取涪水关，成都方无回旋之机！","大将","抢占关口，不可在险隘久耗！"]]},
+      threshold:0.5,
+      turn:0,
+      midBattleCue:{"lines":[["杨怀","关门吃紧！快向雒城求援！"]],"shake":"medium","sfx":"war_drum"},
+      postBattleBeats:{"lines":[["旁白","涪水关既下，入蜀北门洞开，前锋直指雒城。"]]}
+    },
+    luocheng_outer:{
+      prelude:{"lines":[["旁白","雒城扼守成都咽喉，益州名将张任率强弩伏于山道两侧。"],["张任","益州虽弱，亦有死节之士。今日便叫尔等折戟雒城！"]],"bgDim":"0.5","sfx":"mountain_wind","spriteMove":"zhangren -> right_enter"},
+      openingCue:{"lines":[["庞统","此城一破，益州大局便定——进兵！","大将","山道强弩密集，结盾缓进！"],["张任","弓弩手准备——放箭！"]]},
+      threshold:0.5,
+      turn:0,
+      cueTarget:"any",
+      midBattleCue:{"lines":[["张任","蜀中老臣宁死不屈，绝不负刘季玉所托！"]],"bgDim":"0.45","sfx":"blade_clash","shake":"heavy"},
+      postBattleBeats:{"lines":[["旁白","雒城苦战经年终克，然流矢无情，军师庞统陨于阵前。益州之路，代价沉重。"]],"bgmShift":"fade_out_600ms -> bgm_epitaph"}
+    },
+    maicheng_breakout:{
+      prelude:{"lines":[["旁白","建安二十四年冬，白衣渡江袭取江陵，士卒家眷尽落吴手，军心瓦解。麦城孤悬，外无救兵。"],["吕蒙","关将军威震华夏，然大势已去，江陵家眷皆安，何不早作决断？"],["关羽","某与兄长起于微末，义在终始，岂能向背盟之人屈膝！","关平","麦城粮尽，唯有向西突围！"]],"bgDim":"0.65","bgmShift":"fade_out_600ms -> bgm_boss","sfx":"mountain_wind","spriteMove":"lumeng -> right_enter"},
+      openingCue:{"lines":[["潘璋","临沮小道已设重围，今日必留关羽于此！"],["关羽","平儿随我杀出重围，往益州去！","大将","杀开血路，不可被合围！"]]},
+      threshold:0.55,
+      turn:3,
+      cueTarget:"any",
+      midBattleCue:{"lines":[["朱然","东吴三路合围已成，断其西行去路！"],["关羽","马疲卒少，犹当死战——决不苟活！"]],"bgDim":"0.6","sfx":"war_drum","shake":"heavy","spriteMove":"zhuran -> right_advance"},
+      postBattleBeats:{"lines":[["旁白","临沮寒风骤紧，残旗折断于荒道。荆州十载经营，一夕倾覆。"]],"bgDim":"0.8","bgmShift":"fade_out_600ms -> bgm_epitaph"}
+    },
+    dangqu_pass:{
+      prelude:{"lines":[["旁白","张郃率军南下巴西，与蜀军相持于宕渠山道五十余日，步步紧逼。"],["张郃","蜀道虽险，某已察明地形。待其粮尽，巴西自下。"]],"bgDim":"0.4","sfx":"mountain_wind","spriteMove":"zhanghe -> right_enter"},
+      openingCue:{"lines":[["张飞","相持五十天也够了！俺从山间小道绕过来了，看矛！","大将","绕道奇袭张郃中军，截断其首尾！"],["张郃","山道狭窄，首尾不能相救——稳住中军！"]]},
+      threshold:0.5,
+      turn:0,
+      midBattleCue:{"lines":[["张郃","骑兵施展不开……弃马走小道退回南郑！"]],"shake":"medium","sfx":"blade_clash"},
+      postBattleBeats:{"lines":[["旁白","宕渠大捷稳固巴蜀东门，北取汉中之势已成。"]]}
+    },
+    dingjunshan:{
+      prelude:{"lines":[["旁白","建安二十四年春，夏侯渊亲率轻兵于定军山南修补鹿角。法正登高望之，举旗示意战机已至。"],["法正","敌帅轻出修垒，居高击之，一战可定汉中！","大将","夏侯渊阵脚未稳，居高突袭！"]],"bgDim":"0.45","sfx":"war_drum","spriteMove":"xiahouyuan -> right_advance"},
+      openingCue:{"lines":[["黄忠","鼓声震天！随老夫冲下山坡，直取夏侯渊！","大将","乘势下压，直击敌军主帅！"],["夏侯渊","蜀军居高扑来——迎敌，不可退后一步！"]]},
+      threshold:0.5,
+      turn:0,
+      midBattleCue:{"lines":[["郭淮","征西将军危矣！各营速向山麓收拢！"],["黄忠","今日定军山，便是汉中定鼎之时！"]],"bgDim":"0.4","sfx":"blade_clash","shake":"heavy","spriteMove":"xiahouyuan -> knockback"},
+      postBattleBeats:{"lines":[["旁白","夏侯渊阵亡，曹军西线震动，郭淮收拢残部推举张郃稳阵。汉中决战已入终章。"]],"bgmShift":"fade_out_600ms -> bgm_world"}
+    },
+    wuxia_zigui:{
+      prelude:{"lines":[["旁白","章武元年，汉军沿江东下，巫峡水急滩险。吴将孙桓依峡口筑垒阻截。"],["孙桓","蜀军顺流势急，然峡道逼仄，死守此口便可拖住其先锋！"]],"bgDim":"0.45","sfx":"water_flow","spriteMove":"sunhuan -> right_hold"},
+      openingCue:{"lines":[["刘备","云长、益德之恨未消，此行誓破东吴前阵！","大将","峡口已近，强攻吴军水陆前哨！"],["孙桓","休想轻易出峡——弓弩齐发！"]]},
+      threshold:0.5,
+      turn:0,
+      midBattleCue:{"lines":[["孙桓","峡口难支，速退夷道固守，静候陆大都督军令！"]],"shake":"light","sfx":"war_drum"},
+      postBattleBeats:{"lines":[["旁白","巫峡、秭归相继告破，汉军顺江东进，连营直抵猇亭。"]]}
+    },
+    xiaoting_outpost:{
+      prelude:{"lines":[["旁白","暑夏将至，汉军深入夷陵数百里，军资转运日渐吃紧。吴军坚壁不出，唯于猇亭设伏牵制。"],["徐盛","陆都督令我等只守不追，消耗蜀军锐气！"]],"bgDim":"0.45","sfx":"mountain_wind","spriteMove":"xusheng -> right_enter"},
+      openingCue:{"lines":[["潘璋","汉军连营绵延山林，先截其前哨粮道！"],["大将","吴军拒不决战，破其营垒，逼陆逊出阵！"]]},
+      threshold:0.5,
+      turn:0,
+      cueTarget:"any",
+      midBattleCue:{"lines":[["徐盛","蜀军已入林木避暑，退回大营，时机快到了！"]],"shake":"medium","sfx":"blade_clash"},
+      postBattleBeats:{"lines":[["旁白","猇亭前哨虽克，然盛夏酷热，汉军移营密林避暑，危机已伏于林间。"]]}
+    },
+    yiling:{
+      prelude:{"lines":[["旁白","章武二年闰六月，酷暑干风。汉军连营七百里皆倚林木，相持半年，士卒疲惫。"],["陆逊","持重半载，等的就是今日风起。诸将各持茅草，直冲汉军连营！"],["刘备","陆逊果然出兵了——各营相互照应，稳住防线！","大将","吴军全线反攻，护住中军大营！"]],"bgDim":"0.6","bgmShift":"fade_out_600ms -> bgm_boss","sfx":"mountain_wind","spriteMove":"luxun -> right_enter"},
+      openingCue:{"lines":[["陆逊","四十余营首尾难顾，今夜便定江东百年安宁！"],["傅肜","吴军势猛，死守营门，护陛下西撤！"]]},
+      threshold:0.55,
+      turn:3,
+      midBattleCue:{"lines":[["旁白","东南风骤起，四十余座林间营盘同时燃起烈焰，烟尘遮蔽江岸，各营联络尽断！"],["朱然","截断上游退路，合围马鞍山！"],["刘备","朕为陆逊所折辱，岂非天耶……弃舟步行，退守白帝城！"]],"bgDim":"0.55","sfx":"fire_whoosh","shake":"heavy","spriteMove":"ally_all -> knockback"},
+      postBattleBeats:{"lines":[["旁白","傅肜断后力战殉国，汉军精锐折损殆尽，退保永安白帝城。荆益十年积蓄，一朝散尽。"]],"bgDim":"0.75","bgmShift":"fade_out_600ms -> bgm_epitaph"}
+    },
+    jieting_pass:{
+      prelude:{"lines":[["旁白","建兴六年首出祁山，南安、天水、安定三郡响应。张郃星夜驰援街亭，直扑蜀军前锋。"],["王平","舍水上山乃兵家大忌！若汲道被断，全军立溃！","大将","山上无水，须抢占当道水源！"],["张郃","蜀军竟弃道登山？传令围山绝水，不战自破！"]],"bgDim":"0.45","sfx":"mountain_wind","spriteMove":"zhanghe -> right_advance"},
+      openingCue:{"lines":[["张郃","断其水道，全军压上！"],["王平","千人鸣鼓自持，稳住阵脚，绝不可溃！","大将","死守山脚汲道，杀出一条生路！"]]},
+      threshold:0.55,
+      turn:3,
+      midBattleCue:{"lines":[["费曜","蜀军偏师擂鼓不动，恐有后援，莫要轻逼！"]],"shake":"medium","sfx":"war_drum"},
+      postBattleBeats:{"lines":[["旁白","街亭既失，前军进退失据。诸葛亮挥泪依法斩马谡，引咎自贬三等，拔擢王平。"]],"bgmShift":"fade_out_600ms -> bgm_chronicle"}
+    },
+    chencang_siege:{
+      prelude:{"lines":[["旁白","建兴六年冬，汉军出散关围陈仓。魏将郝昭城中守兵仅千余人，却早已筑好重墙暗壕。"],["郝昭","魏家法度卿所知也，我受国恩，门户亦重，唯有死守而已！"]],"bgDim":"0.45","sfx":"war_drum","spriteMove":"haozhao -> right_hold"},
+      openingCue:{"lines":[["诸葛亮","陈仓城小而坚，郝昭善守，须防其反制器械。","大将","城头箭石密集，稳步强攻！"],["郝昭","火箭焚梯，石磨砸车——放箭！"]]},
+      threshold:0.5,
+      turn:3,
+      midBattleCue:{"lines":[["郝昭","纵使城垣崩缺，重墙犹在，休想二十日内踏入半步！"]],"bgDim":"0.35","sfx":"blade_clash","shake":"medium"},
+      postBattleBeats:{"lines":[["旁白","昼夜相攻二十余日，陈仓壁垒终被撼动，然关中援军已近，运粮日艰。"]]}
+    },
+    mumen_ambush:{
+      prelude:{"lines":[["旁白","建兴九年夏，蜀军粮尽退兵。张郃曾谏“归军勿追”，司马懿不听，强令急追至木门峡道。"],["张郃","两侧山崖幽深，恐有伏弩……军令难违，各部戒备！"]],"bgDim":"0.5","sfx":"mountain_wind","spriteMove":"zhanghe -> right_charge"},
+      openingCue:{"lines":[["诸葛亮","仲达强遣张郃追击，正入我伏弩射程——放箭！","大将","魏军已入木门伏击圈，齐射！"],["张郃","果然中伏！结盾冲出峡谷！"]]},
+      threshold:0.5,
+      turn:0,
+      midBattleCue:{"lines":[["张郃","膝中飞矢……一世巧变，竟折于此道！"]],"bgDim":"0.45","sfx":"blade_clash","shake":"heavy","spriteMove":"zhanghe -> knockback"},
+      postBattleBeats:{"lines":[["旁白","魏名将张郃阵亡木门道，曹魏西线震惧。然汉军粮尽之困，犹待五丈原终局一决。"]],"bgmShift":"fade_out_600ms -> bgm_chronicle"}
+    },
+    taoxi_dangu:{
+      prelude:{"lines":[["旁白","延熙末年，姜维率军屡出陇右。洮西大捷之后，邓艾星夜布防段谷，截击蜀军粮道。"],["张翼","洮西既胜，可以止矣；连年劳师，百姓疲惫，不宜再进！","大将","陇右山道险峻，须防邓艾奇兵！"],["姜维","丞相遗志未竟，若今日退缩，后世更无出秦川之机！"]],"bgDim":"0.45","sfx":"mountain_wind","spriteMove":"dengai -> right_enter"},
+      openingCue:{"lines":[["邓艾","姜伯约孤军失期，段谷伏兵已成，破阵就在今日！"],["姜维","邓士载果非常人——全军突围，莫乱阵脚！","大将","敌军包抄甚急，奋力迎击！"]]},
+      threshold:0.5,
+      turn:3,
+      cueTarget:1,
+      midBattleCue:{"lines":[["邓艾","蜀军虽疲犹悍，合围两翼，压垮其士气！"]],"shake":"heavy","sfx":"war_drum"},
+      postBattleBeats:{"lines":[["旁白","陇右拉锯多年，蜀中民力已至极限。剑阁与阴平的风声，已在北方渐起。"]]}
+    },
+    tongguan_east:{
+      prelude:{"lines":[["旁白","关中东出，潼关峭壁千仞。陈泰依托关城与骑兵反击阵线，扼守中原西大门。"],["陈泰","蜀军竟能东出关中？守住潼关东口，洛阳许昌方无后患！"]],"bgDim":"0.4","sfx":"war_drum","spriteMove":"chentai -> right_hold"},
+      openingCue:{"lines":[["徐质","重骑突阵，先挫来军锐气！"],["大将","关口地狭，稳守反击，破开东进中原之门！"]]},
+      threshold:0.5,
+      turn:0,
+      midBattleCue:{"lines":[["陈泰","关隘难守，步骑交替后撤，回防许昌！"]],"shake":"medium","sfx":"horse_neigh"},
+      postBattleBeats:{"lines":[["旁白","潼关东口已开，中原平川一望无际，许昌大营近在眼前。"]]}
+    },
+    xiling_gorge:{
+      prelude:{"lines":[["旁白","三峡东口，江流湍急。东吴上游重镇西陵铁锁横江，步协与陆抗前军水陆联防。"],["步协","西陵乃江东上游门户，绝不容敌舰顺流东下！"]],"bgDim":"0.45","sfx":"water_flow","spriteMove":"lukang -> right_enter"},
+      openingCue:{"lines":[["大将","铁锁横江，水陆并进，先破西陵岸防！"],["步协","战船列阵，死守峡口！"]]},
+      threshold:0.5,
+      turn:0,
+      midBattleCue:{"lines":[["陆抗","（传令）前阵已耗尽来军锐气，有序收拢，退守下游防线。"]],"shake":"medium","sfx":"water_flow"},
+      postBattleBeats:{"lines":[["旁白","西陵峡口既破，长江中下游水道洞开，石头城遥遥在望。"]]}
+    },
+    shitoucheng_outer:{
+      prelude:{"lines":[["旁白","建业石头城依山临江，四朝老将丁奉与江陵守将朱然联手镇守外郭。"],["丁奉","老夫历仕四朝，雪中短兵犹敢破魏，今日岂畏强敌！"],["朱然","昔守江陵六月未失寸土，石头城外郭，便请来试！"]],"bgDim":"0.5","sfx":"war_drum","spriteMove":"dingfeng -> right_advance"},
+      openingCue:{"lines":[["丁奉","卸甲持短兵，随老夫冲阵！"],["大将","东吴双宿将守关，严整阵型，全力破城！"]]},
+      threshold:0.5,
+      turn:0,
+      cueTarget:"any",
+      midBattleCue:{"lines":[["朱然","稳住城郭防线，绝不让行宫受惊！"]],"bgDim":"0.4","sfx":"blade_clash","shake":"heavy"},
+      postBattleBeats:{"lines":[["旁白","石头城外郭终破。百年乱世的最后一战，已在建业归晋行宫前展开。"]],"bgmShift":"fade_out_600ms -> bgm_chronicle"}
+    }
+  });
 })(window.TSG);

@@ -218,7 +218,7 @@
     startOpenDialogue: function (beats, meta) {
       if (!Array.isArray(beats) || beats.length === 0) return false;
       var inBranch = !!(TSG.Branch && TSG.Branch.active);
-      var srcBeats = (!inBranch && TSG.sanitizeDialogLines && this.state)
+      var srcBeats = (!this.subBoss && !inBranch && TSG.sanitizeDialogLines && this.state)
         ? TSG.sanitizeDialogLines(beats, this.state)
         : beats;
       this.openDialogueQueue = srcBeats.map(function (b) {
@@ -3105,7 +3105,7 @@
 
     handleVictory: function () {
       if(this.subBoss)TSG.Front.withdraw(this);
-      if (TSG.Audio) TSG.Audio.playSFX('victory');
+      if (!this.subBoss?.holdTurns && TSG.Audio) TSG.Audio.playSFX('victory');
       if (this.isBranch) {
         // P3-1 · 支线战斗严格隔离：不计主线经验、金币、骄心、负伤、劝降与成就
         this.pendingRecruits = [];
@@ -3277,7 +3277,7 @@
       (this.state.reserves || []).forEach(function (g) { ownedIds[g.id] = true; });
       this.pendingRecruits = [];
       this.enemies.forEach(function (e) {
-        if (e.recruitable && !ownedIds[e.id] && !self.pendingRecruits.some(function (x) { return x.id === e.id; })) {
+        if (e.recruitable && !TSG.CampaignRoute?.retired(self.state,e.id) && !ownedIds[e.id] && !self.pendingRecruits.some(function (x) { return x.id === e.id; })) {
           self.pendingRecruits.push(e);
         }
       });
@@ -3326,7 +3326,7 @@
       var levelMsg = null;
       var levelUpSummary = null;
       if (leveled.length > 0) {
-        if (TSG.Audio) TSG.Audio.playSFX('levelUp');
+        if (!this.subBoss?.holdTurns && TSG.Audio) TSG.Audio.playSFX('levelUp');
         var newMaxSpLv = TSG.getMaxSP ? TSG.getMaxSP(this.getStrategist(), this.state) : oldMaxSpLv;
         var spMaxGain = Math.max(0, newMaxSpLv - oldMaxSpLv);
         levelMsg = '【升级结算】' + leveled.slice(0, 4).join('、') + '！' + (leveledEntries.length > 0 ? '全员兵力回满、策略+5' : '兵力已回满') + (spPts > 0 ? ('、军略点+' + spPts) : '');
@@ -3341,7 +3341,7 @@
       var newAch = TSG.checkAchievements ? TSG.checkAchievements(this.state) : [];
       var nextAfterWin = this.pendingRecruits.length > 0 ? 'recruit' : 'finishWin';
       if (levelMsg && newAch.length > 0) {
-        if (TSG.Audio) TSG.Audio.playSFX('achievement');
+        if (!this.subBoss?.holdTurns && TSG.Audio) TSG.Audio.playSFX('achievement');
         this.pushMsg(summary, null);
         this.pushMsg(levelMsg, null, null, { levelUpSummary: levelUpSummary });
         this.pushMsg('成就达成「' + newAch.map(function (a) { return a.name; }).join('、') + '」！', nextAfterWin);

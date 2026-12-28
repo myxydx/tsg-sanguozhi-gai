@@ -31,7 +31,7 @@ assert(!T.Save.normalize(old).storyState.flags.won_mianzhu);
 const order=T.MAIN_ROUTE.map(n=>n.key).join(' ');
 for(const chain of ['luoyang shouchun xuzhou','luocheng jiameng chengdu','dingjun hanshui hanzhong','qishan xingshi chencang lucheng mumen','jiange mianzhu changan','tongguan xuchang'])assert(order.includes(chain),chain);
 const scripted=T.SUB_BOSSES.filter(n=>T.CampaignDirecting[n.id]);
-assert.equal(scripted.length,11);
+assert.equal(scripted.length,36);
 for(const n of scripted){
   assert(n.openingCue.lines.length<=2&&n.postBattleBeats.lines.length);
   const absent={...s,party:[],reserves:[],storyState:{flags:{dead_guan_yu:true,dead_zhang_fei:true,dead_zhuge_liang:true,dead_liu_bei:true,dead_zhao_yun:true,dead_jiang_wei:true}}};
@@ -60,11 +60,11 @@ for(const n of T.MAIN_ROUTE){
     for(let x=104;x<=124;x++)for(let y=128;y<=148;y++)assert(T.getZoneAt(x,y).lvRange[0]<20);
     assert(!gate('EV_08'));
   }
-  if(n.id==='baima'){
+  if(n.key==='baima'){
     assert(!gate('A1_E06')&&!gate('EV_08'));
-    assert(!F.options(n,s).introText.includes('关羽'));
+    assert(!F.options(n,s).openDialogue.some(l=>l.speaker==='关羽'));
     s.party.push(T.createGeneral('guanyu',13));
-    assert(F.options(n,s).introText.includes('关羽'));
+    assert(F.options(n,s).openDialogue.some(l=>l.speaker==='关羽'));
     W.enter(s); W.toX=n.mapPos.x;W.toY=n.mapPos.y;
     const start=G.startBattle;
     let called=0;

@@ -40,7 +40,7 @@
     showMinimap: false,
     eraBriefExpanded: false,
 
-    enter: function (gameState) {
+    enter: function (gameState, silent) {
       if (TSG.Branch && TSG.Branch.recoverIfCorrupted) {
         TSG.Branch.recoverIfCorrupted(gameState);
       }
@@ -67,7 +67,7 @@
           dir: this.dir || 'down',
         });
       }
-      if (TSG.Audio) TSG.Audio.playBGM('world');
+      if (!silent && TSG.Audio) TSG.Audio.playBGM('world');
     },
 
     triggerStoryFlowAtTown: function (townId, afterFn) {

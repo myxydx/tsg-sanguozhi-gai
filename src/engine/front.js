@@ -124,17 +124,22 @@
       return g;
     });
   }
-  const allies={关羽:'guanyu',张飞:'zhangfei',诸葛亮:'zhugeliang',赵云:'zhaoyun',刘备:'liubei',姜维:'jiangwei',王平:'wangping'};
-  function dialogue(s,beat){
+  const allies={庞统:'pangtong',法正:'fazheng',傅肜:'furong',张翼:'zhangyi',关平:'guanping',关羽:'guanyu',张飞:'zhangfei',诸葛亮:'zhugeliang',赵云:'zhaoyun',刘备:'liubei',姜维:'jiangwei',王平:'wangping'};
+  function dialogue(s,beat,n){
     const lines=[];
     for(let [speaker,text,fallback,alt] of beat.lines){
-      const id=allies[speaker];
+      const opponent=n?.enemyNames.includes(speaker);
+      const id=opponent?null:(speaker==='黄忠'?'huangzhong':allies[speaker]);
       const dead=T.isSpeakerDeceased?.(speaker,s)||flags(s)['dead_'+id]||
         (speaker==='王平'&&flags(s).dead_wang_ping)||(speaker==='马超'&&flags(s).dead_ma_chao);
       const missing=id&&!s.party.some(g=>g.id===id);
       if(dead||missing){
-        if(!dead&&speaker==='王平')speaker='友军守将王平';
+        if(!dead&&!alt&&speaker==='王平')speaker='友军守将王平';
         else if(alt){speaker=fallback==='李恢'&&flags(s).dead_li_hui?'军士':fallback;text=alt;}
+        else if(['傅肜','黄忠','张翼','关平','姜维','刘备','庞统','法正'].includes(speaker)){
+          speaker='大将';
+          text='稳住阵脚，听令行事！';
+        }
         else if(speaker==='张飞'){speaker='大将';}
         else if(speaker==='赵云'){speaker='大将';}
         else if(speaker==='诸葛亮'){
@@ -147,16 +152,21 @@
         if(!s.party.some(g=>g.id==='zhangfei')||!canSpeak(s,'张飞'))text=text.replace('张飞怒极旋即释然','主将敬其忠烈');
         if(!s.party.some(g=>g.id==='zhaoyun')||!canSpeak(s,'赵云')||!canSpeak(s,'刘备'))text=text.replace(/次日刘备亲视营垒.*$/,'汉水粮道得保。');
       }
+      if(speaker==='关平'&&(!s.party.some(g=>g.id==='guanping')||flags(s).dead_guan_ping))speaker='军士';
       if(!canSpeak(s,speaker))continue;
       lines.push({speaker,text});
     }
-    return T.sanitizeDialogLines?T.sanitizeDialogLines(lines,s):lines;
+    if(!lines.length)lines.push({speaker:'军士',text:'军令已到，各部依令行事！'});
+    const context=n?{...s,reserves:[...(s.reserves||[]),...n.enemyNames.map(name=>({name}))]}:s;
+    return T.sanitizeDialogLines?T.sanitizeDialogLines(lines,context):lines;
   }
   function turnCue(b){
-    const n=b.subBoss,p=b.frontPhase;
+    const n=b.subBoss,p=b.frontPhase|| (b.frontPhase={});
     if(!n.midBattleCue||p.cued)return;
-    const lead=b.enemies[0];
-    if(!(n.turn&&b.turnNum>=n.turn)&&!(n.threshold&&lead.soldiers<=lead.maxSoldiers*n.threshold)&&!p.hit)return;
+    const lead=b.enemies?.[0];
+    const targets=n.cueTarget==='any'?b.enemies:[b.enemies?.[n.cueTarget||0]];
+    const low=targets?.some(e=>e&&e.soldiers<=e.maxSoldiers*n.threshold);
+    if(!(n.turn&&b.turnNum>=n.turn)&&!low&&!p.hit)return;
     p.cued=true;
     if(n.battleRule==='resolve')lead.ironStance=2;
     if(n.battleRule==='hold'||n.battleRule==='emptyCamp'){
@@ -167,16 +177,19 @@
   }
   function options(n,s){
     let cue=n.openingCue;
-    if(n.key==='baima'&&s.party.some(g=>g.id==='guanyu'&&g.soldiers>0)&&!s.storyState?.flags?.dead_guan_yu)
-      cue='关羽：颜良在彼，待我往解白马之围！';
-    const openDialogue=n.openingCue?.lines?dialogue(s,n.openingCue):undefined;
+    const openDialogue=n.openingCue?.lines?dialogue(s,n.openingCue,n):undefined;
     if(openDialogue)cue='';
     return {subBoss:n,openDialogue,skipRivalDialogue:true,isSiege:true,bgType:n.terrain,introText:n.name+(cue?' · '+cue:'')};
   }
   function withdraw(b){
     if(!b.subBoss?.holdTurns||b.withdrawing)return;
     b.withdrawing=true;
-    T.EventStage?.withdrawal(b.state,b.subBoss);
+    if(!b.subBoss.midBattleCue)T.EventStage?.withdrawal(b.state,b.subBoss);
+    else if(!b.frontPhase?.cued){
+      b.frontPhase??={};
+      b.frontPhase.hit=true;
+      turnCue(b);
+    }
   }
   function advance(b){
     const n=b.subBoss;
@@ -200,7 +213,7 @@
   function complete(s,n){
     if(s.townOwners[n.target]==='shu')return true;
     if(n.key==='xiangfan_water'&&flags(s).dead_guan_yu)return true;
-    if(n.key==='lucheng'&&flags(s).dead_zhuge_liang)return true;
+    if(['chencang','lucheng','mumen'].includes(n.key)&&flags(s).dead_zhuge_liang)return true;
     if(!n.oneTimeFlag)return false;
     const f=flags(s);
     return !!(f[n.oneTimeFlag]||(n.key==='maicheng_breakout'&&f.dead_guan_yu)||
@@ -221,7 +234,7 @@
   }
   function allowed(s,n){
     if(!n||complete(s,n))return false;
-    if((n.key==='jiange'||n.key==='mianzhu')&&!flags(s).dead_zhuge_liang)return false;
+    if(['taoxi','jiange','mianzhu'].includes(n.key)&&!flags(s).dead_zhuge_liang)return false;
     if(n.key==='nanzhong'&&!flags(s).yiling_settled&&!flags(s).won_yiling&&!flags(s).a2_e10_baidi_entrust_done)return false;
     if(late.includes(n.target))return s.townOwners.wuzhang==='shu'&&next(s,n.target)===n;
     return next(s)===n;
@@ -235,7 +248,7 @@
     const s=game.state;
     if(!allowed(s,n))return false;
     const f=flags(s);
-    if(['wuxia_zigui','xiaoting_outpost','yiling'].includes(n.key)&&!(f.dead_guan_yu&&f.dead_zhang_fei)){
+    if(['wuxia_zigui','xiaoting_outpost','yiling','jieting'].includes(n.key)&&!(f.dead_guan_yu&&f.dead_zhang_fei)){
       game.runStoryCheckpoint('A2_E09','hanzhong',false,()=>{
         if(flags(s).dead_guan_yu&&flags(s).dead_zhang_fei)launch(game,n);
         else T.WorldScene.say('先回汉中，听取军报。');
@@ -259,8 +272,9 @@
     if(!n||(!result.won&&!n.holdTurns))return false;
     if(flags(s)[n.oneTimeFlag])return true;
     game.scene='world';
-    T.WorldScene.enter(s);
-    game.syncWorldBGM();
+    T.WorldScene.enter(s,!!n.holdTurns);
+    if(n.holdTurns)T.Audio?.playEpitaph?.();
+    else game.syncWorldBGM();
     const f=flags(s);
     f[n.oneTimeFlag]=true;
     if(n.key==='yiling')f.yiling_settled=true;
@@ -295,5 +309,50 @@
       r.requiredFlags.every(k=>f[k]||(k.startsWith('won_')&&complete(s,T.SUB_BOSSES.find(n=>n.oneTimeFlag===k))))&&
       !r.forbiddenFlags.some(k=>f[k])&&r.inParty.every(k=>s.party?.some(g=>g.id===k));
   }
+  // 旧存档不指定路线，继续由原来的四项判据决定结局。
+  const departure={
+    guanyu:'dead_guan_yu',zhangfei:'dead_zhang_fei',pangtong:'dead_pang_tong',
+    liubei:'a2_e10_baidi_entrust_done',zhaoyun:'dead_zhao_yun',zhugeliang:'dead_zhuge_liang',
+    zhouyu:'a2_e03_zhouyu_deceased',zhugezhan:'dead_zhuge_zhan',zhugeshang:'dead_zhuge_shang'
+  };
+  function retired(s,id){
+    return s?.campaignRoute==='history'&&!!(s.retired?.[id]||flags(s)[departure[id]]||
+      T.isSpeakerDeceased?.(T.GENERALS[id]?.name,s));
+  }
+  function reconcile(s){
+    if(s.campaignRoute!=='history'||!s.party?.length)return;
+    const all=s.party.concat(s.reserves||[]);
+    const out=all.filter(g=>retired(s,g.id));
+    if(!out.length)return;
+    const vacancies=s.party.filter(g=>out.includes(g)).length;
+    s.retired??={};
+    s.gearBag??=[];
+    for(const g of out){
+      if(!s.retired[g.id]){
+        for(const [slot,id] of Object.entries(g.equip||{})){
+          if(id)s.gearBag.push({id,plus:g.equipPlus?.[slot]||0});
+        }
+      }
+      s.retired[g.id]=true;
+    }
+    const count=s.party.length;
+    s.party=s.party.filter(g=>!out.includes(g));
+    s.reserves=(s.reserves||[]).filter(g=>!out.includes(g));
+    if(vacancies){
+      const priority=['jiangwei','zhugeliang','zhaoyun','machao','weiyan','huangzhong','jianyon'];
+      while(s.party.length<count&&s.reserves.length){
+        const candidate=priority.map(id=>s.reserves.find(g=>g.id===id&&g.soldiers>0)).find(Boolean)||
+          s.reserves.find(g=>g.soldiers>0)||s.reserves[0];
+        s.party.push(s.reserves.splice(s.reserves.indexOf(candidate),1)[0]);
+      }
+      if(!s.party.length)s.party.push(T.createGeneral('jiangwei',s.teamLv||out[0].lv));
+      if(!s.party.some(g=>g.soldiers>0))s.party[0].soldiers=1;
+      const strategist=s.party.find(g=>g.id===s.strategistId)||s.party.reduce((a,b)=>a.int>=b.int?a:b);
+      s.strategistId=strategist.id;
+      s.sp=Math.min(s.sp,T.getMaxSP(strategist,s));
+      if(s.party.length<(T.FORMATION_MIN_PARTY||5))s.formation='san';
+    }
+  }
+  T.CampaignRoute={reconcile,retired};
   T.Front={dialogue,begin,phase,counter,guandu,withdraw,eventAllowed,canSpeak,enemies,options,advance,next,hint,allowed,northGate,launch,intercept,finish};
 })(window.TSG);

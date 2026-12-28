@@ -1779,7 +1779,8 @@
       this.storyEpitaphQueue = list.slice();
       this.afterStoryEpitaph = afterFn || null;
       this._epitaphPrevBgm = (TSG.Audio && TSG.Audio.bgmName) ? TSG.Audio.bgmName : 'world';
-      if(TSG.Audio?.playEpitaph)TSG.Audio.playEpitaph();
+      if(TSG.Audio?.bgmName==='epitaph')this._epitaphPrevBgm='world';
+      else if(TSG.Audio?.playEpitaph)TSG.Audio.playEpitaph();
       else if (TSG.Audio && TSG.Audio.playBGM) TSG.Audio.playBGM('epitaph');
       if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_seal');
       return true;

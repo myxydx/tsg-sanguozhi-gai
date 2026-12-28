@@ -81,7 +81,7 @@
         return;
       }
       var already = this.getAllGenerals().some(function (g) { return g.id === hid; });
-      if (already || (this.state.recruitedHidden && this.state.recruitedHidden[hid])) {
+      if (TSG.CampaignRoute?.retired(this.state,hid) || already || (this.state.recruitedHidden && this.state.recruitedHidden[hid])) {
         this.say('本城名将已归入帐下，不必再访。', 'menu');
         return;
       }
@@ -564,7 +564,7 @@
               return;
             }
             var already = this.getAllGenerals().some(function (g) { return g.id === hid; });
-            if (already || (this.state.recruitedHidden && this.state.recruitedHidden[hid])) {
+            if (TSG.CampaignRoute?.retired(this.state,hid) || already || (this.state.recruitedHidden && this.state.recruitedHidden[hid])) {
               this.say('本城名将已归入帐下，不必再访。', 'affairs');
               return;
             }
