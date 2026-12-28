@@ -648,6 +648,29 @@
           if (dgAt) {
             if (TSG.Audio) TSG.Audio.playSFX('enterTown');
             TSG.Game.enterDungeon(dgAt);
+            return;
+          }
+          // TASK-26.3 闭环：大地图渡口坐船 / 栈道山洞跨区衔接
+          if (TSG.getRegionTransitionAt) {
+            var rtHit = TSG.getRegionTransitionAt(px, py, this.state);
+            if (rtHit && rtHit.transition) {
+              var rt = rtHit.transition;
+              if (!rtHit.unlocked) {
+                this.say('【' + rt.name + '】尚未通航，推进至第 ' + ((rt.requireChapter || 0) + 1) + ' 章后开放。');
+                return;
+              }
+              if (rt.kind === 'cave' && rt.dungeonId && TSG.DUNGEONS && TSG.DUNGEONS[rt.dungeonId]) {
+                if (TSG.Audio) TSG.Audio.playSFX('enterTown');
+                TSG.Game.enterDungeon(TSG.DUNGEONS[rt.dungeonId]);
+                return;
+              }
+              var dest = rtHit.direction === 'forward' ? rt.to : rt.from;
+              this.state.playerX = dest.x;
+              this.state.playerY = dest.y;
+              if (TSG.Audio) TSG.Audio.playSFX('enterTown');
+              this.say('乘船经【' + rt.name + '】抵达对岸。' + (rt.desc || ''));
+              return;
+            }
           }
         }
         return;

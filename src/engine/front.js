@@ -177,8 +177,17 @@
   }
   function options(n,s){
     let cue=n.openingCue;
-    const openDialogue=n.openingCue?.lines?dialogue(s,n.openingCue,n):undefined;
+    let openDialogue=n.openingCue?.lines?dialogue(s,n.openingCue,n):undefined;
     if(openDialogue)cue='';
+    // TASK-27.4 闭环：允许子战触发 22 组名将宿敌羁绊对白（严格 <=2 句、双向存活门控）
+    if(T.findBattleRivalDialogue&&s){
+      const rival=T.findBattleRivalDialogue(s.party,enemies(n),s);
+      if(rival&&Array.isArray(rival.beats)&&rival.beats.length){
+        s.triggeredRivalDialogues=s.triggeredRivalDialogues||{};
+        s.triggeredRivalDialogues[rival.seenKey]=true;
+        openDialogue=(openDialogue||[]).concat(rival.beats.slice(0,2));
+      }
+    }
     return {subBoss:n,openDialogue,skipRivalDialogue:true,isSiege:true,bgType:n.terrain,introText:n.name+(cue?' · '+cue:'')};
   }
   function withdraw(b){

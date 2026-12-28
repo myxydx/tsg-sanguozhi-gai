@@ -7,9 +7,11 @@
   TSG.Game = {
     canvas: null,
     ctx: null,
-    scene: 'title', // title, loadMenu, chapterCard, world, town, battle, victory
+    scene: 'title', // title, routeSelect, heroStorySelect, loadMenu, chapterCard, world, town, battle, victory
     state: null,
     titleIdx: 0,
+    routeSelectIdx: 0,
+    heroStoryIdx: 0,
     loadIdx: 0,
     epilogueIdx: 0,
     choiceInfo: null,
@@ -956,10 +958,37 @@
 
       if (this.scene === 'title') {
         var titleItems = this.getTitleMenuItems();
+        var titleMenuY = titleItems.length >= 5 ? 286 : 324;
         var mx = TSG.CONFIG.WIDTH / 2 - 160;
-        var my = 324;
+        var my = titleMenuY;
         if (cx >= mx && cx <= mx + 320 && cy >= my + 8 && cy < my + 8 + 44 * titleItems.length) {
           this.titleIdx = Math.floor((cy - (my + 8)) / 44);
+          this.handleKey('confirm');
+        }
+        return;
+      }
+
+      if (this.scene === 'routeSelect') {
+        var rBoxes = [
+          { x: 110, y: 190, w: 340, h: 270, idx: 0 },
+          { x: 510, y: 190, w: 340, h: 270, idx: 1 },
+        ];
+        for (var rbi = 0; rbi < rBoxes.length; rbi++) {
+          var rb = rBoxes[rbi];
+          if (cx >= rb.x && cx <= rb.x + rb.w && cy >= rb.y && cy <= rb.y + rb.h) {
+            this.routeSelectIdx = rb.idx;
+            this.handleKey('confirm');
+            return;
+          }
+        }
+        return;
+      }
+
+      if (this.scene === 'heroStorySelect') {
+        var hsList = Object.keys(TSG.HERO_SHORT_STORIES || {});
+        var hx = TSG.CONFIG.WIDTH / 2 - 220, hy = 210;
+        if (cx >= hx && cx <= hx + 440 && cy >= hy && cy < hy + hsList.length * 68) {
+          this.heroStoryIdx = Math.floor((cy - hy) / 68);
           this.handleKey('confirm');
         }
         return;
@@ -1210,19 +1239,56 @@
           TSG.Audio.playSFX('cursor');
         } else if (action === 'confirm') {
           TSG.Audio.playSFX('confirm');
+          var pickedTitle = tItems[this.titleIdx];
           if (this.titleIdx === 0) {
-            this.startNewGame();
+            this.scene = 'routeSelect';
+            this.routeSelectIdx = 0;
           } else if (this.titleIdx === 1) {
             this.scene = 'loadMenu';
             this.loadIdx = 0;
           } else if (this.titleIdx === 2) {
             this.settingsOpen = true;
             this.settingsIdx = 0;
-          } else if (tItems[this.titleIdx] === '太康元年·晋军伐吴' && TSG.JinConquestWu) {
+          } else if (pickedTitle === '名将短章（五虎）') {
+            this.scene = 'heroStorySelect';
+            this.heroStoryIdx = 0;
+          } else if (pickedTitle === '太康元年·晋军伐吴' && TSG.JinConquestWu) {
             TSG.JinConquestWu.start(this);
-          } else if (this.titleIdx === 3) {
+          } else if (pickedTitle === '武侯锦囊') {
             this.startModernEgg('title');
           }
+        }
+        return;
+      }
+
+      if (this.scene === 'routeSelect') {
+        if (action === 'left' || action === 'right' || action === 'up' || action === 'down') {
+          this.routeSelectIdx = this.routeSelectIdx === 0 ? 1 : 0;
+          if (TSG.Audio) TSG.Audio.playSFX('cursor');
+        } else if (action === 'cancel') {
+          this.scene = 'title';
+          if (TSG.Audio) TSG.Audio.playSFX('cancel');
+        } else if (action === 'confirm') {
+          if (TSG.Audio) TSG.Audio.playSFX('confirm');
+          this.startNewGame({ campaignRoute: this.routeSelectIdx === 0 ? 'history' : 'fantasy' });
+        }
+        return;
+      }
+
+      if (this.scene === 'heroStorySelect') {
+        var hsKeys = Object.keys(TSG.HERO_SHORT_STORIES || {});
+        if (action === 'up') {
+          this.heroStoryIdx = (this.heroStoryIdx - 1 + hsKeys.length) % Math.max(1, hsKeys.length);
+          if (TSG.Audio) TSG.Audio.playSFX('cursor');
+        } else if (action === 'down') {
+          this.heroStoryIdx = (this.heroStoryIdx + 1) % Math.max(1, hsKeys.length);
+          if (TSG.Audio) TSG.Audio.playSFX('cursor');
+        } else if (action === 'cancel') {
+          this.scene = 'title';
+          if (TSG.Audio) TSG.Audio.playSFX('cancel');
+        } else if (action === 'confirm' && hsKeys[this.heroStoryIdx] && TSG.runHeroShortStory) {
+          if (TSG.Audio) TSG.Audio.playSFX('confirm');
+          TSG.runHeroShortStory(this, hsKeys[this.heroStoryIdx]);
         }
         return;
       }
@@ -1542,6 +1608,7 @@
           { id: 'liema', plus: 0 },
         ],
         openingPlayed: false,
+        campaignRoute: opts.campaignRoute || '',
         prologueCompleted: !!opts.skipPrologue,
         villageQuestsDone: {},
         seenBondBanters: {},
@@ -1636,6 +1703,16 @@
           this.state.storyState = ssFt.toPlain();
         }
       }
+      // TASK-27.1 & 26.2 闭环：章回推进时实时结算 70 岁归隐与 Ch6+ 关张出阵锁
+      if (advanced && TSG.OfficerAge) {
+        var retList = TSG.OfficerAge.checkRetirements ? TSG.OfficerAge.checkRetirements(this.state) : [];
+        var spanMoved = TSG.OfficerAge.reconcileActiveSpan ? TSG.OfficerAge.reconcileActiveSpan(this.state) : [];
+        if (retList && retList.length > 0 && this.toast) {
+          this.toast(retList.map(function (r) { return r.name + '年届' + r.age + '岁归隐山林'; }).join('；'));
+        } else if (spanMoved && spanMoved.length > 0 && this.toast) {
+          this.toast('关羽/张飞已转入镇守二线，不编入北伐出阵队列');
+        }
+      }
 
       var owned = Object.keys(TSG.TOWNS).filter(function (k) {
         return TSG.Game.state.townOwners[k] === 'shu';
@@ -1646,6 +1723,9 @@
         this.state.chapterIdx = TSG.CHAPTERS.length - 1;
         this.scene = 'victory';
         this.epilogueIdx = 0;
+        if (TSG.JinConquestWu && TSG.JinConquestWu.unlock) {
+          TSG.JinConquestWu.unlock(this.state);
+        }
         if (TSG.Audio) {
           TSG.Audio.playSFX('levelUp');
           if (TSG.Audio.setTempoScale) TSG.Audio.setTempoScale(1.0);
@@ -1694,6 +1774,9 @@
 
     getTitleMenuItems: function () {
       var items = ['开始征战（黄巾之乱）', '读取存档', '系统设置'];
+      if (TSG.HERO_SHORT_STORIES && Object.keys(TSG.HERO_SHORT_STORIES).length > 0) {
+        items.push('名将短章（五虎）');
+      }
       if (TSG.Save && TSG.Save.isCleared && TSG.Save.isCleared() && TSG.MODERN_GIFT_EGG) {
         items.push('武侯锦囊');
       }
@@ -2363,8 +2446,21 @@
           this.state.sp = this._postgameBackup.sp;
           this._postgameBackup = null;
         }
+        var selfPg = this;
+        var epLines = null;
+        if (result.won && result.postgameId === 'jin_conquest_wu_280' && TSG.JinConquestWu) {
+          epLines = TSG.JinConquestWu.epilogueLines;
+        } else if (result.won && result.postgameId && TSG.HERO_SHORT_STORIES && TSG.HERO_SHORT_STORIES[result.postgameId]) {
+          epLines = TSG.HERO_SHORT_STORIES[result.postgameId].outroLines;
+        }
         this.goTitle();
-        if (this.toast) this.toast(result.won ? '短章通关！历史长卷已收束。' : '短章暂歇，可于标题随时再战。');
+        if (epLines && epLines.length > 0 && typeof this.playBanterOverlay === 'function') {
+          this.playBanterOverlay(epLines, function () {
+            if (selfPg.toast) selfPg.toast('短章通关！历史长卷已收束。');
+          }, '短章终幕');
+        } else if (this.toast) {
+          this.toast(result.won ? '短章通关！历史长卷已收束。' : '短章暂歇，可于标题随时再战。');
+        }
         return;
       }
       if (result && result.isPrologueBattle) {
@@ -2422,6 +2518,13 @@
             return;
           }
           TSG.EventStage?.after(this.state,result.townId);
+          // TASK-27.3 闭环：攻克五丈原后实机结算丞相生还判据
+          if (result.townId === 'wuzhang' && TSG.WuzhangSurvival && typeof TSG.WuzhangSurvival.applyOutcome === 'function') {
+            var wzOut = TSG.WuzhangSurvival.applyOutcome(this.state);
+            if (wzOut && wzOut.survived && typeof this.playBanterOverlay === 'function') {
+              this.playBanterOverlay(TSG.WuzhangSurvival.SURVIVAL_LINES, null, '五丈原 · 丞相安康');
+            }
+          }
           this.state.townOwners[result.townId] = 'shu';
           this.state.lastTownId = result.townId;
           var town = TSG.TOWNS[result.townId];
@@ -2729,14 +2832,56 @@
         ren.drawText(ctx, '— 三 国 志 改 —', W / 2, titleY + 98, '#C8A252', 20, 'center', true);
 
         var titleItems = this.getTitleMenuItems();
+        var titleMenuY = titleItems.length >= 5 ? 286 : 324;
         var titleMenuH = 20 + titleItems.length * 44;
-        ren.drawMenu(ctx, W / 2 - 160, 324, 320, titleMenuH, titleItems, this.titleIdx, {
+        ren.drawMenu(ctx, W / 2 - 160, titleMenuY, 320, titleMenuH, titleItems, this.titleIdx, {
           lineH: 44, size: 19,
         });
-        if (titleItems.length === 4) {
-          ren.drawText(ctx, '✦', W / 2 + 126, 324 + 12 + 3 * 44, '#c9a94e', 16, 'center', true);
+        for (var tiB = 3; tiB < titleItems.length; tiB++) {
+          ren.drawText(ctx, '✦', W / 2 + 132, titleMenuY + 12 + tiB * 44, '#c9a94e', 15, 'center', true);
         }
-        ren.drawText(ctx, '↑↓ 选择   Enter / Z 确认   O 设置   M 静音', W / 2, titleItems.length === 4 ? 548 : 532, '#9aa4c8', 14, 'center');
+        ren.drawText(ctx, '↑↓ 选择   Enter / Z 确认   O 设置   M 静音', W / 2, Math.min(H - 22, titleMenuY + titleMenuH + 18), '#9aa4c8', 14, 'center');
+      } else if (this.scene === 'routeSelect') {
+        ctx.fillStyle = '#0E0D0C';
+        ctx.fillRect(0, 0, W, H);
+        ren.drawText(ctx, '选 择 征 程 路 线', W / 2, 76, '#C8A252', 28, 'center', true);
+        ren.drawText(ctx, '路线决定武将宿命、归隐年岁与终局分流', W / 2, 118, '#A89F8D', 14, 'center');
+        var rCards = [
+          { x: 110, y: 190, w: 340, h: 270, title: '正史线 · 季汉长歌', tag: '推荐史实体验', lines: ['严格遵循《三国志》生卒年', '名将按史退场，70 岁归隐山林', '关张 Ch6 后镇守二线，体验悲壮北伐', '终局按历史走向与四项指标结算'] },
+          { x: 510, y: 190, w: 340, h: 270, title: '幻想 / IF 线 · 九州逆命', tag: '改写遗憾分支', lines: ['放宽非正常横死，归隐延缓至 78 岁', '五丈原可达成丞相生还与八卦延续', '直通光复长安盛世结局', '通关后解锁「太康元年·晋军伐吴」'] },
+        ];
+        for (var rci = 0; rci < rCards.length; rci++) {
+          var rc = rCards[rci];
+          var rSel = this.routeSelectIdx === rci;
+          ctx.fillStyle = rSel ? 'rgba(200, 162, 82, 0.14)' : 'rgba(20, 18, 16, 0.90)';
+          ctx.fillRect(rc.x, rc.y, rc.w, rc.h);
+          ctx.strokeStyle = rSel ? '#C8A252' : '#574329';
+          ctx.lineWidth = rSel ? 2 : 1;
+          ctx.strokeRect(rc.x + 0.5, rc.y + 0.5, rc.w - 1, rc.h - 1);
+          ren.drawText(ctx, (rSel ? '▶ ' : '') + rc.title, rc.x + rc.w / 2, rc.y + 24, rSel ? '#C8A252' : '#E6DEC8', 19, 'center', true);
+          ren.drawText(ctx, '［' + rc.tag + '］', rc.x + rc.w / 2, rc.y + 56, rci === 0 ? '#5A8F7B' : '#B83B2A', 13, 'center', true);
+          for (var rli = 0; rli < rc.lines.length; rli++) {
+            ren.drawText(ctx, '· ' + rc.lines[rli], rc.x + 26, rc.y + 100 + rli * 34, '#E6DEC8', 14, 'left', false);
+          }
+        }
+        ren.drawText(ctx, '←/→ 切换路线   Enter / 点击 启程第 0 章序章   Esc 返回标题', W / 2, H - 62, '#A89F8D', 14, 'center');
+      } else if (this.scene === 'heroStorySelect') {
+        ctx.fillStyle = '#0E0D0C';
+        ctx.fillRect(0, 0, W, H);
+        ren.drawText(ctx, '名 将 短 章 · 五 虎 高 光', W / 2, 86, '#C8A252', 26, 'center', true);
+        ren.drawText(ctx, '独立短剧情演出战，不影响主线存档', W / 2, 128, '#A89F8D', 14, 'center');
+        var hsKeysR = Object.keys(TSG.HERO_SHORT_STORIES || {});
+        for (var hsi = 0; hsi < hsKeysR.length; hsi++) {
+          var hs = TSG.HERO_SHORT_STORIES[hsKeysR[hsi]];
+          var hSel = this.heroStoryIdx === hsi;
+          var hbx = W / 2 - 220, hby = 210 + hsi * 68;
+          ctx.fillStyle = hSel ? 'rgba(200, 162, 82, 0.16)' : 'rgba(20, 18, 16, 0.90)';
+          ctx.fillRect(hbx, hby, 440, 54);
+          ctx.strokeStyle = hSel ? '#C8A252' : '#574329';
+          ctx.strokeRect(hbx + 0.5, hby + 0.5, 439, 53);
+          ren.drawText(ctx, (hSel ? '▶ ' : '') + hs.title, hbx + 20, hby + 16, hSel ? '#C8A252' : '#E6DEC8', 16, 'left', hSel);
+        }
+        ren.drawText(ctx, '↑/↓ 选择   Enter / 点击 出战   Esc 返回标题', W / 2, H - 62, '#A89F8D', 14, 'center');
       } else if (this.scene === 'loadMenu') {
         ctx.fillStyle = '#0e1326';
         ctx.fillRect(0, 0, W, H);
