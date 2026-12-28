@@ -76,6 +76,7 @@
       this.toY = this.py;
       this.moving = false;
       this.moveProgress = 0;
+      this.moveDuration = (TSG.getWalkStepDuration && gameState) ? TSG.getWalkStepDuration(gameState, 'town') : 0.145;
       this.stepsSinceBattle = 0;
       this.usedNodes = {};
       this.openedRunChests = {};
@@ -230,51 +231,15 @@
       this.camPxY = tc.y;
     },
 
+    getEncounterDangerRatio: function () {
+      return Math.max(0, Math.min(1, (this.stepsSinceBattle || 0) / 14));
+    },
+
     openPerkStele: function (nodeKey) {
-      var allPerks = (TSG.ROGUE_PERKS || []).slice();
-      var held = {};
-      var activeCaveNow = TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || []);
-      activeCaveNow.forEach(function (e) {
-        if (e && e.id) held[e.id] = true;
-      });
-      var shuffle = function (arr) {
-        for (var i = arr.length - 1; i > 0; i--) {
-          var r = Math.floor(Math.random() * (i + 1));
-          var tmp = arr[i]; arr[i] = arr[r]; arr[r] = tmp;
-        }
-        return arr;
-      };
-      // 优先抽取尚未持有的风险收益秘策
-      var unheld = shuffle(allPerks.filter(function (p) { return !held[p.id]; }));
-      var already = shuffle(allPerks.filter(function (p) { return !!held[p.id]; }));
-      var pool = unheld.concat(already);
       this.usedNodes[nodeKey] = true;
-      if (pool.length === 0) {
-        TSG.changeGold(this.state, 200, '探险');
-        this.playDialog([{ speaker: '秘策碑', text: '石碑灵气已尽，获赠黄金 200！' }]);
-        return;
-      }
-      this.perkChoices = pool.slice(0, Math.min(3, pool.length));
-      var activeForDebuff = TSG.Buffs ? TSG.Buffs.getActive(this.state, { stackGroup: 'dungeon' }) : (this.state.caveEffects || []);
-      var hasDebuff = activeForDebuff.some(function (e) {
-        if (!e || e.battlesLeft <= 0) return false;
-        var def = TSG.ROGUE_EFFECTS && TSG.ROGUE_EFFECTS[e.id];
-        return def && def.kind === 'debuff';
-      });
-      if (hasDebuff) {
-        this.perkChoices.push({
-          id: '__transmute__',
-          name: '炼化诅咒',
-          gain: '净化全部诅咒 + 获随机祝福',
-          cost: '消耗 150 黄金',
-          color: '#e8a0ff',
-          isTransmute: true,
-        });
-      }
-      this.perkIdx = 0;
-      this.steleLore = this.pickLore('stele', '');
-      this.mode = 'perkPick';
-      if (TSG.Audio) TSG.Audio.playSFX('magic');
+      TSG.changeGold(this.state, 160, '探险');
+      if (TSG.Audio) TSG.Audio.playSFX('confirm');
+      this.playDialog([{ speaker: '古碑记事', text: '石碑镌刻着前人行军札记，旁侧遗落军资 160 金。' }]);
     },
 
     triggerMystery: function (nodeKey) {
@@ -655,41 +620,18 @@
       var startRow = Math.max(0, Math.floor(camY / T) - 1);
       var endRow = Math.min(rows - 1, Math.ceil((camY + H) / T) + 1);
 
-      ctx.fillStyle = '#0A090B';
+      ctx.fillStyle = '#12100E';
       ctx.fillRect(0, 0, W, H);
-      var biome = (this.dungeon && this.dungeon.biome) || 'cave';
-      var useBiomeTiles = !!(ren && ren.drawDungeonTile);
       var t = this.moving ? Math.min(1, this.moveProgress) : 0;
       var curPx = this.moving ? (this.fromX + (this.toX - this.fromX) * t) : this.px;
       var curPy = this.moving ? (this.fromY + (this.toY - this.fromY) * t) : this.py;
-      // 整数格点驱动光照遮罩，避免移动中边缘格子明暗闪烁
       var wallTorches = this.getWallTorches();
       var lightPx = this.px;
       var lightPy = this.py;
-      const still=this.state.journey?.still;
-      var torchFlick = still?0:Math.floor(time / 240) % 2;
-      // 光照仅绘在已点亮的格子中，探索和记忆判定沿用 computeTileLight。
-      const lights=[];
-      function glow(x,y,r,reach){
-        if(!ctx.createRadialGradient)return;
-        const cx=offX+(x+.5)*T,cy=offY+(y+.5)*T;
-        const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r*T);
-        g.addColorStop(0,'rgba(255,188,87,.20)');
-        g.addColorStop(.52,'rgba(236,148,50,.06)');
-        g.addColorStop(1,'rgba(14,13,12,0)');
-        // 每个光源共享一张连续渐变，跨砖缝保持一致。明暗判定仍按整数格。
-        const fog=ctx.createRadialGradient(cx,cy,0,cx,cy,reach*T);
-        for(const [stop,a] of [[0,0],[.36,0],[.56,.14],[.75,.34],[.9,.54],[1,.7]]){
-          fog.addColorStop(stop,'rgba(10,9,12,'+a+')');
-        }
-        lights.push({x,y,r,g,reach,fog});
-      }
-      glow(curPx,curPy,4.2,(this.TORCH_RADIUS||3.75)+.9);
-      for(const torch of wallTorches){
-        if(Math.hypot(torch.x-lightPx,torch.y-lightPy)>6.5)continue;
-        glow(torch.x,torch.y,2.4+(still?0:.08*Math.sin(time/260)),(this.WALL_TORCH_RADIUS||2.4)+.55);
-      }
+      const still = this.state.journey?.still;
+      var torchFlick = still ? 0 : Math.floor(time / 240) % 2;
 
+      // 正式山洞地图渲染：与大地图一致的 FC 岩土色板与清晰瓦片逻辑（零紫黑糊雾/零肉鸽霓虹格）
       for (var y = startRow; y <= endRow; y++) {
         for (var x = startCol; x <= endCol; x++) {
           var ch = map[y][x];
@@ -701,135 +643,93 @@
           var isLit = light.isLit;
           var isMem = !isLit && this.isDungeonTileExplored(x, y);
 
-          // 三态视野 1：未探索区域 -> 纯墨黑迷雾
           if (!isLit && !isMem) {
-            ctx.fillStyle = '#0A090B';
+            ctx.fillStyle = '#12100E';
             ctx.fillRect(sx, sy, T, T);
             continue;
           }
 
-          if (useBiomeTiles) {
-            var tileCh = ch;
-            if (ch === 'L') tileCh = this.switchOn ? '.' : 'D';
-            else if (ch === 'F' || ch === 'T') tileCh = '.';
-            else if (ch === 'R' && (this.usedNodes[key] || !isLit)) tileCh = '.';
-            else if (ch === 'M' && (this.usedNodes[key] || !isLit)) tileCh = '.';
-            else if (ch === 'B' && (this.bossDefeatedThisRun || !isLit)) tileCh = '.';
-            ren.drawDungeonTile(ctx, biome, tileCh, sx, sy, T, time);
-            if (ch === 'E') {
-              ren.drawText(ctx, '出', sx + 16, sy + 9, '#E6DEC8', 12, 'center', true);
-            } else if (ch === 'S') {
-              if (this.switchOn) {
-                ctx.fillStyle = 'rgba(90, 143, 123, 0.72)';
-                ctx.fillRect(sx + 6, sy + 6, T - 12, T - 12);
-              }
-              ren.drawText(ctx, this.switchOn ? '开' : '机', sx + 16, sy + 9, '#10121c', 12, 'center', true);
-            } else if (isLit && ch === 'R' && !this.usedNodes[key]) {
-              ren.drawText(ctx, '策', sx + 16, sy + 9, '#fff', 12, 'center', true);
-            } else if (isLit && ch === 'M' && !this.usedNodes[key]) {
-              ren.drawText(ctx, '奇', sx + 16, sy + 9, '#fff', 12, 'center', true);
-            } else if (isLit && ch === 'F') {
-              ctx.fillStyle = '#5e3c1e';
-              ctx.fillRect(sx + 13, sy + 16, 6, 12);
-              ctx.fillStyle = torchFlick ? '#C8A252' : '#E6C270';
-              ctx.fillRect(sx + 11, sy + 7, 10, 10);
-              ctx.fillStyle = '#E6DEC8';
-              ctx.fillRect(sx + 14, sy + 9, 4, 6);
-            } else if (isLit && ch === 'T') {
-              var chObjB = this.dungeon.chests && this.dungeon.chests[key];
-              var permOpenB = chObjB && this.state.openedDungeonChests && this.state.openedDungeonChests[chObjB.id];
-              var openedB = !!permOpenB;
-              ren.drawTreasure(ctx, sx, sy, { hidden: false }, openedB, time, dist);
-              if(!openedB&&dist<=3&&(still||time%1200<180)){
-                ctx.fillStyle = '#C8A252';
-                ctx.fillRect(sx + 15, sy + 3, 2, 5);
-                ctx.fillRect(sx + 13, sy + 5, 6, 1);
-              }
-            } else if (isLit && ch === 'B' && !this.bossDefeatedThisRun) {
-              ctx.fillStyle = this.isRepeatRun ? 'rgba(200, 162, 82, 0.22)' : 'rgba(184, 59, 42, 0.26)';
-              ctx.fillRect(sx + 2, sy + 2, T - 4, T - 4);
-              var bGenB = TSG.GENERALS[this.dungeon.boss[0].id];
-              if (bGenB) ren.drawPlayerSprite(ctx, sx, sy, 'down', Math.floor(time / 400) % 2, bGenB.color, bGenB, false, { roleKind:'sentry' });
-            }
-          } else if (ch === '#') {
-            ctx.fillStyle = '#2d2a36';
+          if (ch === '#') {
+            // 与大地图山岩一致的暖灰褐 FC 岩壁瓦片
+            ctx.fillStyle = '#4B4237';
             ctx.fillRect(sx, sy, T, T);
-            ctx.fillStyle = '#474254';
-            ctx.fillRect(sx + 2, sy + 2, T - 4, 12);
-            ctx.fillRect(sx + 2, sy + 18, 13, 12);
-            ctx.fillRect(sx + 17, sy + 18, 13, 12);
+            ctx.fillStyle = '#6E6151';
+            ctx.fillRect(sx + 1, sy + 1, T - 2, 10);
+            ctx.fillStyle = '#857764';
+            ctx.fillRect(sx + 2, sy + 2, T - 4, 3);
+            ctx.fillStyle = '#2E2821';
+            ctx.fillRect(sx, sy + T - 4, T, 4);
+            var seam = (x * 7 + y * 13) % 12;
+            ctx.fillStyle = '#3A3229';
+            ctx.fillRect(sx + 4 + seam, sy + 13, 2, 12);
           } else {
-            ctx.fillStyle = (x + y) % 2 === 0 ? '#1b1822' : '#201c28';
+            // 夯土石板洞道地面（对齐大地图道路/城砖质感）
+            ctx.fillStyle = (x + y) % 2 === 0 ? '#3E372E' : '#443C32';
             ctx.fillRect(sx, sy, T, T);
+            if ((x * 11 + y * 17) % 7 === 0) {
+              ctx.fillStyle = '#564C40';
+              ctx.fillRect(sx + 6, sy + 8, 4, 3);
+              ctx.fillRect(sx + 20, sy + 21, 3, 2);
+            }
             if (ch === 'E') {
               ctx.fillStyle = '#5A8F7B';
-              ctx.fillRect(sx + 4, sy + 6, T - 8, T - 12);
-              ren.drawText(ctx, '出', sx + 16, sy + 9, '#fff', 12, 'center', true);
+              ctx.fillRect(sx + 4, sy + 5, T - 8, T - 10);
+              ctx.strokeStyle = '#C8A252';
+              ctx.strokeRect(sx + 4.5, sy + 5.5, T - 9, T - 11);
+              ren.drawText(ctx, '出', sx + 16, sy + 9, '#FFF8E6', 12, 'center', true);
             } else if (ch === 'S') {
               ctx.fillStyle = this.switchOn ? '#5A8F7B' : '#C8A252';
-              ctx.fillRect(sx + 7, sy + 7, T - 14, T - 14);
-              ren.drawText(ctx, this.switchOn ? '开' : '机', sx + 16, sy + 9, '#10121c', 12, 'center', true);
-            } else if (isLit && ch === 'R' && !this.usedNodes[key]) {
-              var pulseR = Math.floor(time / 220) % 2;
-              ctx.fillStyle = pulseR ? '#246c9e' : '#3296d8';
-              ctx.fillRect(sx + 6, sy + 4, T - 12, T - 8);
-              ctx.fillStyle = '#c8f2ff';
-              ctx.fillRect(sx + 8, sy + 6, T - 16, 4);
-              ren.drawText(ctx, '策', sx + 16, sy + 10, '#fff', 12, 'center', true);
-            } else if (isLit && ch === 'M' && !this.usedNodes[key]) {
-              var pulseM = Math.floor(time / 260) % 2;
-              ctx.fillStyle = pulseM ? '#b56e18' : '#e09a24';
               ctx.fillRect(sx + 6, sy + 6, T - 12, T - 12);
-              ren.drawText(ctx, '奇', sx + 16, sy + 9, '#fff', 12, 'center', true);
+              ctx.strokeStyle = '#2B251E';
+              ctx.strokeRect(sx + 6.5, sy + 6.5, T - 13, T - 13);
+              ren.drawText(ctx, this.switchOn ? '开' : '机', sx + 16, sy + 9, '#141210', 12, 'center', true);
             } else if (ch === 'L') {
               if (!this.switchOn) {
-                ctx.fillStyle = '#5c6070';
+                ctx.fillStyle = '#5C574F';
                 ctx.fillRect(sx, sy, T, T);
-                ctx.fillStyle = '#24262e';
-                for (var bx = 4; bx < T; bx += 8) ctx.fillRect(sx + bx, sy, 3, T);
+                ctx.fillStyle = '#24211D';
+                for (var bx = 4; bx < T; bx += 7) ctx.fillRect(sx + bx, sy + 2, 3, T - 4);
+                ctx.fillStyle = '#8C6D32';
+                ctx.fillRect(sx + 2, sy + 13, T - 4, 5);
               }
             } else if (isLit && ch === 'F') {
-              ctx.fillStyle = '#5e3c1e';
+              ctx.fillStyle = '#6B4824';
               ctx.fillRect(sx + 13, sy + 16, 6, 12);
-              ctx.fillStyle = torchFlick ? '#C8A252' : '#E6C270';
+              ctx.fillStyle = torchFlick ? '#C8A252' : '#F2C96B';
               ctx.fillRect(sx + 11, sy + 7, 10, 10);
-              ctx.fillStyle = '#E6DEC8';
+              ctx.fillStyle = '#FFF5D6';
               ctx.fillRect(sx + 14, sy + 9, 4, 6);
             } else if (isLit && ch === 'T') {
               var chObj = this.dungeon.chests && this.dungeon.chests[key];
               var permOpen = chObj && this.state.openedDungeonChests && this.state.openedDungeonChests[chObj.id];
-              var opened=!!permOpen;
+              var opened = !!permOpen;
               ren.drawTreasure(ctx, sx, sy, { hidden: false }, opened, time, dist);
+              if (!opened && dist <= 3 && (still || time % 1200 < 180)) {
+                ctx.fillStyle = '#F2C96B';
+                ctx.fillRect(sx + 15, sy + 3, 2, 5);
+                ctx.fillRect(sx + 13, sy + 5, 6, 1);
+              }
             } else if (isLit && ch === 'B' && !this.bossDefeatedThisRun) {
-              ctx.fillStyle = this.isRepeatRun ? 'rgba(200, 162, 82, 0.28)' : 'rgba(184, 59, 42, 0.30)';
+              ctx.fillStyle = this.isRepeatRun ? 'rgba(200, 162, 82, 0.24)' : 'rgba(184, 59, 42, 0.28)';
               ctx.fillRect(sx + 2, sy + 2, T - 4, T - 4);
               var bGen = TSG.GENERALS[this.dungeon.boss[0].id];
-              if (bGen) ren.drawPlayerSprite(ctx, sx, sy, 'down', Math.floor(time / 400) % 2, bGen.color, bGen, false, { roleKind:'sentry' });
+              if (bGen) ren.drawPlayerSprite(ctx, sx, sy, 'down', Math.floor(time / 400) % 2, bGen.color, bGen, false, { roleKind: 'sentry' });
             }
           }
 
-          if(ch==='#'){
-            const seam=(x*7+y*13)%14;
-            ctx.fillStyle='#eddab126';ctx.fillRect(sx+3+seam,sy+3,11,2);
-            ctx.fillStyle='#0d0b0a55';ctx.fillRect(sx+5+seam,sy+5,2,6);
-            ctx.fillRect(sx+2,sy+T-4,T-4,2);
-          }
-          if(TSG.Journey)TSG.Journey.wall(this,ctx,ch,x,y,sx,sy);
-          let nearest=null,distance=Infinity;
-          if(isLit)for(const source of lights){
-            const d=((x-source.x)**2+(y-source.y)**2)/source.reach**2;
-            if(d<distance){nearest=source;distance=d}
-            if(Math.abs(x-source.x)>source.r+1||Math.abs(y-source.y)>source.r+1)continue;
-            ctx.fillStyle=source.g;ctx.fillRect(sx,sy,T,T);
-          }
-          if(nearest||light.darknessAlpha>0){
-            ctx.fillStyle=nearest?.fog||'rgba(10,9,12,'+light.darknessAlpha+')';
-            ctx.fillRect(sx,sy,T,T);
+          if (TSG.Journey) TSG.Journey.wall(this, ctx, ch, x, y, sx, sy);
+          // 清晰克制的探索阴影（已探索但超出火把视野仅柔和压暗，保持地貌与大地图同等锐利）
+          if (!isLit && isMem) {
+            ctx.fillStyle = 'rgba(14, 12, 10, 0.42)';
+            ctx.fillRect(sx, sy, T, T);
+          } else if (isLit && dist > 3.2) {
+            ctx.fillStyle = 'rgba(14, 12, 10, 0.14)';
+            ctx.fillRect(sx, sy, T, T);
           }
         }
       }
 
-      // 排队行军绘制（位于火把明亮区内）
+      // 排队行军绘制（与大地图完全一致的四向队列跟随）
       var lwx = curPx * T;
       var lwy = curPy * T;
       for (var pi = this.state.party.length - 1; pi >= 1; pi--) {
@@ -843,14 +743,26 @@
       var lead = this.state.party[0];
       ren.drawPlayerSprite(ctx, Math.round(offX + lwx), Math.round(offY + lwy), this.dir, this.stepFrame, '#3fb950', lead, this.moving, { progress: t });
 
-      if (ren && ren.drawDungeonAtmosphere) {
-        ren.drawDungeonAtmosphere(ctx, biome, W, H, time);
-      }
-
-      // 顶部栏（1226-Debug Item 12 · 移除肉鸽层数与词条提示，保留固定地宫与迷雾）
-      ren.drawBox(ctx, 12, 8, W - 24, 38);
-      ren.drawText(ctx, this.dungeon.name + '  Lv.' + (this.dungeon.recLv || 1), 28, 18, C.gold, 14, 'left', true);
-      ren.drawText(ctx, '机关:' + (this.switchOn ? '已开' : '未开') + '   [X]出洞', W - 28, 18, '#E6DEC8', 13, 'right');
+      // 顶部状态条（与大地图 world.js 完全一致的漆金排版与遇敌警戒条）
+      ren.drawBox(ctx, 6, 6, W - 12, 40);
+      ctx.fillStyle = 'rgba(200,162,82,.07)';
+      for (var gx = 18; gx < W - 20; gx += 12) ctx.fillRect(gx, 37, 6, 2);
+      ctx.fillStyle = '#8C6D32';
+      for (const dxBar of [220, 468, 658, W - 98]) ctx.fillRect(dxBar, 14, 1, 24);
+      ctx.fillStyle = '#B83B2A';
+      ctx.fillRect(14, 14, 4, 23);
+      var stD = this.state.party.find(function (g) { return g.id === TSG.DungeonScene.state.strategistId; }) || this.state.party[0];
+      var dgGoal = this.bossDefeatedThisRun ? '已破守将 · 可寻宝箱/出洞' : (this.switchOn ? '闸门已开 · 击破守将' : '寻石板机关 [机] 开铁闸');
+      ren.drawFittedText(ctx, this.dungeon.name + ' · Lv.' + (this.dungeon.recLv || 1), 22, 18, 192, C.gold, 12, true);
+      ren.drawText(ctx, '目标', 228, 18, '#9DC9AF', 12, 'left', true);
+      ren.drawFittedText(ctx, dgGoal, 258, 17, 204, '#FFDF92', 13, true);
+      ren.drawFittedText(ctx, '金 ' + (this.state.gold || 0), 476, 18, 76, C.gold, 12);
+      ren.drawFittedText(ctx, '策 ' + (this.state.sp || 0) + '/' + (TSG.getMaxSP ? TSG.getMaxSP(stD, this.state) : 50), 556, 18, 96, C.text, 12);
+      var dgEncRatio = this.getEncounterDangerRatio ? this.getEncounterDangerRatio() : 0;
+      var dgEncColor = dgEncRatio >= 0.75 ? '#B83B2A' : (dgEncRatio >= 0.45 ? '#C8A252' : '#5A8F7B');
+      ren.drawText(ctx, '敌情', 666, 18, '#A89F8D', 11, 'left', false);
+      ren.drawBar(ctx, 694, 19, 64, 8, dgEncRatio, dgEncColor, '#0E0D0C', { cells: 8 });
+      ren.drawText(ctx, '[X]出洞', W - 18, 17, C.dim, 12, 'right');
 
       if (this.mode === 'exitConfirm') {
         ren.drawBox(ctx, Math.floor(W / 2 - 150), Math.floor(H / 2 - 72), 300, 144, C.gold);

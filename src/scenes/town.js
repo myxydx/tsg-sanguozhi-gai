@@ -961,17 +961,6 @@
           ? ('激活羁绊：' + syns.map(function (s) { return '「' + s.name + '」' + s.desc; }).join('  ·  '))
           : '激活羁绊：暂无（尝试组合桃园/五虎/卧龙传承/双璧等阵容）';
         ren.drawText(ctx, synTxt.length > 74 ? (synTxt.slice(0, 74) + '…') : synTxt, 34, botY + 76, syns.length > 0 ? '#fbbf24' : '#9aa4c8', 12);
-      } else if (this.mode === 'affairs') {
-        var afList = this.getAffairsItems();
-        if (this.subIdx >= afList.length) this.subIdx = afList.length - 1;
-        var afLineH = afList.length > 6 ? 38 : 44;
-        ren.drawMenu(ctx, rightX, 114, rightW, Math.max(316, afList.length * afLineH + 28), afList.map(function (it) { return it.label; }), this.subIdx, {
-          lineH: afLineH, size: 15, hitboxPrefix: 'town_affairs',
-          onItemHover: function (i) { self.subIdx = i; },
-          onItemClick: function (i) { self.subIdx = i; self.handleKey('confirm'); },
-        });
-        ren.drawBox(ctx, 16, botY, W - 32, botH);
-        ren.drawText(ctx, '城池内政：征税扩军、寻访名将、晋升官职、委任编外太守（仅影响城内民情）与支线告示。', 36, botY + 40, '#dbe4ff', 15);
       } else if (this.mode === 'governor') {
         var rGovs = this.state.reserves || [];
         var curGovTown = this.state.governors && this.state.governors[this.town.id];

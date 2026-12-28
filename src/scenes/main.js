@@ -1070,16 +1070,6 @@
         return;
       }
 
-      if (this.scene === 'heroStorySelect') {
-        var hsList = Object.keys(TSG.HERO_SHORT_STORIES || {});
-        var hx = TSG.CONFIG.WIDTH / 2 - 220, hy = 210;
-        if (cx >= hx && cx <= hx + 440 && cy >= hy && cy < hy + hsList.length * 68) {
-          this.heroStoryIdx = Math.floor((cy - hy) / 68);
-          this.handleKey('confirm');
-        }
-        return;
-      }
-
       if (this.scene === 'loadMenu') {
         var Wl = TSG.CONFIG.WIDTH;
         var lx0 = 130, lx1 = Wl - 130, ly0 = 178, lineHL = 48, startYL = ly0+10;
@@ -1336,13 +1326,8 @@
           } else if (this.titleIdx === 2) {
             this.settingsOpen = true;
             this.settingsIdx = 0;
-          } else if (pickedTitle === '名将短章（五虎）') {
-            this.scene = 'heroStorySelect';
-            this.heroStoryIdx = 0;
           } else if (pickedTitle === '太康元年·晋军伐吴' && TSG.JinConquestWu) {
             TSG.JinConquestWu.start(this);
-          } else if (pickedTitle === '武侯锦囊') {
-            this.startModernEgg('title');
           }
         }
         return;
@@ -1358,24 +1343,6 @@
         } else if (action === 'confirm') {
           if (TSG.Audio) TSG.Audio.playSFX('confirm');
           this.startNewGame({ campaignRoute: this.routeSelectIdx === 0 ? 'history' : 'fantasy' });
-        }
-        return;
-      }
-
-      if (this.scene === 'heroStorySelect') {
-        var hsKeys = Object.keys(TSG.HERO_SHORT_STORIES || {});
-        if (action === 'up') {
-          this.heroStoryIdx = (this.heroStoryIdx - 1 + hsKeys.length) % Math.max(1, hsKeys.length);
-          if (TSG.Audio) TSG.Audio.playSFX('cursor');
-        } else if (action === 'down') {
-          this.heroStoryIdx = (this.heroStoryIdx + 1) % Math.max(1, hsKeys.length);
-          if (TSG.Audio) TSG.Audio.playSFX('cursor');
-        } else if (action === 'cancel') {
-          this.scene = 'title';
-          if (TSG.Audio) TSG.Audio.playSFX('cancel');
-        } else if (action === 'confirm' && hsKeys[this.heroStoryIdx] && TSG.runHeroShortStory) {
-          if (TSG.Audio) TSG.Audio.playSFX('confirm');
-          TSG.runHeroShortStory(this, hsKeys[this.heroStoryIdx]);
         }
         return;
       }
@@ -1879,9 +1846,6 @@
 
     getTitleMenuItems: function () {
       var items = ['开始征战（黄巾之乱）', '读取存档', '系统设置'];
-      if (TSG.HERO_SHORT_STORIES && Object.keys(TSG.HERO_SHORT_STORIES).length > 0) {
-        items.push('名将短章（五虎）');
-      }
       if (TSG.JinConquestWu && TSG.JinConquestWu.isUnlocked(this.state)) {
         items.push('太康元年·晋军伐吴');
       }
@@ -2536,6 +2500,8 @@
 
     onBattleFinish: function (result) {
       if (result && result.isPostgameBattle) {
+        var retScene = (this._postgameBackup && this._postgameBackup.returnScene) || result.returnScene || null;
+        var retTown = (this._postgameBackup && this._postgameBackup.returnTown) || result.returnTown || null;
         if (this._postgameBackup && this.state) {
           this.state.party = this._postgameBackup.party;
           this.state.reserves = this._postgameBackup.reserves;
@@ -2545,18 +2511,42 @@
         }
         var selfPg = this;
         var epLines = null;
+        var epTitle = '短章终幕';
         if (result.won && result.postgameId === 'jin_conquest_wu_280' && TSG.JinConquestWu) {
           epLines = TSG.JinConquestWu.epilogueLines;
-        } else if (result.won && result.postgameId && TSG.HERO_SHORT_STORIES && TSG.HERO_SHORT_STORIES[result.postgameId]) {
+          epTitle = TSG.JinConquestWu.title;
+        } else if (result.postgameId && TSG.HERO_SHORT_STORIES && TSG.HERO_SHORT_STORIES[result.postgameId]) {
           epLines = TSG.HERO_SHORT_STORIES[result.postgameId].outroLines;
+          epTitle = TSG.HERO_SHORT_STORIES[result.postgameId].title;
         }
-        this.goTitle();
-        if (epLines && epLines.length > 0 && typeof this.playBanterOverlay === 'function') {
-          this.playBanterOverlay('短章终幕', epLines, function () {
-            if (selfPg.toast) selfPg.toast('短章通关！历史长卷已收束。');
-          });
-        } else if (this.toast) {
-          this.toast(result.won ? '短章通关！历史长卷已收束。' : '短章暂歇，可于标题随时再战。');
+        var finishReturn = function () {
+          if (retScene === 'town' && retTown && TSG.TownWalkScene) {
+            selfPg.scene = 'town';
+            TSG.TownWalkScene.enter(selfPg.state, retTown, true);
+          } else if (retScene === 'world' && TSG.WorldScene) {
+            selfPg.scene = 'world';
+            TSG.WorldScene.enter(selfPg.state);
+            selfPg.syncWorldBGM();
+          } else {
+            selfPg.goTitle();
+          }
+        };
+        if (retScene === 'town' || retScene === 'world') {
+          finishReturn();
+          if (epLines && epLines.length > 0 && typeof this.playBanterOverlay === 'function') {
+            this.playBanterOverlay(epTitle, epLines, function () {
+              if (selfPg.toast) selfPg.toast('列传演出完成，已收录至【史册】！');
+            });
+          }
+        } else {
+          this.goTitle();
+          if (epLines && epLines.length > 0 && typeof this.playBanterOverlay === 'function') {
+            this.playBanterOverlay(epTitle, epLines, function () {
+              if (selfPg.toast) selfPg.toast('短章通关！历史长卷已收束。');
+            });
+          } else if (this.toast) {
+            this.toast(result.won ? '短章通关！历史长卷已收束。' : '短章暂歇，可于标题随时再战。');
+          }
         }
         return;
       }
@@ -2976,23 +2966,6 @@
           }
         }
         ren.drawText(ctx, '←/→ 切换路线   Enter / 点击 启程第 0 章序章   Esc 返回标题', W / 2, H - 62, '#A89F8D', 14, 'center');
-      } else if (this.scene === 'heroStorySelect') {
-        ctx.fillStyle = '#0E0D0C';
-        ctx.fillRect(0, 0, W, H);
-        ren.drawText(ctx, '名 将 短 章 · 五 虎 高 光', W / 2, 86, '#C8A252', 26, 'center', true);
-        ren.drawText(ctx, '独立短剧情演出战，不影响主线存档', W / 2, 128, '#A89F8D', 14, 'center');
-        var hsKeysR = Object.keys(TSG.HERO_SHORT_STORIES || {});
-        for (var hsi = 0; hsi < hsKeysR.length; hsi++) {
-          var hs = TSG.HERO_SHORT_STORIES[hsKeysR[hsi]];
-          var hSel = this.heroStoryIdx === hsi;
-          var hbx = W / 2 - 220, hby = 210 + hsi * 68;
-          ctx.fillStyle = hSel ? 'rgba(200, 162, 82, 0.16)' : 'rgba(20, 18, 16, 0.90)';
-          ctx.fillRect(hbx, hby, 440, 54);
-          ctx.strokeStyle = hSel ? '#C8A252' : '#574329';
-          ctx.strokeRect(hbx + 0.5, hby + 0.5, 439, 53);
-          ren.drawText(ctx, (hSel ? '▶ ' : '') + hs.title, hbx + 20, hby + 16, hSel ? '#C8A252' : '#E6DEC8', 16, 'left', hSel);
-        }
-        ren.drawText(ctx, '↑/↓ 选择   Enter / 点击 出战   Esc 返回标题', W / 2, H - 62, '#A89F8D', 14, 'center');
       } else if (this.scene === 'loadMenu') {
         ctx.fillStyle = '#14110d';
         ctx.fillRect(0, 0, W, H);

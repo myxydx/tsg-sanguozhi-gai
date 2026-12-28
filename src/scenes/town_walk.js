@@ -643,6 +643,12 @@
           this.playDialog([{ speaker: fsHit.speaker || '军报', text: fsHit.text }]);
         }
       }
+      // 五虎列传融入主线章节与城池（如赵云公孙瓒时期界桥初试、马超葭萌关、黄忠定军山）
+      if (!keepPos && gameState && town && town.id && TSG.tryTriggerHeroStoryForTown && TSG.Game) {
+        if (TSG.tryTriggerHeroStoryForTown(TSG.Game, gameState, town.id)) {
+          return;
+        }
+      }
       if (TSG.Journey && !keepPos) TSG.Journey.visit(this);
       if (TSG.Audio) TSG.Audio.playBGM('town');
     },

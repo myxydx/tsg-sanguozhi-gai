@@ -174,33 +174,67 @@
     },
   };
 
-  // ─── 3. 赵云 / 黄忠 / 马超短剧情战（五虎高光独立演出战） ───
+  // ─── 3. 五虎列传剧情战（融入主线对应章节与城池，非标题独立章节） ───
   TSG.HERO_SHORT_STORIES = {
     zhaoyun_spotlight: {
       id: 'zhaoyun_spotlight',
       heroId: 'zhaoyun',
       linkedSubBossKeys: ['changban', 'hanshui'],
-      title: '赵云短剧情战 · 长坂与汉水空营',
+      title: '赵云列传 · 公孙瓒时期·界桥初试',
+      year: '初平二年 · 191年',
+      triggerChapterMin: 1,
+      triggerChapterMax: 3,
+      triggerTowns: ['zhuojun', 'chenliu_v', 'xuzhou'],
       bgType: 'plain',
       partyIds: ['zhaoyun'],
-      partyLv: 18,
+      partyLv: 10,
       enemySpecs: [
-        { id: 'xuhuang', lv: 16, hpScale: 0.75 },
-        { id: 'zhanghe', lv: 16, hpScale: 0.72 },
+        { id: 'wenchou', lv: 8, hpScale: 0.72 },
+        { id: 'xiliang', lv: 7, hpScale: 0.65 },
       ],
       introLines: [
-        { speaker: '旁白', text: '汉水营门大开，偃旗息鼓。赵云匹马立于营前，神色自若。' },
-        { speaker: '赵云', portraitId: 'zhaoyun', text: '昔日长坂孤骑护主，今日汉水再拒追兵——传令弓弩伏于营后，待敌迟疑即击！' },
+        { speaker: '旁白', text: '初平二年，常山赵云率义从投效公孙瓒。界桥前哨，袁绍大将文丑铁骑骤至，公孙军阵脚动摇！' },
+        { speaker: '公孙瓒', text: '文丑骁勇，阵前何人敢挡其锋？' },
+        { speaker: '赵云', portraitId: 'zhaoyun', text: '常山赵子龙在此！纵只身匹马，岂容河北铁骑踏破幽州义从！' },
+        { speaker: '刘备', portraitId: 'liubei', text: '（阵后遥望白袍小将，眼中一亮）好一员胆略兼备的英才——待战罢，备定当亲往结交！' },
       ],
       outroLines: [
-        { speaker: '旁白', text: '追骑疑有重伏，自相惊退。次日刘备巡视营垒，叹曰：「子龙一身都是胆也！」' },
+        { speaker: '旁白', text: '赵云枪挑敌锋，护公孙瓒安然退阵。战后刘备亲执其手，二人相谈甚欢，自此埋下常山归汉之缘。' },
+      ],
+    },
+    machao_spotlight: {
+      id: 'machao_spotlight',
+      heroId: 'machao',
+      linkedSubBossKeys: ['jiameng'],
+      title: '马超列传 · 葭萌关挑灯夜战',
+      year: '建安十九年 · 214年',
+      triggerChapterMin: 5,
+      triggerChapterMax: 6,
+      triggerTowns: ['baidi_v', 'chengdu'],
+      bgType: 'mountain',
+      partyIds: ['zhangfei', 'liubei'],
+      partyLv: 19,
+      enemySpecs: [
+        { id: 'machao', lv: 19, hpScale: 0.78 },
+      ],
+      introLines: [
+        { speaker: '旁白', text: '葭萌关外火把如昼，西凉锦马超白袍银甲，阵前约斗。' },
+        { speaker: '马超', portraitId: 'machao', text: '关西马孟起在此！刘皇叔帐下何人敢与我挑灯再战？' },
+        { speaker: '张飞', portraitId: 'zhangfei', text: '哈哈！来得好！俺燕人张翼德陪你杀个痛快！' },
+      ],
+      outroLines: [
+        { speaker: '旁白', text: '力战百余合不分胜负，李恢奉书劝说，马超遂收枪归附汉中军，西川震动。' },
       ],
     },
     huangzhong_spotlight: {
       id: 'huangzhong_spotlight',
       heroId: 'huangzhong',
       linkedSubBossKeys: ['dingjun'],
-      title: '黄忠短剧情战 · 定军山法正举旗',
+      title: '黄忠列传 · 定军山法正举旗',
+      year: '建安二十四年 · 219年',
+      triggerChapterMin: 5,
+      triggerChapterMax: 6,
+      triggerTowns: ['hanzhong', 'chengdu'],
       bgType: 'mountain',
       partyIds: ['huangzhong'],
       partyLv: 20,
@@ -209,37 +243,20 @@
         { id: 'zhanghe', lv: 18, hpScale: 0.72 },
       ],
       introLines: [
+        { speaker: '旁白', text: '定军山高岗之上，法正登峰望见夏侯渊亲修鹿角，急举红旗示警。' },
         { speaker: '法正', text: '夏侯渊轻兵修鹿角，敌势已疲——老将军，此刻可击矣！' },
         { speaker: '黄忠', portraitId: 'huangzhong', text: '鼓声起！随老夫自定军山俯冲而下，直取夏侯渊中军！' },
       ],
       outroLines: [
-        { speaker: '旁白', text: '定军山一战功成，夏侯渊授首，汉中门户自此洞开。' },
-      ],
-    },
-    machao_spotlight: {
-      id: 'machao_spotlight',
-      heroId: 'machao',
-      linkedSubBossKeys: ['jiameng'],
-      title: '马超短剧情战 · 葭萌关挑灯夜战',
-      bgType: 'mountain',
-      partyIds: ['zhangfei', 'liubei'],
-      partyLv: 19,
-      enemySpecs: [
-        { id: 'machao', lv: 19, hpScale: 0.78 },
-      ],
-      introLines: [
-        { speaker: '旁白', text: '葭萌关外火把如昼，马超白袍银甲，阵前约斗。' },
-        { speaker: '马超', portraitId: 'machao', text: '关西马孟起在此！刘皇叔帐下何人敢与我挑灯再战？' },
-      ],
-      outroLines: [
-        { speaker: '旁白', text: '力战百余合不分胜负，李恢奉书劝说，马超遂收枪归附汉中军。' },
+        { speaker: '旁白', text: '定军山一战功成，夏侯渊授首，汉中门户自此洞开，老将威名震动关陇。' },
       ],
     },
   };
 
-  TSG.runHeroShortStory = function (game, storyId) {
+  TSG.runHeroShortStory = function (game, storyId, opts) {
     var spec = TSG.HERO_SHORT_STORIES[storyId];
     if (!game || !spec) return false;
+    opts = opts || {};
     var squad = spec.partyIds.map(function (id) {
       var g = TSG.createGeneral(id, spec.partyLv);
       g.soldiers = g.maxSoldiers;
@@ -256,21 +273,59 @@
       reserves: game.state.reserves,
       strategistId: game.state.strategistId,
       sp: game.state.sp,
+      returnScene: opts.returnScene || null,
+      returnTown: opts.returnTown || null,
     } : null;
     if (game.state) {
       game.state.party = squad;
       game.state.reserves = [];
       game.state.strategistId = squad[0].id;
+      game.state.sp = TSG.getMaxSP ? TSG.getMaxSP(squad[0], game.state) : 60;
     }
     game.startBattle(enemies, {
       isPostgameBattle: true,
+      isHeroStoryBattle: true,
       postgameId: spec.id,
+      returnScene: opts.returnScene || null,
+      returnTown: opts.returnTown || null,
       bgType: spec.bgType || 'plain',
       introText: spec.title,
       openDialogue: spec.introLines,
       skipRivalDialogue: true,
     });
     return true;
+  };
+
+  TSG.tryTriggerHeroStoryForTown = function (game, state, townId) {
+    if (!game || !state || !townId || !TSG.HERO_SHORT_STORIES) return null;
+    var ch = typeof state.chapterIdx === 'number' ? state.chapterIdx : 0;
+    var f = getFlags(state);
+    var keys = Object.keys(TSG.HERO_SHORT_STORIES);
+    for (var i = 0; i < keys.length; i++) {
+      var spec = TSG.HERO_SHORT_STORIES[keys[i]];
+      if (!spec || !Array.isArray(spec.triggerTowns)) continue;
+      var flagKey = 'hero_story_' + spec.id;
+      if (f[flagKey]) continue;
+      if (ch >= (spec.triggerChapterMin || 0) && ch <= (spec.triggerChapterMax || 9) && spec.triggerTowns.indexOf(townId) >= 0) {
+        f[flagKey] = true;
+        if (state.chronicle && Array.isArray(state.chronicle.entries)) {
+          var cid = 'hero_' + spec.id;
+          if (!state.chronicle.entries.some(function (e) { return e && e.townId === cid; })) {
+            state.chronicle.entries.push({
+              townId: cid,
+              townName: '五虎列传',
+              year: spec.year || '',
+              verdict: 'honest',
+              title: spec.title,
+              text: (spec.outroLines && spec.outroLines[0] && spec.outroLines[0].text) || spec.title,
+            });
+          }
+        }
+        TSG.runHeroShortStory(game, spec.id, { returnScene: 'town', returnTown: TSG.TOWNS && TSG.TOWNS[townId] });
+        return spec;
+      }
+    }
+    return null;
   };
 
   // ─── 4. TASK-27.4 · 四条核心伏笔链（声明式城池/战后触发） ───
