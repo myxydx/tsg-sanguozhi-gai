@@ -243,7 +243,7 @@
   }
   function allowed(s,n){
     if(!n||complete(s,n))return false;
-    if(['taoxi','jiange','mianzhu'].includes(n.key)&&!flags(s).dead_zhuge_liang)return false;
+    if(['taoxi','jiange','mianzhu'].includes(n.key)&&!flags(s).dead_zhuge_liang&&!flags(s).zhuge_survived)return false;
     if(n.key==='nanzhong'&&!flags(s).yiling_settled&&!flags(s).won_yiling&&!flags(s).a2_e10_baidi_entrust_done)return false;
     if(late.includes(n.target))return s.townOwners.wuzhang==='shu'&&next(s,n.target)===n;
     return next(s)===n;

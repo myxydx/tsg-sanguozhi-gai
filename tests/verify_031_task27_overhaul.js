@@ -216,4 +216,19 @@ assert.strictEqual(forbidden, 0, 'FORBIDDEN_API detected in src/');
 assert.strictEqual(fs.existsSync(path.join(ROOT, 'package.json')), false);
 assert.strictEqual(fs.existsSync(path.join(ROOT, 'node_modules')), false);
 
-console.log('PASS verify_031_task27_overhaul: 27.1-27.4 all core logic (6x5 named bosses, Guan/Zhang span lock, hiddenLoyalty, nativeFacing, radar, Wuzhang survival, Jin-Wu, 3 hero stories, Gongsun timeline, 4 chains, 22 rivals, FORBIDDEN_API=0)');
+// ─── Batch 1–4 实机接线与 index.html 脚本装载回归检查 ───
+const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+['src/data/prologue_ch0.js', 'src/data/officer_age.js', 'src/data/battle_rival_dialogues.js', 'src/data/task27_content.js'].forEach((s) => {
+  assert(idxHtml.includes(s), `index.html must load ${s}`);
+});
+const mainSrc = fs.readFileSync(path.join(ROOT, 'src/scenes/main.js'), 'utf8');
+assert(mainSrc.includes("this.scene = 'routeSelect'"), 'main.js must wire routeSelect scene');
+assert(mainSrc.includes("this.scene = 'heroStorySelect'"), 'main.js must wire heroStorySelect scene');
+assert(mainSrc.includes('TSG.WuzhangSurvival.applyOutcome'), 'main.js must call WuzhangSurvival.applyOutcome');
+assert(mainSrc.includes('TSG.OfficerAge.reconcileActiveSpan'), 'main.js must call OfficerAge.reconcileActiveSpan');
+const worldSrc = fs.readFileSync(path.join(ROOT, 'src/scenes/world.js'), 'utf8');
+assert(worldSrc.includes('TSG.getRegionTransitionAt'), 'world.js must wire getRegionTransitionAt');
+const chronSrc = fs.readFileSync(path.join(ROOT, 'src/scenes/chronicle_ui.js'), 'utf8');
+assert(chronSrc.includes('chronicle_ach_cat_'), 'chronicle_ui.js must wire clickable achievement category filters');
+
+console.log('PASS verify_031_task27_overhaul: 27.1-27.4 all core logic + Batch 1-4 live wiring & index.html script checks');

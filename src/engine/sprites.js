@@ -2697,6 +2697,22 @@
         menghuo: 'enemy_general_2f',
         huangyueying: 'zhugeliang_2f',
         tianchou: 'jianyon_2f',
+        // TASK-27 · EXTRA_BATTLE_TEMPLATES 15 名具名将领精灵映射
+        caozhang: 'enemy_general_2f',
+        xuhuang: 'enemy_general_2f',
+        caozhen: 'enemy_general_2f',
+        feiyao: 'enemy_general_2f',
+        dailing: 'enemy_general_2f',
+        simashi: 'enemy_general_2f',
+        sunli: 'enemy_general_2f',
+        chentai: 'enemy_general_2f',
+        wenqin: 'enemy_general_2f',
+        wangjun: 'enemy_general_2f',
+        yanghu: 'enemy_general_2f',
+        zhangti: 'enemy_general_2f',
+        sunhao: 'enemy_general_2f',
+        wangping: 'enemy_general_2f',
+        madai: 'enemy_general_2f',
       };
       var spriteId = unitKey;
       var custom = null;

@@ -97,6 +97,22 @@
       return { ok: true };
     },
 
+    _pickBestReserveIdx: function (state) {
+      var res = (state && state.reserves) || [];
+      var bestIdx = -1;
+      var bestScore = -1;
+      for (var i = 0; i < res.length; i++) {
+        var r = res[i];
+        if (!r || !r.id || !this.canDeploy(r.id, state).ok) continue;
+        var score = (r.str || 0) + (r.int || 0) + (r.spd || 0) + (r.lv || 1) * 4 + (r.faction === 'shu' ? 30 : 0);
+        if (score > bestScore) {
+          bestScore = score;
+          bestIdx = i;
+        }
+      }
+      return bestIdx;
+    },
+
     reconcileActiveSpan: function (state) {
       if (!state || !Array.isArray(state.party) || state.party.length === 0) return [];
       var moved = [];
@@ -114,9 +130,7 @@
       }
       if (moved.length > 0) {
         while (state.party.length < (TSG.CONFIG && TSG.CONFIG.MAX_PARTY || 5)) {
-          var candIdx = state.reserves.findIndex(function (r) {
-            return r && r.id && TSG.OfficerAge.canDeploy(r.id, state).ok;
-          });
+          var candIdx = this._pickBestReserveIdx(state);
           if (candIdx < 0) break;
           state.party.push(state.reserves.splice(candIdx, 1)[0]);
         }
@@ -245,7 +259,9 @@
         state.party = state.party.filter(function (g) { return !retiredSet[g.id]; });
         state.reserves = (state.reserves || []).filter(function (g) { return !retiredSet[g.id]; });
         while (state.party.length < oldCount && state.reserves.length > 0) {
-          state.party.push(state.reserves.shift());
+          var bestR = this._pickBestReserveIdx(state);
+          if (bestR < 0) break;
+          state.party.push(state.reserves.splice(bestR, 1)[0]);
         }
         if (state.party.length === 0 && TSG.createGeneral) {
           state.party.push(TSG.createGeneral('jiangwei', Math.max(1, state.teamLv || 1)));

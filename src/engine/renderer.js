@@ -917,11 +917,12 @@
         var innerW = Math.max(2, bw - 2);
         var innerH = Math.max(1, bh - 2);
         var filledCells = r <= 0 ? 0 : Math.max(1, Math.min(cells, Math.round(r * cells)));
+        var cellFillColor = (r > 0 && r < 0.25 && (!color || color === C.hpGreen)) ? '#C84B31' : (color || C.hpGreen);
         for (var ci = 0; ci < cells; ci++) {
           var cLeft = bx + 1 + Math.floor((ci * innerW) / cells);
           var cRight = bx + 1 + Math.floor(((ci + 1) * innerW) / cells);
           var cw = Math.max(1, cRight - cLeft - (ci < cells - 1 ? 1 : 0));
-          ctx.fillStyle = ci < filledCells ? (color || C.hpGreen) : '#1B1917';
+          ctx.fillStyle = ci < filledCells ? cellFillColor : '#23201D';
           ctx.fillRect(cLeft, by + 1, cw, innerH);
         }
       } else {

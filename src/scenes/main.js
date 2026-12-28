@@ -2460,9 +2460,9 @@
         }
         this.goTitle();
         if (epLines && epLines.length > 0 && typeof this.playBanterOverlay === 'function') {
-          this.playBanterOverlay(epLines, function () {
+          this.playBanterOverlay('短章终幕', epLines, function () {
             if (selfPg.toast) selfPg.toast('短章通关！历史长卷已收束。');
-          }, '短章终幕');
+          });
         } else if (this.toast) {
           this.toast(result.won ? '短章通关！历史长卷已收束。' : '短章暂歇，可于标题随时再战。');
         }
@@ -2527,7 +2527,7 @@
           if (result.townId === 'wuzhang' && TSG.WuzhangSurvival && typeof TSG.WuzhangSurvival.applyOutcome === 'function') {
             var wzOut = TSG.WuzhangSurvival.applyOutcome(this.state);
             if (wzOut && wzOut.survived && typeof this.playBanterOverlay === 'function') {
-              this.playBanterOverlay(TSG.WuzhangSurvival.SURVIVAL_LINES, null, '五丈原 · 丞相安康');
+              this.playBanterOverlay('五丈原 · 丞相安康', TSG.WuzhangSurvival.SURVIVAL_LINES, null);
             }
           }
           this.state.townOwners[result.townId] = 'shu';

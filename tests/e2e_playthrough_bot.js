@@ -108,9 +108,13 @@ function createBotEnv() {
     'src/data/items.js',
     'src/data/generals.js',
     'src/data/roster_ext.js',
+    'src/data/officer_age.js',
     'src/data/dungeons.js',
     'src/data/maps.js',
     'src/data/story.js',
+    'src/data/prologue_ch0.js',
+    'src/data/battle_rival_dialogues.js',
+    'src/data/task27_content.js',
     'src/data/story_assets.js',
     'src/engine/story_state.js',
     'src/data/five_passes_slice.js',
@@ -460,8 +464,11 @@ function runCampaign(historical, probe) {
     // 预加载全部清单资产（同步 mock image onload）
     TSG.Assets.preloadAll();
 
-    // 1. 新开局 -> 桃园村招张飞 -> 隐藏角 H -> 宿屋 -> 涿郡招关羽（桃园结义）
+    // 1. 新开局 -> 第0章序章跳过 -> 桃园村招张飞 -> 隐藏角 H -> 宿屋 -> 涿郡招关羽（桃园结义）
     Game.startNewGame();
+    if (Game.scene === 'prologueBrief' && typeof Game.skipPrologueBrief === 'function') {
+      Game.skipPrologueBrief();
+    }
     drainOverlays(Game, ctx);
     let state = Game.state;
     assert.strictEqual(state.party.length, 1, 'New game starts with Liu Bei solo');

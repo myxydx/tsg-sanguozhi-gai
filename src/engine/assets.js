@@ -973,9 +973,15 @@
       ctx.save();
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(img, sx, sy, sw, sh, Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      // 柔和顶/底暗角平涂条（零渐变，提升像素化背景上的汉字可读性）
+      var rx = Math.round(x), ry = Math.round(y), rw = Math.round(w), rh = Math.round(h);
+      ctx.fillStyle = 'rgba(14, 13, 12, 0.24)';
+      ctx.fillRect(rx, ry, rw, Math.max(12, Math.round(rh * 0.12)));
+      ctx.fillStyle = 'rgba(14, 13, 12, 0.30)';
+      ctx.fillRect(rx, ry + rh - Math.max(16, Math.round(rh * 0.16)), rw, Math.max(16, Math.round(rh * 0.16)));
       if (opts.scrimAlpha && opts.scrimAlpha > 0) {
         ctx.fillStyle = 'rgba(14, 13, 12, ' + opts.scrimAlpha + ')';
-        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+        ctx.fillRect(rx, ry, rw, rh);
       }
       ctx.restore();
       return true;

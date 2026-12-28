@@ -2363,7 +2363,8 @@
         this.intensity = 0;
       }
       var targetHdPath = HD_TRACK_MAP[name] || null;
-      var canTryHd = (this.audioMode === 'hd' && targetHdPath && this._hdStatus[targetHdPath] !== 'failed' && typeof Audio !== 'undefined');
+      var isMilestoneSynth = MILESTONE_CHANNEL_SPECS.some(function (m) { return m.synthKey === name; });
+      var canTryHd = (this.audioMode === 'hd' && targetHdPath && (!isMilestoneSynth || TSG.ENABLE_MILESTONE_MP3) && this._hdStatus[targetHdPath] !== 'failed' && typeof Audio !== 'undefined');
 
       // 防重复重头播：同曲目且正在播放时直接忽略
       if (!force) {

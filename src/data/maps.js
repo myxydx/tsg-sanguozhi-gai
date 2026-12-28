@@ -301,7 +301,7 @@
         { speaker: '诸葛亮', text: '陛下，许昌尚有司马昭重兵盘踞。稍作休整，便去完成这最后两步吧！' },
       ],
       garrison: [
-        { id: 'simazhao', lv: 24 }, { id: 'guohuai', lv: 24 }, { id: 'chentai', lv: 23 },
+        { id: 'simazhao', lv: 23 }, { id: 'guohuai', lv: 23 }, { id: 'chentai', lv: 23 },
         { id: 'dengai', lv: 23 }, { id: 'zhonghui', lv: 23 },
       ],
     },
@@ -512,8 +512,8 @@
         { speaker: '诸葛亮', text: '（深吸清晨寒气，唇角泛起释然淡笑）灯火未熄，志业未绝。陛下、伯约——整肃军容，随亮踏入久违的关中长安！' },
       ],
       garrison: [
-        { id: 'simayi', lv: 26 }, { id: 'simashi', lv: 24 }, { id: 'simazhao', lv: 24 },
-        { id: 'guohuai', lv: 23 }, { id: 'sunli', lv: 23 },
+        { id: 'simayi', lv: 26 }, { id: 'simashi', lv: 25 }, { id: 'simazhao', lv: 24 },
+        { id: 'guohuai', lv: 24 }, { id: 'sunli', lv: 24 },
       ],
     },
   };
