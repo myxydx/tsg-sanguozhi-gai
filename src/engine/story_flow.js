@@ -186,6 +186,7 @@
           key: 'escort_civilians',
           label: '携民渡江，结阵护持',
           desc: '保全百姓免遭践踏，朝望与民心皆固，后续可积淀光复根本。',
+          chronicleText: '当阳长坂之际，刘备不忍弃荆襄数万百姓，令赵云断后结阵护民南渡，虽行军迟缓而仁声播于江汉。',
           flags: { civilians_saved: true, a1_e09_civilians_escorted: true },
           metrics: { court_stability: 10 },
           aftermathLines: [
@@ -197,6 +198,7 @@
           key: 'rush_ahead',
           label: '轻骑先行，速奔夏口',
           desc: '舍弃辎重与行民急行保军，虽脱一时之危，然民心受损。',
+          chronicleText: '当阳警急，军议决计轻骑先赴夏口以全兵力，行民离散于道，一时虽脱追兵而民望颇损。',
           flags: { a1_e09_civilians_escorted: false },
           metrics: {},
           aftermathLines: [
@@ -216,6 +218,7 @@
           key: 'stabilize_court_and_settle',
           label: '严明赏罚，肃政安民',
           desc: '整顿法纪、抑止近习干政，并妥善安置迁民，稳固后方根基。',
+          chronicleText: '祁山初挫，丞相自贬三等以明法度，严抑近习私议，并妥善安置陇右迁民，蜀中朝野由是复安。',
           flags: { civilians_saved: true, a3_e02_civilians_settled: true },
           metrics: { court_stability: 35, huang_hao_influence: -40 },
           aftermathLines: [
@@ -226,6 +229,7 @@
           key: 'centralize_military',
           label: '专任军务，暂置朝议',
           desc: '一切先以前线兵事为重，朝局清肃与迁民安置留待来日。',
+          chronicleText: '祁山军务紧急，朝议暂搁而不问内廷朋党，专力整饬汉中前线防务，后方政局隐患未除。',
           flags: {},
           metrics: { court_stability: 15, huang_hao_influence: -10 },
           aftermathLines: [
@@ -245,6 +249,7 @@
           key: 'preserve_supply_line',
           label: '木牛流马，节粮固道',
           desc: '沿途设仓屯运、节制耗费，大幅留存后续北伐与守御粮储。',
+          chronicleText: '陈仓道险，军中以木牛流马分段屯运、严节军粮，虽进军稍缓而关陇后继有资。',
           flags: { a3_e04_supply_preserved: true },
           metrics: { supply_reserve_ratio: 0.22 },
           aftermathLines: [
@@ -255,6 +260,7 @@
           key: 'forced_march_burn',
           label: '轻装疾进，耗粮抢攻',
           desc: '尽倾现粮急攻关陇，虽图一时之速，却令后方粮储大损。',
+          chronicleText: '陈仓之役军议决计轻装疾进、倾粮抢攻，一时迫敌甚急，然粮储骤减难支久战。',
           flags: { a3_e04_supply_preserved: false },
           metrics: { supply_reserve_ratio: 0.08 },
           aftermathLines: [
@@ -274,6 +280,7 @@
           key: 'curb_huang_hao_and_garrison',
           label: '表劾黄皓，屯田固本',
           desc: '联合朝中忠良抑止宦竖，令老将协防汉中险要，朝局大为清明。',
+          chronicleText: '姜维上表切劾黄皓干政，联合忠良清肃朝纲，并遣廖化、张翼等宿将分守险要，蜀汉朝局一振。',
           flags: {},
           metrics: { court_stability: 35, huang_hao_influence: -40 },
           setVeteransIfAlive: true,
@@ -285,6 +292,7 @@
           key: 'retreat_to_tazhong_only',
           label: '避祸沓中，暂缓清侧',
           desc: '但求避嫌保身，不问成都朝政，朝局与老将协防皆难见起色。',
+          chronicleText: '姜维为避内廷猜忌，引军远屯沓中而不问成都政事，宦竖益专，前线与朝廷渐生隔阂。',
           flags: {},
           metrics: { court_stability: 10, huang_hao_influence: -5 },
           aftermathLines: [
@@ -304,6 +312,7 @@
           key: 'protect_jiange_civilians',
           label: '据守剑阁，先护蜀民',
           desc: '护送外邑百姓退入关内并清野存粮，保住民心与最后决战底气。',
+          chronicleText: '剑阁告警，守军先护外邑蜀民退入关内并清野存粮，虽军务倍繁而蜀中民心不散。',
           flags: { civilians_saved: true, a4_e04_civilians_protected: true },
           metrics: { court_stability: 5, supply_reserve_ratio: 0.05 },
           aftermathLines: [
@@ -314,6 +323,7 @@
           key: 'abandon_outer_towns',
           label: '弃守外邑，悉兵退保',
           desc: '舍弃外邑百姓仓促退守，民心散乱，难以维系大局。',
+          chronicleText: '剑阁危急，守军仓促弃守外邑、悉兵退保关隘，沿途百姓流离，蜀中人心大为动摇。',
           flags: { civilians_saved: false, a4_e04_civilians_protected: false },
           metrics: {},
           aftermathLines: [
@@ -397,7 +407,7 @@
       return (eventId && EVENT_CHOICES[eventId]) ? EVENT_CHOICES[eventId] : null;
     },
 
-    applyEventChoice: function (eventId, choiceKey, storyState) {
+    applyEventChoice: function (eventId, choiceKey, storyState, gameState) {
       var ss = ensureStoryState(storyState);
       var cfg = this.getEventChoices(eventId);
       if (!cfg) return { ok: false, reason: 'no_choice_config', storyState: ss };
@@ -434,6 +444,17 @@
       }
       ss.setFlag('choice_' + eventId, opt.key);
       ss.setFlag('choice_applied_' + eventId, true);
+      if (gameState && gameState.chronicle && Array.isArray(gameState.chronicle.entries) && opt.chronicleText) {
+        var yr = (TSG.OfficerAge && TSG.OfficerAge.getYear) ? (TSG.OfficerAge.getYear(gameState) + '年') : '汉末';
+        gameState.chronicle.entries.push({
+          townId: 'choice_' + eventId,
+          townName: cfg.title || eventId,
+          year: yr,
+          verdict: opt.key,
+          title: (cfg.title || eventId) + ' · ' + opt.label,
+          text: opt.chronicleText,
+        });
+      }
       return { ok: true, skipped: false, choiceKey: opt.key, option: opt, storyState: ss };
     },
 
@@ -744,7 +765,7 @@
     executeLiveEvent: function (gameState, eventId, actData, opts) {
       var ss = this.syncFromGameState(gameState);
       var targetAct = actData || this.getActiveActData(ss);
-      var res = this.triggerEvent(eventId, ss, targetAct, opts);
+      var res = this.triggerEvent(eventId, ss, targetAct, Object.assign({}, opts || {}, { _gameState: gameState }));
       if (res.ok && gameState) {
         ss.setFlag('played_event_' + eventId, true);
         if(res.event.if_gate_eval==='ACT4_RESTORE_CHANGAN'&&['history','fantasy'].includes(gameState.campaignRoute)){
@@ -1024,7 +1045,7 @@
 
       var choiceResult = null;
       if (opts && opts.choiceKey) {
-        choiceResult = this.applyEventChoice(evt.id, opts.choiceKey, ss);
+        choiceResult = this.applyEventChoice(evt.id, opts.choiceKey, ss, opts._gameState || null);
       }
 
       var sets = Array.isArray(evt.sets_flags) ? evt.sets_flags : [];

@@ -295,6 +295,7 @@
   }
   function canSpeak(s,name){
     if(!name)return true;
+    if(T.OfficerAge&&T.OfficerAge.isRetiredByName&&T.OfficerAge.isRetiredByName(name,s))return false;
     if(T.isSpeakerDeceased?.(name,s))return false;
     const id={关羽:'guanyu',张飞:'zhangfei'}[name];
     return !id||s.party?.some(g=>g.id===id);

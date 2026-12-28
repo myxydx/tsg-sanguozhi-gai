@@ -316,9 +316,9 @@ function main() {
   const uiCtx = makeTracingCtx();
   ui.render(uiCtx, 960, 640, TSG.Renderer, mockState);
   for (const tid of ['ALL', 'L1', 'L2', 'L3', 'L4']) {
-    assert.ok(registered.includes('chronicle_tier_' + tid), `Missing hitbox chronicle_tier_${tid}`);
+    assert.ok(!registered.includes('chronicle_tier_' + tid), `TASK-26.2 removed UI tier pill chronicle_tier_${tid}`);
   }
-  for (const fid of ['ALL', 'shu', 'wei', 'wu', 'jin', 'qun']) {
+  for (const fid of ['ALL', 'shu', 'wei', 'wu', 'jin', 'qun', 'yuan', 'dong', 'yellow']) {
     assert.ok(registered.includes('chronicle_fac_' + fid), `Missing hitbox chronicle_fac_${fid}`);
   }
   assert.ok(uiCtx._texts.some((t) => t.text.includes('正史简传')), 'Unlocked L3 card must render historical brief label');

@@ -407,7 +407,9 @@
       }
       if (typeof d.prologueCompleted !== 'boolean') d.prologueCompleted = true;
       if (!d.villageQuestsDone || typeof d.villageQuestsDone !== 'object') d.villageQuestsDone = {};
+      if (!d.retiredGenerals || typeof d.retiredGenerals !== 'object') d.retiredGenerals = {};
       TSG.CampaignRoute?.reconcile(d);
+      TSG.OfficerAge?.checkRetirements(d);
       return d;
     },
 

@@ -1266,7 +1266,11 @@
   };
 
   TSG.isSpeakerDeceased = function (speaker, state) {
-    if (!speaker || !state || !state.storyState || !state.storyState.flags) return false;
+    if (!speaker || !state) return false;
+    if (TSG.OfficerAge && TSG.OfficerAge.isRetiredByName && TSG.OfficerAge.isRetiredByName(speaker, state)) {
+      return true;
+    }
+    if (!state.storyState || !state.storyState.flags) return false;
     var keys = TSG.DECEASED_SPEAKER_FLAGS[speaker];
     if (!keys || !keys.length) return false;
     var flags = state.storyState.flags;
