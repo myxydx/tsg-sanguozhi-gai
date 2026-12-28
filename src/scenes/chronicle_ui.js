@@ -281,11 +281,14 @@
         var list = ch.entries || [];
         var notes = TSG.HIST_NOTES || {};
         var epiCount = (state && state.storyState && Array.isArray(state.storyState.epitaph_gallery)) ? state.storyState.epitaph_gallery.length : 0;
-        var ifHintTxt = '挽歌收录 ' + epiCount + ' 卷';
-        if (state && state.storyState && (state.chapterIdx || 0) >= 6 && TSG.StoryFlow && typeof TSG.StoryFlow.evaluateAct4IfGate === 'function') {
-          var gInfo = TSG.StoryFlow.evaluateAct4IfGate(state.storyState);
-          ifHintTxt += '  |  朝局:' + (gInfo.IF_C1_COURT ? '稳' : '危') + ' · 粮民:' + (gInfo.IF_C2_LOGISTICS ? '足' : '紧') + ' · 旧部:' + (gInfo.IF_C3_VETERANS ? '在' : '缺');
-        }
+        var routeLbl = (state && state.campaignRoute === 'fantasy') ? '［幻想线］' : '［正史线］';
+        var ifM = (state && state.storyState && state.storyState.if_metrics) || {};
+        var ifHintTxt = routeLbl + ' 挽歌 ' + epiCount + ' 卷';
+        var courtV = typeof ifM.court_stability === 'number' ? ifM.court_stability : 0;
+        var hhV = typeof ifM.huanghao_influence === 'number' ? ifM.huanghao_influence : 0;
+        var supV = typeof ifM.supply_reserve_ratio === 'number' ? Math.round(ifM.supply_reserve_ratio * 100) : 0;
+        var civV = typeof ifM.civilian_protection === 'number' ? ifM.civilian_protection : 0;
+        ifHintTxt += '  |  朝局:' + courtV + ' 黄皓:' + hhV + ' 粮储:' + supV + '% 护民:' + civV;
         ren.drawText(ctx, ifHintTxt, bx + 28, by + 28, '#B8B09A', 11, 'left', false);
         var eraNow = (typeof TSG.getChapterEraSummary === 'function') ? TSG.getChapterEraSummary(state.chapterIdx || 0) : null;
         var eraOffsetY = 0;
@@ -605,33 +608,47 @@
       } else if (this.tab === 'achievements') {
         var achStats = (state && state.stats) || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0 };
         var achUlk = (state && state.unlockedAchievements) || {};
-        var achs = TSG.ACHIEVEMENTS || [];
-        var achTotalUnlocked = achs.filter(function (a) { return !!achUlk[a.id]; }).length;
+        var achsAllList = TSG.ACHIEVEMENTS || [];
+        var achTotalUnlocked = achsAllList.filter(function (a) { return !!achUlk[a.id]; }).length;
+        var activeCat = this.achCatFilter || 'all';
+        var achs = activeCat === 'all'
+          ? achsAllList
+          : achsAllList.filter(function (a) { return (a.category || 'campaign') === activeCat; });
         var achRows = Math.ceil(achs.length / 2);
         var achVisRows = 6;
         var achMaxScroll = Math.max(0, achRows - achVisRows);
         this.achScroll = Math.max(0, Math.min(achMaxScroll, this.achScroll || 0));
         ren.drawText(
           ctx,
-          '战功成就录（只读荣誉 · 零数值加成）   已达成 ' + achTotalUnlocked + '/' + achs.length + '   歼敌: ' + (achStats.killsSoldiers || 0) + '兵 / ' + (achStats.killsGenerals || 0) + '将',
+          '战功成就录（只读荣誉 · 零数值加成）   已达成 ' + achTotalUnlocked + '/' + achsAllList.length + '   歼敌: ' + (achStats.killsSoldiers || 0) + '兵 / ' + (achStats.killsGenerals || 0) + '将',
           W / 2, by + 104, '#E6DEC8', 12, 'center', false
         );
-        // TASK-26.3 · 分类进度条（战役/战术/探索/抉择/挑战）
-        var cats = TSG.ACHIEVEMENT_CATEGORIES || [];
-        var catW = Math.floor((bw - 52 - Math.max(0, cats.length - 1) * 8) / Math.max(1, cats.length));
+        // TASK-26.3 · 可点击分类筛选条（全部 + 战役/战术/探索/抉择/挑战）
+        var cats = [{ id: 'all', label: '全部' }].concat(TSG.ACHIEVEMENT_CATEGORIES || []);
+        var catW = Math.floor((bw - 52 - Math.max(0, cats.length - 1) * 6) / Math.max(1, cats.length));
         for (var ci = 0; ci < cats.length; ci++) {
           var cat = cats[ci];
-          var catAll = achs.filter(function (a) { return (a.category || 'campaign') === cat.id; });
+          var catAll = cat.id === 'all' ? achsAllList : achsAllList.filter(function (a) { return (a.category || 'campaign') === cat.id; });
           var catDone = catAll.filter(function (a) { return !!achUlk[a.id]; }).length;
-          var cx = bx + 26 + ci * (catW + 8);
+          var cx = bx + 26 + ci * (catW + 6);
           var cy = by + 124;
-          ctx.fillStyle = 'rgba(14, 13, 12, 0.82)';
+          var isCatOn = activeCat === cat.id;
+          ctx.fillStyle = isCatOn ? 'rgba(200, 162, 82, 0.24)' : 'rgba(14, 13, 12, 0.82)';
           ctx.fillRect(cx, cy, catW, 24);
           ctx.fillStyle = 'rgba(200, 162, 82, 0.28)';
           ctx.fillRect(cx + 1, cy + 1, Math.round((catW - 2) * (catDone / Math.max(1, catAll.length))), 22);
-          ctx.strokeStyle = '#6A5B3A';
+          ctx.strokeStyle = isCatOn ? '#C8A252' : '#6A5B3A';
           ctx.strokeRect(cx + 0.5, cy + 0.5, catW - 1, 23);
-          ren.drawText(ctx, cat.label + ' ' + catDone + '/' + catAll.length, cx + catW / 2, cy + 5, '#E6DEC8', 11, 'center', false);
+          ren.drawText(ctx, cat.label + ' ' + catDone + '/' + catAll.length, cx + catW / 2, cy + 5, isCatOn ? '#FFD85A' : '#E6DEC8', 11, 'center', isCatOn);
+          if (TSG.UIHitbox) {
+            (function (cid) {
+              TSG.UIHitbox.register('chronicle_ach_cat_' + cid, cx, cy, catW, 24, function () {
+                self.achCatFilter = cid;
+                self.achScroll = 0;
+                if (TSG.Audio) TSG.Audio.playSFX('cursor');
+              });
+            })(cat.id);
+          }
         }
         var achColW = Math.floor((bw - 68) / 2);
         var startRow = this.achScroll;

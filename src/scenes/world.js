@@ -1158,20 +1158,20 @@
       }
       if(TSG.Game.optionalFront?.().length)targetNames=TSG.Game.optionalFront().includes('finale')?'行军菜单 · 终章或三城挑战':'行军菜单 · 三城挑战';
       if(TSG.Front)targetNames=TSG.Front.hint(this.state);
-      if (targetNames.length > 20) targetNames = targetNames.slice(0, 19) + '…';
-      // TASK-27.2 · 顶部 HUD 恢复克制 FC 风格遇敌警戒条（低饱和色板）
-      ren.drawText(ctx, '第' + ch.num + '章·' + ch.year + ' ' + ch.title, 18, 17, C.gold, 13, 'left', true);
-      ren.drawText(ctx, '目标:' + targetNames, 206, 17, '#E6DEC8', 12);
-      ren.drawText(ctx, '金:' + this.state.gold, 464, 17, C.gold, 13);
-      ren.drawText(ctx, 'SP:' + this.state.sp + '/' + TSG.getMaxSP(st, this.state), 558, 17, '#E6DEC8', 13);
-      ren.drawText(ctx, '城:' + owned + '/' + totalTowns, 650, 17, '#E6DEC8', 13);
+      if (targetNames.length > 16) targetNames = targetNames.slice(0, 15) + '…';
+      // TASK-27.2 · 顶部 HUD 恢复克制 FC 风格遇敌警戒条（低饱和色板，960px 紧凑排版）
+      ren.drawText(ctx, '第' + ch.num + '章·' + ch.year + ' ' + ch.title, 16, 17, C.gold, 12, 'left', true);
+      ren.drawText(ctx, '目标:' + targetNames, 194, 17, '#E6DEC8', 12);
+      ren.drawText(ctx, '金:' + this.state.gold, 424, 17, C.gold, 12);
+      ren.drawText(ctx, 'SP:' + this.state.sp + '/' + TSG.getMaxSP(st, this.state), 506, 17, '#E6DEC8', 12);
+      ren.drawText(ctx, '城:' + owned + '/' + totalTowns, 602, 17, '#E6DEC8', 12);
       var encRatio = this.getEncounterDangerRatio ? this.getEncounterDangerRatio() : 0;
       var encColor = encRatio >= 0.75 ? '#B83B2A' : (encRatio >= 0.45 ? '#C8A252' : '#5A8F7B');
-      ren.drawText(ctx, '敌情', 718, 17, '#A89F8D', 11, 'left', false);
-      ren.drawBar(ctx, 746, 19, 64, 8, encRatio, encColor, '#0E0D0C', { cells: 8 });
+      ren.drawText(ctx, '敌情', 672, 17, '#A89F8D', 11, 'left', false);
+      ren.drawBar(ctx, 700, 19, 64, 8, encRatio, encColor, '#0E0D0C', { cells: 8 });
       var ftHudOk = TSG.isFastTravelUnlocked ? TSG.isFastTravelUnlocked(this.state) : false;
-      ren.drawText(ctx, ftHudOk ? '[T]驿' : '[T]驿(未通)', W - 82, 17, ftHudOk ? '#C8A252' : '#6E685C', 12, 'right');
-      ren.drawText(ctx, '[X]菜单', W - 18, 17, C.dim, 12, 'right');
+      ren.drawText(ctx, ftHudOk ? '[T]驿' : '[T]驿(闭)', W - 78, 17, ftHudOk ? '#C8A252' : '#6E685C', 12, 'right');
+      ren.drawText(ctx, '[X]菜单', W - 16, 17, C.dim, 12, 'right');
 
       // Task 18.10 · 仅显示当前任务邻近局部战区小地图（严禁全局透视缩略图）
       if (this.mode === 'explore' && ren.drawLocalTaskMinimap) {
@@ -1288,10 +1288,10 @@
           var isSwap = (selfSt.statusSwapIdx === i);
           if (isSel || isSwap) {
             ctx.fillStyle = isSwap ? 'rgba(200, 162, 82, 0.24)' : 'rgba(255, 255, 255, 0.08)';
-            ctx.fillRect(72, y - 4, W - 144, 70);
+            ctx.fillRect(72, y - 4, 652, 70);
             ctx.strokeStyle = isSwap ? '#ffd85a' : '#8c6d32';
             ctx.lineWidth = isSwap ? 2 : 1;
-            ctx.strokeRect(72.5, y - 3.5, W - 145, 69);
+            ctx.strokeRect(72.5, y - 3.5, 651, 69);
           }
           var eqSummary = TSG.EQUIP_SLOTS.map(function (sl) {
             var id = g.equip[sl];
@@ -1304,20 +1304,25 @@
           var stTraitSt = (g.id === TSG.WorldScene.state.strategistId && TSG.getStrategistTrait) ? TSG.getStrategistTrait(g) : null;
           var tm = g.temper || { blade: 0, guard: 0, swift: 0, mind: 0 };
           var tmTxt = '磨炼:刃+' + tm.blade + '/骨+' + tm.guard + '/步+' + tm.swift + '/谋+' + tm.mind;
+          var ageSt = (TSG.OfficerAge && TSG.OfficerAge.getAge) ? TSG.OfficerAge.getAge(g.id, TSG.WorldScene.state) : null;
+          var ageTag = typeof ageSt === 'number' ? (' · ' + ageSt + '岁') : '';
           if (ren.drawPortrait) ren.drawPortrait(ctx, 84, y, 60, g);
-          ren.drawText(ctx, (isSwap ? '★' : '') + slotTag + g.name + rkTag + (g.id === TSG.WorldScene.state.strategistId ? ' [军师]' : '') + (roleMeta ? ('  ' + roleMeta.name) : '') + '  Lv.' + g.lv, 156, y, isSel ? '#ffd85a' : C.gold, 14, 'left', true);
+          ren.drawText(ctx, (isSwap ? '★' : '') + slotTag + g.name + rkTag + (g.id === TSG.WorldScene.state.strategistId ? ' [军师]' : '') + (roleMeta ? ('  ' + roleMeta.name) : '') + '  Lv.' + g.lv + ageTag, 156, y, isSel ? '#ffd85a' : C.gold, 13, 'left', true);
           ren.drawText(ctx, '兵 ' + g.soldiers + '/' + g.maxSoldiers + '  攻' + TSG.getGeneralAtk(g) + ' 防' + TSG.getGeneralDef(g) + ' 智' + TSG.getGeneralInt(g) + ' 速' + TSG.getGeneralSpd(g), 156, y + 21, '#E6DEC8', 12);
           var descSt = stTraitSt ? ('军师特质【' + stTraitSt.name + '】' + stTraitSt.desc) : (passMeta ? ('被动【' + passMeta.name + '】' + passMeta.desc) : (roleMeta ? roleMeta.desc : ''));
-          ren.drawText(ctx, descSt, 156, y + 39, '#5A8F7B', 11);
-          ren.drawText(ctx, tmTxt + '  |  ' + eqSummary, 156, y + 55, '#A89F8D', 10);
-          ren.drawBar(ctx, 628, y + 4, 240, 9, g.soldiers / g.maxSoldiers, C.hpGreen);
+          ren.drawText(ctx, descSt.length > 44 ? (descSt.slice(0, 43) + '…') : descSt, 156, y + 39, '#5A8F7B', 11);
+          ren.drawText(ctx, (tmTxt + '  |  ' + eqSummary).slice(0, 56), 156, y + 55, '#A89F8D', 10);
+          ren.drawBar(ctx, 548, y + 4, 164, 9, g.soldiers / g.maxSoldiers, C.hpGreen);
           if (TSG.UIHitbox && TSG.UIHitbox.register) {
-            TSG.UIHitbox.register('st_row_' + i, 72, y - 4, W - 144, 70, function () {
+            TSG.UIHitbox.register('st_row_' + i, 72, y - 4, 652, 70, function () {
               selfSt.statusIdx = i;
               selfSt.handleKey('confirm');
             }, function () { selfSt.statusIdx = i; });
           }
         });
+        if (ren.drawFormationDiagram) {
+          ren.drawFormationDiagram(ctx, 736, 122, 152, 138, effFmSt.id);
+        }
         // 底部快捷按钮：任命军师 / 切换阵型 / 哀兵骄兵循环图
         var bY = H - 84;
         var btns = [
@@ -1342,8 +1347,9 @@
         var slots = ['auto', 1, 2, 3].map(function (s) {
           var sum = TSG.Save.getSummary(s);
           var lbl = s === 'auto' ? '自动档' : ('栏位' + s);
+          var rTag = sum ? (sum.campaignRoute === 'fantasy' ? '[幻想] ' : '[正史] ') : '';
           return sum
-            ? (lbl + ': 第' + sum.chapterNum + '章 ' + sum.chapterTitle + '  ' + sum.owned + '/' + sum.totalTowns + '城')
+            ? (lbl + ': ' + rTag + '第' + sum.chapterNum + '章 ' + sum.chapterTitle + '  ' + sum.owned + '/' + sum.totalTowns + '城')
             : (lbl + ': 空');
         });
         ren.drawMenu(ctx, W / 2 - 210, 170, 420, 224, slots, this.subIdx, {

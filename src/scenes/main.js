@@ -2894,8 +2894,9 @@
         var items = ['auto', 1, 2, 3].map(function (s) {
           var sum = TSG.Save.getSummary(s);
           var lbl = s === 'auto' ? '自动档' : ('栏位 ' + s);
+          var rTag = sum ? (sum.campaignRoute === 'fantasy' ? '[幻想] ' : '[正史] ') : '';
           return sum
-            ? (lbl + '：第' + sum.chapterNum + '章·' + sum.chapterYear + ' ' + sum.chapterTitle + '  (' + sum.owned + '/' + sum.totalTowns + '城  ' + sum.gold + 'G)')
+            ? (lbl + '：' + rTag + '第' + sum.chapterNum + '章·' + sum.chapterYear + ' ' + sum.chapterTitle + '  (' + sum.owned + '/' + sum.totalTowns + '城  ' + sum.gold + 'G)')
             : (lbl + '：暂无存档');
         });
         ren.drawMenu(ctx, 130, 178, W - 260, 232, items, this.loadIdx, { lineH: 48, size: 17 });

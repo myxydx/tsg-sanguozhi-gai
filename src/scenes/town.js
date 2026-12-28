@@ -788,7 +788,11 @@
           onItemClick: function (i) {
             var idx = pg + i;
             if (self.subIdx === idx) self.handleKey('confirm');
-            else { self.subIdx = idx; if (TSG.Audio) TSG.Audio.playSFX('cursor'); }
+            else {
+              self.subIdx = idx;
+              self.shopConfirmIdx = idx;
+              if (TSG.Audio) TSG.Audio.playSFX('cursor');
+            }
           },
         });
         var cur = this.subIdx < list.length ? TSG.ITEMS[list[this.subIdx]] : null;
@@ -869,7 +873,9 @@
           var rShort = roleObj ? roleObj.short : '';
           var rowTag = pIdx === 0 ? '[1·大将]' : (pIdx > 0 ? '[' + (pIdx + 1) + '位]' : '[备]');
           var swapMark = (self.swapIdx !== null && pIdx === self.swapIdx) ? '★' : '';
-          return swapMark + rowTag + (isSt ? '[师]' : '') + (g.wounded ? '[伤]' : '') + ' ' + g.name + (rShort ? '·' + rShort : '') + ' Lv' + g.lv + ' 武' + g.str + ' 智' + g.int + ' 速' + g.spd;
+          var ageF = (TSG.OfficerAge && TSG.OfficerAge.getAge) ? TSG.OfficerAge.getAge(g.id, self.state) : null;
+          var ageFTag = typeof ageF === 'number' ? (' ' + ageF + '岁') : '';
+          return swapMark + rowTag + (isSt ? '[师]' : '') + (g.wounded ? '[伤]' : '') + ' ' + g.name + (rShort ? '·' + rShort : '') + ageFTag + ' Lv' + g.lv + ' 武' + g.str + ' 智' + g.int + ' 速' + g.spd;
         });
         ren.drawMenu(ctx, rightX, 114, rightW, rightH, fItems, this.subIdx - pageStart, {
           lineH: 29, size: 13, hitboxPrefix: 'town_form',
