@@ -410,6 +410,7 @@
       if (!d.retiredGenerals || typeof d.retiredGenerals !== 'object') d.retiredGenerals = {};
       TSG.CampaignRoute?.reconcile(d);
       TSG.OfficerAge?.checkRetirements(d);
+      TSG.OfficerAge?.reconcileActiveSpan(d);
       return d;
     },
 

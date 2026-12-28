@@ -75,7 +75,61 @@
     menghuo:      { birth: 182, death: null },
   };
 
+  // TASK-27.1 · 声明式年代/章节出阵锁（Ch6 223年以后，关羽/张飞即使在幻想线亦转入镇守/二线，禁编入北伐及五丈原队列）
+  TSG.ACTIVE_CHAPTER_SPAN = {
+    guanyu:   { min: 0, max: 5, offDutyReason: '镇守荆州，退居二线（不得编入北伐及五丈原队列）' },
+    zhangfei: { min: 0, max: 5, offDutyReason: '镇守阆中，退居二线（不得编入北伐及五丈原队列）' },
+  };
+
   TSG.OfficerAge = {
+    canDeploy: function (id, state) {
+      if (!id || !state) return { ok: true };
+      if (this.isRetired(id, state)) {
+        return { ok: false, reason: '该将已归隐山林，不再出阵。' };
+      }
+      var span = TSG.ACTIVE_CHAPTER_SPAN && TSG.ACTIVE_CHAPTER_SPAN[id];
+      if (span) {
+        var ch = typeof state.chapterIdx === 'number' ? state.chapterIdx : 0;
+        if (ch > span.max) {
+          return { ok: false, reason: span.offDutyReason || '该将已转入二线镇守，不得编入当前出阵队列。' };
+        }
+      }
+      return { ok: true };
+    },
+
+    reconcileActiveSpan: function (state) {
+      if (!state || !Array.isArray(state.party) || state.party.length === 0) return [];
+      var moved = [];
+      state.reserves = state.reserves || [];
+      for (var i = state.party.length - 1; i >= 0; i--) {
+        var g = state.party[i];
+        if (!g || !g.id) continue;
+        var chk = this.canDeploy(g.id, state);
+        if (!chk.ok && !this.isRetired(g.id, state)) {
+          state.party.splice(i, 1);
+          g.offDuty = true;
+          state.reserves.push(g);
+          moved.push(g.id);
+        }
+      }
+      if (moved.length > 0) {
+        while (state.party.length < (TSG.CONFIG && TSG.CONFIG.MAX_PARTY || 5)) {
+          var candIdx = state.reserves.findIndex(function (r) {
+            return r && r.id && TSG.OfficerAge.canDeploy(r.id, state).ok;
+          });
+          if (candIdx < 0) break;
+          state.party.push(state.reserves.splice(candIdx, 1)[0]);
+        }
+        if (state.party.length === 0 && TSG.createGeneral) {
+          state.party.push(TSG.createGeneral('jiangwei', Math.max(1, state.teamLv || 1)));
+        }
+        if (!state.party.some(function (g) { return g.id === state.strategistId; }) && state.party[0]) {
+          state.strategistId = state.party[0].id;
+        }
+      }
+      return moved;
+    },
+
     getYear: function (state) {
       var idx = (state && typeof state.chapterIdx === 'number') ? state.chapterIdx : 0;
       idx = Math.max(0, Math.min(TSG.CHAPTER_YEARS.length - 1, idx));

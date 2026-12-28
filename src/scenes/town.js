@@ -80,6 +80,10 @@
         this.say('本城暂无隐居名将的消息。', 'menu');
         return;
       }
+      if (TSG.isUnrecruitable && TSG.isUnrecruitable(hid)) {
+        this.say(TSG.getRefusalLine ? TSG.getRefusalLine(hid) : '各为其主，恕难从命。', 'menu');
+        return;
+      }
       var already = this.getAllGenerals().some(function (g) { return g.id === hid; });
       if (TSG.CampaignRoute?.retired(this.state,hid) || already || (this.state.recruitedHidden && this.state.recruitedHidden[hid])) {
         this.say('本城名将已归入帐下，不必再访。', 'menu');
@@ -481,6 +485,14 @@
             }
           } else {
             var rIdx = this.state.reserves.findIndex(function (r) { return r.id === target.id; });
+            if (TSG.OfficerAge && TSG.OfficerAge.canDeploy) {
+              var depChk = TSG.OfficerAge.canDeploy(target.id, this.state);
+              if (!depChk.ok) {
+                if (TSG.Audio) TSG.Audio.playSFX('cancel');
+                this.say(depChk.reason || '该将当前不可编入出阵队列！', 'formation');
+                return;
+              }
+            }
             if (this.swapIdx !== null && rIdx >= 0) {
               var outG = this.state.party[this.swapIdx];
               var inG = this.state.reserves[rIdx];
@@ -572,7 +584,11 @@
               this.say('本城暂无隐居名将的消息。', 'affairs');
               return;
             }
-            var already = this.getAllGenerals().some(function (g) { return g.id === hid; });
+            if (TSG.isUnrecruitable && TSG.isUnrecruitable(hid)) {
+        this.say(TSG.getRefusalLine ? TSG.getRefusalLine(hid) : '各为其主，恕难从命。', 'menu');
+        return;
+      }
+      var already = this.getAllGenerals().some(function (g) { return g.id === hid; });
             if (TSG.CampaignRoute?.retired(this.state,hid) || already || (this.state.recruitedHidden && this.state.recruitedHidden[hid])) {
               this.say('本城名将已归入帐下，不必再访。', 'affairs');
               return;

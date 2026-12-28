@@ -3285,6 +3285,7 @@
       (this.state.reserves || []).forEach(function (g) { ownedIds[g.id] = true; });
       this.pendingRecruits = [];
       this.enemies.forEach(function (e) {
+        if (TSG.isUnrecruitable && TSG.isUnrecruitable(e.id)) return;
         if (e.recruitable && !TSG.CampaignRoute?.retired(self.state,e.id) && !ownedIds[e.id] && !self.pendingRecruits.some(function (x) { return x.id === e.id; })) {
           self.pendingRecruits.push(e);
         }

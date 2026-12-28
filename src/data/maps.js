@@ -229,8 +229,8 @@
         { speaker: '姜维', text: '旧史里的许昌与成都从无归路；这一回，请随维一鼓作气，直指建业！' },
       ],
       garrison: [
-        { id: 'simazhao', lv: 29 }, { id: 'dengai', lv: 28 }, { id: 'zhonghui', lv: 28 },
-        { id: 'jinbing', lv: 27 }, { id: 'jinbing', lv: 27 },
+        { id: 'simashi', lv: 28 }, { id: 'simazhao', lv: 28 }, { id: 'dengai', lv: 27 },
+        { id: 'zhonghui', lv: 27 }, { id: 'wenqin', lv: 26 },
       ],
     },
 
@@ -301,8 +301,8 @@
         { speaker: '诸葛亮', text: '陛下，许昌尚有司马昭重兵盘踞。稍作休整，便去完成这最后两步吧！' },
       ],
       garrison: [
-        { id: 'dengai', lv: 27 }, { id: 'zhonghui', lv: 26 }, { id: 'jinbing', lv: 25 },
-        { id: 'jinbing', lv: 25 }, { id: 'hubao', lv: 25 },
+        { id: 'simazhao', lv: 24 }, { id: 'guohuai', lv: 24 }, { id: 'chentai', lv: 23 },
+        { id: 'dengai', lv: 23 }, { id: 'zhonghui', lv: 23 },
       ],
     },
 
@@ -419,8 +419,8 @@
         { speaker: '旁白', text: '太康元年春，涿郡桃树复开。自桃园一碗酒始，至建业万家灯终——一段本该悲壮落幕的三国长歌，于人间烟火里写就了新章。' },
       ],
       garrison: [
-        { id: 'simayan', lv: 32 }, { id: 'duyu', lv: 31 }, { id: 'lukang', lv: 30 },
-        { id: 'dengai', lv: 30 }, { id: 'jinbing', lv: 29 },
+        { id: 'simayan', lv: 32 }, { id: 'duyu', lv: 31 }, { id: 'wangjun', lv: 30 },
+        { id: 'yanghu', lv: 30 }, { id: 'lukang', lv: 30 },
       ],
     },
 
@@ -468,8 +468,8 @@
         { speaker: '刘备', text: '（凝望北地关山）旧识虽渐凋零，然贤才代兴，此志不绝。全军整备，进军祁山，会一会那位麒麟儿！' },
       ],
       garrison: [
-        { id: 'zhanghe', lv: 22 }, { id: 'guohuai', lv: 22 }, { id: 'hubao', lv: 21 },
-        { id: 'hubao', lv: 21 },
+        { id: 'caocao', lv: 18 }, { id: 'caozhang', lv: 18 }, { id: 'xuhuang', lv: 18 },
+        { id: 'zhanghe', lv: 17 }, { id: 'guohuai', lv: 17 },
       ],
     },
     qishan: {
@@ -491,8 +491,8 @@
         { speaker: '系统', text: '麒麟儿「姜维」归附加入队伍！' },
       ],
       garrison: [
-        { id: 'jiangwei', lv: 24 }, { id: 'guohuai', lv: 23 }, { id: 'hubao', lv: 22 },
-        { id: 'hubao', lv: 22 },
+        { id: 'caozhen', lv: 22 }, { id: 'guohuai', lv: 21 }, { id: 'zhanghe', lv: 21 },
+        { id: 'feiyao', lv: 20 }, { id: 'dailing', lv: 20 },
       ],
     },
     wuzhang: {
@@ -514,8 +514,8 @@
         { speaker: '诸葛亮', text: '（深吸清晨寒气，唇角泛起释然淡笑）灯火未熄，志业未绝。陛下、伯约——整肃军容，随亮踏入久违的关中长安！' },
       ],
       garrison: [
-        { id: 'simayi', lv: 26 }, { id: 'zhanghe', lv: 25 }, { id: 'xuchu', lv: 25 },
-        { id: 'hubao', lv: 24 }, { id: 'jinbing', lv: 24 },
+        { id: 'simayi', lv: 26 }, { id: 'simashi', lv: 24 }, { id: 'simazhao', lv: 24 },
+        { id: 'guohuai', lv: 23 }, { id: 'sunli', lv: 23 },
       ],
     },
   };

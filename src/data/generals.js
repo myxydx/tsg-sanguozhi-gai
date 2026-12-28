@@ -258,6 +258,82 @@
       baseSoldiers: 460, soldierGrowth: 96, color: '#8458d4', accent: '#ffd85a',
       recruitable: false, recruitRate: 0, weapon: null, armor: null, bio: '大晋禁卫甲士',
     },
+    // TASK-27.1 · 后期 6 大核心战 5 人全具名武将 + 晋军伐吴短章敌将
+    caozhang: {
+      id: 'caozhang', name: '曹彰', faction: 'wei', str: 84, int: 54, spd: 76,
+      baseSoldiers: 310, soldierGrowth: 62, color: '#2b5bb8', accent: '#f5d76e',
+      recruitable: false, recruitRate: 0, hiddenLoyalty: 95, unrecruitable: true, weapon: null, armor: null, bio: '黄须儿，汉中北伐骁将',
+    },
+    xuhuang: {
+      id: 'xuhuang', name: '徐晃', faction: 'wei', str: 84, int: 68, spd: 74,
+      baseSoldiers: 320, soldierGrowth: 64, color: '#2a56aa', accent: '#c8d6ee',
+      recruitable: true, recruitRate: 30, hiddenLoyalty: 82, weapon: null, armor: null, bio: '治军严整，周亚夫之风',
+    },
+    caozhen: {
+      id: 'caozhen', name: '曹真', faction: 'wei', str: 82, int: 76, spd: 74,
+      baseSoldiers: 390, soldierGrowth: 74, color: '#244e9d', accent: '#ffd85a',
+      recruitable: false, recruitRate: 0, hiddenLoyalty: 100, unrecruitable: true, weapon: null, armor: null, bio: '曹魏大司马，督军拒蜀于祁山',
+    },
+    feiyao: {
+      id: 'feiyao', name: '费曜', faction: 'wei', str: 76, int: 62, spd: 70,
+      baseSoldiers: 290, soldierGrowth: 58, color: '#3b64b3', accent: '#d8e2f5',
+      recruitable: false, recruitRate: 0, hiddenLoyalty: 85, weapon: null, armor: null, bio: '后将军，随曹真固守关陇',
+    },
+    dailing: {
+      id: 'dailing', name: '戴陵', faction: 'wei', str: 75, int: 60, spd: 71,
+      baseSoldiers: 280, soldierGrowth: 56, color: '#3b64b3', accent: '#d8e2f5',
+      recruitable: false, recruitRate: 0, hiddenLoyalty: 84, weapon: null, armor: null, bio: '征蜀护军，随阵祁山与卤城',
+    },
+    simashi: {
+      id: 'simashi', name: '司马师', faction: 'jin', str: 74, int: 86, spd: 78,
+      baseSoldiers: 410, soldierGrowth: 82, color: '#6f42c1', accent: '#ffd85a',
+      recruitable: false, recruitRate: 0, hiddenLoyalty: 100, unrecruitable: true, weapon: null, armor: null, bio: '沉毅果断，继掌魏晋军政',
+    },
+    sunli: {
+      id: 'sunli', name: '孙礼', faction: 'wei', str: 79, int: 68, spd: 73,
+      baseSoldiers: 330, soldierGrowth: 66, color: '#335ea8', accent: '#e6dec8',
+      recruitable: false, recruitRate: 0, hiddenLoyalty: 88, weapon: null, armor: null, bio: '刚直骁勇，随司马懿拒蜀渭南',
+    },
+    chentai: {
+      id: 'chentai', name: '陈泰', faction: 'wei', str: 76, int: 80, spd: 76,
+      baseSoldiers: 340, soldierGrowth: 68, color: '#2f5ba3', accent: '#e6dec8',
+      recruitable: false, recruitRate: 0, hiddenLoyalty: 92, unrecruitable: true, weapon: null, armor: null, bio: '征西将军，善筹陇右守御',
+    },
+    wenqin: {
+      id: 'wenqin', name: '文钦', faction: 'wei', str: 84, int: 60, spd: 80,
+      baseSoldiers: 420, soldierGrowth: 84, color: '#3b64b3', accent: '#e6dec8',
+      recruitable: false, recruitRate: 0, hiddenLoyalty: 78, weapon: null, armor: null, bio: '淮南宿将，骁果善战',
+    },
+    wangjun: {
+      id: 'wangjun', name: '王濬', faction: 'jin', str: 86, int: 84, spd: 82,
+      baseSoldiers: 520, soldierGrowth: 100, color: '#7e55d0', accent: '#c8e4ff',
+      recruitable: false, recruitRate: 0, hiddenLoyalty: 94, unrecruitable: true, weapon: 'dadao', armor: 'tiekai', bio: '益州造楼船顺江直下石头城',
+    },
+    yanghu: {
+      id: 'yanghu', name: '羊祜', faction: 'jin', str: 80, int: 92, spd: 80,
+      baseSoldiers: 530, soldierGrowth: 100, color: '#7a52c7', accent: '#e6dec8',
+      recruitable: false, recruitRate: 0, hiddenLoyalty: 100, unrecruitable: true, weapon: 'qixingshan', armor: 'tiekai', bio: '轻裘缓带镇襄阳，筹划平吴大计',
+    },
+    sunquan: {
+      id: 'sunquan', name: '孙权', faction: 'wu', str: 76, int: 88, spd: 80,
+      baseSoldiers: 520, soldierGrowth: 92, color: '#c43b37', accent: '#f5d76e',
+      recruitable: false, recruitRate: 0, hiddenLoyalty: 100, unrecruitable: true, weapon: 'yitianjian', armor: 'tiekai', bio: '吴大帝，据江东而制衡天下',
+    },
+    luxun: {
+      id: 'luxun', name: '陆逊', faction: 'wu', str: 74, int: 96, spd: 86,
+      baseSoldiers: 500, soldierGrowth: 94, color: '#c8423e', accent: '#f5f0d8',
+      recruitable: false, recruitRate: 0, hiddenLoyalty: 100, unrecruitable: true, weapon: 'qixingshan', armor: 'tiekai', bio: '江东大都督，夷陵石亭名帅',
+    },
+    zhangti: {
+      id: 'zhangti', name: '张悌', faction: 'wu', str: 78, int: 86, spd: 78,
+      baseSoldiers: 480, soldierGrowth: 92, color: '#b83b2a', accent: '#f5f0d8',
+      recruitable: false, recruitRate: 0, hiddenLoyalty: 100, unrecruitable: true, weapon: 'yitianjian', armor: 'tiekai', bio: '东吴丞相，版桥死节以殉吴国',
+    },
+    sunhao: {
+      id: 'sunhao', name: '孙皓', faction: 'wu', str: 62, int: 58, spd: 70,
+      baseSoldiers: 440, soldierGrowth: 84, color: '#9c2d28', accent: '#e6dec8',
+      recruitable: false, recruitRate: 0, hiddenLoyalty: 100, unrecruitable: true, weapon: 'yitianjian', armor: 'tiekai', bio: '东吴末帝，太康元年降晋',
+    },
 
     // 新手村与前中期补全武将
     shanzei: {
@@ -454,11 +530,52 @@
     var map = {
       lvbu: 'cav', zhaoyun: 'cav', machao: 'cav', zhangliao: 'cav', xiliang: 'cav', hubao: 'cav', xiahouyuan: 'cav', sunce: 'cav',
       zhugeliang: 'str', simayi: 'str', zhouyu: 'str', guojia: 'str', jianyon: 'str', chengong: 'str', zhangjiao: 'str', zhangbao: 'str',
-      simazhao: 'str', zhonghui: 'str', duyu: 'str', lukang: 'str',
+      simazhao: 'str', zhonghui: 'str', duyu: 'str', lukang: 'str', simashi: 'str', yanghu: 'str', luxun: 'str', chentai: 'str',
       huangzhong: 'arc', taishici: 'arc', zhangren: 'arc', zhanghe: 'arc', guohuai: 'arc',
-      caimao: 'nav', shuijun: 'nav', ganning: 'nav', huanggai: 'nav', chengpu: 'nav', caoren: 'nav',
+      caimao: 'nav', shuijun: 'nav', ganning: 'nav', huanggai: 'nav', chengpu: 'nav', caoren: 'nav', wangjun: 'nav',
+      caozhang: 'cav', caozhen: 'cav', wenqin: 'cav', sunli: 'cav',
     };
     return map[id] || 'inf';
+  };
+
+  // TASK-27.1 · 敌将隐藏忠诚度（hiddenLoyalty 0-100）与永不入队（unrecruitable）
+  TSG.HIDDEN_LOYALTY = {
+    simayi: 100, caocao: 100, sunquan: 100, luxun: 100,
+    simashi: 100, simazhao: 100, simayan: 100, dongzhuo: 100,
+    caozhen: 100, duyu: 100, yanghu: 100, lukang: 100,
+    zhangti: 100, sunhao: 100, caozhang: 95, wangjun: 94, chentai: 92,
+  };
+  TSG.UNRECRUITABLE_IDS = {
+    simayi: true, caocao: true, sunquan: true, luxun: true,
+    simashi: true, simazhao: true, simayan: true, dongzhuo: true,
+    caozhen: true, duyu: true, yanghu: true, lukang: true,
+    zhangti: true, sunhao: true, caozhang: true, wangjun: true, chentai: true,
+  };
+  TSG.UNRECRUITABLE_REFUSALS = {
+    simayi: '司马懿抚袖冷笑：「老夫受托魏晋，岂会折节他人？」',
+    caocao: '曹操按剑而笑：「宁教我负天下人，休教天下人负我！招降之言，不必再提。」',
+    sunquan: '孙权正色拒之：「江东三世基业，岂可轻附他人！」',
+    luxun: '陆逊拱手辞谢：「逊受吴主知遇，唯守江东耳。」',
+    dongzhuo: '董卓怒目喝斥：「杂碎安敢劝降相国！」',
+  };
+  TSG.getHiddenLoyalty = function (id) {
+    if (!id) return 50;
+    if (typeof TSG.HIDDEN_LOYALTY[id] === 'number') return TSG.HIDDEN_LOYALTY[id];
+    var tpl = TSG.GENERALS && TSG.GENERALS[id];
+    if (tpl && typeof tpl.hiddenLoyalty === 'number') return tpl.hiddenLoyalty;
+    return 50;
+  };
+  TSG.isUnrecruitable = function (id) {
+    if (!id) return false;
+    if (TSG.UNRECRUITABLE_IDS[id]) return true;
+    var tpl = TSG.GENERALS && TSG.GENERALS[id];
+    if (tpl && (tpl.unrecruitable || (typeof tpl.hiddenLoyalty === 'number' && tpl.hiddenLoyalty >= 95))) return true;
+    return false;
+  };
+  TSG.getRefusalLine = function (id) {
+    if (TSG.UNRECRUITABLE_REFUSALS[id]) return TSG.UNRECRUITABLE_REFUSALS[id];
+    var tpl = TSG.GENERALS && TSG.GENERALS[id];
+    return ((tpl && tpl.name) || '敌将') + '抱拳谢绝：「各为其主，恕难从命。」';
   };
 
   TSG.createGeneral = function (id, level, overrideOpts) {
