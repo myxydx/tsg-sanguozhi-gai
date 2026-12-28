@@ -43,7 +43,7 @@
       var f = getFlags(state);
       var m = getMetrics(state);
       var supply = typeof m.supply_reserve_ratio === 'number' ? m.supply_reserve_ratio : 0;
-      var hasRestChoice = !!(f.wuzhang_delegate_rest || (state.choices && state.choices.wuzhang === 'A') || f.wuzhang_supply_choice === 'A');
+      var hasRestChoice = !!(f.wuzhang_delegate_rest || (state.choices && (state.choices.wuzhang === 'A' || state.choices.wuzhang === 'b' || state.choices.wuzhang === 'B')) || f.wuzhang_supply_choice === 'A' || f.wuzhang_supply_choice === 'b');
       var hasForeshadow = !!(f.foreshadow_qishan_fatigue || f.a3_e04_supply_preserved || f.a3_e02_civilians_settled);
       var reasons = [];
       if (supply < this.MIN_SUPPLY_RATIO) reasons.push('supply_below_0.35');
@@ -322,6 +322,19 @@
       var c = TSG.FORESHADOW_CHAINS[keys[i]];
       if (c.townId === townId && ch >= c.minChapter && ch <= c.maxChapter && !f[c.flag]) {
         f[c.flag] = true;
+        if (state.chronicle && Array.isArray(state.chronicle.entries)) {
+          var fid = 'foreshadow_' + c.id;
+          if (!state.chronicle.entries.some(function (e) { return e && e.townId === fid; })) {
+            state.chronicle.entries.push({
+              townId: fid,
+              townName: '军情伏笔',
+              year: (TSG.CHAPTERS && TSG.CHAPTERS[ch] && TSG.CHAPTERS[ch].year) ? TSG.CHAPTERS[ch].year : '',
+              verdict: 'foreshadow',
+              title: '军情密报 · ' + c.speaker,
+              text: c.text,
+            });
+          }
+        }
         return c;
       }
     }

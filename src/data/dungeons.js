@@ -315,8 +315,8 @@
       map: b.toRows(),
       spawn: { x: 21, y: 26 },
       chests: {
-        '35,16': { id: 'dc_wz_1', name: '星坛御剑匣', gold: 900, itemId: 'qilinjian' },
-        '23,5': { id: 'dc_wz_2', name: '北原仙鹤宝盒', gold: 800, itemId: 'baguapao' },
+        '35,16': { id: 'dc_wz_1', name: '古营宝剑匣', gold: 900, itemId: 'qilinjian' },
+        '23,5': { id: 'dc_wz_2', name: '北原鹤氅箱', gold: 800, itemId: 'baguapao' },
       },
     };
   }
@@ -530,27 +530,27 @@
 
     wuzhang_altar: {
       id: 'wuzhang_altar',
-      name: '五丈原星坛',
+      name: '五丈原古营',
       biome: 'altar',
-      biomeName: '五丈星坛',
+      biomeName: '五丈古营',
       worldX: 60,
       worldY: 93,
       linkedTown: 'wuzhang',
       recLv: 24,
-      desc: '司马懿暗设的锁星祭坛，破除后不仅削弱五丈原守军 15% 兵力，更能护持七星灯！',
+      desc: '司马懿暗设的渭南伏兵古营，破除后可削弱五丈原守军 15% 兵力，并稳固我军粮道！',
       spawn: wz.spawn,
       encounterPool: [['hubao', 'jinbing'], ['hubao', 'hubao']],
       lvRange: [23, 25],
       introDialog: [
-        { speaker: '姜维', text: '丞相，北原地下竟另有一座逆星祭坛！司马懿是想借地脉压制七星灯的灵光！' },
-        { speaker: '诸葛亮', text: '好深沉的冢虎……伯约，随我一同入坛破阵！' },
+        { speaker: '姜维', text: '丞相，北原谷底竟另有一处魏军暗营！司马懿是想暗中截断我军渭南粮道！' },
+        { speaker: '诸葛亮', text: '好深沉的冢虎……伯约，随我一同入营破阵！' },
       ],
       bossDialog: [
-        { speaker: '郭淮', text: '仲达早料到孔明会来毁坛！奉命死守星台，谁敢越雷池一步！' },
+        { speaker: '郭淮', text: '仲达早料到孔明会来劫营！奉命死守古营，谁敢越雷池一步！' },
       ],
       clearDialog: [
-        { speaker: '诸葛亮', text: '星脉复明！今夜秋风再大，也吹不灭这盏续命灯了。' },
-        { speaker: '提示', text: '[提示] 通关「五丈原星坛」：攻打五丈原时敌军兵力 -15%，获赠军略点 +1！' },
+        { speaker: '诸葛亮', text: '魏军暗营既破，渭南粮道稳固，三军可安心对峙了。' },
+        { speaker: '提示', text: '[提示] 通关「五丈原古营」：攻打五丈原时敌军兵力 -15%，获赠军略点 +1！' },
       ],
       boss: [
         { id: 'guohuai', lv: 25 }, { id: 'hubao', lv: 24 }, { id: 'hubao', lv: 24 },
@@ -562,27 +562,27 @@
 
     jianye_sanctum: {
       id: 'jianye_sanctum',
-      name: '建业龙玺密殿',
+      name: '建业水府旧库',
       biome: 'sanctum',
-      biomeName: '建业龙殿',
+      biomeName: '建业水府',
       worldX: 318,
       worldY: 252,
       linkedTown: 'jianye',
       recLv: 30,
-      desc: '司马炎用以汇聚三玺执念的归晋密殿，毁掉阵眼可削弱建业终战守军 15% 兵力！',
+      desc: '司马炎屯积江东楼船军械的水府旧库，毁掉军械枢纽可削弱建业终战守军 15% 兵力！',
       spawn: jy.spawn,
       encounterPool: [['jinbing', 'jinbing'], ['jinbing', 'hubao']],
       lvRange: [29, 31],
       introDialog: [
-        { speaker: '刘备', text: '这便是最后一座暗影密殿了。踏进去，百年的烽火与遗憾，都该有个了结。' },
-        { speaker: '关羽', text: '从桃园到现在，兄弟们走过千山万水。这最后一战，某依然陪大哥走在前头。' },
+        { speaker: '刘备', text: '这便是建业外围最后一座军械水府了。破此一关，百年的烽火与遗憾，都该有个了结。' },
+        { speaker: '诸葛亮', text: '杜预素擅水陆奇谋，先断其外围军械库，石头城主阵便难再久守。' },
       ],
       bossDialog: [
-        { speaker: '杜预', text: '我乃晋室名帅杜预！只要三玺密殿不倒，归晋之势便如破竹！' },
+        { speaker: '杜预', text: '我乃晋室名帅杜预！只要水府军械不失，归晋之势便如破竹！' },
       ],
       clearDialog: [
-        { speaker: '诸葛亮', text: '归晋阵眼已碎，司马炎的最后依仗动摇了。' },
-        { speaker: '提示', text: '[提示] 通关「建业龙玺密殿」：攻打建业·归晋行宫时敌军兵力 -15%，获赠军略点 +1！' },
+        { speaker: '诸葛亮', text: '水府军械枢纽已破，司马炎的最后依仗动摇了。' },
+        { speaker: '提示', text: '[提示] 通关「建业水府旧库」：攻打建业·归晋行宫时敌军兵力 -15%，获赠军略点 +1！' },
       ],
       boss: [
         { id: 'duyu', lv: 30 }, { id: 'jinbing', lv: 29 }, { id: 'jinbing', lv: 29 },

@@ -2211,6 +2211,11 @@
       if (info.townId === 'wuzhang' && TSG.StoryFlow && typeof TSG.StoryFlow.applyWuzhangSupplyChoice === 'function') {
         TSG.StoryFlow.applyWuzhangSupplyChoice(this.state, opt.key);
       }
+      if (info.townId === 'wuzhang' && (opt.key === 'b' || opt.key === 'B')) {
+        this.state.storyState = this.state.storyState || { flags: {}, if_metrics: {} };
+        this.state.storyState.flags = this.state.storyState.flags || {};
+        this.state.storyState.flags.wuzhang_delegate_rest = true;
+      }
       if (typeof opt.repDelta === 'number') {
         this.state.reputation = Math.max(0, (this.state.reputation || 0) + opt.repDelta);
       }
@@ -3408,9 +3413,24 @@
       ctx.lineWidth = 1;
       ctx.strokeRect(58.5, 50.5, W - 117, H - 101);
 
-      // 顶部章节标与跳过按钮
-      ren.drawText(ctx, (TSG.PROLOGUE_CH0 && TSG.PROLOGUE_CH0.title) || '第 0 章 · 太平道起事', 84, 72, '#C8A252', 16, 'left', true);
-      ren.drawText(ctx, (ph && ph.label) || '序幕', 84, 98, '#5A8F7B', 14, 'left', true);
+      // 顶部章节标、阶段进度条与跳过按钮
+      var phList = (TSG.PROLOGUE_CH0 && TSG.PROLOGUE_CH0.phases) || [];
+      var curPhIdx = (TSG.PrologueCh0 && typeof TSG.PrologueCh0.phaseIdx === 'number') ? TSG.PrologueCh0.phaseIdx : 0;
+      var curBeatIdx = (TSG.PrologueCh0 && typeof TSG.PrologueCh0.beatIdx === 'number') ? TSG.PrologueCh0.beatIdx : 0;
+      var totalBeats = (ph && Array.isArray(ph.beats)) ? ph.beats.length : 1;
+      ren.drawText(ctx, (TSG.PROLOGUE_CH0 && TSG.PROLOGUE_CH0.title) || '第 0 章 · 太平道起事', 84, 68, '#C8A252', 16, 'left', true);
+      ren.drawText(ctx, ((ph && ph.label) || '序幕') + '  (' + (curPhIdx + 1) + '/' + Math.max(1, phList.length) + ' · 幕 ' + (curBeatIdx + 1) + '/' + Math.max(1, totalBeats) + ')', 84, 94, '#5A8F7B', 13, 'left', true);
+      for (var piDot = 0; piDot < phList.length; piDot++) {
+        var dotX = 84 + piDot * 44;
+        var dotY = 116;
+        ctx.fillStyle = piDot < curPhIdx ? '#5A8F7B' : (piDot === curPhIdx ? '#C8A252' : '#332C24');
+        ctx.fillRect(dotX, dotY, 34, 4);
+      }
+      if (ph && ph.id === 'uprising_oath') {
+        ctx.fillStyle = 'rgba(200, 146, 48, 0.14)';
+        ctx.fillRect(60, 128, W - 120, 42);
+        ren.drawText(ctx, '【苍天已死 · 黄天当立】冀州三十六方同日举事', W / 2, 141, '#F2C96B', 15, 'center', true);
+      }
       var skX = W - 196, skY = 66, skW = 112, skH = 34;
       ctx.fillStyle = 'rgba(14, 13, 12, 0.90)';
       ctx.fillRect(skX, skY, skW, skH);
