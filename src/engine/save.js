@@ -3,6 +3,15 @@
 
   var PREFIX = 'tsg_fc_save_';
   var SUPPORTED_VERSIONS = [1, 2];
+  // 时长仅用于本机栏位展示，不随正式存档序列化。
+  const playClock=new WeakMap();
+  function readClock(slot,stamp){
+    try{
+      const rec=JSON.parse(getStorage().getItem('tsg_ui_clock_'+slot));
+      if(rec?.stamp===stamp&&Number.isFinite(rec?.seconds)&&rec.seconds>=0)return rec.seconds;
+    }catch(e){}
+    return null;
+  }
 
   function getStorage() {
     if (TSG.StorageAdapter && typeof TSG.StorageAdapter.getItem === 'function') {
@@ -59,12 +68,70 @@
     }
     var hasSoldiers = (typeof unit.soldiers === 'number' && isFinite(unit.soldiers));
     var hasMaxSoldiers = (typeof unit.maxSoldiers === 'number' && isFinite(unit.maxSoldiers));
-    if (!hasSoldiers && !hasMaxSoldiers) {
-      return '武将 ' + id + ' 缺少兵力字段';
+    if (!hasSoldiers || !Number.isInteger(unit.soldiers)) {
+      return '武将 ' + id + ' 当前兵力须为整数';
     }
     if (hasSoldiers && unit.soldiers < 0) return '武将 ' + id + ' 兵力为负';
     if (hasMaxSoldiers && unit.maxSoldiers <= 0) return '武将 ' + id + ' 最大兵力非法';
     return null;
+  }
+
+  function count(n) {
+    return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+  }
+
+  function repairRoster(d) {
+    var units = (d.party || []).concat(d.reserves);
+    units.forEach(function (g) {
+      var tpl = TSG.GENERALS && TSG.GENERALS[g.id];
+      if (TSG.RANKS) g.rank = Math.min(count(g.rank), TSG.RANKS.length - 1);
+      if (tpl) ['str','int','spd'].forEach(function (key) {
+        if (!Number.isFinite(g[key]) || g[key] < 1 || g[key] > Math.max(100,tpl[key])) g[key] = tpl[key];
+      });
+      if (!Number.isInteger(g.soldiers)) g.soldiers = count(g.soldiers);
+      if (!TSG.EQUIP_SLOTS || !TSG.ITEMS || !TSG.syncLegacyEquipFields) return;
+      if (!isPlainObject(g.equip)) g.equip = null;
+      if (!isPlainObject(g.equipPlus)) g.equipPlus = null;
+      TSG.syncLegacyEquipFields(g);
+      TSG.EQUIP_SLOTS.forEach(function (slot) {
+        var item = TSG.ITEMS[g.equip[slot]];
+        if (!item || item.type !== slot) g.equip[slot] = null;
+        g.equipPlus[slot] = g.equip[slot] ? count(g.equipPlus[slot]) : 0;
+      });
+      TSG.syncLegacyEquipFields(g);
+    });
+    var strategist = (d.party || []).find(function (g) { return g.id === d.strategistId; }) || (d.party && d.party[0]);
+    if (strategist) {
+      d.strategistId = strategist.id;
+      if (TSG.getMaxSP && TSG.ITEMS) d.sp = Math.min(count(d.sp), TSG.getMaxSP(strategist,d));
+    }
+    var assigned = new Set();
+    Object.keys(d.governors).forEach(function (town) {
+      var id = d.governors[town];
+      if (!TSG.TOWNS[town] || assigned.has(id) || !d.reserves.some(function (g) { return g.id === id; })) {
+        delete d.governors[town];
+      } else assigned.add(id);
+    });
+    // 派遣记录存的是城池和支线事件 ID，不是武将 ID。
+    var dispatchIds = new Set(Object.keys(TSG.TOWNS));
+    Object.keys(TSG.BRANCHES || {}).forEach(function (id) { dispatchIds.add(TSG.BRANCHES[id].dispatchId); });
+    d.dispatches = Array.from(new Set(d.dispatches.filter(function (id) {
+      return dispatchIds.has(id) || (!TSG.BRANCHES && /^branch_/.test(id));
+    })));
+    d.gold = count(d.gold);
+    d.skillPoints = count(d.skillPoints);
+    d.taxStepsLeft = count(d.taxStepsLeft);
+    if (TSG.ITEMS) {
+      d.gearBag = (Array.isArray(d.gearBag) ? d.gearBag : []).filter(function (g) {
+        return g && TSG.isEquipItem(TSG.ITEMS[g.id]);
+      });
+      d.gearBag.forEach(function (g) { g.plus = count(g.plus); });
+      if (!isPlainObject(d.items)) d.items = {};
+      Object.keys(d.items).forEach(function (id) {
+        if (!Object.prototype.hasOwnProperty.call(TSG.ITEMS,id)) delete d.items[id];
+        else d.items[id] = count(d.items[id]);
+      });
+    }
   }
 
   TSG.Save = {
@@ -105,6 +172,10 @@
       }
       var d = payload.data;
       if (!isPlainObject(d)) return { ok: false, error: '存档 data 字段无效' };
+      if (d.chapterIdx != null && (!Number.isInteger(d.chapterIdx) ||
+          d.chapterIdx < 0 || d.chapterIdx >= TSG.CHAPTERS.length)) {
+        return { ok:false, error:'章节编号无效' };
+      }
       var maxParty = (TSG.CONFIG && TSG.CONFIG.MAX_PARTY) || 5;
       var maxLv = ((TSG.CONFIG && TSG.CONFIG.MAX_LEVEL) || 50) * 2;
       if (!Array.isArray(d.party) || d.party.length === 0) {
@@ -139,11 +210,11 @@
     normalize: function (d) {
       if (!d) return null;
       d.factionId = 'shu';
-      if (typeof d.chapterIdx !== 'number' || d.chapterIdx < 0) d.chapterIdx = 0;
+      if (!Number.isInteger(d.chapterIdx) || d.chapterIdx < 0) d.chapterIdx = 0;
       if (d.chapterIdx >= TSG.CHAPTERS.length) d.chapterIdx = TSG.CHAPTERS.length - 1;
-      d.townOwners = d.townOwners || {};
+      if (!isPlainObject(d.townOwners)) d.townOwners = {};
       Object.keys(TSG.TOWNS).forEach(function (tid) {
-        if (!d.townOwners[tid]) d.townOwners[tid] = TSG.TOWNS[tid].defaultOwner;
+        if (!d.townOwners[tid] || (TSG.FACTION_META && !Object.prototype.hasOwnProperty.call(TSG.FACTION_META,d.townOwners[tid]))) d.townOwners[tid] = TSG.TOWNS[tid].defaultOwner;
       });
       d.reserves = d.reserves || [];
       d.items = d.items || {};
@@ -205,7 +276,7 @@
       d.workshops = (d.workshops && typeof d.workshops === 'object' && !Array.isArray(d.workshops)) ? d.workshops : {};
       d.townVisitCounts = (d.townVisitCounts && typeof d.townVisitCounts === 'object' && !Array.isArray(d.townVisitCounts)) ? d.townVisitCounts : {};
       d.triggeredRivalDialogues = (d.triggeredRivalDialogues && typeof d.triggeredRivalDialogues === 'object') ? d.triggeredRivalDialogues : {};
-      d.skillPoints = (typeof d.skillPoints === 'number') ? d.skillPoints : 1;
+      d.skillPoints = (typeof d.skillPoints === 'number') ? d.skillPoints : 0;
       d.unlockedNodes = d.unlockedNodes || {};
       d.gearBag = d.gearBag || [];
       if (typeof d.openingPlayed !== 'boolean') d.openingPlayed = true;
@@ -394,16 +465,97 @@
         d.playerX = home.x;
         d.playerY = home.y + 1;
       }
+      repairRoster(d);
       return d;
     },
 
+    invalidateSlots: function () { this._labels = null; },
+    tickClock(state,seconds){
+      if(state)playClock.set(state,(playClock.get(state)||0)+seconds);
+    },
+    slotCard(slot){
+      const title=this.slotLabel(slot),info=this._cards?.[slot];
+      if(!info)return {label:title,detail:'—'};
+      const t=info.seconds;
+      const duration=t==null?'未记录':Math.floor(t/3600)+'时'+String(Math.floor(t/60)%60).padStart(2,'0')+'分';
+      return {label:title+'  '+info.chapterTitle,detail:'等级 '+info.level+'　·　时长 '+duration+'　·　'+info.place+'　·　'+info.gold+' 金'};
+    },
+
+    slotProblem: function (slot) {
+      try {
+        var raw = getStorage().getItem(this.getKey(slot));
+        if (!raw) return '空栏';
+        var parsed = JSON.parse(raw);
+        if (!isSupportedVersion(parsed.version)) return '版本不兼容';
+        return this.validateSlotPayload(parsed).ok ? '' : '损坏';
+      } catch (e) { return '损坏或不可读'; }
+    },
+
+    slotLabel: function (slot, detailed) {
+      if (!this._labels) {
+        var labels = {}, newest = -1, newestSlot;
+        this._details = {};
+        this._cards = {};
+        ['auto',1,2,3].forEach(function (key) {
+          var summary = this.getSummary(key);
+          this._cards[key]=summary;
+          var prefix = key === 'auto' ? '自动' : '栏位' + key;
+          if (!summary) labels[key] = prefix + ' · ' + this.slotProblem(key);
+          else {
+            var diff = (TSG.DIFFICULTIES || {})[summary.difficulty];
+            labels[key] = prefix + '  第' + summary.chapterNum + '章 ' + (diff ? diff.name : '普通') + '  ' + summary.savedAt;
+            this._details[key] = '  ' + summary.chapterTitle + '  ' + summary.gold + '金';
+            var stamp = summary.timestamp || Date.parse(summary.savedAt);
+            if (stamp > newest) { newest = stamp; newestSlot = key; }
+          }
+        },this);
+        if (newestSlot != null) labels[newestSlot] = '★ ' + labels[newestSlot];
+        this._labels = labels;
+      }
+      return this._labels[slot] + (detailed && this._details[slot] || '');
+    },
+
+    confirmSlot: function (slot, state, write) {
+      this.invalidateSlots();
+      var problem = this.slotProblem(slot);
+      if (write && problem === '空栏') return true;
+      if (!write && !state) return true;
+      if (typeof window.confirm !== 'function') return !problem;
+      var prompt = write ? '覆盖此栏位？' : '放弃未保存的进度并读取？将返回世界地图。';
+      if (write && problem) prompt = '存档' + problem + '，建议先在设置导出备份。仍要覆盖？';
+      return window.confirm(prompt + '\n当前第' + (state.chapterIdx + 1) + '章 · ' + state.gold + ' 金\n' + this.slotLabel(slot,true));
+    },
+
     save: function (slot, state) {
+      this.invalidateSlots();
+      var prior = slot === 'auto' ? this.slotProblem(slot) : '';
+      var ok = (!prior || prior === '空栏') && this.writeSlot(slot,state);
+      if (slot === 'auto') {
+        var changed = this.autoFailed !== !ok;
+        this.autoFailed = !ok;
+        if (changed && TSG.Game && TSG.Game.toast && typeof document !== 'undefined') {
+          if (!ok) TSG.Game.toast('自动存档失败，请从设置导出备份');
+          else if (this._warned) TSG.Game.toast('自动存档已恢复');
+          this._warned = !ok;
+        }
+      }
+      return ok;
+    },
+
+    writeSlot: function (slot, state) {
+      if (!state || !Array.isArray(state.party) || !state.party.some(function (g) { return g && g.soldiers > 0; })) return false;
+      if (state.party.concat(state.reserves || []).some(function (g) {
+        return !g || !Number.isInteger(g.soldiers) || g.soldiers < 0;
+      })) return false;
+      if (state.chapterIdx != null && (!Number.isInteger(state.chapterIdx) ||
+          state.chapterIdx < 0 || state.chapterIdx >= TSG.CHAPTERS.length)) return false;
       try {
         var st = getStorage();
         if (!st || typeof st.setItem !== 'function') return false;
         var key = this.getKey(slot);
         var payload = {
           version: 2,
+          timestamp: Date.now(),
           savedAt: new Date().toLocaleString('zh-CN'),
           data: JSON.parse(JSON.stringify(state)),
         };
@@ -411,6 +563,9 @@
         var res = st.setItem(key, serialized);
         if (res === false) return false;
         if (typeof st.getItem === 'function' && st.getItem(key) !== serialized) return false;
+        if(playClock.has(state)){
+          try{st.setItem('tsg_ui_clock_'+slot,JSON.stringify({stamp:payload.timestamp,seconds:playClock.get(state)}))}catch(e){}
+        }
         return true;
       } catch (e) {
         return false;
@@ -430,6 +585,7 @@
         if (norm && TSG.Branch && TSG.Branch.recoverIfCorrupted) {
           TSG.Branch.recoverIfCorrupted(norm);
         }
+        if(norm)playClock.set(norm,readClock(slot,parsed.timestamp)||0);
         return norm;
       } catch (e) {
         return null;
@@ -449,17 +605,23 @@
         }
         var d = parsed && parsed.data;
         if (!d) return null;
-        var chIdx = typeof d.chapterIdx === 'number' ? Math.min(d.chapterIdx, TSG.CHAPTERS.length - 1) : 0;
+        var chIdx = d.chapterIdx || 0;
         var ch = TSG.CHAPTERS[chIdx];
         var owned = Object.keys(d.townOwners || {}).filter(function (k) {
           return TSG.TOWNS[k] && d.townOwners[k] === 'shu';
         }).length;
         return {
+          timestamp: parsed.timestamp,
+          difficulty: d.difficulty || 'normal',
           savedAt: parsed.savedAt || '',
           factionName: TSG.PROTAGONIST.name,
           chapterNum: ch.num,
           chapterYear: ch.year,
           chapterTitle: ch.title,
+          level:d.teamLv||d.party?.[0]?.lv||1,
+          seconds:readClock(slot,parsed.timestamp),
+          place:Object.values(TSG.TOWNS).find(t=>t.x===d.playerX&&t.y===d.playerY)?.name||
+            (d.playerX!=null?'野外 ('+d.playerX+','+d.playerY+')':'驻地 '+(TSG.TOWNS[d.lastTownId]?.name||'未知')),
           gold: d.gold,
           owned: owned,
           totalTowns: Object.keys(TSG.TOWNS).length,
@@ -471,6 +633,7 @@
     },
 
     remove: function (slot) {
+      this.invalidateSlots();
       try {
         var st = getStorage();
         if (!st || typeof st.removeItem !== 'function') return false;
@@ -512,14 +675,17 @@
 
     exportAllJSON: function () {
       var slots = ['auto', 1, 2, 3];
-      var saves = {};
+      var saves = {}, unreadable = {};
       var self = this;
       var st = getStorage();
       slots.forEach(function (slot) {
         try {
           if (!st || !st.getItem) return;
           var raw = st.getItem(self.getKey(slot));
-          if (raw) saves[String(slot)] = JSON.parse(raw);
+          if (raw) {
+            try { saves[String(slot)] = JSON.parse(raw); }
+            catch (err) { unreadable[String(slot)] = raw; }
+          }
         } catch (e) { /* skip broken slot */ }
       });
       var settings = this.loadSettings() || (TSG.SETTINGS ? Object.assign({}, TSG.SETTINGS) : null);
@@ -529,10 +695,12 @@
         exportedAt: new Date().toISOString(),
         settings: settings,
         saves: saves,
+        unreadable: unreadable,
       }, null, 2);
     },
 
     importAllJSON: function (rawStr) {
+      this.invalidateSlots();
       var obj;
       try {
         obj = JSON.parse(rawStr);

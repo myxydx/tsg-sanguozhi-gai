@@ -32,11 +32,11 @@
       "lock_flags": ["ev_02_done", "oath_completed"],
       "battle_handoff": null,
       "beats": [
-        { "speaker": "旁白", "role": "narrator", "camera": "wide_orchard", "text": "涿郡城外残雪未消，几树桃枝刚透出嫩芽。三人没有祭坛，只取粗碗盛了浊酒。" },
+        { "speaker": "旁白", "role": "narrator", "camera": "wide_orchard", "text": "张飞领着二人穿过后院。桃花正盛，石案上摆着三只粗陶碗。他斟满了酒，却迟迟没有端起。" },
         { "speaker": "张飞", "role": "ally", "camera": "mid_right", "text": "官军只知催科，黄巾只会劫掠。俺这身力气再大，孤零零的也护不住半条街。大哥，话别绕弯子，往后怎么走？" },
         { "speaker": "关羽", "role": "ally", "camera": "mid_left", "text": "乱世之中，求存易，守信难。若今日共饮此杯，便不是权宜结伙；生死进退，皆须对得起天地良心。" },
         { "speaker": "刘备", "role": "protagonist", "camera": "center", "text": "备自知德薄，不敢妄称兴复。只愿你我三人，上不负朝廷恩义，下不欺乡里孤寡。今日同心，有难同当。" },
-        { "speaker": "旁白", "role": "narrator", "camera": "close_cup", "text": "酒水泼入泥土，三人不再多言，各自整束兵刃，向着广宗方向行进。" }
+        { "speaker": "旁白", "role": "narrator", "camera": "close_cup", "text": "三人以长幼为序，刘备居长，关羽次之，张飞最幼。三碗酒一同洒向桃树根。再抬头时，张飞笑着叫了一声“大哥”。" }
       ]
     },
     {
@@ -61,7 +61,7 @@
       "lock_flags": ["ev_04_done", "act_2_start"],
       "battle_handoff": null,
       "beats": [
-        { "speaker": "旁白", "role": "narrator", "camera": "wide_camp", "text": "酸枣营盘连绵十里，旌旗蔽日，可中军帐里的争吵却比关外西凉骑兵更响。" },
+        { "speaker": "旁白", "role": "narrator", "camera": "wide_camp", "text": "黄巾既平，数年过去。董卓率西凉兵入洛阳，废少帝，挟天子。初平元年，曹操起兵讨董，关东诸侯推袁绍为盟主。刘备三人应召，赶到酸枣大营。" },
         { "speaker": "曹操", "role": "npc", "camera": "mid_left", "text": "诸公各怀算计，粮草迟迟不前。若再拖延，董卓便要挟天子西迁了。" },
         { "speaker": "袁绍", "role": "npc", "camera": "mid_right", "text": "先锋折损已重，切勿轻动。且看前哨能否稳住阵脚。" },
         { "speaker": "刘备", "role": "protagonist", "camera": "mid_left", "text": "我部人微言轻，既入联军，便去汜水前线替诸位探一探虚实。" }

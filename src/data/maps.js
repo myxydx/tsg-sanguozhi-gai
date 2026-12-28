@@ -7,13 +7,61 @@
   var MAP_H = 300;
   TSG.MAP_SCALE = MAP_SCALE;
 
+  // Share the resolved roster without mutating town data or saved games.
+  TSG.siegeRoster = function (town, state) {
+    const owned = new Set([...(state.party || []), ...(state.reserves || [])].map(g => g.id));
+    const relief = {lvbu:'guosi', guohuai:'caozhen', zhanghe:'weibu', dengai:'jinqi',
+      zhonghui:'jinbing', zhangliao:'bingzhou', weiyan:'jingbing'};
+    const rows=(town.garrison || []).map(entry=>{
+      let id=entry.id;
+      if (owned.has(id)) {
+        id=relief[id] || ({wei:'weibu',jin:'jinbing',dong:'liangbu'})[town.defaultOwner] || 'jingbing';
+        if (owned.has(id)) id=town.defaultOwner==='dong'?'liangbu':'weibu';
+      }
+      if (town.id==='jianye' && entry.id==='jinqi' && owned.has('dengai')) id='jinshui';
+      let troopType=TSG.getTroopType(id);
+      if(town.id==='chibi') troopType='nav';
+      if(town.id==='guandu' && id==='zhanghe') troopType='cav';
+      return {...entry,id,troopType};
+    });
+    if ((town.id==='xuzhou' && owned.has('zhangliao')) ||
+        (town.id==='hanzhong' && owned.has('zhanghe'))) rows.push(rows.shift());
+    return rows;
+  };
+
+  // 只分配本场原有兵额，招降仍按 createGeneral 的常规曲线生成。
+  TSG.createSiegeEnemies = function(town,state) {
+    const rows=TSG.siegeRoster(town,state);
+    return rows.map(({id,lv,troopType},i)=>{
+      const unit=TSG.createGeneral(id,lv);
+      unit.troopType=troopType;
+      if(town.id==='guandu' && id==='zhanghe'){
+        // 袁军时期仍领原河北骑，沿用本关部曲属性，归队及后期使用本人模板。
+        const horse=TSG.createGeneral('hebei',lv);
+        for(const k of ['str','int','spd','equip','weapon','armor']) unit[k]=horse[k];
+        unit.faction='yuan';
+      }
+      if(town.id==='hulao' && id==='zhangliao') unit.faction='dong';
+      const seat=town.garrison[i];
+      const source=seat.soldierModel || seat.id;
+      const tpl=TSG.GENERALS[source];
+      let count=TSG.calcMaxSoldiers(tpl.baseSoldiers,tpl.soldierGrowth,seat.lv);
+      if(town.id==='hulao' && i>0){
+        const cavalry=TSG.GENERALS.xiliang;
+        count=Math.round(TSG.calcMaxSoldiers(cavalry.baseSoldiers,cavalry.soldierGrowth,seat.lv)*3/4);
+      }
+      unit.soldiers=unit.maxSoldiers=count;
+      return unit;
+    });
+  };
+
   TSG.TOWNS = {
     // ===== 区域1：幽州河北新手区（y < 63） =====
     taoyuan: {
       id: 'taoyuan', name: '桃园村', x: 324, y: 30, type: 'village', defaultOwner: 'shu',
       tier: 1, tax: 100, freeInn: true, recLv: 1,
       desc: '桃林掩映的宁静新手村，宿屋免费休整。',
-      rumor: '村东林子里藏着干粮箱，往西去涿郡北侧也能捡到铁枪。记得先整备好六格军械，再研习军略！',
+      rumor: '村东林子里藏着干粮箱，往西去涿郡北侧也能捡到铁枪。记得先整备好六格军械，再研习阵法！',
       hiddenGeneral: null, hiddenCost: 0,
       preDialog: [], postDialog: [], garrison: [],
     },
@@ -53,7 +101,7 @@
         { speaker: '简雍', text: '话别说得那么难听嘛。我查访黄巾军粮饷，无意间从程远志身上摸出这封「黄天密信」——你们看这印记，不是普通符纸。' },
         { speaker: '刘备', text: '这……信封上沾着一股冰冷的焦烟气，里面夹着太平道密令的火漆残印……' },
         { speaker: '简雍', text: '不错。广宗城的张角近来戒备森严，连夜聚集冀州渠帅商议举事。玄德兄，我也随你们去走这一遭吧！' },
-        { speaker: '系统', text: '燕山关口开启！谋士「简雍」加入队伍，并获赠军略点！' },
+        { speaker: '系统', text: '燕山关口开启！谋士「简雍」加入队伍！' },
       ],
       garrison: [
         { id: 'chengyuanzhi', lv: 4 }, { id: 'dengmao', lv: 3 }, { id: 'shanzei', lv: 3 }, { id: 'shanzei', lv: 3 },
@@ -79,8 +127,8 @@
         { speaker: '关羽', text: '既知惶恐，便不会失心。先开仓安抚广宗流民、收拢降卒，再南渡黄河，破汜水与官渡之锁！' },
       ],
       garrison: [
-        { id: 'zhangjiao', lv: 5 }, { id: 'zhangbao', lv: 5 }, { id: 'zhangliang', lv: 5 },
-        { id: 'huangjin', lv: 4 },
+        { id: 'zhangjiao', lv: 6 }, { id: 'zhangbao', lv: 5 }, { id: 'zhangliang', lv: 5 },
+        { id: 'huangjin', lv: 4 }, { id: 'huangjin', lv: 4 },
       ],
     },
 
@@ -102,8 +150,7 @@
         { speaker: '刘备', text: '全军先过桥去陈留驿站休整，整顿兵甲后再攻虎牢关。下一战，才是真正的硬仗。' },
       ],
       garrison: [
-        { id: 'huaxiong', lv: 7 }, { id: 'xiliang', lv: 6 }, { id: 'xiliang', lv: 6 },
-        { id: 'xiliang', lv: 6 },
+        { id: 'huaxiong', lv: 7 }, { id: 'guosi', lv: 6 }, { id: 'xiliang', lv: 6 }, { id: 'xiliang', lv: 6 },
       ],
     },
     guandu: {
@@ -124,8 +171,7 @@
         { speaker: '简雍', text: '主公，南阳急报刚至——曹仁虎豹骑已压境新野！隆中茅庐那位高吟《梁父》的先生，怕是正静候我军去叩竹扉了！' },
       ],
       garrison: [
-        { id: 'yuanshao', lv: 14 }, { id: 'yanliang', lv: 13 }, { id: 'wenchou', lv: 13 },
-        { id: 'xiliang', lv: 12 },
+        { id: 'yuanshao', lv: 14 }, { id: 'yanliang', lv: 13 }, { id: 'wenchou', lv: 13 }, { id: 'zhanghe', lv: 12, soldierModel: 'hebei' },
       ],
     },
 
@@ -150,7 +196,7 @@
     xuzhou: {
       id: 'xuzhou', name: '徐州', x: 336, y: 138, type: 'city', defaultOwner: 'qun',
       tier: 2, tax: 290, recLv: 11, bonusGold: 480,
-      desc: '东海重镇，张辽与陈宫据守观察天下大势。',
+      desc: '东海重镇，徐州守军据城观望天下大势。',
       rumor: '东海礁石旁藏着「赤兔铁甲」，而河北邺城北岸似有一卷《太平要术》残卷的线索！',
       hiddenGeneral: 'taishici', hiddenCost: 340,
       preDialog: [
@@ -165,23 +211,22 @@
         { speaker: '简雍', text: '（……东境既定，下一步便要留意中原许昌与南阳隆中的动向了。）' },
       ],
       garrison: [
-        { id: 'zhangliao', lv: 12 }, { id: 'chengong', lv: 11 }, { id: 'jingbing', lv: 10 },
-        { id: 'xiliang', lv: 10 },
+        { id: 'zhangliao', lv: 12 }, { id: 'chengong', lv: 11 }, { id: 'zangba', lv: 10 }, { id: 'xuzubing', lv: 10 },
       ],
     },
     wancheng_v: {
       id: 'wancheng_v', name: '宛城村', x: 162, y: 152, type: 'village', defaultOwner: 'shu',
       tier: 2, tax: 120, freeInn: true, recLv: 10,
       desc: '南阳北门户村落，商旅云集，可免费休整。',
-      rumor: '往南是隆中茅庐与新野，往北可驰援虎牢关与洛阳古道！',
+      rumor: '往东南经新野下襄阳，从渡口往西南便是隆中。虎牢关在西北。',
       hiddenGeneral: null, hiddenCost: 0,
       preDialog: [], postDialog: [], garrison: [],
     },
     longzhong_v: {
-      id: 'longzhong_v', name: '隆中茅庐', x: 174, y: 162, type: 'village', defaultOwner: 'shu',
+      id: 'longzhong_v', name: '隆中茅庐', x: 181, y: 188, type: 'village', defaultOwner: 'shu',
       tier: 2, tax: 120, freeInn: true, recLv: 12,
       desc: '苍松翠竹环绕的草庐，传闻卧龙曾居于此。',
-      rumor: '竹林深处藏有「羽扇纶巾」与「青囊书」残卷！往东去新野解救百姓，卧龙自会现身。',
+      rumor: '西北竹林里有一只秘匣。往东北走是襄阳渡，再向北就是新野。',
       hiddenGeneral: null, hiddenCost: 0,
       preDialog: [], postDialog: [], garrison: [],
     },
@@ -204,8 +249,7 @@
         { speaker: '系统', text: '绝世军师「诸葛亮」携天书残页正式加入队伍！' },
       ],
       garrison: [
-        { id: 'caoren', lv: 15 }, { id: 'hubao', lv: 14 }, { id: 'xiliang', lv: 14 },
-        { id: 'jingbing', lv: 13 },
+        { id: 'caoren', lv: 15 }, { id: 'lidian', lv: 14 }, { id: 'hubao', lv: 14 }, { id: 'weibu', lv: 13 },
       ],
     },
     xuchang: {
@@ -243,8 +287,8 @@
         { speaker: '吕布', text: '（方天画戟顿地，石裂数寸）酸枣关东十余万诸侯日日置酒高会，无一人敢出汜水半步。赤兔嘶了一整夜，倒只等来你们这三个不知天高地厚的。' },
         { speaker: '刘备', text: '温侯骁勇，举世无双。可你回头望一眼——董卓纵兵焚掠、驱民西迁，你当真甘心替这等残暴权臣做利刃？' },
         { speaker: '吕布', text: '（眼神微暗，继而冷哂）弱者才抱紧仁义取暖！这乱世里唯有膂力作主，谁拳头硬，谁说的便是王法！' },
-        { speaker: '张飞', text: '好个仗势欺人的恶贼！俺老张这丈八蛇矛，专敲你这等不恤百姓的铁头！' },
-        { speaker: '关羽', text: '大哥、三弟切勿单骑冒进。此人折半必转「锋矢」狂攻，唯三人互为犄角、借虎牢山石之威，方能挫其无双连斩！' },
+        { speaker: '张飞', text: '拿百姓逞什么威风！有胆子，来接俺老张一矛！' },
+        { speaker: '关羽', text: '大哥、三弟切勿单骑冒进。此人戟法凌厉，身后更有西凉铁骑，唯三人互为犄角、借虎牢山石之威，方能挫其无双连斩！吕布半血将转锋矢，受其锁定者务必防御。' },
       ],
       postDialog: [
         { speaker: '吕布', text: '（勒住喷吐白沫的赤兔，喘息冷哼）……以三敌一犹能咬住我的画戟，勉强算你们够格让温侯记住名字。' },
@@ -253,8 +297,7 @@
         { speaker: '刘备', text: '（紧握剑柄，凝望西天火光）拳头硬能压一时，压不住千秋人心。全军整备，趁黑烟未尽，直扑旧都洛阳！' },
       ],
       garrison: [
-        { id: 'lvbu', lv: 9 }, { id: 'xiliang', lv: 8 }, { id: 'xiliang', lv: 8 },
-        { id: 'xiliang', lv: 8 },
+        { id: 'lvbu', lv: 9 }, { id: 'gaoshun', lv: 8 }, { id: 'zhangliao', lv: 8 }, { id: 'bingzhou', lv: 8 }, { id: 'xiliang', lv: 8 },
       ],
     },
 
@@ -269,8 +312,8 @@
         { speaker: '董卓', text: '（脚踏焦黑宫砖，双目赤红如炭）二百年太学碑林烧作灰又怎样？宗庙沦为狐兔窝又怎样！握住西凉重兵，四海九卿都要伏在咱脚下发抖！' },
         { speaker: '刘备', text: '董仲颖！昔日你镇守西凉亦曾捍卫边关，何以得志之后反将天下帝都化作炼狱，驱百万黎元赴西迁死路？' },
         { speaker: '吕布', text: '（横戟挡在焦烟之中，声冷如铁）别问了。义父早就听不见人话，唯有方天画戟认得是非。来吧，让我看看你们能突破此关否！' },
-        { speaker: '关羽', text: '西凉守军严阵以待，华雄与吕布分列鹤翼护驾。若先断其密道粮仓，其势必衰；今城关燥烈，宜以烈火断其前锋！' },
-        { speaker: '张飞', text: '俺呸！看这老贼连祖宗牌位都烧光了，今日不锤扁这肥胖暴徒，俺老张愧对涿郡乡亲！' },
+        { speaker: '关羽', text: '西凉守军严阵以待，西凉骑兵在吕布身侧护驾。若先断其密道粮仓，其势必衰；今城关燥烈，宜以烈火断其前锋！' },
+        { speaker: '张飞', text: '大哥，巷子里还有人喊救命！俺去撞开坊门，你去追董卓！' },
       ],
       postDialog: [
         { speaker: '旁白', text: '董卓仓皇西遁，洛阳城头重竖义旗，焦黑残垣与折断石灯间终于迎回一丝安宁。' },
@@ -279,8 +322,7 @@
         { speaker: '关羽', text: '旧都既定，切莫沉溺悲愤。即刻救治流民、严申军纪——唯有如此，三军所向方得人心归附。' },
       ],
       garrison: [
-        { id: 'dongzhuo', lv: 11 }, { id: 'lvbu', lv: 10 }, { id: 'huaxiong', lv: 10 },
-        { id: 'xiliang', lv: 9 }, { id: 'xiliang', lv: 9 },
+        { id: 'dongzhuo', lv: 11 }, { id: 'lvbu', lv: 10 }, { id: 'lijue', lv: 10 }, { id: 'jiaxu', lv: 9 }, { id: 'xiliang', lv: 9 },
       ],
     },
     changan: {
@@ -302,7 +344,7 @@
       ],
       garrison: [
         { id: 'dengai', lv: 27 }, { id: 'zhonghui', lv: 26 }, { id: 'jinbing', lv: 25 },
-        { id: 'jinbing', lv: 25 }, { id: 'hubao', lv: 25 },
+        { id: 'jinbing', lv: 25 }, { id: 'jinqi', lv: 25 },
       ],
     },
 
@@ -322,8 +364,7 @@
         { speaker: '关羽', text: '赤壁一战关乎天下三分。众将士，今夜务必随军师号令行事！' },
       ],
       garrison: [
-        { id: 'caimao', lv: 17 }, { id: 'hubao', lv: 17 }, { id: 'shuijun', lv: 16 },
-        { id: 'shuijun', lv: 16 }, { id: 'hubao', lv: 16 },
+        { id: 'caimao', lv: 17 }, { id: 'wenpin', lv: 17 }, { id: 'weinu', lv: 16 }, { id: 'weishui', lv: 16 }, { id: 'weishui', lv: 16 },
       ],
     },
     chibi: {
@@ -345,17 +386,16 @@
         { speaker: '诸葛亮', text: '亮察看敌军溃散文书——西川益州门户松动，正是平定荆州、西图天府之良机！' },
       ],
       garrison: [
-        { id: 'xiahouyuan', lv: 18 }, { id: 'xiahoudun', lv: 17 }, { id: 'shuijun', lv: 16 },
-        { id: 'hubao', lv: 16 }, { id: 'shuijun', lv: 16 },
+        { id: 'xiahouyuan', lv: 18 }, { id: 'xiahoudun', lv: 17 }, { id: 'yujin', lv: 16, soldierModel: 'hubao' }, { id: 'weishui', lv: 16 }, { id: 'weishui', lv: 16 },
       ],
     },
 
     // ===== 区域5：荆楚与江东（y > 201, x > 100） =====
     xiangyang_v: {
-      id: 'xiangyang_v', name: '襄阳渡', x: 192, y: 224, type: 'village', defaultOwner: 'shu',
+      id: 'xiangyang_v', name: '襄阳渡', x: 193, y: 185, type: 'village', defaultOwner: 'shu',
       tier: 2, tax: 130, freeInn: true, recLv: 18,
       desc: '汉水江畔的义军渡村，可免费休整补给。',
-      rumor: '南面洞庭湖烟波浩渺，西行荆州、白帝渡口便能踏入天府巴蜀！',
+      rumor: '卧龙的草庐在渡口西南。若要过江，须往东南走江夏。',
       hiddenGeneral: null, hiddenCost: 0,
       preDialog: [], postDialog: [], garrison: [],
     },
@@ -371,9 +411,9 @@
       id: 'jingzhou', name: '荆州', x: 168, y: 234, type: 'city', defaultOwner: 'qun',
       tier: 2, tax: 320, recLv: 19, bonusGold: 640,
       desc: '九省通衢之地，老将黄忠镇守城垣。',
-      rumor: '城西南的襄阳古道曾有名驹「的卢」出没！取下荆州后，便可沿白帝渡口西进巴蜀。',
+      rumor: '城西南的荆州古道曾有名驹「的卢」出没！取下荆州后，便可沿白帝渡口西进巴蜀。',
       preDialog: [
-        { speaker: '黄忠', text: '来将何人？老夫虽须发皆白，手中这柄大刀与宝弓，可还没打算退休呢！' },
+        { speaker: '黄忠', text: '来将何人？老夫虽须发皆白，手中这柄大刀与宝弓，还没到挂上墙的时候！' },
         { speaker: '关羽', text: '久闻老将军忠勇冠绝荆楚。玄德兄素仰贤名，何苦替暗影潜伏之地死守？' },
         { speaker: '黄忠', text: '（抚须朗笑）呵呵，话虽如此，若未曾堂堂正正交手一场，汉升岂能随便降人？放马过来吧！' },
         { speaker: '刘备', text: '敬重老将军风骨！云长、翼德，今日须以礼相待，全力施为！' },
@@ -384,8 +424,7 @@
         { speaker: '刘备', text: '既如此，先赴西面「白帝渡口」补给兵甲，再踏蜀道！' },
       ],
       garrison: [
-        { id: 'huangzhong', lv: 19 }, { id: 'jingbing', lv: 18 }, { id: 'shuijun', lv: 18 },
-        { id: 'jingbing', lv: 18 },
+        { id: 'huangzhong', lv: 19 }, { id: 'weiyan', lv: 18, soldierModel: 'jingbing' }, { id: 'jingbing', lv: 18 }, { id: 'jingshui', lv: 18 },
       ],
     },
     baidi_v: {
@@ -419,8 +458,7 @@
         { speaker: '旁白', text: '太康元年春，涿郡桃树复开。自桃园一碗酒始，至建业万家灯终——一段本该悲壮落幕的三国长歌，于人间烟火里写就了新章。' },
       ],
       garrison: [
-        { id: 'simayan', lv: 32 }, { id: 'duyu', lv: 31 }, { id: 'lukang', lv: 30 },
-        { id: 'dengai', lv: 30 }, { id: 'jinbing', lv: 29 },
+        { id: 'simayan', lv: 32 }, { id: 'duyu', lv: 31 }, { id: 'jinqi', lv: 30, soldierModel: 'lukang' }, { id: 'dengai', lv: 30 }, { id: 'jinbing', lv: 29 },
       ],
     },
 
@@ -445,31 +483,29 @@
         { speaker: '刘备', text: '益州既定，接下来便是北上汉中定军山——莫教魏晋铁骑顺褒斜古道叩问巴蜀！' },
       ],
       garrison: [
-        { id: 'zhangren', lv: 21 }, { id: 'jingbing', lv: 20 }, { id: 'xiliang', lv: 20 },
-        { id: 'hubao', lv: 19 }, { id: 'jingbing', lv: 19 },
+        { id: 'zhangren', lv: 21 }, { id: 'wuyi', lv: 20 }, { id: 'huangquan', lv: 19 }, { id: 'shuqi', lv: 20 }, { id: 'shunu', lv: 19 },
       ],
     },
     hanzhong: {
       id: 'hanzhong', name: '汉中', x: 54, y: 168, type: 'gate', defaultOwner: 'wei',
       tier: 3, tax: 340, recLv: 22, bonusGold: 760,
-      desc: '巴蜀北大门，魏将郭淮与张郃重兵把守。',
+      desc: '巴蜀北大门，魏军据险重兵把守。',
       rumor: '汉中南方的「剑阁古栈道」藏有魏军粮站；破关后北伐先锋将在祁山遭遇奇才姜维。',
       preDialog: [
-        { speaker: '张郃', text: '（遥指褒斜栈道，目光沉静）汉中北接秦陇、南控巴蜀，乃益州咽喉！郭淮稳守高地，我结「方圆」待敌——蜀军想越定军山，难如登天！' },
+        { speaker: '张郃', text: '（遥指褒斜栈道，目光沉静）汉中北接秦陇、南控巴蜀，乃益州咽喉！郭淮稳守高地，我据险待敌——蜀军想越定军山，难如登天！' },
         { speaker: '黄忠', text: '（横刀拉弓，豪气干云）鬓角添几根霜丝算个啥！今日定军山金鼓振天，老夫便要替主公踹开这扇北伐大门，叫张儁乂见识汉升手段！' },
         { speaker: '诸葛亮', text: '此地山地险峻，落石之计可增威两成；若先断「剑阁古栈道」魏军粮草，汉中之固不攻已裂三分。' },
         { speaker: '赵云', text: '汉升将军锐气冠绝三军，云愿领亲骑护住左右翼，防魏军巧变迂回。' },
         { speaker: '刘备', text: '（环视群峰云雾）汉中得失系兴汉全局。将士们，以此战告慰入川以来逝去的故友，鼓噪登峰！' },
       ],
       postDialog: [
-        { speaker: '张郃', text: '（收兵急退，惊叹回望）……老将推锋必进，竟令我方圆铁壁亦生隙缝……郭淮，暂敛兵锋，退保祁山大营！' },
+        { speaker: '张郃', text: '（收兵急退，惊叹回望）……老将推锋必进，竟令我军铁壁亦生隙缝……郭淮，暂敛兵锋，退保祁山大营！' },
         { speaker: '黄忠', text: '（纵声大笑，抹去鬓汗）痛快！欢声动谷，一战扬威！主公，往后出祁山、收陇右，可就看年轻俊杰的本事喽！' },
         { speaker: '诸葛亮', text: '定军山既定，汉室威仪再振。只是前方祁山大营驻有一名天水青年——史家他日必赞其「忠勤时事，思虑精密」，万不可轻视。' },
         { speaker: '刘备', text: '（凝望北地关山）旧识虽渐凋零，然贤才代兴，此志不绝。全军整备，进军祁山，会一会那位麒麟儿！' },
       ],
       garrison: [
-        { id: 'zhanghe', lv: 22 }, { id: 'guohuai', lv: 22 }, { id: 'hubao', lv: 21 },
-        { id: 'hubao', lv: 21 },
+        { id: 'zhanghe', lv: 22 }, { id: 'guohuai', lv: 22 }, { id: 'caohong', lv: 21 }, { id: 'weibu', lv: 21, soldierModel: 'hubao' },
       ],
     },
     qishan: {
@@ -491,8 +527,7 @@
         { speaker: '系统', text: '麒麟儿「姜维」归附加入队伍！' },
       ],
       garrison: [
-        { id: 'jiangwei', lv: 24 }, { id: 'guohuai', lv: 23 }, { id: 'hubao', lv: 22 },
-        { id: 'hubao', lv: 22 },
+        { id: 'jiangwei', lv: 24 }, { id: 'guohuai', lv: 23 }, { id: 'wangshuang', lv: 22 }, { id: 'weinu', lv: 22 },
       ],
     },
     wuzhang: {
@@ -515,7 +550,7 @@
       ],
       garrison: [
         { id: 'simayi', lv: 26 }, { id: 'zhanghe', lv: 25 }, { id: 'xuchu', lv: 25 },
-        { id: 'hubao', lv: 24 }, { id: 'jinbing', lv: 24 },
+        { id: 'hubao', lv: 24 }, { id: 'weinu', lv: 24 },
       ],
     },
   };
@@ -536,7 +571,7 @@
     { id: 't_gd_gold', x: 282, y: 123, name: '官渡粮草箱', gold: 450, itemId: 'zhifudan', hidden: false },
     { id: 't_xz_chitu', x: 360, y: 141, name: '东海礁石秘宝', gold: 250, itemId: 'chitu_armor', hidden: true },
     { id: 't_xz_helm', x: 342, y: 123, name: '徐州古墓神冠', gold: 200, itemId: 'fengchikui', hidden: true },
-    { id: 't_xy_yuyu', x: 162, y: 174, name: '隆中竹林秘匣', gold: 200, itemId: 'yuyushan', hidden: true },
+    { id: 't_xy_yuyu', x: 177, y: 184, name: '隆中竹林秘匣', gold: 200, itemId: 'yuyushan', hidden: true },
     { id: 't_xy_qn', x: 186, y: 156, name: '华佗遗留青囊', gold: 150, itemId: 'qingnang', hidden: true },
     { id: 't_xc_shield', x: 294, y: 165, name: '许昌禁卫宝盾', gold: 400, itemId: 'xuantiedun', hidden: true },
     { id: 't_zy_plain', x: 312, y: 126, name: '淮北商队遗箱', gold: 380, itemId: 'zhaohundan', hidden: false },
@@ -548,7 +583,7 @@
     { id: 't_ca_west', x: 106, y: 118, name: '渭水古渡宝箱', gold: 320, itemId: 'zhifengfu', hidden: false },
     // 区域5：荆楚与江东
     { id: 't_cb_gold', x: 294, y: 222, name: '赤壁沉船宝藏', gold: 650, itemId: 'gangdao', hidden: false },
-    { id: 't_jz_dilu', x: 156, y: 249, name: '襄阳古道名驹', gold: 200, itemId: 'dilu', hidden: true },
+    { id: 't_jz_dilu', x: 156, y: 249, name: '荆州古道名驹', gold: 200, itemId: 'dilu', hidden: true },
     { id: 't_jy_chitu', x: 354, y: 246, name: '江东神驹秘厩', gold: 300, itemId: 'chitu', hidden: true },
     { id: 't_dt_pen', x: 228, y: 242, name: '洞庭水泽宝匣', gold: 420, itemId: 'yanmudan', hidden: false },
     { id: 't_py_isle', x: 278, y: 254, name: '鄱阳古岸秘箱', gold: 520, itemId: 'tishenmuren', hidden: true },
@@ -934,10 +969,12 @@
     carveScenicRoad(264, 114, 222, 138, -5);
     carveScenicRoad(222, 138, 336, 138, -8);
     carveScenicRoad(222, 138, 270, 156, 6);
-    carveScenicRoad(222, 138, 174, 162, -6);
+    carveScenicRoad(222, 138, 198, 171, -6);
     carveScenicRoad(222, 138, 162, 152, 5);
     carveScenicRoad(162, 152, 138, 138, -4);
-    carveScenicRoad(174, 162, 198, 171, 4);
+    carveScenicRoad(198, 171, 193, 185, 2);
+    carveScenicRoad(193, 185, 181, 188, -1);
+    carveScenicRoad(193, 185, 216, 192, -2);
     carveScenicRoad(198, 171, 270, 156, -7);
     carveScenicRoad(198, 171, 216, 192, 4);
     carveScenicRoad(270, 156, 282, 192, 5);
@@ -960,11 +997,11 @@
     carveV(282, 192, 205, 'B');
 
     // 区域5：荆楚与江东（y=205..266, x=100..374）
-    carveScenicRoad(216, 205, 192, 224, -4);
-    carveScenicRoad(192, 224, 168, 234, 4);
+    carveScenicRoad(216, 205, 214, 214, 1);
+    carveScenicRoad(214, 214, 168, 234, -2);
     carveScenicRoad(282, 205, 308, 226, 5);
     carveScenicRoad(308, 226, 336, 234, -4);
-    carveScenicRoad(192, 224, 282, 205, 6);
+    carveScenicRoad(214, 214, 282, 205, 4);
     carveScenicRoad(168, 234, 114, 234, -5);
     // 唯一蜀道入川口：白帝渡口 (114,234) -> 成都 (54,234)
     carveH(234, 54, 114, '=');
@@ -1091,60 +1128,63 @@
       name: '桃园近郊',
       lvRange: [1, 2],
       pools: [
-        ['shanzei', 'shanzei'],
-        ['shanzei', 'huangjin'],
+        ['huangjin','huangjin'],
+        ['shanzei','shanzei'],
       ],
     },
     north: {
       name: '冀州原野',
       lvRange: [3, 6],
       pools: [
-        ['huangjin', 'huangjin'],
-        ['shanzei', 'huangjin', 'huangjin'],
-        ['huangjin', 'xiliang'],
+        ['huangjin','huangjin'],
+        ['huangjin','huangjin','huangjin'],
+        ['shanzei','shanzei'],
       ],
     },
     central: {
       name: '中原腹地',
       lvRange: [8, 14],
       pools: [
-        ['xiliang', 'xiliang'],
-        ['xiliang', 'jingbing', 'hubao'],
-        ['jingbing', 'hubao'],
+        ['xiliang','liangbu'],
+        ['liangbu','xiliang','xiliang'],
+        ['liangbu','liangbu'],
       ],
     },
     jingchu: {
       name: '荆楚水乡',
       lvRange: [15, 20],
       pools: [
-        ['shuijun', 'shuijun', 'jingbing'],
-        ['shuijun', 'hubao'],
-        ['jingbing', 'shuijun', 'hubao'],
+        ['jingshui','jingshui','jingbing'],
+        ['jingshui','jingnu'],
+        ['jingbing','jingshui','jingnu'],
       ],
     },
     west: {
       name: '秦蜀险道',
       lvRange: [20, 26],
       pools: [
-        ['xiliang', 'hubao', 'hubao'],
-        ['hubao', 'jinbing'],
-        ['jingbing', 'hubao', 'jinbing'],
+        ['shubu','shuqi','shunu'],
+        ['shunu','shubu'],
+        ['shubu','shuqi','shuqi'],
       ],
     },
     jin: {
       name: '江淮晋境',
       lvRange: [25, 31],
       pools: [
-        ['jinbing', 'jinbing', 'shuijun'],
-        ['jinbing', 'hubao', 'jinbing'],
-        ['jinbing', 'jinbing'],
+        ['jinbing','jinbing','jinshui'],
+        ['jinbing','jinqi','jinbing'],
+        ['jinbing','jinqi'],
       ],
     },
   };
 
-  TSG.getZoneAt = function (x, y) {
+  TSG.getZoneAt = function (x, y, chapter) {
     var nx = x / (TSG.MAP_WIDTH || MAP_W);
     var ny = y / (TSG.MAP_HEIGHT || MAP_H);
+    // 中原东线横贯许昌外围，北上许昌前不在此生成晋军。
+    if(chapter<8 && Math.hypot(x-270,y-156)<=26)return TSG.ENCOUNTER_ZONES.central;
+    if(chapter<8 && ny>=0.67 && nx>=0.625)return TSG.ENCOUNTER_ZONES.jingchu;
     // P2-16: 长安与许昌周边匹配后期重镇等级，避免错刷 8~14 级低级野怪
     if (Math.hypot(x - 114, y - 81) <= 28) return TSG.ENCOUNTER_ZONES.west;
     if (Math.hypot(x - 270, y - 156) <= 26) return TSG.ENCOUNTER_ZONES.jin;
@@ -1156,13 +1196,17 @@
     return TSG.ENCOUNTER_ZONES.central;
   };
 
-  TSG.rollWildEncounter = function (x, y) {
-    var zone = TSG.getZoneAt(x, y);
+  TSG.rollWildEncounter = function (x, y, chapter) {
+    var zone = TSG.getZoneAt(x, y, chapter);
     var pool = zone.pools[Math.floor(Math.random() * zone.pools.length)];
     var minLv = zone.lvRange[0];
     var maxLv = zone.lvRange[1];
     return pool.map(function (gid) {
       var lv = minLv + Math.floor(Math.random() * (maxLv - minLv + 1));
+      if(zone===TSG.ENCOUNTER_ZONES.central && chapter>=3)
+        gid=gid==='xiliang'?'weiqi':'weibu';
+      if(zone===TSG.ENCOUNTER_ZONES.west && y<180)
+        gid=({shubu:'weibu',shuqi:'weiqi',shunu:'weinu'})[gid]||gid;
       return TSG.createGeneral(gid, lv);
     });
   };

@@ -266,6 +266,7 @@
         var dt = Math.max(0, Math.min(0.05, (curNow - self.lastTime) / 1000));
         self.lastTime = curNow;
         try {
+          if(!document.hidden&&self.state&&!['title','loadMenu'].includes(self.scene))TSG.Save?.tickClock?.(self.state,dt);
           self.update(dt);
         } catch (eu) {
           self._lastRuntimeError = String((eu && eu.message) || eu);
@@ -273,7 +274,15 @@
         }
         try {
           if (self.ctx) {
+            if(TSG.Camp)TSG.Camp.tick();
             self.render();
+            if(TSG.Camp)TSG.Camp.draw(self.ctx);
+            if (self.statusNode && self._statusScene !== self.scene) self._statusTick = 0;
+            if (!self._statusTick) {
+              self.updateFieldStatus();
+              self._statusScene = self.scene;
+            }
+            self._statusTick = ((self._statusTick || 0) + 1) % 6;
             if (!self._firstPaintDone) {
               self._firstPaintDone = true;
               var tFp = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
@@ -599,7 +608,65 @@
       this.toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
     },
 
+    bindCompactControls: function () {
+      var game = this;
+      var keys = document.getElementById('fieldKeys');
+      if (!keys || !keys.querySelectorAll) return;
+      this.statusNode = document.getElementById('fieldStatus');
+      var more = document.getElementById('btnMore');
+      more.onclick = function () {
+        var expanded = more.parentNode.classList.toggle('expanded');
+        more.setAttribute('aria-expanded', String(expanded));
+        more.textContent = expanded ? '收起' : '更多';
+        resetPad();
+      };
+      function resetPad() {
+        game.padKeys = {};
+      }
+      resetPad();
+      window.addEventListener('blur',resetPad);
+      window.addEventListener('resize',resetPad);
+      keys.querySelectorAll('button').forEach(function (button) {
+        var action = button.dataset.action;
+        function press() {
+          game.setInputSource('touch');
+          TSG.Audio.unlock();
+          game.handleKey(action);
+        }
+        button.addEventListener('pointerdown',function (event) {
+          event.preventDefault();
+          button.setPointerCapture(event.pointerId);
+          if (action in game.heldKeys) game.padKeys[action] = true;
+          press();
+        });
+        function release() { delete game.padKeys[action]; }
+        ['lostpointercapture','pointercancel','pointerup'].forEach(function (e) { button.addEventListener(e,release); });
+        button.onclick = function (event) { if (!event.detail) press(); };
+      });
+    },
+
+    updateFieldStatus: function () {
+      if (!this.statusNode) return;
+      var s = this.state, msg = this.scene;
+      if (this.settingsOpen) msg = '系统设置 · ' + ['难度','指令','倍速','音乐','音效','音源','全屏','导出','导入','返回'][this.settingsIdx];
+      else if (this.chronicleOpen) msg = '季汉本纪';
+      else if (this.scene === 'title') msg = '吞食天地 · ' + this.getTitleMenuItems()[this.titleIdx];
+      else if (this.scene === 'loadMenu') msg = TSG.Save.slotLabel(['auto',1,2,3][this.loadIdx]);
+      else if (s && this.scene === 'world') {
+        var targets = TSG.getFieldTargets(s);
+        msg = '第' + (s.chapterIdx + 1) + '章 · ' + (targets.length ? '前往' + TSG.TOWNS[targets[0]].name : '世界地图');
+        msg += ' · 金 ' + s.gold + ' · 策力 ' + s.sp;
+        if (TSG.WorldScene.mode === 'menu') msg += ' · 菜单第' + (TSG.WorldScene.menuIdx+1) + '项';
+      } else if (this.scene === 'town') msg = TSG.TownWalkScene.town.name;
+      else if (this.scene === 'dungeon') msg = TSG.DungeonScene.dungeon.name;
+      else if (this.scene === 'battle') msg = '战斗 · 第' + TSG.Battle.turnNum + '回合';
+      else msg = ({chapterCard:'章节序幕',victory:'战役胜利',prologueBrief:'序章'})[this.scene] || '吞食天地';
+      if (TSG.Save.autoFailed) msg = '自动存档失败 · 设置中导出备份';
+      if (this.statusNode.textContent !== msg) this.statusNode.textContent = msg;
+    },
+
     bindUIButtons: function () {
+      this.bindCompactControls();
       var self = this;
       var btnMute = document.getElementById('btnMute');
       var btnBgm = document.getElementById('btnBgm');
@@ -683,17 +750,19 @@
             self.toast('全军兵力耗尽，不可在阵亡状态存档');
             return;
           }
+          if (!TSG.Save.confirmSlot(1,self.state,true)) return;
           var ok = TSG.Save.save(1, self.state);
-          self.toast(ok ? '已快速存档至栏位 1' : '存档失败');
+          self.toast(ok ? '已存至栏位 1，读档返回世界地图' : '存档失败');
         });
       }
       if (btnLoad) {
         btnLoad.addEventListener('click', function () {
           var loaded = TSG.Save.load(1);
           if (!loaded) {
-            self.toast('栏位 1 暂无存档');
+            self.toast('栏位 1 · ' + TSG.Save.slotProblem(1));
             return;
           }
+          if (!TSG.Save.confirmSlot(1,self.state,false)) return;
           self.loadState(loaded);
           self.toast('已读取栏位 1 存档');
         });
@@ -757,6 +826,7 @@
       if (K.SETTINGS && K.SETTINGS.indexOf(code) >= 0) return 'settings';
       if (K.LOG && K.LOG.indexOf(code) >= 0) return 'log';
       if (K.CHRONICLE && K.CHRONICLE.indexOf(code) >= 0) return 'chronicle';
+      if (code==='KeyP')return 'review';
       if (K.REPEAT && K.REPEAT.indexOf(code) >= 0) return 'repeat';
       if (K.QUICK_FORM && K.QUICK_FORM.indexOf(code) >= 0) return 'quickForm';
       if (code === 'KeyC') return 'cycleHubris';
@@ -766,8 +836,23 @@
 
     bindInputs: function () {
       var self = this;
+      function resetKeys() {
+        Object.keys(self.heldKeys).forEach(function (key) { self.heldKeys[key] = false; });
+      }
+      window.addEventListener('blur',resetKeys);
+      function refreshSlots() { if (TSG.Save) TSG.Save.invalidateSlots(); }
+      window.addEventListener('focus',refreshSlots);
+      window.addEventListener('storage',refreshSlots);
+      document.addEventListener('visibilitychange',function () {
+        if (document.hidden) { resetKeys(); self.padKeys = {}; }
+        else refreshSlots();
+      });
       // 1226-Debug Item 32 · 调试控制台开关（` 或 F9）；打开时拦截画布输入避免误触
       window.addEventListener('keydown', function (e) {
+        if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+        if (e.target && (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable)) return;
+        if (e.target && e.target.tagName === 'BUTTON' && /^(Space|Enter|NumpadEnter)$/.test(e.code)) return;
+        if (e.repeat && /^(KeyV|KeyM|Backquote|F9)$/.test(e.code)) return;
         if ((e.code === 'Backquote' || e.code === 'F9') && TSG.DebugConsole && typeof TSG.DebugConsole.toggle === 'function') {
           e.preventDefault();
           TSG.DebugConsole.toggle();
@@ -778,6 +863,7 @@
         }
         var action = self.mapKeyAction(e.code);
         if (!action) return;
+        if (e.target && e.target.tagName === 'BUTTON' && self.canvas && self.canvas.focus) self.canvas.focus();
         e.preventDefault();
         self.setInputSource('keyboard');
         TSG.Audio.unlock();
@@ -788,7 +874,7 @@
           var m = TSG.Audio.toggleMute();
           var btn = document.getElementById('btnMute');
           if (btn) btn.textContent = m ? '开启声音' : '静音';
-          self.toast(m ? '已静音' : '已开启 8-bit 音效');
+          self.toast(m ? '已静音' : '已恢复声音');
           return;
         }
         if (action === 'speed') {
@@ -930,8 +1016,8 @@
         if (cx >= boxX + 20 && cx <= boxX + boxW - 20 && cy >= startY && cy < startY + rowH * 10) {
           var row = Math.floor((cy - startY) / rowH);
           this.settingsIdx = row;
-          if (row === 3 || row === 4 || row === 5) {
-            this.adjustSetting(row, cx < W / 2 ? -1 : 1);
+          if (row === 0 || row === 3 || row === 4 || row === 5) {
+            this.adjustSetting(row, cx < boxX + boxW - 86 ? -1 : 1);
           } else {
             this.adjustSetting(row, 1);
           }
@@ -954,7 +1040,7 @@
 
       if (this.scene === 'loadMenu') {
         var Wl = TSG.CONFIG.WIDTH;
-        var lx0 = 130, lx1 = Wl - 130, ly0 = 178, lineHL = 48, startYL = 186;
+        var lx0 = 130, lx1 = Wl - 130, ly0 = 178, lineHL = 48, startYL = ly0+10;
         if (cx >= lx0 && cx <= lx1 && cy >= startYL && cy < startYL + lineHL * 4) {
           this.loadIdx = Math.floor((cy - startYL) / lineHL);
           this.handleKey('confirm');
@@ -1126,6 +1212,7 @@
     },
 
     handleKey: function (action) {
+      if(TSG.Camp && TSG.Camp.active())return;
       if (this.transition) return;
       if (this.settingsOpen) {
         this.handleSettingsKey(action);
@@ -1271,7 +1358,7 @@
             this.loadState(loaded);
           } else {
             TSG.Audio.playSFX('cancel');
-            this.toast('该栏位暂无存档');
+            this.toast(TSG.Save.slotProblem(slotOrder[this.loadIdx]));
           }
         }
         return;
@@ -1365,7 +1452,12 @@
         if (!selfCc.state.openingPlayed && TSG.OPENING_DIALOG && TSG.OPENING_DIALOG.length > 0) {
           selfCc.state.openingPlayed = true;
           if (TSG.Audio) TSG.Audio.playBGM('council');
-          TSG.WorldScene.playDialog(TSG.OPENING_DIALOG, function () {
+          var introLines=TSG.OPENING_DIALOG.slice();
+          if(TSG.Journey){
+            TSG.Journey.book(selfCc.state).sent=true;
+            introLines.push({speaker:'桃园老妇',text:'玄德，烦你到村里桃树下找张飞。替我捎句话，酒先别开，给回村的人留一碗。'});
+          }
+          TSG.WorldScene.playDialog(introLines, function () {
             selfCc.checkAndTriggerStoryFlow({ trigger: 'chapterAdvance', chapterIdx: selfCc.state.chapterIdx }, function () {
               selfCc.syncWorldBGM();
             });
@@ -1439,7 +1531,7 @@
         townHiddenFound: {},
         stats: { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0, maxForge: 0 },
         unlockedAchievements: {},
-        skillPoints: 1,
+        skillPoints: 0,
         reputation: 0,
         hubris: 0,
         unlockedNodes: {},
@@ -1502,11 +1594,12 @@
       if (this.state.chapterIdx >= TSG.CHAPTERS.length || owned >= total) {
         this.state.chapterIdx = TSG.CHAPTERS.length - 1;
         this.scene = 'victory';
+        if(this.state.storyState?.flags?.ending_reached)TSG.Save?.markCleared?.();
         this.epilogueIdx = 0;
         if (TSG.Audio) {
           TSG.Audio.playSFX('levelUp');
           if (TSG.Audio.setTempoScale) TSG.Audio.setTempoScale(1.0);
-          TSG.Audio.playBGM('epilogue');
+          this.playEndingMusic();
         }
         return 'victory';
       }
@@ -1516,6 +1609,11 @@
         return 'chapterCard';
       }
       return 'world';
+    },
+
+    playEndingMusic: function () {
+      const isIf=this.getHappyEndingSummary(this.state).isIf;
+      TSG.Audio?.playBGM(isIf?'ending_if':'epilogue');
     },
 
     loadState: function (loadedState) {
@@ -1543,6 +1641,9 @@
         TSG.SteamBridge.syncAll(this.state.unlockedAchievements);
       }
       this.transitionTo(function () {
+        if(self.state.storyState?.flags?.ending_reached&&Object.keys(TSG.TOWNS).every(id=>self.state.townOwners[id]==='shu')){
+          self.scene='victory';self.epilogueIdx=0;self.playEndingMusic();return;
+        }
         self.scene = 'world';
         TSG.WorldScene.enter(self.state);
         self.syncWorldBGM();
@@ -1582,14 +1683,14 @@
       }
     },
 
-    checkAndPlayInterlude: function (clearedChapterIdx, afterFn) {
+    checkAndPlayInterlude: function (clearedChapterIdx, afterFn, startAt) {
       var list = TSG.INTERLUDES;
       if (!Array.isArray(list) || list.length === 0) {
         if (afterFn) afterFn();
         return false;
       }
       var found = null;
-      for (var i = 0; i < list.length; i++) {
+      for (var i = startAt || 0; i < list.length; i++) {
         if (list[i] && list[i].afterChapterIdx === clearedChapterIdx) {
           found = list[i];
           break;
@@ -1603,7 +1704,9 @@
       var enter = function () {
         self.interludeInfo = found;
         self.interludeIdx = 0;
-        self.interludeAfterFn = afterFn || null;
+        self.interludeAfterFn = function () {
+          self.checkAndPlayInterlude(clearedChapterIdx,afterFn,i+1);
+        };
         self.interludeLeftId = null;
         self.interludeRightId = null;
         self.syncInterludePortraits();
@@ -1824,6 +1927,7 @@
           TSG.CutscenePlayer.canTriggerScene('EV_02', this.state).ok) {
         return TSG.CutscenePlayer.playScene('EV_02', this.state, {
           onComplete: function () {
+            TSG.Save?.save('auto',TSG.Game.state);
             if (afterFn) afterFn();
           },
         });
@@ -1876,6 +1980,7 @@
       var safeLines = (TSG.sanitizeDialogLines && this.state)
         ? TSG.sanitizeDialogLines(lines, this.state)
         : lines.slice();
+      if(!safeLines.length){afterFn?.();return}
       this.banterTitle = title || '';
       this.banterQueue = safeLines;
       this.afterBanter = afterFn || null;
@@ -1883,6 +1988,7 @@
     },
 
     advanceBanterOverlay: function () {
+      if(TSG.Camp)TSG.Camp.read();
       if (!this.banterQueue || this.banterQueue.length === 0) return;
       if (TSG.Audio) TSG.Audio.playSFX('cursor');
       this.banterQueue.shift();
@@ -1908,6 +2014,8 @@
       for (var i = 0; i < TSG.BOND_BANTERS.length; i++) {
         var b = TSG.BOND_BANTERS[i];
         if (!b || this.state.seenBondBanters[b.id]) continue;
+        if(b.id==='taoyuan_oath'&&this.state.chapterIdx<2)continue;
+        if(b.lines?.some(l=>TSG.isSpeakerDeceased?.(l.speaker,this.state)))continue;
         var reqs = b.requires || [];
         var ok = reqs.length > 0 && reqs.every(function (id) { return !!partyIds[id]; });
         if (ok) { found = b; break; }
@@ -1926,6 +2034,7 @@
       var info = this.choiceInfo;
       if (!info || !info.choice) return;
       var opt = info.choice.options[optIdx] || info.choice.options[0];
+      if(TSG.Camp)TSG.Camp.choice(opt.label);
       if (!opt) return;
       if (info.kind === 'storyEvent' && info.hit && info.hit.event) {
         var prevScene = info.prevScene || 'world';
@@ -1971,7 +2080,7 @@
         this.state.reputation = Math.max(0, (this.state.reputation || 0) + opt.repDelta);
       }
       if (typeof opt.goldDelta === 'number') {
-        this.state.gold = Math.max(0, (this.state.gold || 0) + opt.goldDelta);
+        TSG.changeGold(this.state,Math.max(-this.state.gold,opt.goldDelta),'抉择');
       }
       if (opt.itemReward && opt.itemReward.id) {
         this.state.items = this.state.items || {};
@@ -1994,11 +2103,8 @@
       var launch = function () {
         self.startBattle(enemies, battleOpts);
       };
-      if (aftermath.length > 0) {
-        this.playBanterOverlay(title, aftermath, launch);
-      } else {
-        launch();
-      }
+      if(TSG.Camp)aftermath.forEach(l=>TSG.Camp.record?.(l));
+      launch();
     },
 
     // 1226-Debug Item 28 · 战败回城锚点（优先返回最近访问的友方城池，其次最近友方城，最后桃园村）
@@ -2027,7 +2133,10 @@
       if (this.state && town && town.id) {
         var fac = this.state.factionId || 'shu';
         var own = (this.state.townOwners && this.state.townOwners[town.id]) || town.defaultOwner;
-        if (own === fac) this.state.lastTownId = town.id;
+        if (own === fac) {
+          this.state.lastTownId = town.id;
+          (this.state.visitedTowns ||= {})[town.id]=true;
+        }
       }
       if (this.state && TSG.Save) TSG.Save.save('auto', this.state);
       var self = this;
@@ -2060,15 +2169,15 @@
       var self = this;
       this.transitionTo(function () {
         self.scene = 'world';
-        TSG.WorldScene.enter(self.state);
-        self.syncWorldBGM();
-        var safePos = self.findSafeTownTile({ x: self.state.playerX, y: self.state.playerY });
+        // 虎牢关上下是山。出城停在关口，让下一步自由选择东西，确认可重新入关。
+        const s=self.state,gate=TSG.TOWNS.hulao;
+        const atPass=gate&&s.playerX===gate.x&&s.playerY===gate.y&&s.townOwners?.hulao===(s.factionId||'shu');
+        const safePos=atPass?gate:self.findSafeTownTile({x:s.playerX,y:s.playerY});
         self.state.playerX = safePos.x;
         self.state.playerY = safePos.y;
-        TSG.WorldScene.fromX = safePos.x;
-        TSG.WorldScene.toX = safePos.x;
-        TSG.WorldScene.fromY = safePos.y;
-        TSG.WorldScene.toY = safePos.y;
+        TSG.WorldScene.enter(s);
+        self.syncWorldBGM();
+        if(!self.state.branchSnapshot)TSG.Save?.save('auto',self.state);
       }, 'fade', 0.30);
     },
 
@@ -2155,24 +2264,6 @@
         }
       }
       if (this.transition && this.transition.type === 'shutter' && !this.transition.switched) return;
-      // 消耗史官「润色粉饰」留下的下战士气加成
-      // W2 · 史官润色士气奖励（经由 TSG.Buffs 统一挂载，兼容旧字段）
-      if (this.state && this.state.chronicle && this.state.chronicle.nextMoraleBonus > 0) {
-        var mb = this.state.chronicle.nextMoraleBonus;
-        this.state.chronicle.nextMoraleBonus = 0;
-        if (TSG.Buffs && TSG.Buffs.add) {
-          TSG.Buffs.add(this.state, {
-            id: 'chronicle_morale',
-            source: 'chronicle',
-            battlesLeft: 1,
-            stackGroup: 'chronicle',
-            payload: { moraleBonus: mb },
-          });
-        } else {
-          opts.strategicEffect = Object.assign({}, opts.strategicEffect || {});
-          opts.strategicEffect.moraleBonus = (opts.strategicEffect.moraleBonus || 0) + mb;
-        }
-      }
       if (opts.strategicEffect && TSG.Buffs && TSG.Buffs.add) {
         TSG.Buffs.add(this.state, {
           id: 'strategic_choice',
@@ -2216,7 +2307,7 @@
             TSG.DungeonScene.bossDefeatedThisRun = true;
             TSG.DungeonScene.mode = 'explore';
             if (TSG.Audio) TSG.Audio.playBGM(TSG.DungeonScene && TSG.DungeonScene.getBGMKey ? TSG.DungeonScene.getBGMKey() : 'dungeon');
-            TSG.DungeonScene.playDialog(dg.clearDialog || [{ speaker: '系统', text: '迷宫破除！获赠军略点 +1！' }]);
+            TSG.DungeonScene.playDialog(dg.clearDialog || [{ speaker: '系统', text: '迷宫已破，守军援路断绝！' }]);
           }
           return;
         }
@@ -2227,18 +2318,21 @@
           return;
         }
         if (result.isSiege && result.townId) {
+          this.state.lastFailedSiege=null;
           this.state.townOwners[result.townId] = 'shu';
           this.state.lastTownId = result.townId;
           var town = TSG.TOWNS[result.townId];
           var bonus = town.bonusGold || 350;
-          this.state.gold += bonus;
-          this.state.skillPoints = (this.state.skillPoints || 0) + 1;
+          TSG.changeGold(this.state, bonus, '攻城');
+          var honours=TSG.checkAchievements?.(this.state);
+          if(honours?.length)this.toast('战功 · '+honours.map(a=>a.name).join('、'));
 
           // 剧情名将自动加入
           if (town.storyJoin) {
             var sj = town.storyJoin;
             var allIds = this.state.party.concat(this.state.reserves || []).map(function (g) { return g.id; });
             if (allIds.indexOf(sj.id) < 0 && TSG.GENERALS[sj.id]) {
+              if(TSG.Journey)TSG.Journey.meet(this.state,sj.id,'归附于'+town.name);
               var newG = TSG.createGeneral(sj.id, sj.lv || Math.max(2, this.state.party[0].lv));
               if (this.state.party.length < TSG.CONFIG.MAX_PARTY) {
                 this.state.party.push(newG);
@@ -2308,7 +2402,11 @@
         var safeHome = this.findSafeTownTile(home);
         this.state.playerX = safeHome.x;
         this.state.playerY = safeHome.y;
-        this.state.gold = Math.floor(this.state.gold * 0.75);
+        const siege=result.isSiege&&result.townId;
+        const repeat=siege&&this.state.lastFailedSiege===siege;
+        const lostGold=Math.ceil(this.state.gold*(repeat?0.10:0.25));
+        if(siege)this.state.lastFailedSiege=siege;
+        TSG.changeGold(this.state,-lostGold,'败退');
         this.state.party.forEach(function (g) {
           g.soldiers = Math.max(1, Math.floor(g.maxSoldiers * 0.5));
         });
@@ -2321,10 +2419,10 @@
         var debriefLines = (TSG.DEFEAT_ADVICE && (TSG.DEFEAT_ADVICE[debriefKey] || TSG.DEFEAT_ADVICE.default)) || null;
         if (debriefLines && TSG.sanitizeDialogLines) debriefLines = TSG.sanitizeDialogLines(debriefLines, this.state);
         if (debriefLines && debriefLines.length > 0 && TSG.WorldScene.playDialog) {
-          var notice = [{ speaker: '军报', text: '退守「' + home.name + '」重整兵马（损失25%黄金，恢复50%兵力）。' }];
+          var notice = [{ speaker: '军报', text: '退守「' + home.name + '」重整兵马（损失'+lostGold+'金，恢复50%兵力）。' }];
           TSG.WorldScene.playDialog(notice.concat(debriefLines));
         } else {
-          TSG.WorldScene.say('退守「' + home.name + '」重整兵马（损失25%黄金，恢复50%兵力）。');
+          TSG.WorldScene.say('退守「' + home.name + '」重整兵马（损失'+lostGold+'金，恢复50%兵力）。');
         }
       }
     },
@@ -2343,31 +2441,16 @@
         if (newChIdx > prevChIdx) {
           var nextCh = TSG.CHAPTERS[newChIdx];
           var prevClear = TSG.CHAPTERS[newChIdx - 1] ? TSG.CHAPTERS[newChIdx - 1].clearText : null;
-          var played = self.checkAndPlayInterlude(newChIdx - 1, function () {
+          self.checkAndPlayInterlude(newChIdx - 1, function () {
             self.showChapterCard(nextCh, prevClear);
           });
-          if (!played) {
-            self.showChapterCard(nextCh, prevClear);
-          }
           return;
         }
-        // P0-1: 推进至第 2 章（广宗已破）后自动开通官驿传送
-      if (this.state.chapterIdx >= 1) {
-        this.state.fastTravelUnlocked = true;
-        if (this.state.storyState && this.state.storyState.flags) {
-          this.state.storyState.flags.fast_travel_unlocked = true;
-        } else if (TSG.StoryState && TSG.StoryState.normalize) {
-          var ssFt = TSG.StoryState.normalize(this.state.storyState);
-          ssFt.setFlag('fast_travel_unlocked', true);
-          this.state.storyState = ssFt.toPlain();
-        }
-      }
-
-      var owned = Object.keys(TSG.TOWNS).filter(function (k) {
+        var owned = Object.keys(TSG.TOWNS).filter(function (k) {
           return TSG.Game.state.townOwners[k] === 'shu';
         }).length;
         var total = Object.keys(TSG.TOWNS).length;
-        TSG.WorldScene.say('攻克【' + town.name + '】！缴获军资 ' + bonus + ' 金！（城池进度 ' + owned + '/' + total + '）');
+        TSG.WorldScene.say('攻克【' + town.name + '】！缴获军资 ' + bonus + ' 金！');
       };
 
       this.scene = 'world';
@@ -2414,7 +2497,7 @@
       };
       if (town.postDialog && town.postDialog.length > 0) {
         if (TSG.Audio) TSG.Audio.playBGM('council');
-        TSG.WorldScene.playDialog(town.postDialog, function () {
+        TSG.WorldScene.playDialog(TSG.siegeDialog(town,TSG.Battle.enemies,'postDialog'), function () {
           runBanterThenAfter();
         });
       } else {
@@ -2423,6 +2506,8 @@
     },
 
     update: function (dt) {
+      if(TSG.DebugConsole?.isOpen())return;
+      if(TSG.Camp?.active()){TSG.Gamepad?.poll(dt);return;}
       if (this.transition) {
         this.transition.progress += dt / (this.transition.duration || 0.36);
         if (!this.transition.switched && this.transition.progress >= 0.5) {
@@ -2448,6 +2533,9 @@
         left: !!this.heldKeys.left,
         right: !!this.heldKeys.right,
       };
+      if (this.padKeys) {
+        for (var key in moveKeys) moveKeys[key] = moveKeys[key] || !!this.padKeys[key];
+      }
       if (TSG.Touch && TSG.Touch.enabled && TSG.Touch.getVirtualKeys) {
         var vk = TSG.Touch.getVirtualKeys();
         moveKeys.up = moveKeys.up || !!vk.up;
@@ -2491,6 +2579,7 @@
         if (ctx.setTransform) ctx.setTransform(this.dpr || 1, 0, 0, this.dprY || this.dpr || 1, 0, 0);
         if (TSG.UIHitbox && TSG.UIHitbox.beginFrame) TSG.UIHitbox.beginFrame();
         ctx.imageSmoothingEnabled = false;
+        if(this.scene!=='victory')this.lastScrollPage=null;
 
       if (this.scene === 'title') {
         if (ren.drawTitleBackdrop) {
@@ -2511,52 +2600,52 @@
           }
         }
 
-        // 简洁标题 + 柔和呼吸浮沉与金色流光扫掠动效
-        var titleNow = Date.now();
-        var floatY = Math.sin(titleNow / 900) * 3.5;
-        var glowAlpha = 0.22 + 0.14 * Math.sin(titleNow / 650);
-        var titleY = Math.round(138 + floatY);
+        // 两侧渐隐的墨底横匾，印章与副题共用中轴。
         ctx.save();
-        ctx.globalAlpha = glowAlpha;
-        ren.drawText(ctx, '吞 食 天 地', W / 2, titleY + 2, '#ffd85a', 70, 'center', true);
-        ren.drawText(ctx, '吞 食 天 地', W / 2, titleY - 1, '#fff0b3', 68, 'center', true);
+        const center = W / 2;
+        const ink = ctx.createLinearGradient(center-320,0,center+320,0);
+        for (const [pos,alpha] of [[0,0],[.24,.74],[.76,.74],[1,0]]) {
+          ink.addColorStop(pos,'rgba(14,13,12,'+alpha+')');
+        }
+        ctx.fillStyle = ink;
+        ctx.fillRect(center-320,110,640,164);
+        ctx.font = 'bold 72px LiSu, STKaiti, KaiTi, "SimSun", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#130F09';
+        ctx.fillText('吞 食 天 地',center+2,179);
+        ctx.fillStyle = '#E9C777';
+        ctx.fillText('吞 食 天 地',center,176);
+        ctx.fillStyle = '#C8A252';
+        for (const dx of [-177,85]) ctx.fillRect(center+dx,240,92,1);
+        ctx.fillStyle = '#B83B2A';
+        ctx.fillRect(center+184,148,32,55);
+        ctx.strokeStyle = '#F9D9A6';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(center+186.5,150.5,27,50);
         ctx.restore();
-        ren.drawText(ctx, '吞 食 天 地', W / 2, titleY, '#e8c468', 68, 'center', true);
-
-        // 周期性流光横扫装饰线
-        var sweepP = (titleNow % 3200) / 3200;
-        var lineW = 240 + Math.round(Math.sin(titleNow / 800) * 14);
-        var lineX = Math.round(W / 2 - lineW / 2);
-        ctx.fillStyle = 'rgba(200, 162, 82, 0.45)';
-        ctx.fillRect(lineX, titleY + 84, lineW, 2);
-        var shimmerX = lineX + Math.round((lineW - 44) * sweepP);
-        ctx.fillStyle = 'rgba(255, 240, 180, 0.88)';
-        ctx.fillRect(shimmerX, titleY + 83, 44, 4);
-
-        ren.drawText(ctx, '— 三 国 志 改 —', W / 2, titleY + 98, '#C8A252', 20, 'center', true);
+        ren.drawText(ctx,'季',center+200,155,'#FFF0CC',18,'center',true);
+        ren.drawText(ctx,'漢',center+200,177,'#FFF0CC',18,'center',true);
+        ren.drawText(ctx,'三 国 志 改',center,228,'#E6DEC8',22,'center',true);
 
         var titleItems = this.getTitleMenuItems();
         var titleMenuH = titleItems.length === 4 ? 196 : 152;
         ren.drawMenu(ctx, W / 2 - 160, 324, 320, titleMenuH, titleItems, this.titleIdx, {
-          lineH: 44, size: 19,
+          lineH: 44, size: 19, lacquer: true,
         });
         if (titleItems.length === 4) {
           ren.drawText(ctx, '✦', W / 2 + 126, 324 + 12 + 3 * 44, '#c9a94e', 16, 'center', true);
         }
-        ren.drawText(ctx, '↑↓ 选择   Enter / Z 确认   O 设置   M 静音', W / 2, titleItems.length === 4 ? 548 : 532, '#9aa4c8', 14, 'center');
+        ren.drawText(ctx, (this.lastInputSource === 'touch' || (TSG.Touch && TSG.Touch.enabled)) ? '点选开始 · 顶栏设置 · 横屏视野更佳' : '↑↓ 选择   Enter / Z 确认   O 设置   M 静音', W / 2, titleItems.length === 4 ? 548 : 532, '#E6DEC8', 14, 'center');
       } else if (this.scene === 'loadMenu') {
-        ctx.fillStyle = '#0e1326';
+        ctx.fillStyle = '#14110d';
         ctx.fillRect(0, 0, W, H);
         ren.drawText(ctx, '选择存档栏位', W / 2, 92, C.gold, 34, 'center', true);
         var items = ['auto', 1, 2, 3].map(function (s) {
-          var sum = TSG.Save.getSummary(s);
-          var lbl = s === 'auto' ? '自动档' : ('栏位 ' + s);
-          return sum
-            ? (lbl + '：第' + sum.chapterNum + '章·' + sum.chapterYear + ' ' + sum.chapterTitle + '  (' + sum.owned + '/' + sum.totalTowns + '城  ' + sum.gold + 'G)')
-            : (lbl + '：暂无存档');
+          return TSG.Save.slotCard(s);
         });
-        ren.drawMenu(ctx, 130, 178, W - 260, 232, items, this.loadIdx, { lineH: 48, size: 17 });
-        ren.drawText(ctx, 'Enter / Z 读取   X / ESC 返回', W / 2, 450, C.dim, 15, 'center');
+        ren.drawMenu(ctx,130,178,W-260,232,items,this.loadIdx,{lacquer:true,lineH:48,size:16});
+        ren.drawText(ctx, (this.lastInputSource === 'touch' || (TSG.Touch && TSG.Touch.enabled)) ? '点选存档读取 · 点框外返回' : 'Enter / Z 读取   X / ESC 返回', W / 2, 450, C.dim, 15, 'center');
       } else if (this.scene === 'prologueBrief') {
         this.renderPrologueBrief(ctx, W, H, ren);
       } else if (this.scene === 'chapterCard' && this.chapterCardInfo) {
@@ -2574,6 +2663,8 @@
           ctx.fillStyle = '#0b0e1e';
           ctx.fillRect(0, 0, W, H);
           ren.drawBox(ctx, 84, 92, W - 168, H - 184, C.gold);
+          ren.drawGoldFrame(ctx,84,92,W-168,H-184);
+          ctx.fillStyle='#862f21';ctx.fillRect(W/2-165,155,330,38);
           if (prev) {
             ren.drawText(ctx, prev, W / 2, 122, '#9ae6b4', 15, 'center');
           }
@@ -2683,7 +2774,7 @@
               selfVic.toast('已导出《季汉本纪》战史长卷 PNG');
             });
           }
-          ren.drawText(ctx, '按 Enter / Z 进入终局画面   ·   X / ESC 上一页', W / 2, H - 60, '#B8B09A', 13, 'center');
+          ren.drawText(ctx, '按 Enter / Z 进入终局画面   ·   X / ESC 上一页'+(TSG.Camp?'   ·   J 故人余卷':''), W / 2, H - 60, '#B8B09A', 13, 'center');
         } else if (showEpSlides.length > 0) {
           var sIdx = Math.max(0, Math.min(showEpSlides.length - 1, this.epilogueIdx || 0));
           var slide = showEpSlides[sIdx];
@@ -2695,8 +2786,11 @@
           ctx.fillStyle = vg;
           ctx.fillRect(0, 0, W, H);
           ren.drawBox(ctx, 76, 76, W - 152, H - 152, C.gold);
+          ren.drawGoldFrame(ctx,76,76,W-152,H-152);
           ren.drawText(ctx, '尾声画卷  ' + (sIdx + 1) + ' / ' + totalEp, W - 108, 102, C.dim, 13, 'right');
-          ren.drawText(ctx, slide.title || '黄巾至归晋 · 天下一统', W / 2, 136, C.gold, 38, 'center', true);
+          const scrollTitle=slide.title||'黄巾至归晋 · 天下一统';
+          ren.drawText(ctx,scrollTitle,W/2,136,C.gold,Math.min(38,Math.floor((W-216)/scrollTitle.length)),'center',true);
+          ctx.fillStyle='#8c6d32';ctx.fillRect(W/2-160,181,320,1);
           if (slide.subtitle) {
             ren.drawText(ctx, slide.subtitle, W / 2, 192, '#ff9c7a', 19, 'center', true);
           }
@@ -2729,6 +2823,7 @@
           ren.drawWrappedText(ctx, slide.text || '', textX, textY, textW, 30, '#eef2ff', 18, false);
 
           if (isLast) {
+            if(TSG.Camp)ren.drawText(ctx,'[J] 故人近况与未尽之事', W/2,466,C.text,14,'center');
             ren.drawText(ctx, '攻克全部 ' + Object.keys(TSG.TOWNS).length + ' 座重镇   |   麾下武将: ' + (this.state.party.length + this.state.reserves.length) + ' 名   |   结余黄金: ' + this.state.gold, W / 2, 438, '#9ae6b4', 16, 'center');
             ren.drawText(ctx, (TSG.MODERN_GIFT_EGG ? '按 Enter / Z 开启后日谈' : '按 Enter / Z 返回标题画面') + (sIdx > 0 ? '   ·   X / ESC 上一页' : ''), W / 2, 492, C.gold, 16, 'center');
           } else if (Math.floor(Date.now() / 360) % 2 === 0) {
@@ -2742,6 +2837,14 @@
           ren.drawText(ctx, '自 184 年桃园结义至 280 年三分归晋，百年乱世终告终结！', W / 2, 272, '#fff', 20, 'center');
           ren.drawText(ctx, '攻克全部 ' + Object.keys(TSG.TOWNS).length + ' 座重镇   |   麾下武将: ' + (this.state.party.length + this.state.reserves.length) + ' 名   |   结余黄金: ' + this.state.gold, W / 2, 340, '#9ae6b4', 17, 'center');
           ren.drawText(ctx, '按 Enter / Z 返回标题画面', W / 2, 442, C.dim, 16, 'center');
+        }
+        const scrollKey=(happySummary.isIf?'if':'hist')+this.epilogueIdx;
+        if(this.lastScrollPage!==scrollKey){
+          this.lastScrollPage=scrollKey;this.scrollStarted=Date.now();
+        }
+        const veil=1-(Date.now()-this.scrollStarted)/620;
+        if(veil>0&&!this.state?.journey?.still){
+          ctx.fillStyle='rgba(14,13,12,'+(.86*veil)+')';ctx.fillRect(0,0,W,H);
         }
       } else if (this.scene === 'interlude' && this.interludeInfo) {
         var il = this.interludeInfo;
@@ -2764,9 +2867,7 @@
 
       if (TSG.CutscenePlayer && TSG.CutscenePlayer.isActive && TSG.CutscenePlayer.isActive()) {
         TSG.CutscenePlayer.render(ctx, W, H, ren);
-      }
-
-      if (this.banterQueue && this.banterQueue.length > 0) {
+      }else if (this.banterQueue && this.banterQueue.length > 0) {
         this.renderBanterOverlay(ctx, W, H, ren);
       }
 
@@ -2820,9 +2921,10 @@
       var subtitle = isIf ? '关中归复 · 刀兵入库 · 百姓安居' : '百年战火终息 · 旧部归田安居';
       var pool = (st.party || []).filter(Boolean);
       if (pool.length === 0 && Array.isArray(st.reserves)) pool = st.reserves.filter(Boolean);
-      var alive = pool.filter(function (g) { return (g.soldiers || 0) > 0; });
-      var cast = (alive.length > 0 ? alive : pool).slice(0, 5);
+      var alive = pool.filter(function (g) { return (g.soldiers || 0) > 0 && !TSG.isSpeakerDeceased?.(g.name,st); });
+      var cast = alive.concat((st.reserves||[]).filter(g=>g.soldiers>0&&!TSG.isSpeakerDeceased?.(g.name,st)&&!alive.includes(g))).slice(0,5);
       var closingMap = {
+        jianyon:'归涿说书',lvbu:'并州牧马',yuanshao:'归葬旧部',zhangliao:'守渡合肥',chengong:'乡里授徒',
         liubei: '解甲归乡',
         guanyu: '镇守太平',
         zhangfei: '酣饮庆丰',
@@ -2834,6 +2936,12 @@
         jiangwei: '薪火相传',
         pangtong: '山野隐居',
       };
+      if(isIf)Object.assign(closingMap,{
+        jianyon:'持节通商',lvbu:'关中练骑',yuanshao:'修复官渡',zhangliao:'护运潼关',chengong:'编修户籍',
+        liubei:'长安开仓',guanyu:'护漕渭水',zhangfei:'修桥灞上',zhaoyun:'护送流民',
+        zhugeliang:'兴渠关中',huangzhong:'教射上林',machao:'通市西域',weiyan:'重开子午',
+        jiangwei:'屯田陇右',pangtong:'重修汉学'
+      });
       var ownedCount = 0;
       if (TSG.TOWNS && st.townOwners) {
         ownedCount = Object.keys(TSG.TOWNS).filter(function (tid) { return st.townOwners[tid] === 'shu'; }).length;
@@ -2846,7 +2954,7 @@
           return {
             general: g,
             name: g.name,
-            closing: closingMap[g.id] || '归田安居',
+            closing: closingMap[g.id] || (isIf?'移屯关中':'归田安居'),
           };
         }),
         ownedCount: ownedCount,
@@ -2859,7 +2967,7 @@
     // Task 13.9 / 16.5 · 温暖克制的 FC Happy Ending 收尾画面（优先使用 ending_shuhan 背景，缺图静默回退）
     renderHappyEnding: function (ctx, W, H, ren) {
       var info = this.getHappyEndingSummary(this.state);
-      var now = Date.now();
+      var now = this.state?.journey?.still?0:Date.now();
       var usedEndingBg = !!(TSG.Assets && TSG.Assets.drawRetroBackground && TSG.Assets.drawRetroBackground(ctx, 'ending_shuhan', 0, 0, W, H, { scrimAlpha: 0.30 }));
       if (!usedEndingBg) {
         // 分层平涂暖黄昏/黎明像素天空（克制无闪烁）
@@ -2894,8 +3002,12 @@
         }
       }
 
+      const accent=info.isIf?'#f1c976':'#accdc8';
+      ctx.fillStyle=info.isIf?'#68210840':'#12273977';ctx.fillRect(0,0,W,H);
       ren.drawBox(ctx, 76, 66, W - 152, H - 132, '#C8A252');
-      ren.drawText(ctx, info.title, W / 2, 102, '#C8A252', 36, 'center', true);
+      ren.drawGoldFrame(ctx,76,66,W-152,H-132);
+      ctx.fillStyle=accent;ctx.fillRect(W/2-156,145,312,1);
+      ren.drawText(ctx,info.title,W/2,94,accent,Math.min(40,Math.floor((W-212)/info.title.length)),'center',true);
       ren.drawText(ctx, info.subtitle, W / 2, 154, '#E6DEC8', 16, 'center', false);
 
       // 幸存武将群像横向居中陈列
@@ -2908,6 +3020,10 @@
       for (var ci = 0; ci < cast.length; ci++) {
         var entry = cast[ci];
         var cx = startX + ci * (pSize + pGap);
+        ctx.fillStyle=info.isIf?'#382515':'#192825';
+        ctx.fillRect(cx-9,pY-9,pSize+18,140);
+        ctx.strokeStyle=accent;ctx.strokeRect(cx-9.5,pY-9.5,pSize+19,141);
+        ren.drawGoldFrame(ctx,cx-5,pY-5,pSize+10,pSize+10);
         if (ren.drawPortrait) {
           ren.drawPortrait(ctx, cx, pY, pSize, entry.general, { breathAmp: 0 });
         }
@@ -2917,7 +3033,7 @@
 
       ren.drawText(
         ctx,
-        '统一城池 ' + info.ownedCount + '/' + info.totalTowns + '   ·   麾下将领 ' + info.rosterCount + ' 名   ·   胜场 ' + info.battlesWon,
+        '麾下将领 ' + info.rosterCount + ' 名   ·   胜场 ' + info.battlesWon,
         W / 2, 396, '#5A8F7B', 15, 'center', true
       );
       ren.drawText(ctx, '自中平元年（184）起，至海内复安之日——百姓重归阡陌，人间烟火常在。', W / 2, 434, '#E6DEC8', 14, 'center', false);
@@ -3138,7 +3254,7 @@
         ctx.fillStyle = 'rgba(4, 6, 16, 0.35)';
         ctx.fillRect(0, H - 178, W, 178);
       }
-      ren.drawBox(ctx, 20, H - 160, W - 40, 142, C.gold);
+
       var spKey = line.portraitId || line.speaker;
       var isNarrator = (!line.speaker || line.speaker === '旁白' || line.speaker === '系统');
       var spGen = (!isNarrator && TSG.Assets && TSG.Assets.resolveSpeaker) ? TSG.Assets.resolveSpeaker(spKey) : null;
@@ -3162,20 +3278,17 @@
           : (spName.length * 37 + 11);
         spGen = { id: 'ev_' + spName, name: spName, faction: spFac, archetype: spArch, variantSeed: spSeed, _useVariant: true };
       }
+      ren.dialogueFrame(ctx,20,H-160,W-40,142,line.speaker,spGen?102:0);
       var textX = 44;
       var maxW = W - 108;
       if (spGen && ren.drawPortrait) {
-        // Task 18.3 · 统一单层 FC 框锐利渲染，消除双重描边与圆角裁切错位
-        ren.drawPortrait(ctx, 36, H - 140, 102, spGen, { breathAmp: 0 });
+        ren.drawPortrait(ctx,38,H-140,102,spGen,{breathAmp:0});
         textX = 156;
         maxW = W - 216;
       }
       // 1226-Debug Item 30 · 隐藏出戏的「剧情事件/ACT_x」右上角标，直接进入对话
-      ren.drawText(ctx, '【' + line.speaker + '】', textX, H - 142, C.gold, 16, 'left', true);
-      ren.drawWrappedText(ctx, line.text, textX, H - 106, maxW, 25, C.text, 16, false);
-      if (Math.floor(Date.now() / 320) % 2 === 0) {
-        ren.drawText(ctx, '▼', W - 52, H - 48, C.gold, 16);
-      }
+      ren.drawWrappedText(ctx,line.text,textX,H-128,maxW,25,C.text,16,false);
+      ren.pageArrow(ctx,W-52,H-48);
       ctx.restore();
     },
 
@@ -3185,6 +3298,7 @@
       ctx.fillRect(0, 0, W, H);
       var boxX = 164, boxY = 56, boxW = W - 328, boxH = 528;
       ren.drawBox(ctx, boxX, boxY, boxW, boxH, C.gold);
+      ren.drawGoldFrame(ctx,boxX,boxY,boxW,boxH);
       ren.drawText(ctx, '系 统 设 置', W / 2, boxY + 18, C.gold, 24, 'center', true);
 
       var s = TSG.SETTINGS || { bgmVol: 0.7, sfxVol: 0.8, sfxMuted: false, audioMode: 'hd', battleSpeed: 1, difficulty: 'normal', commandMode: 'manual' };
@@ -3214,6 +3328,8 @@
         var r = rows[i];
         var ry = startY + i * rowH;
         var sel = i === this.settingsIdx;
+        ctx.fillStyle='#28221a';ctx.fillRect(boxX+20,ry,boxW-40,rowH-6);
+        ctx.fillStyle=sel?'#b83b2a':'#675335';ctx.fillRect(boxX+20,ry,4,rowH-6);
         if (sel) {
           ctx.fillStyle = 'rgba(200, 162, 82, 0.16)';
           ctx.fillRect(boxX + 20, ry, boxW - 40, rowH - 6);
@@ -3222,8 +3338,15 @@
           ctx.strokeRect(boxX + 20.5, ry + 0.5, boxW - 41, rowH - 7);
         }
         ren.drawText(ctx, (sel ? '▶ ' : '  ') + r.label, boxX + 34, ry + 8, sel ? C.gold : C.text, 15, 'left', sel);
+        if(i===3||i===4){
+          const level=i===3?bgmPct:sfxPct;
+          for(let bar=0;bar<10;bar++){
+            ctx.fillStyle=bar*10<level?(sel?'#92dcbb':'#c8a252'):'#524634';
+            ctx.fillRect(boxX+216+bar*17,ry+12,14,10);
+          }
+        }
         if (r.value) {
-          ren.drawText(ctx, r.value, boxX + boxW - 38, ry + 8, sel ? '#5A8F7B' : '#E6DEC8', 14, 'right', sel);
+          ren.drawText(ctx,r.value,boxX+boxW-38,ry+8,sel?'#99e2be':'#e6dec8',14,'right',sel);
         }
       }
 
@@ -3246,7 +3369,7 @@
       var bx = 104, by = 62, bw = W - 208, bh = 516;
       ren.drawBox(ctx, bx, by, bw, bh, { borderColor: '#c9a94e', fill: 'rgba(20, 18, 16, 0.96)' });
       ren.drawText(ctx, '季 汉 本 纪 · 史 官 竹 简', W / 2, by + 18, '#ffd85a', 24, 'center', true);
-      ren.drawText(ctx, '谥评：【' + ep.title + '】  |  直书 ' + ch.honest + ' · 润色 ' + ch.spin, W / 2, by + 54, '#e6cf9c', 15, 'center', true);
+      ren.drawText(ctx, '军报存卷', W / 2, by + 54, '#e6cf9c', 15, 'center', true);
       ren.drawText(ctx, ep.desc, W / 2, by + 79, '#b8b09a', 13, 'center');
 
       ctx.strokeStyle = 'rgba(201, 169, 78, 0.35)';
@@ -3283,8 +3406,8 @@
         var vby = by + bh - 78;
         var vbw = Math.floor((bw - 104) / 2);
         var vOpts = [
-          { label: '直书不讳（声望 +10）', sub: '不隐得失 · 青史留名' },
-          { label: '润色粉饰（+260G / 下战士气 +10）', sub: '鼓舞人心 · 史留微言' },
+          { label: '直书不讳', sub: '不隐得失 · 青史留名' },
+          { label: '润色捷报', sub: '鼓舞人心 · 史留微言' },
         ];
         for (var vi = 0; vi < 2; vi++) {
           var vbx = bx + 42 + vi * (vbw + 20);

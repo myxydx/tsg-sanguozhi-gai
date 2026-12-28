@@ -142,6 +142,7 @@ function createBotEnv() {
     'src/scenes/dungeon.js',
     'src/scenes/world.js',
     'src/scenes/chronicle_ui.js',
+    'src/engine/journey.js',
     'src/scenes/main.js',
   ].forEach((f) => loadInto(sandbox, f));
 
@@ -300,7 +301,7 @@ function fightCurrentBattle(TSG, Game, ctx, opts) {
         .filter((x) => x.sk && (x.sk.type === 'heal' || x.sk.target === 'ally_one' || x.sk.target === 'ally_all') && x.sk.target !== 'revive' && availSp >= x.cost);
       const aoeHeal = affordableHeals.find((x) => x.sk.target === 'ally_all');
       const oneHeal = affordableHeals.find((x) => x.sk.target === 'ally_one') || affordableHeals[0];
-      const curTurn = typeof B.turn === 'number' ? B.turn : steps;
+      const curTurn = B.turnNum;
       const pickedHeal = (lastHealTurn !== curTurn)
         ? ((hurtCount >= 2 && aoeHeal) ? aoeHeal : ((lowAlly && (lowAlly.soldiers / lowAlly.maxSoldiers) < 0.55) ? (oneHeal || aoeHeal) : null))
         : null;
@@ -320,7 +321,7 @@ function fightCurrentBattle(TSG, Game, ctx, opts) {
         }
       }
       const allOutIdx = cmds.indexOf('总攻');
-      B.cmdIdx = allOutIdx >= 0 ? allOutIdx : 0;
+      B.cmdIdx = !B.isSiege && allOutIdx >= 0 ? allOutIdx : 0;
       B.handleKey('confirm');
       continue;
     }
@@ -526,7 +527,7 @@ function runCampaign(historical) {
       const targetLv = Math.min(40, (town.recLv || 3) + 6);
       levelAndGearParty(TSG, state, targetLv);
       equipTierGear(TSG, state, targetLv);
-      const foes = town.garrison.map((e) => TSG.createGeneral(e.id, e.lv));
+      const foes = TSG.createSiegeEnemies(town,state);
       let launches = 0;
       TSG.CutscenePlayer.tryPlayBeforeSiege(town, state, opts => {
         assert.equal(++launches, 1, 'Duplicate siege: ' + tid);
@@ -547,6 +548,11 @@ function runCampaign(historical) {
       const hpSnap = state.party.map((g) => g.id + ':' + g.soldiers + '/' + g.maxSoldiers).join(',');
       const lastLogs = (TSG.Battle.battleLog || []).slice(-8).map((l) => (typeof l === 'string' ? l : (l && l.text) || '')).join(' | ');
       assert.strictEqual(state.townOwners[tid], 'shu', `Town ${tid} must become shu-owned after victory (hp=${hpSnap}, steps=${bRes.steps}, scene=${Game.scene}, mode=${TSG.SETTINGS && TSG.SETTINGS.commandMode}, hubris=${state.hubris}, logs=${lastLogs})`);
+      if (tid === 'qingfeng') assert.equal(state.chapterIdx,0,'清风寨后应留在首章');
+      if (tid === 'guangzong') {
+        assert.equal(state.chapterIdx,1,'广宗后应进入第二章');
+        assert.equal(state.fastTravelUnlocked,true,'跨章后应开通官驿');
+      }
       report.sieges.push({
         townId: tid,
         steps: bRes.steps,
@@ -618,6 +624,14 @@ function writeReport(report) {
   fs.writeFileSync(path.join(outDir, 'e2e_bot_report.json'), JSON.stringify(report,null,2)+'\n');
 }
 
+// Reuse only the isolated runtime, dialogue driver and combat actions in the walking test.
+module.exports.walkEnvironment=function(alt,seed){
+  ifRun=alt;
+  Math.random=makeSeededRandom(seed);
+  TSG_REF=createBotEnv().TSG;
+  return {T:TSG_REF,drain:drainOverlays,fight:fightCurrentBattle,ctx:makeNoopCtx()};
+};
+if(require.main===module){
 const hist = runCampaign(null);
 const alt = runCampaign(hist);
 const report = hist.report;
@@ -629,3 +643,4 @@ console.log('e2e_playthrough_bot PASS', JSON.stringify([hist,alt].map(({report:r
   ending:r.storyFlow.ending, events:r.storyFlow.eventsTriggered, sieges:r.sieges.length,
   saves:r.saveRoundtrips.length, softLocks:r.softLocksFound.length
 }))));
+}

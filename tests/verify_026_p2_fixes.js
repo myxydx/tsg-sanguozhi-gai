@@ -133,6 +133,13 @@ test('P2-4: drawLocalTaskMinimap expands window and draws offscreen direction la
   const st = T.Save.normalize({ party: [T.createGeneral('liubei', 1)], playerX: 220, playerY: 40, chapterIdx: 0 });
   ctx._texts.length = 0;
   T.Renderer.drawLocalTaskMinimap(ctx, 802, 54, 146, 88, st);
+  assert.strictEqual(T.getFieldTargets(st)[0],'taoyuan');
+  assert.ok(!ctx._texts.some(t => t.text.includes('清风寨')));
+  st.recruitedBrothers.zhangfei = true;
+  assert.strictEqual(T.getFieldTargets(st)[0],'zhuojun');
+  st.recruitedBrothers.guanyu = st.recruitedBrothers.oathDone = true;
+  ctx._texts.length = 0;
+  T.Renderer.drawLocalTaskMinimap(ctx, 802, 54, 146, 88, st);
   assert.ok(ctx._texts.some(t => t.text.includes('→') && t.text.includes('清风寨')));
 });
 

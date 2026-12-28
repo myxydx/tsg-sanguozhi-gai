@@ -59,6 +59,7 @@
   }
   function tell(p, speaker, text) { p.message = { speaker: speaker, text: text }; }
   function place(p, cave, x, y) {
+    if(!cave){p.seals=0;p.sequence='';}
     p.cave=cave; p.x=x; p.y=y; p.dir='up'; p.boat=false; p.walkLeft=0; p.delay=0.2;
   }
   function inspect(t, x, y) {
@@ -73,7 +74,7 @@
         if (well) {
           s.items=s.items || {};
           s.items.chixindan=(s.items.chixindan || 0)+1;
-        } else s.gold+=18;
+        } else TSG.changeGold(s, 18, '垂钓');
         t.playDialog([{speaker:well?'石井':'石灯',text:well?'提起竹篮，里面有一颗蜡封的赤心丹。':'灯座松动了。拾得十八金，底下还刻着「桃园井通旧渡」。'}]);
       } else t.playDialog([{speaker:'调查', text:well?'水里映出一轮天光。':'灯影下刻着一只小船，船头指向桃园村。'}]);
       return;
@@ -134,6 +135,7 @@
         break;
       case '1': case '2': case '3':
         if (q.open) break;
+        p.sequence=(p.seals?p.sequence:'')+['','东','北','西'][+ch];
         if (+ch===p.seals+1) {
           p.seals++;
           if (p.seals===3) { q.open=true; tell(p,'雁归祠','三印齐鸣，北面石门缓缓升起。'); }
@@ -234,7 +236,7 @@
     box(0,0,960,640,'#091522');
     box(74,64,812,428,'#a18b65');box(76,66,808,424,'#182834');
     text(p.cave?'雁归祠':'桃园旧渡',80,19,gold,25);
-    text(p.cave?'石印  '+(q.open?3:p.seals)+' / 3':p.boat?'行舟 · 靠栈桥登岸':'步行 · 从栈桥入水',880,24,jade,16,'right');
+    text(p.cave?'石印  '+(q.open?'':(p.sequence||'')+'  ')+(q.open?3:p.seals)+' / 3':p.boat?'行舟 · 靠栈桥登岸':'步行 · 从栈桥入水',880,24,jade,16,'right');
     for(var y=0;y<13;y++) for(var x=0;x<25;x++) {
       var ch=m[y][x],a=80+x*32,b=70+y*32,f=(x*37+y*13+x*y)%17;
       if(ch==='~' || ch==='D' || (!p.cave && ch==='#')) {

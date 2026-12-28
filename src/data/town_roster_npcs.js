@@ -2,9 +2,9 @@
   window.TSG = window.TSG || {};
 
   // ══════════════════════════════════════════════════════════════
-  // Task 16.2 · 184 位 L2–L4 正史名册人物城池群像挂载表
+  // Task 16.2 · 201 位 L2–L4 正史名册人物城池群像挂载表
   // 规则：
-  //   1. 全量覆盖 TSG.RosterCatalog 中 L2(76) + L3(64) + L4(44) = 184 人
+  //   1. 全量覆盖 TSG.RosterCatalog 中 L2(84) + L3(73) + L4(44) = 201 人
   //   2. 每位均映射至 TSG.TOWNS 既有 28 座城池之一，契合地域/势力/章节跨度
   //   3. 每人 1 句时代短句（严格 ≤30 字），反映赋税、粮役、战损或风物
   //   4. 零 P0 / 零 P1 禁用词，严守正史克制史观与零战斗数值修改
@@ -12,6 +12,23 @@
 
   // Tuple: [townId, roleLabel, minChapter, maxChapter, line]
   var RAW = {
+    chendeng: ["xuzhou","郡守",2,4,"徐州连年用兵，劝民复耕比催租更要紧。"],
+    yanyan: ["baidi_v","守将",5,6,"巴山一线险道，守城也得替城里人留条退路。"],
+    guanxing: ["jingzhou","将领",5,7,"走一遍荆州旧营，才知父亲肩上的担子。"],
+    huojun: ["hanzhong","守将",5,6,"守孤城最怕断粮，先点清仓中还剩几日米。"],
+    xizheng: ["chengdu","文吏",8,9,"旧卷多经战火，能留一册是一册。"],
+    lvyi: ["hanzhong","治吏",6,8,"交粮有定期，莫让人误了春耕。"],
+    furong: ["baidi_v","将领",5,6,"我守住渡头，诸军先把伤卒送过江去。"],
+    liuyin: ["hanzhong","守将",7,9,"山道入夜难行，守围的烽火不可断。"],
+    zhangshao: ["chengdu","文吏",7,9,"家中乡音未改，一听便知是涿郡来人。"],
+    liaoli: ["jingzhou","文吏",5,6,"江岸渡口虽小，却系着几县的粮道。"],
+    caozhi: ["yecheng_v","文士",3,6,"城外又有征车过去，想来家书也要迟了。"],
+    caochun: ["xinye","骑将",3,4,"骑军一夜能走多远，先看马槽里还有多少草。"],
+    feiyao: ["qishan","守将",6,8,"陇右各寨相隔甚远，巡骑须按时回报。"],
+    simalang: ["luoyang","治吏",2,5,"疫时当先看各营病者，饮水也要细查。"],
+    wuyan: ["chaisang_v","守将",7,9,"上游漂下的木屑渐多，须留意造船的动静。"],
+    taohuang: ["jianye","郡守",7,9,"远行交州，须先问清沿岸何处能补淡水。"],
+    weiguan: ["changan","监军",8,9,"军书往来须逐封验印，差一字便会误事。"],
     // ── Task 14.2 高权重正史名人（18） ──
     manchong:      ['xuchang',      '守将',     1, 6, '许下城濠年年修浚，民夫虽劳，总比敌骑入邑强。'],
     mazhong:       ['chengdu',      '边将',     5, 7, '南中盐铁渐通，各部按期纳贡，再不用年年发兵。'],
@@ -286,7 +303,7 @@
       var seenMap = (state && state.rosterSeen) || {};
       var visitCount = (state && state.townVisitCounts && state.townVisitCounts[townId]) || 0;
 
-      // Task 17.4 · 未见者优先（确保全 24 城 184/184 均可相遇），再按章节窗口与占领势力排序
+      // Task 17.4 · 未见者优先（确保各城 201/201 均可相遇），再按章节窗口与占领势力排序
       var hasUnseen = full.some(function (item) { return !seenMap[item.id]; });
       var scored = full.map(function (item, idx) {
         var isSeen = !!seenMap[item.id];

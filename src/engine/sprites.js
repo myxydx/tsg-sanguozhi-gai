@@ -33,7 +33,7 @@
   }
 
   function getBaked(name, rows, palette, flipX) {
-    var key = name + '|' + (flipX ? '1' : '0') + '|' + colorKey(palette);
+    var key = name + '|' + (flipX ? '1' : '0') + '|' + (palette._walkKey || colorKey(palette));
     if (cache[key]) return cache[key];
     if (typeof document === 'undefined' || !document.createElement) return null;
     try {
@@ -775,90 +775,83 @@
   // 地图人物共用 24 格画布。冠帽、发色、须形及衣甲分别控制剪影与配色。
   // 主色、亮面、暗面、缨带、肤色、胡须
   var walkLooks = {
-    liubei:     ['crown','short','#388461','#74bd7a','#174944','#b03f2e'],
-    guanyu:     ['wrap','long','#167266','#40a384','#143f3e','#b83432','#dc7654'],
-    zhangfei:   ['band','full','#485069','#7e8ba4','#293041','#d0402d','#d89865'],
-    zhaoyun:    ['helm','none','#93badd','#eff7f1','#45628d','#c0353c'],
-    zhugeliang: ['cap','point','#ded9b8','#fff5d7','#417582','#276479'],
-    jiangwei:   ['wing','none','#328587','#83d4bc','#24455b','#dda041'],
-    huangzhong: ['wrap','long','#ac5930','#e99d4d','#5e372b','#b7372e','#e0a371','#ede0c5'],
-    machao:     ['helm','none','#c5bda4','#fff3d2','#756878','#564786'],
-    caocao:     ['crown','point','#64447b','#a47ca9','#372a50','#be3933'],
-    zhangjiao:  ['wrap','long','#c78f2b','#ffe190','#855326','#be3933'],
-    lvbu:       ['wing','none','#a5353e','#e87349','#582442','#dc3a2b'],
+    liubei: ['crown','short','#27845c','#74c276','#164c41','#bf472d','#ffd4a0'],
+    guanyu: ['wrap','long','#137360','#68b57e','#103e38','#b33129','#e99469'],
+    zhangfei: ['band','full','#44526b','#8496a5','#262e42','#c94029','#edaf75'],
+    zhaoyun: ['helm','none','#84aed2','#ecfafb','#39547c','#d34233','#ffdaad'],
+    zhugeliang: ['cap','point','#dfd9ba','#fffbea','#416b79','#358a92','#f9c994'],
+    jiangwei: ['wing','none','#358da0','#a4dad4','#214864','#e8a42c','#ffd1a0'],
+    huangzhong: ['knot','white','#bc6731','#f4b857','#773e31','#913e34','#efb483'],
+    machao: ['helm','none','#bbb1a1','#fff8dd','#625a71','#673a83','#ffdbaf'],
+    xuzhi: ['helm','short','#465e89','#b9dbf6','#233458','#f4a843'],
+    pangde: ['helm','full','#76879a','#f6ebd9','#373f52','#f0e3bc'],
+    dianwei: ['band','full','#514960','#a68b82','#312d46','#b6422b'],
+    shamoke: ['band','long','#a35234','#ebb869','#58332e','#37a090','#d58e62'],
+    caocao: ['crown','point','#64447b','#a47ca9','#372a50','#be3933'],
+    zhangjiao: ['wrap','long','#c78f2b','#ffe190','#855326','#be3933'],
+    lvbu: ['wing','none','#a5353e','#e87349','#582442','#dc3a2b'],
   };
-  var walkHats = {
-    crown: [
-      '.....kkkkkk.....',
-      '.....kaAAak.....',
-      '....kkaarakk....',
-      '..kkhkaaaakhkk..',
-      '.khhhhhhhhhhbbk.',
-      '.kbbbbaaAabbdbk.',
-    ],
-    wrap: [
-      '....kkkkkkkk....',
-      '...kfFFFFfffk...',
-      '..kffFffffdddk..',
-      '.kddffffddfffFk.',
-      '.kfFfffFFFFffdk.',
-      'kdddddffffdddffk',
-    ],
-    band: [
-      '...kk.kkkk.kk...',
-      '..khhkbhhhkhhk..',
-      '.khbhhhhhbbbhbk.',
-      '.kbbbbbbbbbbbbk.',
-      'krRRrrrrrrrRRrrk',
-      'krrrrraaAarrrrrk',
-    ],
-    helm: [
-      '.....krrrrrk....',
-      '....krRRrkk.....',
-      '...kkkaaakk.....',
-      '..kFFffaaFffkk..',
-      '.kFFffhaahfffdk.',
-      'kaaaAAaAAaAaaaak',
-    ],
-    wing: [
-      '......kkkk......',
-      '.kk..kaAAak..kk.',
-      '.kakkffaaFFkkak.',
-      '.kAafffaafffaak.',
-      '..kFFFFaaffffk..',
-      '.kddddaaAaddddk.',
-    ],
-    cap: [
-      '....kkkkkkkk....',
-      '....kdhdhdhk....',
-      '....kdhbhbhk....',
-      '..kkkddddddkkk..',
-      '.kddhdhdhdhdddk.',
-      '.kddffaaaaffddk.',
-    ],
-    plain: [
-      '......kkkk......',
-      '.....khhhbk.....',
-      '....kkbbbkkk....',
-      '..kkffffffffkk..',
-      '.kfFFFFffffffdk.',
-      '.kddddaaaaddddk.',
-    ],
+  var walkTypes = {
+    arch_general_heavy: ['helm','full'], arch_general_light: ['wing','none'],
+    arch_general_old: ['knot','white'], arch_strategist: ['cap','point'],
+    arch_civil_official: ['cap','short'], arch_scribe: ['knot','none'],
+    arch_frontier: ['band','short'], arch_commoner: ['wrap','none'],
   };
-  function mapPalette(unit, id, role) {
-    var look = walkLooks[id] || [];
+  function mapLook(id, role, unit) {
+    if (role === 'info' || role === 'elder') {
+      if (unit.mapStyle === 'capital') return walkTypes.arch_civil_official;
+      if (unit.mapStyle === 'pass') return ['helm','point'];
+      if (unit.mapStyle === 'water') return ['wrap','white'];
+      if (unit.mapStyle === 'mountain') return ['band','white'];
+      return walkTypes.arch_general_old;
+    }
+    if (role === 'hint' || role === 'guard') return ['helm','none'];
+    if (role === 'banter') return walkTypes.arch_strategist;
+    if (walkLooks[id]) return walkLooks[id];
+    var entry = TSG.RosterCatalog && TSG.RosterCatalog.getById(id);
+    var type = unit.archetype || (entry && entry.archetype);
+    return walkTypes[type] || (unit.int > unit.str ? walkTypes.arch_strategist : walkTypes.arch_frontier);
+  }
+  // 同一兵种内以名录种子区分衣缘、冠饰与肤色，换场景后仍可辨识。
+  var walkTrim = ['#ffcf8a','#a8d8b8','#edb8a0','#bfd7ea','#f2dfbd','#e7b5c9','#c5bfef','#f0d566'];
+  var walkSkin = ['#f2b580','#ffdbab','#eaa06c','#ffd4a0','#f3bf94','#efae78'];
+  var walkMetal = ['#f2b64c','#c7d2da','#e99352','#dcb86d','#edd18a'];
+  function mapPalette(unit, id, role, look) {
     var base = getOverworldRolePalette(unit, role);
+    var local = !role || role === 'roster_local';
+    var entry = local && !look[2] && TSG.RosterCatalog && TSG.RosterCatalog.getById(id);
+    var seed = entry ? Math.abs(entry.variantSeed | 0) : 0;
+    var white = look[1] === 'white';
     return {
-      k:'#211923', b:'#35252a', h:'#544049', w:'#fff0cf', e:'#211825',
-      a:'#d99737', A:'#ffe084', r:look[5] || '#a64132', R:'#ff9355',
-      f:look[2] || base.f, F:look[3] || base.F, d:look[4] || base.d,
-      s:look[6] || base.s, S:id === 'guanyu' ? '#aa4639' : '#cb8059',
-      m:look[7] || '#33232a', B:look[7] ? '#baa993' : '#51373a',
+      k:'#211e28', u:'#382c31', v:'#72504a', h:white?'#d0b893':'#675053',
+      b:white?'#f6e7c9':'#382c31', d:look[4] || base.d, L:look[3] || (seed ? walkTrim[seed % 8] : base.F),
+      f:look[2] || base.f, r:look[5] || unit.accent || '#ba4632',
+      a:walkMetal[Math.floor(seed / 48) % 5], A:'#ffeaa0',
+      s:look[6] || (seed ? walkSkin[Math.floor(seed / 8) % 6] : base.s), o:id==='guanyu'?'#ba5540':'#d28a5b', w:'#fff2cf',
     };
   }
+  var walkHats={
+   crown:['....kkkkk...','...kaAAak...','...kaarak...','..kbaaaabk..','.khhhbhhhbk.','kbbbaaaabbbk'],
+   wrap:['...kkkkkk...','..kLLLffdk..','.kffffffddk.','kffdddfLLLfk','kLLLfffddddk','kdddddfffffk'],
+   band:['..kk.kk.kk..','.khbkhhkbk.','.kbhhhhbbbk.','kbbbbbbbbbbk','krrrrAArrrrk','krrraaaarrkk'],
+   cap:['..kkkkkkkk..','..kdbdbdbk..','..kdbdbdbk..','..kddddddk..','.kddddddddk.','kdddaaaadddk'],
+   helm:['....krrrk...','...krrrkk...','..kkLaaLkk..','.kLLfaafffk.','kLLffAAffddk','kaaaAAAAaaak'],
+   wing:['.....kk.....','kk..kaak..kk','kakffaaaffak','kkfLLffLLfkk','.kffffffddk.','kaaaAAAAaaak'],
+   knot:['....kkkk....','...khhhbk...','..kkaaaakk..','.khhhhhhbbk.','khhhbbbbbbbk','kffaaaaaaffk']
+  };
 
   // 站姿冠顶（不含兵器）、脚底下沿、站姿/攻击重心 X、可选攻击脚底（单帧源像素）。
   // 使用站姿尺寸统一两帧比例，不因刀光或攻击时弯腰改变大小。
+  // Each frame lists source-space body strips [left,top,right,bottom].
+  // Cut away baked weapons before drawing a single bow, including mirrored riders.
+  const bowBodies = {
+    guohuai: [[[17,0,48,28],[15,28,48,33],[18,33,48,48]],
+              [[0,0,29,29],[6,29,30,35],[0,35,29,48]]],
+    huangzhong: [[[0,0,25,36],[0,36,22,48]],[[0,0,25,29],[0,29,28,35],[0,35,24,48]]],
+    zhanghe: [[[0,0,27,36],[0,36,23,48]],[[0,0,30,36],[0,36,25,48]]],
+    taishici: [[[21,0,48,37],[21,37,39,48]],[[19,0,42,35],[21,35,48,48]]],
+    xiahouyuan: [[[16,0,48,33],[17,33,48,48]],[[0,0,27,28],[0,28,30,34],[7,34,48,48]]]
+  };
   var battleAnchors = {
     caocao: [9, 46, 24, 22],
     caoren: [4, 46, 28, 15],
@@ -905,119 +898,61 @@
     zhugeliang: [3, 46, 16, 15, 45],
   };
 
+  // A 款 18×21 像素图置于旧 24×24 画布，保留脚底、镜像和外部步态接口。
+  var walkPalettes = Object.create(null);
   var walkRows = Object.create(null);
-  function makeWalkRows(id, view, frame) {
-    var look = walkLooks[id] || ['plain','none'];
-    var hat = look[0], beard = look[1];
-    var key = hat + beard + view + frame;
+  function makeWalkRows(look, view, frame, trim) {
+    var hat = look[0], beard = look[1], key = hat + beard + view + frame + trim;
     if (walkRows[key]) return walkRows[key];
     var side = view === 'side', back = view === 'up';
-    var rows = Array(24).fill('........................');
-    function put(x,y,lines) {
+    var rows = Array.from({length:24}, function () { return Array(24).fill('.'); });
+    var phase = [0,0,1,0,-1][frame], liftSide = [0,1,1,-1,-1][frame];
+    function stamp(x,y,lines) {
       lines.forEach(function (line,i) {
-        var row = rows[y+i];
-        rows[y+i] = row.slice(0,x) + line + row.slice(x+line.length);
-      });
-    }
-    var stride = frame === 2 || frame === 4;
-    var lead = frame ? (frame <= 2 ? 1 : -1) : 0;
-    if (back) lead *= -1;
-
-    // 靴尖和摆臂方向相反，近侧手臂遮住衣缘。
-    if (side) {
-      [-lead, lead].forEach(function (step,i) {
-        var x = 10 + step * (stride ? 4 : 1);
-        var y = step < 0 && !stride ? 19 : 20;
-        put(x,y,[i ? 'kffk' : 'kddk','kbabk','kkkkk']);
-      });
-      put(6,12,['kkfffffffkk','kddfFffFffdk','kddffFffwwdk','kdffFffwwfdk','kdddddbaabdk','kdfffddffdfk','kFFffddfffdk','kddddddkddk','kkkkkkk.kkk']);
-      put(4,14,['.kkddk','kdfFfk','kdffdk','kdddk','kddk','kkk']);
-      if (stride && lead > 0) put(16,15,['kffkk','kassk','kkSSk','.kkk']);
-      var swing = lead * (stride ? 3 : 1);
-      put(8-Math.round(swing/2),14,['kFFFFk','kffffk','kdddk']);
-      put(8-swing,16,['kffdk','kaddk','kssSk','kkkkk']);
-    } else {
-      [-1,1].forEach(function (sign) {
-        var x = 10+sign*(stride ? 4 : (lead ? 2 : 3));
-        var y = stride && sign === lead ? 20 : 19;
-        put(x,y,['kddk','kbhk','kbbk','kkkk']);
-        if (lead && sign === -lead) put(x,20,['kbhk','kkkk','....']);
-        var armX = sign < 0 ? 4 : 15;
-        var armY = 14 + (stride ? sign*lead : 0);
-        put(armX,armY,['.kkk.','kfFFk','kffdk','kaddk','kssSk','.kkk.']);
-      });
-      put(7,13,back
-        ? ['kddrrrrddk','kfFfffffdk','kFfffFffdk','kfFfffffdk','kfFfffffdk','kfFfffffdk','kddffffddk','kkkddddkkk']
-        : ['kdwwffwwdk','kffwwwwffk','kfFfwwffdk','kfFwffdfdk','kbbbaAbbbk','kffFfdffdk','kfFfddffdk','kkddkkddkk']);
-    }
-
-    if (side) {
-      put(5,5,[
-        'kbbbbbbbbbbbk',
-        'khhhbbbbsssssk',
-        'kbhbbbsssbsssk',
-        'kbbbkSssseessk',
-        'kbbbksssswessSk',
-        '.kbbkSSsssssSk',
-        '.kbbbkSSssssk',
-        'kkbbbbSSSSSk',
-        'kkdfFddkkkkk',
-      ]);
-      if (beard !== 'none') {
-        put(14,11,['mmmkk','kBmmk','kkmk']);
-        if (beard === 'full') put(11,10,['mSSsssmk','mmBmmmmk','kmmmmmBk','kmmmmmk','kkmmkk']);
-        if (beard === 'long' || beard === 'point') put(15,13,['mBmk','kmmk','kmk']);
-        if (beard === 'long') put(15,15,['kBmk','kmmk','kmk']);
-      }
-    } else {
-      put(4,6,back ? [
-        '.kbhhbhbhhbhbbk.',
-        '.khbhbhbbhbbhbk.',
-        'kSbbbbbbbbbbbbSk',
-        'kSbbbbbbbbbbbbSk',
-        '.kkbhbbbbbbhbkk.',
-        '..kbbbbbbbbbbk..',
-        '...kkbbbbbbkk...',
-        '....kddddddk....',
-      ] : [
-        '.kbbbssssssbbbk.',
-        '.kbssssssssssbk.',
-        'kSbsseessseesbSk',
-        'kSbsseessseesbSk',
-        '.kSSssssssssSSk.',
-        '..kSssssssssSk..',
-        '...kSSSssSSSk...',
-        '....kkkkkkkk....',
-      ]);
-      if (!back) {
-        put(6,8,['bseesssseesb','bswessssewsb']);
-        if (beard === 'none') put(11,11,['SS']);
-        if (beard !== 'none') {
-          put(8,11,['smmbbmms','mmSSSSmm','kkmmmmkk']);
-          if (beard === 'full') put(6,10,['mSssssssssSm','mmmBmssmBmmm','kmmmSSSSmmmk','kBmmmmmmmmBk','kkmmBmmBmmkk','kkkkmmmmkkkk']);
-          if (beard === 'long' || beard === 'point') put(9,13,['mBmmBm','kmBmmk','kmmmkf']);
-          if (beard === 'long') put(9,15,['kmBmmk','kmmBmk','fkmmkf','ffkkff']);
+        for (var j=0; j<line.length; j++) {
+          if (line[j] !== '.') rows[y+i+1][x+j+3] = line[j];
         }
-      }
+      });
     }
-    put(4,0,walkHats[hat]);
-    if (side) {
-      // 缨带朝身后飘，侧面护耳和披发区分盔、巾、冠。
-      if (hat === 'helm') put(3,0,['.krrrrrrrk','krRRrrrkk','krkk']);
-      if (hat === 'helm' || hat === 'wing') put(5,5,['kaddffk','kfFFfdk','kfffdak','kddadk','kdddk','kkk']);
-      if (hat === 'wrap' || hat === 'band') {
-        put(2,5,hat === 'wrap' ? ['.kffk','kFfdk','kdk','kk'] : ['.krrk','kRrrk','krk','kk']);
-      }
-    } else if (back) {
-      if (hat === 'wrap' || hat === 'band') put(10,5,hat === 'wrap'
-        ? ['kfFfk','kdfdk','kfkfk','kkkdk','bbbkk']
-        : ['krrrk','krrrk','krkrk','kkkrk','bbbkk']);
-    } else if (hat === 'helm' || hat === 'wing') {
-      put(5,6,['kfk','kdk','kak','kk']);
-      put(16,6,['kfk','kdk','kak','skk']);
+    for (var s=-1; s<=1; s+=2) {
+      var lift = liftSide === s ? 1 : 0;
+      var x = side ? 7 + phase*s*3 + (phase ? 0 : s) : 7 + s*(phase ? 3 : 2);
+      stamp(x,17-lift,['kddk','kuuk','kvvk','kkkk']);
+      if (side) stamp(x+3,19-lift,['uk','kk']);
     }
-    walkRows[key] = rows;
-    return rows;
+    if(side){
+     stamp(2,11,['...kdddddkk','..kdLfffffdk','.kddffLwwffk','kddfffdbaabk','kdfLffddfffk','kddffdddfddk','kkkddddkdkk']);
+     stamp(5-phase*2,13,['.kkk.','kLLfk','kffdk','kask','kkk']);
+     stamp(3,5,['kbbbbbbbbbk','kbhhhbbsssskk','kbbbbsbbbsssk','kbbbokssskksk','kbbbosssswksok','.kbbboosssssk','..kkkkossssk','....kkkaakk']);
+     if(beard!=='none')stamp(11,10,['bbbk','kbbk','kkk']);
+     if(['long','white','point','full'].includes(beard))stamp(11,11,['bhbk','kbbk','kbk','kk']);
+     if(beard==='long'||beard==='white') stamp(11,14,['kbk','kbk','kk']);
+    }else{
+     for(s=-1; s<=1; s+=2)stamp(s<0?2:12,12+phase*s*(back?-1:1),['.kk.','kLfk','kffk','kakk','ksok','.kk.']);
+     stamp(5,11,back?['kddddddk','kfLffddk','kLfffdfk','kfLfffdk','kffLffdk','kdfLffdk','kkddddkk']:['kaawwaak','kfLwwffk','kfLffdfk','kbbAabbk','kffddffk','kLfddfdk','kddkkddk']);
+     stamp(2,5,back?['.kbbbbbbbbbbk.','.khbhbhbhbhbk.','kobbbbbbbbbbok','kobbbbbbbbbbok','.kbbbhbbhbbbk.','..kbbbbbbbbk..','...kkddddkk...','....kkkkkk....']:['.kbbbbbbbbbbk.','.kbssssssssbk.','kosbbbssbbbsok','kossksssskssok','.koskssssksok.','..kssssssssk..','...koossook...','....kkkkkk....']);
+     if(!back&&beard!=='none')stamp(6,10,['sbbbbs','bboobb','kkbbkk']);
+     if(!back&&beard==='full')stamp(4,10,['bbhbbbbhbb','kbbboobbbk','kbhbbbbhbk','.kkbbbbkk.','...kkkk...']);
+     if(!back&&['long','point','white'].includes(beard))stamp(6,12,['kbbbbk','khbbbk','kbbbk.','.kkk..']);
+     if(!back&&(beard==='long'||beard==='white'))stamp(7,14,['kbbk','kbbk','kbk.','.k..']);
+    }
+    stamp(3,0,walkHats[hat]);
+    if(hat==='helm'&&side)stamp(1,0,['.krrrrrrk','krrrkk','kk']);
+    if(side&&(hat==='wrap'||hat==='band'))stamp(1,5,hat==='wrap'?['kkffk','kdfk','kk']:['krrrk','krkk','kk']);
+    if(back)stamp(7,5,['kffk','kddk','kkk']);
+    if (trim.startsWith('plume')) stamp(side?0:1,1,['..krk.','.krrrk','krrkk.','kk.k..']);
+    if (trim.startsWith('ribbon')) stamp(side?0:13,5,['.krk','krrk','krk','kk']);
+    if (trim.startsWith('mantle')) {
+      stamp(1,12,['.kaak','kLLfk','kffk','kkk']);
+      if (!side) stamp(12,12,['kaak.','kfLLk','.kffk','..kkk']);
+    }
+    if (trim.endsWith('idle')) {
+      // 守关姿势只移动肩线，脚底和冠顶不动。
+      rows[14] = rows[13].slice();
+      rows[13] = rows[12].slice();
+    }
+    walkRows[key] = rows.map(function (line) { return line.join(''); });
+    return walkRows[key];
   }
 
   // ===== 24×24 原版 FC 吞食天地风格 Q版厚实战斗武将（大头身比例、清晰五官、霸气武器） =====
@@ -2624,14 +2559,24 @@
       var side = dir === 'left' || dir === 'right';
       var view = side ? 'side' : (dir === 'up' ? 'up' : 'down');
       var role = opts.roleKind;
-      var npc = ['elder', 'info', 'guard', 'hint', 'roster_local'].indexOf(role) >= 0;
       var id = unit && unit.id || '';
       if (id && TSG.Assets && TSG.Assets.resolveAssetId) id = TSG.Assets.resolveAssetId(id);
       var pose = opts.moving ? Math.max(1, Math.min(4, frame | 0)) : 0;
-      var rows = npc ? OVERWORLD_HD_24[view + '0'] : makeWalkRows(id, view, pose);
-      var pal = npc ? getOverworldRolePalette(unit || {}, role) : mapPalette(unit || {}, id, role);
+      var look = mapLook(id, role, unit || {});
+      var trim = id === 'machao' || id === 'lvbu' ? 'plume' :
+        id === 'zhangfei' || id === 'guanyu' ? 'ribbon' :
+        id === 'dianwei' || id === 'pangde' ? 'mantle' : '';
+      if (role === 'sentry' && !opts.moving && (frame & 1)) trim += 'idle';
+      var rows = makeWalkRows(look,view,pose,trim);
+      var paletteId = [id,role,look[0],look[1],unit && unit.color,unit && unit.accent].join('|');
+      var pal = walkPalettes[paletteId];
+      if (!pal) {
+        pal = mapPalette(unit || {}, id, role, look);
+        Object.defineProperty(pal,'_walkKey',{value:colorKey(pal)});
+        walkPalettes[paletteId] = pal;
+      }
       var spec = OVERWORLD_SPEC;
-      blit(ctx, 'ow24_' + (npc ? role : id) + '_' + view + pose, rows, pal,
+      blit(ctx, 'ow24_' + (look[0] + look[1] + trim) + '_' + view + pose, rows, pal,
         Math.round(dx + spec.offsetX), Math.round(dy + spec.offsetY), spec.scale, dir === 'left');
     },
 
@@ -2663,6 +2608,21 @@
       };
     },
 
+    drawBow: function(ctx,isAtk,x,y) {
+      ctx.save();ctx.translate(x,y);
+      for(let i=-15;i<=15;i++){
+        const reach=12+Math.round(7*(1-i*i/225));
+        ctx.fillStyle='#492520';ctx.fillRect(reach,i,4,1);
+        ctx.fillStyle='#ffcc7c';ctx.fillRect(reach+1,i,2,1);
+        ctx.fillStyle='#fff2c8';ctx.fillRect(12-(isAtk?Math.round(9*(1-Math.abs(i)/15)):0),i,1,1);
+      }
+      ctx.fillStyle='#594637';ctx.fillRect(7,0,13,4);
+      ctx.fillStyle='#bf9165';ctx.fillRect(16,0,5,3);
+      ctx.fillStyle='#e8bf8e';ctx.fillRect(17,0,3,1);
+      if(isAtk){ctx.fillStyle='#fff3ce';ctx.fillRect(3,-1,27,1);ctx.fillRect(28,-2,3,3)}
+      ctx.restore();
+    },
+
     drawBattle: function (ctx, unit, frame, dx, dy, scale, flipX, flash, pose) {
       var sc = scale || 2;
       var effPose = pose || (frame === 2 || frame === 'lunge' || frame === 'attack' ? 'attack' : 'idle');
@@ -2687,10 +2647,15 @@
         yanliang: 'enemy_general_2f',
         wenchou: 'enemy_general_2f',
         caimao: 'enemy_general_2f',
-        zhangren: 'enemy_general_2f',
-        chengong: 'enemy_general_2f',
-        duyu: 'enemy_general_2f',
-        lukang: 'enemy_general_2f',
+        zhangren: wType==='bow'?'huangjin_archer_2f':'enemy_general_2f',
+        chengong: 'guojia_2f',
+        gaoshun:'xuchu_2f', guosi:'enemy_general_2f', lijue:'huaxiong_2f',
+        jiaxu:'guojia_2f', zangba:'lumeng_2f', lidian:'enemy_general_2f',
+        wenpin:'ganning_2f', yujin:'lumeng_2f', wuyi:'enemy_general_2f',
+        huangquan:'jianyon_2f', caohong:'xuchu_2f', caozhen:'caoren_2f',
+        wangshuang:'huaxiong_2f',
+        duyu: 'luxun_2f',
+        lukang: 'jianyon_2f',
         sunjian: 'enemy_general_2f',
         chengpu: 'enemy_general_2f',
         huanggai: 'enemy_general_2f',
@@ -2751,26 +2716,39 @@
         }
         ctx.save();
         ctx.imageSmoothingEnabled = false;
+        // Source-space masks follow the same mirror transform as the sprite.
+        const bow=bowBodies[spriteId] && wType==='bow' && srcW===48 && srcH===48 && ctx.clip;
+        const scholar=unitKey==='duyu' && spriteId==='luxun' && srcW===48 && ctx.clip;
+        if (bow || scholar) {
+          const crop = (left,top,right,bottom) => {
+            const scale = sz / srcW;
+            ctx.rect(Math.round(dx)+(flipX?srcW-right:left)*scale,dy+top*scale,
+              (right-left)*scale,(bottom-top)*scale);
+          };
+          ctx.beginPath();
+          if(scholar)crop(isAtk?21:22,0,48,48);
+          else for(const strip of bowBodies[spriteId][isAtk?1:0])crop(...strip);
+          ctx.clip();
+        }
         if (flipX) {
           ctx.translate(Math.round(dx + sz), dy);
           ctx.scale(-1, 1);
           if (isTwoFrame) ctx.drawImage(custom, srcX, 0, srcW, srcH, 0, 0, sz, sz);
           else ctx.drawImage(custom, 0, 0, sz, sz);
-          if (flash) {
-            ctx.globalAlpha = 0.55;
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, sz, sz);
-          }
         } else {
           if (isTwoFrame) ctx.drawImage(custom, srcX, 0, srcW, srcH, Math.round(dx), dy, sz, sz);
           else ctx.drawImage(custom, Math.round(dx), Math.round(dy), sz, sz);
-          if (flash) {
-            ctx.globalAlpha = 0.55;
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(Math.round(dx), Math.round(dy), sz, sz);
-          }
         }
         ctx.restore();
+        if (bow && troopTypeStr!=='cav') {
+          const k=sz/srcW;
+          const hand=battleAnchors[spriteId][isAtk?3:2];
+          ctx.save();
+          ctx.translate(Math.round(dx+(flipX?srcW-hand:hand)*k),Math.round(dy+31*k));
+          ctx.scale(flipX?-1:1,1);
+          this.drawBow(ctx,isAtk,0,0);
+          ctx.restore();
+        }
         if (TSG.Assets && TSG.Assets._drawStats) {
           TSG.Assets._drawStats.battle2fDraws++;
           TSG.Assets._drawStats.lastBattle2fId = unitKey + ':' + (isAtk ? 'attack' : 'idle');

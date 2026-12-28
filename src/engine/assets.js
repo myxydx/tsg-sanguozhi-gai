@@ -204,6 +204,7 @@
 
   // Task 16.5 · 5 大标志性战役/结局背景与 6 大地形兜底路由（缺图零 404 静默回退）
   var LANDMARK_BG_ROUTES = {
+    qishan:        { bgKey: 'battle_mountain', fallbackMode: 'siege', weatherHint: 'clear', particlePreset: 'autumn_wind', label: '祁山秋色' },
     hulao:         { bgKey: 'battle_hulao',  fallbackMode: 'siege',  weatherHint: 'clear', particlePreset: 'embers',      label: '虎牢关烽烟' },
     chibi:         { bgKey: 'battle_chibi',  fallbackMode: 'water',  weatherHint: 'wind',  particlePreset: 'fire_wind',   label: '赤壁东南风' },
     wuzhang:       { bgKey: 'battle_wuzhang',fallbackMode: 'siege',  weatherHint: 'wind',  particlePreset: 'autumn_wind', label: '五丈原秋风' },
@@ -311,7 +312,9 @@
       seen[id] = true;
       allIds.push(id);
     }
-    if (TSG.GENERALS) Object.keys(TSG.GENERALS).forEach(addId);
+    if (TSG.GENERALS) Object.keys(TSG.GENERALS).forEach(id=>{
+      if(!TSG.GENERALS[id].archetype)addId(id);
+    });
     if (TSG.ROSTER_EXT) Object.keys(TSG.ROSTER_EXT).forEach(addId);
     Object.keys(PORTRAIT_FILES).forEach(addId);
     PENDING_PORTRAIT_IDS.forEach(addId);
@@ -961,6 +964,12 @@
         return null;
       }
       var rawKey = String(speakerOrUnit);
+      var localFace = /老妇|老妪|婆婆|幽州流民|桃园村民/.test(rawKey)?'elder_woman':
+        /农妇|村妇|渔娘|大嫂/.test(rawKey)?'farmer_woman':
+        /老者|长老|渔翁|老农|老汉/.test(rawKey)?'village_elder':
+        /掌柜|行商|商贩|樵夫|船夫|乡亲/.test(rawKey)?'arch_commoner':
+        /校尉|巡城甲士|乡勇|哨卒|哨兵|守卒/.test(rawKey)?'arch_general_light':null;
+      if(localFace)return {id:localFace,name:rawKey,archetype:localFace};
       var key = resolveAssetId(rawKey);
       var pools = [TSG.GENERALS, TSG.ROSTER_EXT];
       for (var p = 0; p < pools.length; p++) {
@@ -995,7 +1004,7 @@
     getPortrait: function (id) {
       var normId = resolveAssetId(id);
       if (!normId) return null;
-      var img = this.portraits[normId];
+      var img = /^arch_/.test(normId) ? this.getArchetypeImage(normId) : this.portraits[normId];
       if (img && img.complete && img.naturalWidth > 0) return img;
       return null;
     },
@@ -1003,6 +1012,22 @@
     // 将高清立绘统一量化缓存至 40×40 离屏画布，与复古像素风场景和谐统一（严禁 getImageData，兼容 file://）
     getPixelizedPortrait: function (id) {
       var normId = resolveAssetId(id);
+      var face=['zhangjiao','elder_woman','village_elder','farmer_woman'].indexOf(normId);
+      if(face>=0 && typeof Image!=='undefined'&&typeof document!=='undefined'){
+        if(!this.localFaces){this.localFaces=new Image();this.localFaces.src='assets/portraits/people4.png'}
+        var sheet=this.localFaces;
+        if(sheet.complete&&sheet.naturalWidth>0){
+          this.faceTiles=this.faceTiles||{};
+          if(!this.faceTiles[face]){
+            var tile=document.createElement('canvas');tile.width=tile.height=144;
+            var g=tile.getContext('2d'),unit=sheet.naturalWidth/2;
+            g.drawImage(sheet,unit*(face%2)+2,unit*Math.floor(face/2)+2,unit-4,unit-4,0,0,144,144);
+            this.faceTiles[face]=tile;
+          }
+          return this.faceTiles[face];
+        }
+        return null;
+      }
       var cached = this.pixelCache[normId];
       if (cached) return cached;
       var img = this.getPortrait(normId);
@@ -1161,7 +1186,7 @@
     // 若本地立绘就绪则以像素量化统一风格锐利绘制并返回 true；未开始加载的清单立绘自动触发按需加载；否则返回 false 交由 24×24 像素头像回退
     drawHDPortrait: function (ctx, id, x, y, w, h, opts) {
       var normId = resolveAssetId(id);
-      var src = this.getPixelizedPortrait(normId);
+      var src = this.getPixelizedPortrait(TSG.GENERALS?.[normId]?.archetype||normId);
       if (!src) {
         if (normId && this.MANIFEST && this.MANIFEST.portraits && this.MANIFEST.portraits[normId] &&
             !(normId in this.portraits) && !loadingPortraits[normId]) {

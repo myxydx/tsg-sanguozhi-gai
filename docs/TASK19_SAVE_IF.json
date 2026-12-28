@@ -369,7 +369,7 @@
   "workshops": {},
   "townVisitCounts": {},
   "triggeredRivalDialogues": {},
-  "skillPoints": 1,
+  "skillPoints": 0,
   "unlockedNodes": {},
   "gearBag": [],
   "openingPlayed": true,
@@ -431,5 +431,6 @@
   },
   "mapVersion": 2,
   "playerX": 324,
-  "playerY": 31
+  "playerY": 31,
+  "strategistId": "liubei"
 }

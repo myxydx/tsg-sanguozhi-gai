@@ -348,7 +348,7 @@ test('10. 7 new enemy 2-frame sprites (80x40 RGBA) wired, sliced cleanly, and fa
   assert.strictEqual(calls[0].sx, 0);
   assert.strictEqual(calls[0].sw, 40);
   assert.strictEqual(calls[0].sh, 40);
-  assert.strictEqual(calls[0].dw, 60);
+  assert.strictEqual(calls[0].dw, 40 * 48 / 28, '山贼 28px 有效高度应对齐到 48px');
   assert.strictEqual(calls[1].key, 'shanzei_2f');
   assert.strictEqual(calls[1].sx, 40);
   assert.strictEqual(calls[2].key, 'huangjin_2f');

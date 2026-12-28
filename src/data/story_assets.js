@@ -55,7 +55,7 @@
       keyEvent: '关东讨董·迁都长安',
       factionSituation: '董卓挟天子居洛阳，关东联军各守地界，互不相下。',
       title: '虎牢伐董',
-      comment: '关东诸侯各怀异志，唯剑锋直指洛阳。',
+      comment: '广宗一别数载，今赴汜水，共讨董卓。',
     },
     {
       chapterIdx: 2,
@@ -64,7 +64,7 @@
       keyEvent: '徐州易主·群雄割据',
       factionSituation: '曹操据兖州，吕布争徐州，袁术称淮南，刘备无根基。',
       title: '徐州易主',
-      comment: '仁德得民心，然孤城无援，终难久安。',
+      comment: '虎牢门开，西去的车辙尽头，洛阳烟起。',
     },
     {
       chapterIdx: 3,
@@ -73,7 +73,7 @@
       keyEvent: '官渡争衡·河北易手',
       factionSituation: '袁绍拥四州之众南下，曹操扼守官渡，刘备辗转汝南。',
       title: '官渡风云',
-      comment: '袁曹争衡于河朔，寄人篱下非长久计。',
+      comment: '徐州麦熟，北来粮车都被征往官渡。',
     },
     {
       chapterIdx: 4,
@@ -82,7 +82,7 @@
       keyEvent: '三顾茅庐·赤壁水战',
       factionSituation: '曹军南下荆襄，孙刘暂结盟好，依托江防拒北师。',
       title: '赤壁焚舟',
-      comment: '东南风起，火照大江，三分之势初定。',
+      comment: '新野送来急报，曹军已向江夏征船。',
     },
     {
       chapterIdx: 5,
@@ -90,8 +90,8 @@
       eraSpan: '211–215 年',
       keyEvent: '入蜀定益·鼎足初成',
       factionSituation: '曹操稳中原，孙权固江东，刘备跨荆益初成鼎足。',
-      title: '益州既定',
-      comment: '跨有荆益，保其岩阻，始得立国之基。',
+      title: '西入益州',
+      comment: '赤壁余烬未冷，荆州渡头来了西川客。',
     },
     {
       chapterIdx: 6,
@@ -100,7 +100,7 @@
       keyEvent: '汉中之战·称王立国',
       factionSituation: '曹魏失汉中退守关陇，孙刘荆州生隙，三国分立渐定。',
       title: '汉中称王',
-      comment: '定军山一战功成，进位汉中，北望关陇。',
+      comment: '成都新粮入仓，北运的栈道却断在汉中。',
     },
     {
       chapterIdx: 7,
@@ -109,7 +109,7 @@
       keyEvent: '五出祁山·秋风五丈',
       factionSituation: '蜀汉以一州北抗曹魏，司马懿坚壁消耗，僵持渭水。',
       title: '秋风五丈',
-      comment: '鞠躬尽瘁，死而后已，星落而志不移。',
+      comment: '祁山辎重连夜北送，渭水对岸已立魏营。',
     },
     {
       chapterIdx: 8,
@@ -118,16 +118,16 @@
       keyEvent: '凉州拉锯·问鼎中原',
       factionSituation: '姜维倚陇右牵制曹魏，司马氏渐执魏政，三国疲敝。',
       title: '问鼎中原',
-      comment: '孤军北出，直叩许洛，以攻代守续汉祚。',
+      comment: '渭桥一夜，旧图重展，许昌尚有水路可通。',
     },
     {
       chapterIdx: 9,
       era: '咸熙至太康',
       eraSpan: '263–280 年',
-      keyEvent: '三分归晋·时代落幕',
-      factionSituation: '晋代魏室而东下，旧臣各怀忠义，百年乱世归于一统。',
-      title: '归晋终局',
-      comment: '天下大势合久必分，史册只录忠义之名。',
+      keyEvent: '江东风急·建业决战',
+      factionSituation: '许昌易帜，诸军沿江布防，建业城下将有一场恶战。',
+      title: '江东决战',
+      comment: '许昌战罢，江东残部退守建业，封了渡口。',
     },
   ];
 

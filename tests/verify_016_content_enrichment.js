@@ -251,12 +251,12 @@ function main() {
 
   // ── 16.2 · 244 人名册 L2–L4 全量 184 人入戏挂载 ──
   const extEntries = TSG.RosterCatalog.getAll().filter((e) => e.roleTier !== 'L1');
-  assert.strictEqual(extEntries.length, 184, 'Expected 184 L2-L4 catalog entries');
+  assert.strictEqual(extEntries.length, 201, 'Expected 201 L2-L4 catalog entries');
   const tr = TSG.TownRosterNPCs;
   assert.ok(tr, 'TSG.TownRosterNPCs must exist');
   const trStats = tr.getCoverageStats();
-  assert.strictEqual(trStats.totalMounted, 184, 'All 184 L2-L4 entries must be mounted');
-  assert.strictEqual(JSON.stringify(trStats.byTier), JSON.stringify({ L2: 76, L3: 64, L4: 44 }));
+  assert.strictEqual(trStats.totalMounted, 201, 'All 201 L2-L4 entries must be mounted');
+  assert.strictEqual(JSON.stringify(trStats.byTier), JSON.stringify({ L2: 84, L3: 73, L4: 44 }));
   for (const e of extEntries) {
     const spec = tr.getById(e.id);
     assert.ok(spec, `Missing town NPC mount for ${e.id}`);

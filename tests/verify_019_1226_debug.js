@@ -173,12 +173,22 @@ function main() {
   assert.ok(TSG.WorldScene.message.includes('驿道未通'), 'WorldScene must show locked fast travel hint');
   assert.strictEqual(TSG.Game.fastTravelToTown('chaisang'), false, 'Game.fastTravelToTown must block while locked');
   state.storyState = TSG.StoryState.normalize({ flags: { fast_travel_unlocked: true } }).toPlain();
-  state.visitedTowns.chaisang = true;
+  const savedIndex=state.chapterIdx;
+  state.chapterIdx=0;
+  state.visitedTowns.chaisang_v = true;
+  state.townOwners.chaisang_v = 'shu';
   assert.strictEqual(TSG.isFastTravelUnlocked(state), true, 'Fast travel unlocks via chapter flag');
-  assert.strictEqual(TSG.isFastTravelUnlocked(state, 'chaisang'), true, 'Unlocked visited/owned town permitted');
+  assert.strictEqual(TSG.isFastTravelUnlocked(state,'chaisang'),false,'Unknown station');
+  assert.strictEqual(TSG.isFastTravelUnlocked(state,'chaisang_v'),false,'Future chapter village');
   state.townOwners.luoyang = 'shu';
   state.visitedTowns.luoyang = false;
-  assert.strictEqual(TSG.isFastTravelUnlocked(state, 'luoyang'), true, 'Owned town permitted once unlocked');
+  assert.strictEqual(TSG.isFastTravelUnlocked(state,'luoyang'),false,'Chapter gate even for owned cities');
+  state.chapterIdx=4;
+  assert(TSG.isFastTravelUnlocked(state,'chaisang_v'));
+  assert(TSG.isFastTravelUnlocked(state,'luoyang'));
+  state.visitedTowns.chaisang_v=false;
+  assert(!TSG.isFastTravelUnlocked(state,'chaisang_v'));
+  state.chapterIdx=savedIndex;
 
   // ── Item 4: 1x 干脆战斗节奏 ──
   assert.ok(TSG.Battle.PACING.meleeDuration <= 0.45 && TSG.Battle.PACING.meleeDuration >= 0.25);
@@ -219,18 +229,19 @@ function main() {
   TSG.Renderer.drawText(ctx, '锐利汉字测试', 20, 20, '#E6DEC8', 15, 'left', false);
   assert.strictEqual(ctx._strokes.length, 0, 'Standard UI text (<=20px) must use crisp 1px shadow, not blurry thick strokeText');
 
-  // ── Item 7: 涿郡「谈」字 NPC 可正前/侧邻/点击交互 ──
+  // ── Item 7: 涿郡长老 可正前/侧邻/点击交互 ──
   const zjState = TSG.Save.normalize({ party: [TSG.createGeneral('liubei', 1)], reserves: [], townOwners: { zhuojun: 'shu' }, items: {} });
   TSG.TownWalkScene.enter(zjState, TSG.TOWNS.zhuojun, false);
-  const banterNpc = TSG.TownWalkScene.npcs.find((n) => n.kind === 'banter');
-  assert.ok(banterNpc, 'Zhuojun must have a banter (谈) NPC');
+  assert(!TSG.TownWalkScene.npcs.some(n=>n.kind==='banter'));
+  const banterNpc=TSG.TownWalkScene.npcs.find(n=>n.kind==='info');
+  assert(banterNpc);
   // 侧邻背对也应自动转向并弹出非空对话
   TSG.TownWalkScene.px = banterNpc.x - 1;
   TSG.TownWalkScene.py = banterNpc.y;
   TSG.TownWalkScene.dir = 'left';
   TSG.TownWalkScene.mode = 'explore';
   TSG.TownWalkScene.interact();
-  assert.strictEqual(TSG.TownWalkScene.mode, 'dialog', 'Standing adjacent to banter NPC and pressing confirm must open dialog');
+  assert.strictEqual(TSG.TownWalkScene.mode, 'dialog', 'Standing adjacent to local NPC and pressing confirm must open dialog');
   assert.ok(TSG.TownWalkScene.dialogQueue.length >= 1 && TSG.TownWalkScene.dialogQueue[0].text.length > 0);
   // 点击 NPC hitbox 亦可直接对话
   TSG.TownWalkScene.mode = 'explore';

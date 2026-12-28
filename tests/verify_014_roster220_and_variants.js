@@ -327,7 +327,7 @@ function main() {
 
   // TownWalkScene NPC archetype portrait fallback
   const npcPortrait = TSG.TownWalkScene.resolveNpcPortrait('村中老者', TSG.TOWNS.taoyuan, mockState);
-  assert.ok(npcPortrait && npcPortrait._useVariant && npcPortrait.archetype === 'arch_commoner');
+  assert.ok(npcPortrait && npcPortrait.id === 'village_elder');
   const guardPortrait = TSG.TownWalkScene.resolveNpcPortrait('守关校尉', TSG.TOWNS.hulao, mockState);
   assert.ok(guardPortrait && guardPortrait.archetype === 'arch_general_light');
   assert.strictEqual(TSG.TownWalkScene.resolveNpcPortrait('调查', TSG.TOWNS.taoyuan, mockState), null);

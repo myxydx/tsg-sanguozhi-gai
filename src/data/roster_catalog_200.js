@@ -195,7 +195,7 @@
     ['yanghu',       '羊祜',   '字叔子 · 征南大将军', 'jin',  'L2', 'SGZ',    '第9-10章','泰山南城',   '镇襄阳广修仁政，与陆抗互信，筹定平吴方略。',         'arch_civil_official'],
     ['wangjun',      '王濬',   '字士治 · 龙骧将军',   'jin',  'L2', 'HYGZ',   '第10章',  '弘农湖县',   '巴蜀造楼船，太康元年顺江东下先入石头城。',           'arch_general_heavy'],
     ['tangbin',      '唐彬',   '字儒宗 · 广武将军',   'jin',  'L2', 'SGZ',    '第10章',  '鲁国邹县',   '为王濬副将，顺流伐吴以纪律严整不妄掠著称。',         'arch_general_light'],
-    ['gaoshun',      '高顺',   '陷阵营都尉 · 吕布将', 'qun',  'L2', 'PEIZHU', '第3章',   '并州人',     '清白威严，所统陷阵营攻无不克，随吕布就义。',         'arch_general_heavy'],
+    ['gaoshun',      '高顺',   '陷阵营都尉 · 吕布将', 'qun',  'L2', 'PEIZHU', '第2-3章',   '并州人',     '清白威严，所统陷阵营攻无不克，随吕布就义。',         'arch_general_heavy'],
     ['zhangxiu',     '张绣',   '破羌将军 · 宛城',     'qun',  'L2', 'SGZ',    '第2-3章', '武威祖厉',   '据宛城与曹操相持，听贾诩策归魏并封侯。',             'arch_general_light'],
     ['jiling',       '纪灵',   '袁术上将 · 淮南',     'qun',  'L2', 'PEIZHU', '第2-3章', '山东人',     '奉袁术命攻小沛，因吕布辕门射戟而罢兵。',             'arch_general_heavy'],
     ['quyi',         '麴义',   '袁绍骁将 · 界桥',     'yuan', 'L2', 'PEIZHU', '第2章',   '凉州人',     '久居凉州晓羌战，界桥以先登破公孙瓒白马义从。',       'arch_general_light'],
@@ -318,6 +318,27 @@
   var _cacheById = null;
   var _cacheByName = null;
 
+  // 补录云端武将史中原名册未收的十七人，不改变旧条目次序。
+  EXT_ROWS.push(
+    ["chendeng","陈登","字元龙","qun","L3","SGZ","第3-5章","下邳淮浦","治广陵，兴水利，守郡有方。","arch_civil_official"],
+    ["yanyan","严颜","巴郡太守","shu","L2","SGZ","第6-7章","巴郡临江","守江州，为张飞所擒，临难不屈。","arch_general_heavy"],
+    ["guanxing","关兴","字安国","shu","L2","SGZ","第6-8章","河东解县","关羽之子，少有令问，为诸葛亮所器重。","arch_general_heavy"],
+    ["huojun","霍峻","字仲邈","shu","L2","SGZ","第6-7章","南郡枝江","以少守葭萌，拒敌经年。","arch_general_heavy"],
+    ["xizheng","郤正","字令先","shu","L3","SGZ","第9-10章","河南偃师","任蜀汉秘书令，蜀亡后随刘禅东迁。","arch_civil_official"],
+    ["lvyi","吕乂","字季阳","shu","L3","SGZ","第7-9章","南阳","历任郡县，治事严整，后为尚书令。","arch_civil_official"],
+    ["furong","傅肜","义阳将领","shu","L2","SGZ","第6-7章","义阳","夷陵兵败，率部断后，力战而死。","arch_general_heavy"],
+    ["liuyin","柳隐","字休然","shu","L2","SGZ","第8-10章","蜀郡成都","守黄金围拒钟会。","arch_general_heavy"],
+    ["zhangshao","张绍","西乡侯","shu","L3","SGZ","第8-10章","涿郡","张飞次子，袭西乡侯，历任侍中、尚书。","arch_civil_official"],
+    ["liaoli","廖立","字公渊","shu","L3","SGZ","第6-7章","武陵临沅","武陵人，曾任长沙太守。","arch_civil_official"],
+    ["caozhi","曹植","字子建","wei","L3","SGZ","第4-7章","沛国谯县","曹操之子，建安文士，后封陈王。","arch_civil_official"],
+    ["caochun","曹纯","字子和","wei","L2","SGZ","第4-5章","沛国谯县","统领虎豹骑，随曹操南北征战。","arch_general_heavy"],
+    ["feiyao","费曜","后将军","wei","L2","SGZ","第7-9章","陇右守将","久守陇右，参与西线战事。","arch_general_heavy"],
+    ["simalang","司马朗","字伯达","wei","L3","SGZ","第3-6章","河内温县","司马懿长兄，历任地方官，卒于军中。","arch_civil_official"],
+    ["wuyan","吾彦","字士则","wu","L2","SGZ","第8-10章","吴郡吴县","出身寒微，曾任建平太守，镇守江防。","arch_general_heavy"],
+    ["taohuang","陶璜","字世英","wu","L3","SGZ","第8-10章","丹阳秣陵","久镇交州，历仕吴、晋。","arch_civil_official"],
+    ["weiguan","卫瓘","字伯玉","jin","L3","PEIZHU","第9-10章","河东安邑","随军伐蜀，参与平定钟会之乱。","arch_civil_official"]
+  );
+
   // Task 18.11 · 首批 8 位核心将领《三国志》《华阳国志》正史定论与裴松之注（严格标注出处）
   var ROSTER_HIST_QUOTES = {
     liubei: {
@@ -369,6 +390,12 @@
       peiNote: '',
     },
   };
+  // 保留原有引文。云端资料含转述，另标为摘编，不当作逐字引文。
+  for(const [id,life] of Object.entries(TSG.RosterLives||{})){
+    if(life.histQuote)Object.assign(ROSTER_HIST_QUOTES[id]||={},{
+      histQuote:life.histQuote,source:life.source
+    });
+  }
   TSG.ROSTER_HIST_QUOTES = ROSTER_HIST_QUOTES;
 
   function buildCatalog() {
@@ -452,6 +479,10 @@
       byName[extObj.name] = extObj;
     }
 
+    for(const entry of list){
+      const life=TSG.RosterLives?.[entry.id];
+      if(life)Object.assign(entry,life);
+    }
     _cacheList = list;
     _cacheById = byId;
     _cacheByName = byName;

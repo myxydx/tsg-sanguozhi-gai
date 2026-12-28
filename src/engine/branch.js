@@ -209,7 +209,7 @@
             state.dispatches.push(br.dispatchId);
           }
         }
-        if (br.goldBonus) state.gold = (state.gold || 0) + br.goldBonus;
+        if (br.goldBonus) TSG.changeGold(state,br.goldBonus,'外传');
         if (TSG.Roster && typeof TSG.Roster.syncFromState === 'function') {
           TSG.Roster.syncFromState(state);
         }

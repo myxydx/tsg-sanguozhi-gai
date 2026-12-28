@@ -96,6 +96,7 @@
     if (!room || !t.layout.decos.some(function (d) {
       return d.kind==='lantern' && ((d.x===x && d.y===y) || (d.x===t.px && d.y===t.py));
     })) return false;
+    if (T.Journey) T.Journey.book(t.state)['room_'+id]=true;
     if (t.state.workshops && t.state.workshops[id]) {
       t.playDialog([{speaker:room.name,text:room.after}]);
     } else {
@@ -138,9 +139,18 @@
     if ('abc'.indexOf(tile)>=0) return p.bridge==='abc'.indexOf(tile)+1;
     return true;
   }
+  function landing(p,n,d) {
+    var dest=n;
+    do {
+      var next=dest+d;
+      if (!free(p,next)||p.grid[next]==='V'||p.boxes.indexOf(next)>=0) break;
+      dest=next;
+    } while (p.room.theme==='snow');
+    return dest;
+  }
   function move(t,dir) {
     var p=t.workshop, d=delta[dir], n=p.pos+d;
-    p.dir=dir; p.delay=0.16; p.note='';
+    p.dir=dir; p.delay=0.16; p.note='';p.corner=null;
     if (!free(p,n)) return;
     if (p.grid[n]==='V') {
       if (count(p)===p.boxes.length) finish(t);
@@ -149,23 +159,22 @@
     }
     var i=p.boxes.indexOf(n), dest=n;
     if (i>=0) {
-      do {
-        var next=dest+d;
-        if (!free(p,next) || p.grid[next]==='V' || p.boxes.indexOf(next)>=0) break;
-        dest=next;
-      } while (p.room.theme==='snow');
+      dest=landing(p,n,d);
       if (dest===n) { p.note='推不动了。按确认可逐步撤回。'; return; }
     }
     p.history.push({pos:p.pos,boxes:p.boxes.slice(),bridge:p.bridge});
     if (p.history.length>256) p.history.shift();
     if (i>=0) {
       p.boxes[i]=dest;
+      if (p.room.theme==='brick' && p.grid[dest]!=='o' &&
+          (!free(p,dest+1)||!free(p,dest-1)) && (!free(p,dest+13)||!free(p,dest-13)))
+        {p.corner={pos:dest,at:p.age};p.note='石兽卡在墙角了。按确认撤回一步。';}
       p.delay=Math.min(0.42,0.1+Math.abs((dest-n)/d)*0.055);
       p.slide={index:i,from:n,duration:p.delay};
       if (count(p)===p.boxes.length) p.note='铜座齐鸣！往北面的宝匣去。';
     }
     p.pos=n; p.walkLeft=0.16; p.walkStep=(p.walkStep||0)+1;
-    if ('123'.indexOf(p.grid[n])>=0) p.bridge=+p.grid[n];
+    if ('123'.indexOf(p.grid[n])>=0) {p.oldBridge=p.bridge;p.bridge=+p.grid[n];p.ripple=p.age;}
   }
   function input(t,key) {
     var p=t.workshop;
@@ -174,7 +183,7 @@
       var prev=p.history.pop();
       if (prev) {p.pos=prev.pos; p.boxes=prev.boxes; p.bridge=prev.bridge;}
       p.note=prev?'已撤回一步。':'已在起点。返回后可重新进入。';
-      p.slide=null; p.delay=0.18;
+      p.slide=null;p.corner=null;p.ripple=undefined; p.delay=0.18;
     } else if (delta[key] && !p.slide) move(t,key);
   }
   function update(t,dt,keys) {
@@ -290,7 +299,32 @@
       var x=168+48*((1-offset)*(pos%13)+offset*(from%13));
       var y=72+48*((1-offset)*Math.floor(pos/13)+offset*Math.floor(from/13));
       pixel(ice?'cart':'lion',x+3,y+3,3);
+      if(p.corner&&p.corner.pos===pos&&p.age-p.corner.at<1.6&&tick%2){
+        rect(x,y,48,3,'#faaa5d');rect(x,y+45,48,3,'#faaa5d');
+        rect(x,y,3,48,'#faaa5d');rect(x+45,y,3,48,'#faaa5d');
+      }
     });
+    if (ice) Object.keys(delta).forEach(function(dir) {
+      var d=delta[dir],n=p.pos+d;
+      if(p.boxes.indexOf(n)<0)return;
+      var end=landing(p,n,d);
+      for(var a=n;a!==end;){
+        a+=d;
+        var x=168+a%13*48,y=72+Math.floor(a/13)*48;
+        if(a===end)txt('◎',x+24,y+8,'#66381b',25,'center');
+        else rect(x+21,y+21,6,6,'#447c9a');
+      }
+    });
+    if(water)for(var m=0;m<p.grid.length;m++){
+      var k='123abc'.indexOf(p.grid[m]);if(k<0)continue;
+      var gx=168+m%13*48,gy=72+Math.floor(m/13)*48;
+      for(var j=0;j<=k%3;j++)rect(gx+7+j*7,gy+5,4,5,'#ffe49e');
+      if(k>=3&&k%3===p.oldBridge-1&&p.bridge!==p.oldBridge&&p.age-p.ripple<1)txt('×',gx+24,gy+8,'#ffe49e',24,'center');
+      if(k%3===p.bridge-1&&p.age-p.ripple<1){
+        var rad=Math.floor(22*(p.age-p.ripple));
+        rect(gx+24-rad,gy+28+rad/2,rad*2,3,'#aaffff');
+      }
+    }
     var px=168+p.pos%13*48, py=72+Math.floor(p.pos/13)*48;
     var hero=t.state.party[0];
     rect(px+10,py+37,28,5,'#242437');
