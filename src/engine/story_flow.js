@@ -46,8 +46,18 @@
     },
     A1_E10_ACT1_EPITAPH_HOOK: {
       minChapter: 4, maxChapter: 5,
+      minYear: 208, maxYear: 214,
       towns: ['chibi', 'jingzhou'],
       forbidTowns: ['taoyuan', 'zhuojun', 'qingfeng', 'guangzong', 'sishui', 'hulao'],
+    },
+    // TASK-27.4 · 公孙渊事件（238年）时序纠偏：迁回 Ch7 五丈原后、姜维北伐前，严禁长安战后错播
+    A4_E01_GONGSUN_YUAN_SIDE: {
+      minChapter: 7, maxChapter: 7,
+      minYear: 234, maxYear: 240,
+      towns: ['wuzhang'],
+      requiresTownOwned: ['wuzhang'],
+      forbidTowns: ['changan', 'xuchang', 'jianye'],
+      forbiddenTownsOwned: ['changan', 'xuchang', 'jianye'],
     },
   };
 
@@ -405,6 +415,7 @@
     STAGES: STAGES,
     DIALOGUE_STAGES: DIALOGUE_STAGES,
     EVENT_CHOICES: EVENT_CHOICES,
+    EVENT_GATE_RULES: EVENT_GATE_RULES,
     lastEpitaphLayout: null,
 
     getEventChoices: function (eventId) {
@@ -680,6 +691,22 @@
           }
           if (townId && rule.forbidTowns && rule.forbidTowns.indexOf(townId) >= 0) {
             return { ok: false, reason: 'forbidden_town' };
+          }
+          if (rule.forbiddenTownsOwned && rule.forbiddenTownsOwned.length > 0) {
+            for (var fti = 0; fti < rule.forbiddenTownsOwned.length; fti++) {
+              if (hasTownOwned(gameState, rule.forbiddenTownsOwned[fti])) {
+                return { ok: false, reason: 'forbidden_town_owned:' + rule.forbiddenTownsOwned[fti] };
+              }
+            }
+          }
+          if (TSG.OfficerAge && TSG.OfficerAge.getYear) {
+            var curYr = TSG.OfficerAge.getYear(gameState);
+            if (typeof rule.minYear === 'number' && curYr < rule.minYear) {
+              return { ok: false, reason: 'year_too_early' };
+            }
+            if (trigger !== 'siegeCheckpoint' && typeof rule.maxYear === 'number' && curYr > rule.maxYear) {
+              return { ok: false, reason: 'year_too_late' };
+            }
           }
           if (rule.requiresTownOwned && rule.requiresTownOwned.length > 0) {
             for (var rti = 0; rti < rule.requiresTownOwned.length; rti++) {

@@ -623,6 +623,13 @@
       if (gameState && gameState.governors && town && gameState.governors[town.id] && TSG.Roster && TSG.Roster.markSeen) {
         TSG.Roster.markSeen(gameState, gameState.governors[town.id]);
       }
+      // TASK-27.4 · 四条核心伏笔链按章节与城池自动触发
+      if (gameState && town && town.id && TSG.triggerForeshadowForTown) {
+        var fsHit = TSG.triggerForeshadowForTown(gameState, town.id);
+        if (fsHit && fsHit.text) {
+          this.playDialog([{ speaker: fsHit.speaker || '军报', text: fsHit.text }]);
+        }
+      }
       if (TSG.Audio) TSG.Audio.playBGM('town');
     },
 
