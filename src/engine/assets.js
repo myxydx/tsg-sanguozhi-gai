@@ -119,6 +119,9 @@
     cutscene_peach_oath: 'assets/bg/cutscene_peach_oath.jpg',
     cutscene_chushibiao: 'assets/bg/cutscene_chushibiao.jpg',
     cutscene_wuzhang_star: 'assets/bg/cutscene_wuzhang_star.jpg',
+    cutscene_chibi_fire: 'assets/bg/cutscene_chibi_fire.jpg',
+    cutscene_baidi_entrust: 'assets/bg/cutscene_baidi_entrust.jpg',
+    cutscene_taikang_wu: 'assets/bg/cutscene_taikang_wu.jpg',
   };
 
   var CORE_BATTLE_FILES = {
