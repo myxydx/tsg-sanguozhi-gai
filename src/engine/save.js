@@ -422,6 +422,30 @@
           var rawVal = d.exploredDungeon[dk];
           var dSeen = {};
           var dList = [];
+          if (typeof rawVal === 'string' && rawVal.indexOf('bmp:') === 0) {
+            // TASK-32.1 · 解压紧凑行位图迷雾（bmp:y:hexMask;...）还原运行时数组
+            var rowsB = rawVal.slice(4).split(';');
+            for (var rbi = 0; rbi < rowsB.length; rbi++) {
+              if (!rowsB[rbi]) continue;
+              var partsB = rowsB[rbi].split(':');
+              if (partsB.length !== 2) continue;
+              var ryB = partsB[0];
+              var words = partsB[1].split('.');
+              for (var wi = 0; wi < words.length; wi++) {
+                var mask = parseInt(words[wi], 36);
+                if (!isFinite(mask) || mask <= 0) continue;
+                var baseX = wi * 30;
+                for (var bit = 0; bit < 30; bit++) {
+                  if (mask & (1 << bit)) {
+                    var ekB = (baseX + bit) + ',' + ryB;
+                    if (!dSeen[ekB]) { dSeen[ekB] = true; dList.push(ekB); }
+                  }
+                }
+              }
+            }
+            edClean[dk] = dList;
+            return;
+          }
           if (typeof rawVal === 'string' && rawVal.indexOf('rle:') === 0) {
             // agy #14 · 解压紧凑行游程迷雾（rle:y:x1-x2,x3;...）还原运行时数组
             var rowsR = rawVal.slice(4).split(';');
@@ -615,7 +639,7 @@
         if (!st || typeof st.setItem !== 'function') return false;
         var key = this.getKey(slot);
         var clonedData = JSON.parse(JSON.stringify(state));
-        // agy #14 · 落盘时将 exploredDungeon 压缩为行游程串，大幅缩减 localStorage 体积
+        // TASK-32.1 · 落盘时将 exploredDungeon 压缩为行位图（bmp:y:base36Words;...），大幅缩减 localStorage 体积
         if (clonedData.exploredDungeon && typeof clonedData.exploredDungeon === 'object') {
           Object.keys(clonedData.exploredDungeon).forEach(function (dk) {
             var arr = clonedData.exploredDungeon[dk];
@@ -625,25 +649,18 @@
               var sp = String(arr[i]).split(',');
               if (sp.length !== 2) continue;
               var rx = parseInt(sp[0], 10), ry = parseInt(sp[1], 10);
-              if (!isFinite(rx) || !isFinite(ry)) continue;
+              if (!isFinite(rx) || !isFinite(ry) || rx < 0) continue;
               if (!byRow[ry]) byRow[ry] = [];
-              byRow[ry].push(rx);
+              var wIdx = Math.floor(rx / 30);
+              while (byRow[ry].length <= wIdx) byRow[ry].push(0);
+              byRow[ry][wIdx] |= (1 << (rx % 30));
             }
             var rowStrs = [];
             Object.keys(byRow).sort(function (a, b) { return a - b; }).forEach(function (rk) {
-              var xs = byRow[rk].sort(function (a, b) { return a - b; });
-              var segs = [];
-              var s = xs[0], prev = xs[0];
-              for (var xi = 1; xi < xs.length; xi++) {
-                if (xs[xi] === prev) continue;
-                if (xs[xi] === prev + 1) { prev = xs[xi]; continue; }
-                segs.push(s === prev ? String(s) : (s + '-' + prev));
-                s = prev = xs[xi];
-              }
-              segs.push(s === prev ? String(s) : (s + '-' + prev));
-              rowStrs.push(rk + ':' + segs.join(','));
+              var words = byRow[rk].map(function (m) { return m ? m.toString(36) : ''; });
+              rowStrs.push(rk + ':' + words.join('.'));
             });
-            clonedData.exploredDungeon[dk] = 'rle:' + rowStrs.join(';');
+            clonedData.exploredDungeon[dk] = 'bmp:' + rowStrs.join(';');
           });
         }
         var payload = {

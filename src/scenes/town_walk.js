@@ -719,26 +719,80 @@
           }
         }
       }
+      this.deferredNarrative = null;
+      this.narrativeConfirm = null;
+      this.narrativeConfirmIdx = 0;
       if (!triggeredTownNarrative && !partyInjured && !keepPos && this.mode === 'explore' && gameState && town && town.id) {
+        var pendingItem = null;
         var povHit = (TSG.POVStories && TSG.POVStories.triggerForTown) ? TSG.POVStories.triggerForTown(gameState, town.id) : null;
         if (povHit && Array.isArray(povHit.beats) && povHit.beats.length > 0) {
-          this.playDialog(povHit.beats);
-          triggeredTownNarrative = true;
+          pendingItem = { kind: 'pov', title: povHit.title || '外传密报', beats: povHit.beats };
         } else {
           var starHit = (TSG.AllstarDialogues && TSG.AllstarDialogues.triggerForTown) ? TSG.AllstarDialogues.triggerForTown(gameState, town.id) : null;
           if (starHit && Array.isArray(starHit.beats) && starHit.beats.length > 0) {
-            this.playDialog(starHit.beats);
-            triggeredTownNarrative = true;
+            pendingItem = { kind: 'allstar', title: starHit.title || '群星对谈', beats: starHit.beats };
           }
+        }
+        if (pendingItem) {
+          this.promptDeferredNarrative(pendingItem);
+          triggeredTownNarrative = true;
         }
       }
       if (!triggeredTownNarrative && !partyInjured && !keepPos && gameState && town && town.id && TSG.tryTriggerHeroStoryForTown && TSG.Game) {
-        if (TSG.tryTriggerHeroStoryForTown(TSG.Game, gameState, town.id)) {
+        var heroStoryPreview = (TSG.peekHeroStoryForTown) ? TSG.peekHeroStoryForTown(gameState, town.id) : null;
+        if (heroStoryPreview) {
+          var selfTwHs = this;
+          this.promptDeferredNarrative({
+            kind: 'heroStory',
+            title: heroStoryPreview.title || '五虎列传',
+            run: function () { TSG.tryTriggerHeroStoryForTown(TSG.Game, gameState, town.id); },
+          });
+          triggeredTownNarrative = true;
+        } else if (TSG.tryTriggerHeroStoryForTown(TSG.Game, gameState, town.id)) {
           return;
         }
       }
       if (TSG.Journey && !keepPos) TSG.Journey.visit(this);
       if (TSG.Audio) TSG.Audio.playBGM('town');
+    },
+
+    // TASK-32.2 · 进城轻量确认条：避免强制打断回城补给，选否保留在城内军帐 NPC 处随时触发
+    promptDeferredNarrative: function (item) {
+      if (!item) return;
+      this.narrativeConfirm = item;
+      this.narrativeConfirmIdx = 0;
+      this.mode = 'narrativeConfirm';
+    },
+
+    deferNarrativeToCampNpc: function (item) {
+      if (!item) return;
+      this.deferredNarrative = item;
+      this.narrativeConfirm = null;
+      this.mode = 'explore';
+      var exists = (this.npcs || []).some(function (n) { return n && n.kind === 'camp_herald'; });
+      if (!exists && Array.isArray(this.npcs)) {
+        var hx = Math.max(2, (this.px || 8) - 2);
+        var hy = Math.max(2, (this.py || 8) - 1);
+        this.npcs.push({
+          x: hx, y: hy, dir: 'down', kind: 'camp_herald',
+          name: '军帐传令官', label: '报', portraitId: 'jianyon',
+        });
+      }
+      if (TSG.Game && TSG.Game.toast) {
+        TSG.Game.toast('已保留【' + (item.title || '军帐密报') + '】，可在城内「军帐传令官」处随时查看');
+      }
+    },
+
+    runNarrativeItem: function (item) {
+      if (!item) return;
+      this.narrativeConfirm = null;
+      this.deferredNarrative = null;
+      this.mode = 'explore';
+      if (typeof item.run === 'function') {
+        item.run();
+      } else if (Array.isArray(item.beats) && item.beats.length > 0) {
+        this.playDialog(item.beats);
+      }
     },
 
     playDialog: function (lines, afterFn) {
@@ -892,6 +946,11 @@
       else if (this.dir === 'right') npc.dir = 'left';
       else if (this.dir === 'up') npc.dir = 'down';
       else if (this.dir === 'down') npc.dir = 'up';
+      if (npc.kind === 'camp_herald' && this.deferredNarrative) {
+        var dn = this.deferredNarrative;
+        this.runNarrativeItem(dn);
+        return true;
+      }
       if (npc.kind === 'errand_giver' || npc.kind === 'errand_receiver') {
         var selfEqI = this;
         var eqDef = (TSG.ERRAND_QUESTS || []).find(function (x) { return x.id === npc.errandId; });
@@ -1134,6 +1193,20 @@
       if (this.lake) { TSG.ReedLake.input(this, action); return; }
       if (this.mode === 'service') {
         TSG.TownScene.handleKey(action);
+        return;
+      }
+      if (this.mode === 'narrativeConfirm' && this.narrativeConfirm) {
+        if (action === 'left' || action === 'right' || action === 'up' || action === 'down') {
+          this.narrativeConfirmIdx = this.narrativeConfirmIdx === 0 ? 1 : 0;
+          if (TSG.Audio) TSG.Audio.playSFX('cursor');
+        } else if (action === 'confirm') {
+          if (TSG.Audio) TSG.Audio.playSFX('confirm');
+          if (this.narrativeConfirmIdx === 0) this.runNarrativeItem(this.narrativeConfirm);
+          else this.deferNarrativeToCampNpc(this.narrativeConfirm);
+        } else if (action === 'cancel') {
+          if (TSG.Audio) TSG.Audio.playSFX('cancel');
+          this.deferNarrativeToCampNpc(this.narrativeConfirm);
+        }
         return;
       }
       if (this.mode === 'dialog') {
@@ -1550,6 +1623,32 @@
       if(this.lodging&&this.state.chapterIdx>=this.lodging.chapter&&!this.state.party.concat(this.state.reserves||[]).some(g=>g.id===this.lodging.id)&&!TSG.isSpeakerDeceased?.(TSG.GENERALS[this.lodging.id].name,this.state))
         ren.drawText(ctx,'城东北 · '+this.lodging.name+'可访贤',W/2,18,C.gold,13,'center');
       ren.drawText(ctx, '金:' + this.state.gold + '  [X]菜单', W - 28, 18, '#E6DEC8', 13, 'right');
+
+      if (this.mode === 'narrativeConfirm' && this.narrativeConfirm) {
+        var ncSelf = this;
+        var ncW = 580, ncH = 152, ncX = Math.floor((W - ncW) / 2), ncY = H - ncH - 28;
+        ren.drawBox(ctx, ncX, ncY, ncW, ncH, C.gold);
+        ren.drawText(ctx, '【军帐密报】', ncX + 24, ncY + 16, C.gold, 15, 'left', true);
+        ren.drawWrappedText(ctx, '军帐中有【' + (this.narrativeConfirm.title || '军帐密报') + '】密报/列传，是否立即查看？（选否将保留在城内军帐 NPC 处随时触发）', ncX + 24, ncY + 46, ncW - 48, 22, C.text, 14, false);
+        var ncBtns = ['立即查看', '稍后在军帐查看'];
+        for (var nbi = 0; nbi < 2; nbi++) {
+          var nbx = ncX + 44 + nbi * 260, nby = ncY + 104, nbw = 228, nbh = 34;
+          var nbSel = this.narrativeConfirmIdx === nbi;
+          ctx.fillStyle = nbSel ? 'rgba(200, 162, 82, 0.25)' : 'rgba(20, 18, 16, 0.85)';
+          ctx.fillRect(nbx, nby, nbw, nbh);
+          ctx.strokeStyle = nbSel ? C.gold : '#6A5B3A';
+          ctx.strokeRect(nbx + 0.5, nby + 0.5, nbw - 1, nbh - 1);
+          ren.drawText(ctx, (nbSel ? '▶ ' : '') + ncBtns[nbi], nbx + nbw / 2, nby + 9, nbSel ? C.gold : C.text, 14, 'center', nbSel);
+          if (TSG.UIHitbox) {
+            (function (idxBtn) {
+              TSG.UIHitbox.register('town_narrative_confirm_' + idxBtn, nbx, nby, nbw, nbh, function () {
+                if (idxBtn === 0) ncSelf.runNarrativeItem(ncSelf.narrativeConfirm);
+                else ncSelf.deferNarrativeToCampNpc(ncSelf.narrativeConfirm);
+              });
+            })(nbi);
+          }
+        }
+      }
 
       if (this.mode === 'dialog' && this.dialogQueue.length > 0) {
         var line = this.dialogQueue[0];

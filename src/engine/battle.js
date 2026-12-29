@@ -4444,7 +4444,7 @@
       ctx.strokeStyle = isFast ? C.gold : '#8C6D32';
       ctx.lineWidth = 1;
       ctx.strokeRect(spdPillX + 0.5, 17.5, spdPillW - 1, 23);
-      ren.drawText(ctx, isFast ? '2x[V]' : '1x[V]', spdPillX + spdPillW / 2, 22, isFast ? C.gold : '#E6DEC8', 11, 'center', false);
+      ren.drawText(ctx, isFast ? '2x[F]' : '1x[F]', spdPillX + spdPillW / 2, 22, isFast ? C.gold : '#E6DEC8', 11, 'center', false);
       this.uiRects.push({ kind: 'toggleSpeed', x: spdPillX, y: 17, w: spdPillW, h: 24 });
 
       // Task 13.5 · 还原 FC 原版双方大将头像显示（锐利像素化渲染、零遮挡；openDialogue 期间隐藏避免与对话立绘重复）

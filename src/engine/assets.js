@@ -907,66 +907,24 @@
       return true;
     },
 
-    // 非阻塞分批预加载：第 1 批仅 title_main，随后优先核心 6 将 *_2f.png(3.4KB) 与核心 6 立绘
-    preloadAll: function (onDone) {
-      if (this._started) {
-        if (onDone) onDone(this.loadedCount);
-        return;
-      }
-      this._started = true;
+    // TASK-32.1 · 分阶段预加载与按章后台静默预热（首屏仅加载标题/Ch0/Ch1，其余提前 1 章后台预热）
+    _preloadStats: { initialCount: 0, warmedChapters: {}, totalQueued: 0, mode: 'staged' },
+    _queuedSrcSet: {},
+
+    _enqueueAssets: function (items, onDone) {
       var self = this;
       var queue = [];
-      var seenPortrait = {};
-
-      if (BG_FILES.title_main) {
-        queue.push({ kind: 'bg', key: 'title_main', src: BG_FILES.title_main });
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        if (!it || !it.src || self._queuedSrcSet[it.src]) continue;
+        self._queuedSrcSet[it.src] = true;
+        queue.push(it);
       }
-      // 优先加载核心 6 将 2 帧外部战斗精灵表（仅 ~3.4KB）与核心 6 将立绘，避免首战/对话等待后期立绘
-      Object.keys(CORE_BATTLE_FILES).forEach(function (bk) {
-        queue.push({ kind: 'battle', key: bk, src: CORE_BATTLE_FILES[bk] });
-      });
-      CORE_PORTRAIT_ORDER.forEach(function (pid) {
-        if (PORTRAIT_FILES[pid]) {
-          seenPortrait[pid] = true;
-          queue.push({ kind: 'portrait', key: pid, src: PORTRAIT_FILES[pid] });
-        }
-      });
-      Object.keys(ENEMY_BATTLE_FILES).forEach(function (ebk) {
-        queue.push({ kind: 'battle', key: ebk, src: ENEMY_BATTLE_FILES[ebk] });
-      });
-      Object.keys(EXTRA_BATTLE_FILES).forEach(function (xbk) {
-        queue.push({ kind: 'battle', key: xbk, src: EXTRA_BATTLE_FILES[xbk] });
-      });
-      Object.keys(BG_FILES).forEach(function (bk) {
-        if (bk !== 'title_main') queue.push({ kind: 'bg', key: bk, src: BG_FILES[bk] });
-      });
-      Object.keys(EXTRA_BG_FILES).forEach(function (ebk) {
-        queue.push({ kind: 'bg', key: ebk, src: EXTRA_BG_FILES[ebk] });
-      });
-      Object.keys(PORTRAIT_FILES).forEach(function (pid) {
-        if (!seenPortrait[pid]) queue.push({ kind: 'portrait', key: pid, src: PORTRAIT_FILES[pid] });
-      });
-      Object.keys(EXTRA_PORTRAIT_FILES).forEach(function (epid) {
-        if (!seenPortrait[epid]) queue.push({ kind: 'portrait', key: epid, src: EXTRA_PORTRAIT_FILES[epid] });
-      });
-      if (this.MANIFEST && this.MANIFEST.archetypes) {
-        Object.keys(this.MANIFEST.archetypes).forEach(function (ak) {
-          var ap = self.MANIFEST.archetypes[ak];
-          if (ap) queue.push({ kind: 'archetype', key: ak, src: ap });
-        });
-      }
-
-      // 未落盘的 pendingPortraits 不在启动时盲探（消除 404 控制台报错），标记为 null 供降级与审计
-      for (var pi = 0; pi < PENDING_PORTRAIT_IDS.length; pi++) {
-        var ppid = PENDING_PORTRAIT_IDS[pi];
-        if (!(ppid in self.portraits)) self.portraits[ppid] = null;
-      }
-
+      self._preloadStats.totalQueued += queue.length;
       if (queue.length === 0) {
-        if (onDone) onDone(0);
-        return;
+        if (onDone) onDone(self.loadedCount);
+        return 0;
       }
-
       var remaining = queue.length;
       function finishOne() {
         remaining--;
@@ -978,13 +936,12 @@
           if (onDone) onDone(self.loadedCount);
         }
       }
-
       function loadItem(item) {
         if (typeof Image === 'undefined') {
           if (item.kind === 'portrait') {
             self.portraits[item.key] = null;
             self.failedCount++;
-          } else if (item.kind === 'battle') {
+          } else if (item.kind === 'battle' || item.kind === 'archetype') {
             optionalCache[item.src] = { status: 'missing', img: null };
           } else {
             self.backgrounds[item.key] = null;
@@ -1018,40 +975,156 @@
         img.onerror = function () {
           if (item.kind === 'portrait') {
             self.portraits[item.key] = null;
-            self.failedCount++;
             var ecbs = loadingPortraits[item.key] || [];
             delete loadingPortraits[item.key];
-            for (var c2 = 0; c2 < ecbs.length; c2++) ecbs[c2](false);
+            for (var c = 0; c < ecbs.length; c++) ecbs[c](false);
           } else if (item.kind === 'battle' || item.kind === 'archetype') {
-            optionalCache[item.src] = { status: 'missing', img: img };
+            optionalCache[item.src] = { status: 'missing', img: null };
           } else {
             self.backgrounds[item.key] = null;
           }
+          self.failedCount++;
           self._assetRevision++;
           finishOne();
         };
         img.src = withVersion(item.src);
       }
-
-      // 第 1 批仅立即启动 title_main，其余每批 4 张异步调度
+      // 第 1 项优先立即启动（首屏 title_main 优先），其余每批 4 项异步分批调度
       var idx = 0;
       loadItem(queue[idx++]);
-
       function scheduleNextBatch() {
         if (idx >= queue.length) return;
         var batchEnd = Math.min(queue.length, idx + 4);
-        while (idx < batchEnd) {
-          loadItem(queue[idx++]);
-        }
+        while (idx < batchEnd) loadItem(queue[idx++]);
         if (idx < queue.length && typeof setTimeout === 'function') {
           setTimeout(scheduleNextBatch, 16);
         }
       }
-
       if (idx < queue.length) {
         if (typeof setTimeout === 'function') setTimeout(scheduleNextBatch, 16);
         else scheduleNextBatch();
       }
+      return queue.length;
+    },
+
+    // 按章节收集待预热资产（每章只包含该章新登场背景、核心战将双帧与肖像）
+    _getChapterWarmupItems: function (chIdx) {
+      var items = [];
+      var ch = Math.max(0, Math.min(9, parseInt(chIdx, 10) || 0));
+      var CHAPTER_BG_MAP = {
+        0: ['title_main', 'battle_plain', 'battle_forest', 'battle_cave', 'battle_siege'],
+        1: ['battle_hulao', 'battle_mountain'],
+        2: ['battle_siege', 'battle_plain'],
+        3: ['battle_guandu', 'battle_forest'],
+        4: ['battle_chibi', 'battle_changban', 'battle_water'],
+        5: ['battle_mountain', 'battle_siege'],
+        6: ['battle_yiling', 'battle_mountain'],
+        7: ['battle_wuzhang', 'battle_mountain'],
+        8: ['battle_siege', 'ending_shuhan'],
+        9: ['battle_water', 'ending_shuhan'],
+      };
+      var CHAPTER_HERO_MAP = {
+        0: ['liubei', 'guanyu', 'zhangfei', 'jianyon', 'zhangjiao', 'zhangbao', 'zhangliang', 'chengyuanzhi', 'dengmao', 'shanzei', 'huangjin', 'huangjin_archer', 'guanbing'],
+        1: ['huaxiong', 'lvbu', 'dongzhuo', 'xiliang', 'lijue', 'guosi', 'liangbu', 'sunjian', 'caocao'],
+        2: ['caoren', 'zhangliao', 'chengong', 'gaoshun', 'xuzubing', 'bingzhou', 'zangba'],
+        3: ['yuanshao', 'yanliang', 'wenchou', 'zhanghe', 'hebei', 'zhaoyun', 'guojia', 'xiahoudun', 'lidian'],
+        4: ['zhugeliang', 'zhouyu', 'sunce', 'ganning', 'taishici', 'caimao', 'weishui', 'jingshui', 'jingnu', 'shuijun', 'hubao'],
+        5: ['pangtong', 'huangzhong', 'machao', 'weiyan', 'zhangren', 'wuyi', 'huangquan', 'shubu', 'shunu', 'shuqi'],
+        6: ['xiahouyuan', 'xuchu', 'caohong', 'yujin', 'wenpin', 'wangping', 'luxun', 'lumeng', 'chengpu', 'huanggai'],
+        7: ['simayi', 'caozhen', 'guohuai', 'jiangwei', 'wangshuang', 'yangyi', 'jiangwan', 'weibu', 'weiqi', 'weinu'],
+        8: ['dengai', 'zhonghui', 'simazhao', 'jiaxu', 'jinbing', 'jinqi'],
+        9: ['simayan', 'duyu', 'lukang', 'jinshui'],
+      };
+      var bgs = CHAPTER_BG_MAP[ch] || [];
+      for (var bi = 0; bi < bgs.length; bi++) {
+        var bk = bgs[bi];
+        var bsrc = BG_FILES[bk] || EXTRA_BG_FILES[bk];
+        if (bsrc) items.push({ kind: 'bg', key: bk, src: bsrc });
+      }
+      var heroes = CHAPTER_HERO_MAP[ch] || [];
+      for (var hi = 0; hi < heroes.length; hi++) {
+        var hid = heroes[hi];
+        var psrc = PORTRAIT_FILES[hid] || EXTRA_PORTRAIT_FILES[hid];
+        if (psrc) items.push({ kind: 'portrait', key: hid, src: psrc });
+        var b2k = hid + '_2f';
+        var b2src = CORE_BATTLE_FILES[hid] || CORE_BATTLE_FILES[b2k] || ENEMY_BATTLE_FILES[hid] || ENEMY_BATTLE_FILES[b2k] || EXTRA_BATTLE_FILES[b2k];
+        if (b2src) items.push({ kind: 'battle', key: b2k, src: b2src });
+      }
+      return items;
+    },
+
+    // 提前 1 章后台静默预热（当前章 + 下一章）
+    warmupForChapter: function (chapterIdx, onDone) {
+      var ch = Math.max(0, Math.min(9, parseInt(chapterIdx, 10) || 0));
+      var targets = [ch];
+      if (ch + 1 <= 9) targets.push(ch + 1);
+      var batch = [];
+      for (var ti = 0; ti < targets.length; ti++) {
+        var tc = targets[ti];
+        if (this._preloadStats.warmedChapters[tc]) continue;
+        this._preloadStats.warmedChapters[tc] = true;
+        var list = this._getChapterWarmupItems(tc);
+        for (var li = 0; li < list.length; li++) batch.push(list[li]);
+      }
+      return this._enqueueAssets(batch, onDone);
+    },
+
+    // 非阻塞分阶段预加载：默认首屏仅加载标题 + Ch0/Ch1（约 60 项，避免 390 资产一次性阻塞首屏），
+    // 其余按 chapterIdx 提前 1 章后台静默预热；传 { full: true } 可强制全量预加载
+    preloadAll: function (onDone, opts) {
+      var isFull = !!(opts && opts.full);
+      if (this._started && !isFull) {
+        if (onDone) onDone(this.loadedCount);
+        return;
+      }
+      this._started = true;
+      var self = this;
+
+      for (var pi = 0; pi < PENDING_PORTRAIT_IDS.length; pi++) {
+        var ppid = PENDING_PORTRAIT_IDS[pi];
+        if (!(ppid in self.portraits)) self.portraits[ppid] = null;
+      }
+
+      if (!isFull) {
+        var stage0 = [];
+        if (BG_FILES.title_main) stage0.push({ kind: 'bg', key: 'title_main', src: BG_FILES.title_main });
+        Object.keys(CORE_BATTLE_FILES).forEach(function (bk) {
+          stage0.push({ kind: 'battle', key: bk, src: CORE_BATTLE_FILES[bk] });
+        });
+        CORE_PORTRAIT_ORDER.forEach(function (pid) {
+          if (PORTRAIT_FILES[pid]) stage0.push({ kind: 'portrait', key: pid, src: PORTRAIT_FILES[pid] });
+        });
+        var ch0Items = this._getChapterWarmupItems(0);
+        var ch1Items = this._getChapterWarmupItems(1);
+        this._preloadStats.warmedChapters[0] = true;
+        this._preloadStats.warmedChapters[1] = true;
+        var initialBatch = stage0.concat(ch0Items, ch1Items);
+        this._preloadStats.mode = 'staged';
+        this._preloadStats.initialCount = this._enqueueAssets(initialBatch, onDone);
+        return;
+      }
+
+      var fullQueue = [];
+      var seenPortrait = {};
+      if (BG_FILES.title_main) fullQueue.push({ kind: 'bg', key: 'title_main', src: BG_FILES.title_main });
+      Object.keys(CORE_BATTLE_FILES).forEach(function (bk) { fullQueue.push({ kind: 'battle', key: bk, src: CORE_BATTLE_FILES[bk] }); });
+      CORE_PORTRAIT_ORDER.forEach(function (pid) {
+        if (PORTRAIT_FILES[pid]) { seenPortrait[pid] = true; fullQueue.push({ kind: 'portrait', key: pid, src: PORTRAIT_FILES[pid] }); }
+      });
+      Object.keys(ENEMY_BATTLE_FILES).forEach(function (ebk) { fullQueue.push({ kind: 'battle', key: ebk, src: ENEMY_BATTLE_FILES[ebk] }); });
+      Object.keys(EXTRA_BATTLE_FILES).forEach(function (xbk) { fullQueue.push({ kind: 'battle', key: xbk, src: EXTRA_BATTLE_FILES[xbk] }); });
+      Object.keys(BG_FILES).forEach(function (bk) { if (bk !== 'title_main') fullQueue.push({ kind: 'bg', key: bk, src: BG_FILES[bk] }); });
+      Object.keys(EXTRA_BG_FILES).forEach(function (ebk) { fullQueue.push({ kind: 'bg', key: ebk, src: EXTRA_BG_FILES[ebk] }); });
+      Object.keys(PORTRAIT_FILES).forEach(function (pid) { if (!seenPortrait[pid]) fullQueue.push({ kind: 'portrait', key: pid, src: PORTRAIT_FILES[pid] }); });
+      Object.keys(EXTRA_PORTRAIT_FILES).forEach(function (epid) { if (!seenPortrait[epid]) fullQueue.push({ kind: 'portrait', key: epid, src: EXTRA_PORTRAIT_FILES[epid] }); });
+      if (this.MANIFEST && this.MANIFEST.archetypes) {
+        Object.keys(this.MANIFEST.archetypes).forEach(function (ak) {
+          var ap = self.MANIFEST.archetypes[ak];
+          if (ap) fullQueue.push({ kind: 'archetype', key: ak, src: ap });
+        });
+      }
+      this._preloadStats.mode = 'full';
+      this._enqueueAssets(fullQueue, onDone);
     },
 
     getBackground: function (key) {
