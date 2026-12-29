@@ -318,7 +318,7 @@
           if (!self._firstPaintDone) {
             self.showFallbackEntry('启动耗时较长，可点击直接进入游戏');
           }
-        }, 1800);
+        }, 5000);
       } else if (TSG.Assets && TSG.Assets.preloadAll) {
         TSG.Assets.preloadAll(function () {
           if (TSG.CharArtLoader && TSG.CharArtLoader.preloadCore6) {
@@ -1078,8 +1078,8 @@
 
       if (this.scene === 'routeSelect') {
         var rBoxes = [
-          { x: 110, y: 190, w: 340, h: 270, idx: 0 },
-          { x: 510, y: 190, w: 340, h: 270, idx: 1 },
+          { x: 86,  y: 228, w: 380, h: 242, idx: 0 },
+          { x: 494, y: 228, w: 380, h: 242, idx: 1 },
         ];
         for (var rbi = 0; rbi < rBoxes.length; rbi++) {
           var rb = rBoxes[rbi];
@@ -1588,7 +1588,9 @@
       if (TSG.PrologueCh0) TSG.PrologueCh0.active = false;
       if (this.state) this.state.prologueCompleted = true;
       if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_seal');
-      this.showChapterCard(TSG.CHAPTERS[0], null);
+      // 消除开局多余章卡闪跳：直接平滑进入桃园村正式开局
+      this._exitingChapterCard = false;
+      this._exitChapterCard();
     },
 
     _exitChapterCard: function () {
@@ -2972,29 +2974,69 @@
         }
         ren.drawText(ctx, (this.lastInputSource === 'touch' || (TSG.Touch && TSG.Touch.enabled)) ? '点选开始 · 顶栏设置 · 横屏视野更佳' : '↑↓ 选择   Enter / Z 确认   O 设置   M 静音', W / 2, Math.min(H - 22, titleMenuY + titleMenuH + 18), '#E6DEC8', 14, 'center');
       } else if (this.scene === 'routeSelect') {
-        ctx.fillStyle = '#0E0D0C';
+        ctx.fillStyle = '#12151D';
         ctx.fillRect(0, 0, W, H);
-        ren.drawText(ctx, '选 择 征 程 路 线', W / 2, 76, '#C8A252', 28, 'center', true);
-        ren.drawText(ctx, '路线决定武将宿命、归隐年岁与终局分流', W / 2, 118, '#A89F8D', 14, 'center');
+        ren.drawText(ctx, '选 择 征 程 路 线', W / 2, 42, '#EAE0CA', 26, 'center', true);
+        ren.drawText(ctx, '共同历经汉末风云，于关键历史节点分叉命运走向', W / 2, 74, '#A8A293', 13, 'center');
+
+        // 正史 / IF 双线分叉示意图（184 桃园 → 208 赤壁 → 234 五丈原分歧点 → 上支正史线 / 下支 IF 幻想线）
+        var dX = 86, dY = 98, dW = W - 172, dH = 114;
+        ren.drawBox(ctx, dX, dY, dW, dH);
+        var midY = dY + 58;
+        var histY = dY + 32, ifY = dY + 84;
+        var nodes = [
+          { x: dX + 68,  y: midY, label: '184 桃园' },
+          { x: dX + 190, y: midY, label: '208 赤壁' },
+          { x: dX + 318, y: midY, label: '228 祁山' },
+          { x: dX + 448, y: midY, label: '234 五丈原' },
+        ];
+        // 共同主干线
+        ctx.fillStyle = '#8F8672';
+        ctx.fillRect(nodes[0].x, midY - 1, nodes[3].x - nodes[0].x, 2);
+        // 分叉支线：上支正史、下支 IF
+        var hCol = this.routeSelectIdx === 0 ? '#7EC4A8' : '#4E5866';
+        var fCol = this.routeSelectIdx === 1 ? '#E09A6C' : '#4E5866';
+        ctx.fillStyle = hCol;
+        ctx.fillRect(nodes[3].x, histY, 2, midY - histY);
+        ctx.fillRect(nodes[3].x, histY, 260, 2);
+        ctx.fillStyle = fCol;
+        ctx.fillRect(nodes[3].x, midY, 2, ifY - midY);
+        ctx.fillRect(nodes[3].x, ifY, 260, 2);
+        // 共同节点
+        for (var ni = 0; ni < nodes.length; ni++) {
+          var nd = nodes[ni];
+          ctx.fillStyle = ni === 3 ? '#E8D7A8' : '#D8CEB8';
+          ctx.fillRect(nd.x - 4, nd.y - 4, 8, 8);
+          ren.drawText(ctx, nd.label, nd.x, nd.y + 12, '#CFC7B4', 11, 'center', ni === 3);
+        }
+        // 上支正史终点节点
+        ctx.fillStyle = hCol;
+        ctx.fillRect(nodes[3].x + 128, histY - 4, 8, 8);
+        ctx.fillRect(nodes[3].x + 256, histY - 4, 8, 8);
+        ren.drawText(ctx, '按史退场', nodes[3].x + 132, histY - 18, hCol, 11, 'center', this.routeSelectIdx === 0);
+        ren.drawText(ctx, '正史 · 季汉长歌', nodes[3].x + 260, histY - 18, hCol, 11, 'center', this.routeSelectIdx === 0);
+        // 下支 IF 终点节点
+        ctx.fillStyle = fCol;
+        ctx.fillRect(nodes[3].x + 128, ifY - 4, 8, 8);
+        ctx.fillRect(nodes[3].x + 256, ifY - 4, 8, 8);
+        ren.drawText(ctx, '丞相生还', nodes[3].x + 132, ifY + 10, fCol, 11, 'center', this.routeSelectIdx === 1);
+        ren.drawText(ctx, 'IF · 光复长安 / 伐吴', nodes[3].x + 260, ifY + 10, fCol, 11, 'center', this.routeSelectIdx === 1);
+
         var rCards = [
-          { x: 110, y: 190, w: 340, h: 270, title: '正史线 · 季汉长歌', tag: '推荐史实体验', lines: ['严格遵循《三国志》生卒年', '名将按史退场，70 岁归隐山林', '关张 Ch6 后镇守二线，体验悲壮北伐', '终局按历史走向与四项指标结算'] },
-          { x: 510, y: 190, w: 340, h: 270, title: '幻想 / IF 线 · 九州逆命', tag: '改写遗憾分支', lines: ['放宽非正常横死，归隐延缓至 78 岁', '五丈原可达成丞相生还与八卦延续', '直通光复长安盛世结局', '通关后解锁「太康元年·晋军伐吴」'] },
+          { x: 86,  y: 228, w: 380, h: 242, title: '正史线 · 季汉长歌', tag: '推荐史实体验', lines: ['严格遵循《三国志》生卒年', '名将按史退场，70 岁归隐山林', '关张 Ch6 后镇守二线，体验悲壮北伐', '终局按历史走向与四项指标结算'] },
+          { x: 494, y: 228, w: 380, h: 242, title: '幻想 / IF 线 · 九州逆命', tag: '改写遗憾分支', lines: ['放宽非正常横死，归隐延缓至 78 岁', '五丈原可达成丞相生还与八卦延续', '直通光复长安盛世结局', '通关后解锁「太康元年·晋军伐吴」'] },
         ];
         for (var rci = 0; rci < rCards.length; rci++) {
           var rc = rCards[rci];
           var rSel = this.routeSelectIdx === rci;
-          ctx.fillStyle = rSel ? 'rgba(200, 162, 82, 0.14)' : 'rgba(20, 18, 16, 0.90)';
-          ctx.fillRect(rc.x, rc.y, rc.w, rc.h);
-          ctx.strokeStyle = rSel ? '#C8A252' : '#574329';
-          ctx.lineWidth = rSel ? 2 : 1;
-          ctx.strokeRect(rc.x + 0.5, rc.y + 0.5, rc.w - 1, rc.h - 1);
-          ren.drawText(ctx, (rSel ? '▶ ' : '') + rc.title, rc.x + rc.w / 2, rc.y + 24, rSel ? '#C8A252' : '#E6DEC8', 19, 'center', true);
-          ren.drawText(ctx, '［' + rc.tag + '］', rc.x + rc.w / 2, rc.y + 56, rci === 0 ? '#5A8F7B' : '#B83B2A', 13, 'center', true);
+          ren.drawBox(ctx, rc.x, rc.y, rc.w, rc.h, rSel ? '#EAE0CA' : '#6A655A');
+          ren.drawText(ctx, (rSel ? '▶ ' : '') + rc.title, rc.x + rc.w / 2, rc.y + 22, rSel ? '#F4ECD8' : '#BDB6A5', 18, 'center', true);
+          ren.drawText(ctx, '［' + rc.tag + '］', rc.x + rc.w / 2, rc.y + 52, rci === 0 ? '#7EC4A8' : '#E09A6C', 13, 'center', true);
           for (var rli = 0; rli < rc.lines.length; rli++) {
-            ren.drawText(ctx, '· ' + rc.lines[rli], rc.x + 26, rc.y + 100 + rli * 34, '#E6DEC8', 14, 'left', false);
+            ren.drawText(ctx, '· ' + rc.lines[rli], rc.x + 24, rc.y + 92 + rli * 32, '#E6DEC8', 13, 'left', false);
           }
         }
-        ren.drawText(ctx, '←/→ 切换路线   Enter / 点击 启程第 0 章序章   Esc 返回标题', W / 2, H - 62, '#A89F8D', 14, 'center');
+        ren.drawText(ctx, '←/→ 切换路线   Enter / 点击 启程   Esc 返回标题', W / 2, H - 36, '#A8A293', 13, 'center');
       } else if (this.scene === 'loadMenu') {
         ctx.fillStyle = '#14110d';
         ctx.fillRect(0, 0, W, H);

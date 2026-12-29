@@ -356,89 +356,66 @@
 
   TSG.Renderer = {
     drawBox: function (ctx, x, y, w, h, borderColor) {
-      // 古风汉简漆匣切角双框：像素台阶切角 + 墨漆阴影 + 双层檀木内底 + 古铜青金回纹角饰（零渐变纯像素）
-      var opts = (borderColor && typeof borderColor === 'object') ? borderColor : { borderColor: borderColor };
-      var border = opts.borderColor || opts.border || '#B8985A';
-      if (border === '#C8A252' || border === '#c8a252' || border === '#f59e0b' || border === '#e8a838') {
-        border = '#B8985A'; // 去刺眼橙感，收敛为沉稳古铜青金
-      }
-      var rx = Math.round(x);
-      var ry = Math.round(y);
-      var rw = Math.round(w);
-      var rh = Math.round(h);
-      if (rw <= 0 || rh <= 0) return;
-
-      var cut = (rw >= 64 && rh >= 32) ? 4 : (rw >= 28 && rh >= 20 ? 2 : 0);
-      var fillMain = opts.fill || '#181410';
-      var fillBand = opts.fill ? opts.fill : '#201A14';
-
-      ctx.save();
-      if (typeof opts.alpha === 'number') ctx.globalAlpha *= opts.alpha;
-
-      // 1. 墨漆立体投影（向右下方偏移 3px，建立游戏浮窗纵深感）
-      if (rw >= 36 && rh >= 24) {
-        ctx.fillStyle = 'rgba(4, 3, 2, 0.56)';
-        ctx.fillRect(rx + cut + 3, ry + 3, Math.max(0, rw - cut * 2), rh);
-        ctx.fillRect(rx + 3, ry + cut + 3, rw, Math.max(0, rh - cut * 2));
-      }
-
-      // 2. 切角八边形深墨外廓（#0B0907）
-      ctx.fillStyle = '#0B0907';
-      ctx.fillRect(rx + cut, ry, Math.max(0, rw - cut * 2), rh);
-      ctx.fillRect(rx, ry + cut, rw, Math.max(0, rh - cut * 2));
-      if (cut >= 4) {
-        ctx.fillRect(rx + 2, ry + 2, Math.max(0, rw - 4), Math.max(0, rh - 4));
-      }
-
-      // 3. 古檀木宣纸双阶内底（无渐变 API，用上半轻亮带营造古典漆匣光泽）
-      ctx.fillStyle = fillMain;
-      ctx.fillRect(rx + cut + 1, ry + 2, Math.max(0, rw - (cut + 1) * 2), Math.max(0, rh - 4));
-      ctx.fillRect(rx + 2, ry + cut + 1, Math.max(0, rw - 4), Math.max(0, rh - (cut + 1) * 2));
-      if (rh >= 36 && !opts.fill) {
-        ctx.fillStyle = fillBand;
-        ctx.fillRect(rx + cut + 2, ry + 3, Math.max(0, rw - (cut + 2) * 2), Math.min(18, Math.floor(rh * 0.28)));
-      }
-
-      // 4. 古铜青金切角外框 + 顶部/左侧暖玉高光线
-      ctx.fillStyle = border;
-      ctx.fillRect(rx + cut, ry + 1, Math.max(0, rw - cut * 2), 2);
-      ctx.fillRect(rx + cut, ry + rh - 3, Math.max(0, rw - cut * 2), 2);
-      ctx.fillRect(rx + 1, ry + cut, 2, Math.max(0, rh - cut * 2));
-      ctx.fillRect(rx + rw - 3, ry + cut, 2, Math.max(0, rh - cut * 2));
-      // 顶部 1px 暖玉高光
-      ctx.fillStyle = '#DFC68E';
-      ctx.fillRect(rx + cut + 2, ry + 1, Math.max(0, rw - cut * 2 - 4), 1);
-      // 切角斜阶像素连接点
-      if (cut >= 2) {
-        ctx.fillStyle = border;
-        ctx.fillRect(rx + 2, ry + 2, 2, 2);
-        ctx.fillRect(rx + rw - 4, ry + 2, 2, 2);
-        ctx.fillRect(rx + 2, ry + rh - 4, 2, 2);
-        ctx.fillRect(rx + rw - 4, ry + rh - 4, 2, 2);
-      }
-
-      // 5. 内嵌暗青铜回纹细线 + 四角铜钉角饰（大中框自动点缀）
-      if (rw >= 68 && rh >= 36) {
-        ctx.strokeStyle = 'rgba(184, 152, 90, 0.34)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(rx + 5.5, ry + 5.5, Math.max(0, rw - 11), Math.max(0, rh - 11));
-        // 四角古典云雷回纹 L 形铜角与铆钉
-        var corners = [
-          [rx + 4, ry + 4, 1, 1],
-          [rx + rw - 5, ry + 4, -1, 1],
-          [rx + 4, ry + rh - 5, 1, -1],
-          [rx + rw - 5, ry + rh - 5, -1, -1],
-        ];
-        for (var ci = 0; ci < 4; ci++) {
-          var cx = corners[ci][0], cy = corners[ci][1], dx = corners[ci][2], dy = corners[ci][3];
-          ctx.fillStyle = '#7F6538';
-          ctx.fillRect(dx > 0 ? cx : cx - 8, cy, 9, 1);
-          ctx.fillRect(cx, dy > 0 ? cy : cy - 8, 1, 9);
-          ctx.fillStyle = '#E8CF96';
-          ctx.fillRect(cx + (dx > 0 ? 2 : -3), cy + (dy > 0 ? 2 : -3), 2, 2);
+        x = Math.round(x);
+        y = Math.round(y);
+        w = Math.round(w);
+        h = Math.round(h);
+        if (w < 1 || h < 1) return;
+    
+        ctx.save();
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.shadowColor = 'transparent';
+    
+        const ink = '#090B10';
+        const ivory = '#D8CEB8';
+        const stone = '#7D7768';
+        const recess = '#0E1118';
+        const lacquer = '#141821';
+    
+        // 兼容旧调用参数，统一收敛旧版金色边框。
+        const accent = typeof borderColor === 'string' ? borderColor.toUpperCase() : '';
+        const light = ['#D8CEB8', '#8F8672', '#B8B6A6', '#A9B7C8'].includes(accent) ? accent : ivory;
+    
+        if (w < 7 || h < 7) {
+            ctx.fillStyle = lacquer;
+            ctx.fillRect(x, y, w, h);
+            ctx.restore();
+            return;
         }
-      }
-      ctx.restore();
+    
+        // 第一阶：墨线轮廓，四个角各留一个像素。
+        ctx.fillStyle = ink;
+        ctx.fillRect(x + 1, y, w - 2, h);
+        ctx.fillRect(x, y + 1, w, h - 2);
+    
+        // 第二阶：旧骨白受光面与灰石背光面。
+        ctx.fillStyle = stone;
+        ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+        ctx.fillStyle = light;
+        ctx.fillRect(x + 1, y + 1, w - 2, 1);
+        ctx.fillRect(x + 1, y + 2, 1, h - 4);
+    
+        // 第三阶：窗框内沿压暗一像素。
+        ctx.fillStyle = lacquer;
+        ctx.fillRect(x + 3, y + 3, w - 6, h - 6);
+        ctx.strokeStyle = recess;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + 2.5, y + 2.5, w - 5, h - 5);
+    
+        // 固定相位的稀疏点阵，仅在大窗口内出现。
+        if (w >= 80 && h >= 40) {
+            ctx.fillStyle = '#181D27';
+            for (let sy = y + 7, row = 0; sy < y + h - 4; sy += 8, row++) {
+                for (let sx = x + 7 + (row % 2) * 6; sx < x + w - 4; sx += 12) {
+                    ctx.fillRect(sx, sy, 1, 1);
+                }
+            }
+        }
+    
+        ctx.restore();
     },
 
     drawUnitShadow: function (ctx, x, y, rx, ry) {
@@ -1131,30 +1108,41 @@
       c.restore();
     },
     drawGoldFrame: function (ctx, x, y, w, h) {
-      var rx = Math.round(x), ry = Math.round(y), rw = Math.round(w), rh = Math.round(h);
-      ctx.save();
-      // 汉风双折回纹铜角 + 上下中轴铜扣
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(140, 109, 50, 0.72)';
-      ctx.strokeRect(rx + 5.5, ry + 5.5, Math.max(0, rw - 11), Math.max(0, rh - 11));
-      for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
-        const a = dx > 0 ? rx + 3 : rx + rw - 3, b = dy > 0 ? ry + 3 : ry + rh - 3;
-        ctx.fillStyle = '#DFC68E';
-        ctx.fillRect(a + (dx < 0 ? -13 : 0), b + (dy < 0 ? -2 : 0), 13, 2);
-        ctx.fillRect(a + (dx < 0 ? -2 : 0), b + (dy < 0 ? -13 : 0), 2, 13);
-        ctx.fillStyle = '#B83B2A';
-        ctx.fillRect(a + (dx < 0 ? -7 : 4), b + (dy < 0 ? -7 : 4), 3, 3);
-      }
-      if (rw >= 140) {
-        var mx = rx + Math.floor(rw / 2);
-        ctx.fillStyle = '#DFC68E';
-        ctx.fillRect(mx - 10, ry + 1, 20, 2);
-        ctx.fillRect(mx - 10, ry + rh - 3, 20, 2);
-        ctx.fillStyle = '#B83B2A';
-        ctx.fillRect(mx - 2, ry + 1, 4, 2);
-        ctx.fillRect(mx - 2, ry + rh - 3, 4, 2);
-      }
-      ctx.restore();
+        x = Math.round(x);
+        y = Math.round(y);
+        w = Math.round(w);
+        h = Math.round(h);
+        if (w < 7 || h < 7) return;
+    
+        ctx.save();
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.shadowColor = 'transparent';
+    
+        // 保留旧函数名，改为旧宣纸包边。框内完全透明，避免覆盖头像与地图。
+        ctx.fillStyle = '#090B10';
+        ctx.fillRect(x + 1, y, w - 2, 1);
+        ctx.fillRect(x + 1, y + h - 1, w - 2, 1);
+        ctx.fillRect(x, y + 1, 1, h - 2);
+        ctx.fillRect(x + w - 1, y + 1, 1, h - 2);
+    
+        ctx.fillStyle = '#D8CEB8';
+        ctx.fillRect(x + 1, y + 1, w - 2, 1);
+        ctx.fillRect(x + 1, y + 2, 1, h - 4);
+    
+        ctx.fillStyle = '#7D7768';
+        ctx.fillRect(x + 1, y + h - 2, w - 2, 1);
+        ctx.fillRect(x + w - 2, y + 2, 1, h - 4);
+    
+        ctx.fillStyle = '#0E1118';
+        ctx.fillRect(x + 2, y + 2, w - 4, 1);
+        ctx.fillRect(x + 2, y + h - 3, w - 4, 1);
+        ctx.fillRect(x + 2, y + 3, 1, h - 6);
+        ctx.fillRect(x + w - 3, y + 3, 1, h - 6);
+    
+        ctx.restore();
     },
 
     drawFittedText: function (ctx, text, x, y, width, color, size, bold) {
@@ -1170,21 +1158,79 @@
       this.drawText(ctx,label,x,y,color,size,'left',bold);
     },
 
-    dialogueFrame(ctx,x,y,w,h,speaker,portraitSize){
-      this.drawBox(ctx,x,y,w,h);
-      this.drawGoldFrame(ctx,x,y,w,h);
-      if(portraitSize){
-        const edge=portraitSize+10;
-        ctx.fillStyle='#362b1d';ctx.fillRect(x+13,y+15,edge,edge);
-        this.drawGoldFrame(ctx,x+13,y+15,edge,edge);
-      }
-      if(!speaker)return;
-      const left=x+(portraitSize?portraitSize+36:24),width=Math.min(w-180,Math.max(112,speaker.length*18+40));
-      ctx.fillStyle='#321e16';ctx.fillRect(left,y-19,width,36);
-      ctx.fillStyle='#b83b2a';ctx.fillRect(left+8,y-10,5,18);
-      this.drawGoldFrame(ctx,left,y-19,width,36);
-      this.drawFittedText(ctx,speaker,left+18,y-10,width-32,'#ffdc90',17,true);
+    dialogueFrame(ctx, x, y, w, h, speaker, portraitSize) {
+        x = Math.round(x);
+        y = Math.round(y);
+        w = Math.round(w);
+        h = Math.round(h);
+        if (w < 7 || h < 7) return;
+    
+        ctx.save();
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.shadowColor = 'transparent';
+        ctx.imageSmoothingEnabled = false;
+    
+        // 对话正文采用安静的靛青漆面，避免点阵干扰小字号汉字。
+        ctx.fillStyle = '#090B10';
+        ctx.fillRect(x + 1, y, w - 2, h);
+        ctx.fillRect(x, y + 1, w, h - 2);
+        ctx.fillStyle = '#7D7768';
+        ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+        ctx.fillStyle = '#D8CEB8';
+        ctx.fillRect(x + 1, y + 1, w - 2, 1);
+        ctx.fillRect(x + 1, y + 2, 1, h - 4);
+        ctx.fillStyle = '#0E1118';
+        ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+        ctx.fillStyle = '#1A1F2B';
+        ctx.fillRect(x + 3, y + 3, w - 6, h - 6);
+    
+        const portrait = Math.max(0, Math.round(Number(portraitSize) || 0));
+        const hasPortrait = portrait > 0 && w >= portrait + 48 && h >= portrait + 8;
+        const name = speaker == null ? '' : String(speaker).trim();
+        const textX = x + 8 + (hasPortrait ? portrait + 8 : 0);
+    
+        // 头像与正文之间仅保留一条细窄的压槽。
+        if (hasPortrait && h >= 24) {
+            const dividerX = x + portrait + 10;
+            ctx.fillStyle = '#0E1118';
+            ctx.fillRect(dividerX, y + 7, 1, h - 14);
+            ctx.fillStyle = '#343A46';
+            ctx.fillRect(dividerX + 1, y + 7, 1, h - 14);
+        }
+    
+        // 名牌骑在上沿，尽量将完整高度留给正文。
+        if (name && h >= 24 && x + w - textX >= 28) {
+            const fontSize = h >= 64 ? 14 : 12;
+            ctx.font = fontSize + 'px "SimSun", "Songti SC", "Noto Serif CJK SC", serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const plateH = fontSize + 8;
+            const plateW = Math.min(x + w - textX - 5, Math.max(38, Math.ceil(ctx.measureText(name).width) + 18));
+            const px = textX;
+            const py = Math.max(0, y - plateH + 6);
+    
+            ctx.fillStyle = '#090B10';
+            ctx.fillRect(px + 1, py, plateW - 2, plateH);
+            ctx.fillRect(px, py + 1, plateW, plateH - 2);
+            ctx.fillStyle = '#7D7768';
+            ctx.fillRect(px + 1, py + 1, plateW - 2, plateH - 2);
+            ctx.fillStyle = '#D8CEB8';
+            ctx.fillRect(px + 1, py + 1, plateW - 2, 1);
+            ctx.fillRect(px + 1, py + 2, 1, plateH - 4);
+            ctx.fillStyle = '#5A221C';
+            ctx.fillRect(px + 2, py + 2, plateW - 4, plateH - 4);
+            ctx.fillStyle = '#743129';
+            ctx.fillRect(px + 2, py + 2, plateW - 4, 1);
+            ctx.fillStyle = '#F4ECD8';
+            ctx.fillText(name, px + Math.floor(plateW / 2), py + Math.floor(plateH / 2), plateW - 10);
+        }
+    
+        ctx.restore();
     },
+
     pageArrow(ctx,x,y){
       const dy=TSG.Game?.state?.journey?.still?0:Math.round(3*Math.sin(Date.now()/210));
       ctx.save();
@@ -1215,16 +1261,51 @@
         var color = disabled ? '#93929a' : (i === selectedIdx ? C.gold : C.text);
         var zoneId = (opts.hitboxPrefix || 'menu') + '_' + i;
         var isHover = !!(TSG.UIHitbox && TSG.UIHitbox.hoverId === zoneId);
-        if (i === selectedIdx) {
-          ctx.fillStyle = opts.command||opts.gearItems ? '#4B281B' : 'rgba(184, 59, 42, 0.24)';
-          ctx.fillRect(ix - 4, iy - 2, colW - 4, lineH - 4);
-          ctx.fillStyle = '#B83B2A';
-          ctx.fillRect(ix - 4, iy - 2, 3, lineH - 4);
-          ctx.fillStyle = 'rgba(223, 198, 142, 0.35)';
-          ctx.fillRect(ix - 1, iy - 2, colW - 7, 1);
-        } else if (isHover) {
-          ctx.fillStyle = 'rgba(184, 152, 90, 0.11)';
-          ctx.fillRect(ix - 4, iy - 2, colW - 4, lineH - 4);
+        // 放在 drawMenu 每个菜单项的文字绘制之前。文字左侧建议预留至少 14px。
+        {
+            const selected = i === selectedIdx;
+            const hovered = Boolean(isHover);
+            const mx = Math.round(ix);
+            const my = Math.round(iy);
+            const mw = Math.max(0, Math.round(colW));
+            const mh = Math.max(0, Math.round(lineH));
+        
+            if ((selected || hovered) && mw >= 14 && mh >= 9) {
+                ctx.save();
+                ctx.globalAlpha = 1;
+                ctx.shadowBlur = 0;
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 0;
+                ctx.shadowColor = 'transparent';
+        
+                const inset = opts && opts.compact ? 0 : 1;
+                const top = my + inset;
+                const height = mh - inset * 2;
+                const cy = my + Math.floor(mh / 2);
+        
+                if (selected) {
+                    // 实色选区与两像素竖标，保持静止。
+                    ctx.fillStyle = '#253652';
+                    ctx.fillRect(mx, top, mw - 1, height);
+                    ctx.fillStyle = '#E8D7A8';
+                    ctx.fillRect(mx, top, 2, height);
+        
+                    // 经典掌机式 4×7 右指像素箭头。
+                    ctx.fillStyle = '#F4ECD8';
+                    ctx.fillRect(mx + 5, cy - 3, 1, 7);
+                    ctx.fillRect(mx + 6, cy - 2, 1, 5);
+                    ctx.fillRect(mx + 7, cy - 1, 1, 3);
+                    ctx.fillRect(mx + 8, cy, 1, 1);
+                } else {
+                    // 鼠标悬停弱于键盘选中，避免同时出现两个主光标。
+                    ctx.fillStyle = '#202B3D';
+                    ctx.fillRect(mx, top, mw - 1, height);
+                    ctx.fillStyle = '#788497';
+                    ctx.fillRect(mx, top + 1, 1, height - 2);
+                }
+        
+                ctx.restore();
+            }
         }
         if (opts.lacquer && i === selectedIdx) {
           const mid = iy + Math.floor(size/2);

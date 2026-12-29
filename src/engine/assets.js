@@ -869,6 +869,12 @@
         var eb = this.MANIFEST.enemyBattle;
         path = eb[key] || eb[normKey] || eb[normKey + '_2f'] || null;
       }
+      if (!path && category === 'battle' && EXTRA_BATTLE_FILES) {
+        path = EXTRA_BATTLE_FILES[key] || EXTRA_BATTLE_FILES[normKey] || EXTRA_BATTLE_FILES[normKey + '_2f'] || null;
+      }
+      if (!path && category === 'portraits' && EXTRA_PORTRAIT_FILES) {
+        path = EXTRA_PORTRAIT_FILES[key] || EXTRA_PORTRAIT_FILES[normKey] || null;
+      }
       if (!path || typeof Image === 'undefined') return null;
       var self = this;
       var entry = optionalCache[path];
@@ -908,7 +914,9 @@
         return true;
       }
       var self = this;
-      var src = (this.MANIFEST && this.MANIFEST.portraits && this.MANIFEST.portraits[normId]) || ('assets/portraits/' + normId + '.jpg');
+      var src = (this.MANIFEST && this.MANIFEST.portraits && this.MANIFEST.portraits[normId])
+        || (EXTRA_PORTRAIT_FILES && EXTRA_PORTRAIT_FILES[normId])
+        || ('assets/portraits/' + normId + '.jpg');
       loadingPortraits[normId] = onDone ? [onDone] : [];
       var img = new Image();
       img.onload = function () {
