@@ -9,25 +9,44 @@
   window.TSG = window.TSG || {};
 
   var HERO_6F_IDS = ['liubei', 'guanyu', 'zhangfei', 'zhaoyun', 'zhugeliang', 'caocao', 'lvbu', 'simayi'];
+  var TROOP_6F_IDS = [
+    'shanzei', 'huangjin', 'huangjin_archer', 'guanbing', 'xiliang', 'enemy_general', 'enemy_boss',
+    'jingbing', 'shuijun', 'hubao', 'jinbing',
+    'hebei', 'xuzubing', 'bingzhou', 'liangbu', 'weibu', 'weiqi', 'weinu', 'weishui',
+    'jingshui', 'jingnu', 'shubu', 'shunu', 'shuqi', 'jinqi', 'jinshui',
+  ];
+  var ALL_6F_IDS = HERO_6F_IDS.concat(TROOP_6F_IDS);
+  var ARCHETYPE_6F_FALLBACK = {
+    cav: 'xiliang',
+    arc: 'huangjin_archer',
+    nav: 'shuijun',
+    inf: 'guanbing',
+  };
   var STATE_INDEX = { idle: 0, attack: 1, hit: 2, cast: 3, down: 4, victory: 5 };
   var STATE_DURATION_MS = { idle: 520, attack: 260, hit: 240, cast: 380, down: 9999, victory: 600 };
 
   window.TSG.SpriteAnim6F = {
     HERO_IDS: HERO_6F_IDS,
+    TROOP_IDS: TROOP_6F_IDS,
+    ALL_IDS: ALL_6F_IDS,
+    ARCHETYPE_FALLBACK: ARCHETYPE_6F_FALLBACK,
     STATE_INDEX: STATE_INDEX,
     STATE_DURATION_MS: STATE_DURATION_MS,
     FRAME_W: 48,
     FRAME_H: 48,
     SHEET_W: 288,
     has6F: function (id) {
-      return HERO_6F_IDS.indexOf(id) >= 0;
+      return ALL_6F_IDS.indexOf(id) >= 0;
     },
-    getSheetPath: function (id) {
-      if (!this.has6F(id)) return null;
-      return 'assets/battle/' + id + '_6f.png';
+    getSheetPath: function (id, troopType) {
+      if (this.has6F(id)) return 'assets/battle/' + id + '_6f.png';
+      if (troopType && ARCHETYPE_6F_FALLBACK[troopType]) {
+        return 'assets/battle/' + ARCHETYPE_6F_FALLBACK[troopType] + '_6f.png';
+      }
+      return null;
     },
-    getFrameRect: function (id, stateName) {
-      if (this.has6F(id)) {
+    getFrameRect: function (id, stateName, troopType) {
+      if (this.has6F(id) || (troopType && ARCHETYPE_6F_FALLBACK[troopType])) {
         var idx = STATE_INDEX[stateName] != null ? STATE_INDEX[stateName] : 0;
         return { sx: idx * 48, sy: 0, sw: 48, sh: 48, is6F: true, nativeFacing: 'left' };
       }
