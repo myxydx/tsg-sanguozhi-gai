@@ -110,8 +110,8 @@ for(const mode of ['hd','synth']){
   a.audioMode=mode;
   for(const key of ['northSiege','chibi','finalBoss','weiCourt','wuCourt','town','ending_if','epilogue']){
     a.stopBGM();a.playBGM(key,true);
-    if(mode==='hd' && ['northSiege','epilogue'].includes(key)){
-      assert(a._hdCurrent.src.endsWith(key==='northSiege'?'bgm_boss.mp3':'bgm_ending_hist.mp3'));
+    if(mode==='hd' && ['northSiege','epilogue','town'].includes(key)){
+      assert(a._hdCurrent.src.endsWith(key==='northSiege'?'bgm_boss.mp3':(key==='town'?'bgm_town.wav':'bgm_ending_hist.mp3')));
     }else{
       assert(a.bgmTimer && !a._hdCurrent,key);
       assert.equal(a._synthPlaying,key);

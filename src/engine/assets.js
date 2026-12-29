@@ -116,6 +116,9 @@
     battle_dingjunshan: 'assets/bg/battle_dingjunshan.jpg',
     battle_jiange: 'assets/bg/battle_jiange.jpg',
     battle_baidi: 'assets/bg/battle_baidi.jpg',
+    cutscene_peach_oath: 'assets/bg/cutscene_peach_oath.jpg',
+    cutscene_chushibiao: 'assets/bg/cutscene_chushibiao.jpg',
+    cutscene_wuzhang_star: 'assets/bg/cutscene_wuzhang_star.jpg',
   };
 
   var CORE_BATTLE_FILES = {
