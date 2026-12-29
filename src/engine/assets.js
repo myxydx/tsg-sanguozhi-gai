@@ -202,6 +202,26 @@
     wangshuang_2f: 'assets/battle/wangshuang_2f.png',
   };
 
+  // GPT 美术补完 · 16 张扩展像素肖像（169×169 暗炭底，独立于既有 85 肖像契约，核心将领达成 100% 覆盖）
+  var EXTRA_PORTRAIT_FILES = {
+    yangyi: 'assets/portraits/yangyi.png',
+    jiangwan: 'assets/portraits/jiangwan.png',
+    wangping: 'assets/portraits/wangping.png',
+    gaoshun: 'assets/portraits/gaoshun.png',
+    guosi: 'assets/portraits/guosi.png',
+    lijue: 'assets/portraits/lijue.png',
+    jiaxu: 'assets/portraits/jiaxu.png',
+    zangba: 'assets/portraits/zangba.png',
+    lidian: 'assets/portraits/lidian.png',
+    wenpin: 'assets/portraits/wenpin.png',
+    yujin: 'assets/portraits/yujin.png',
+    wuyi: 'assets/portraits/wuyi.png',
+    huangquan: 'assets/portraits/huangquan.png',
+    caohong: 'assets/portraits/caohong.png',
+    caozhen: 'assets/portraits/caozhen.png',
+    wangshuang: 'assets/portraits/wangshuang.png',
+  };
+
   var CORE_PORTRAIT_ORDER = ['liubei', 'guanyu', 'zhangfei', 'zhaoyun', 'caocao', 'zhugeliang'];
 
   // Task 006 · canonical(snake_case) <-> legacy ID 别名映射，杜绝 liu_bei vs liubei 静默回退
@@ -887,6 +907,9 @@
       });
       Object.keys(PORTRAIT_FILES).forEach(function (pid) {
         if (!seenPortrait[pid]) queue.push({ kind: 'portrait', key: pid, src: PORTRAIT_FILES[pid] });
+      });
+      Object.keys(EXTRA_PORTRAIT_FILES).forEach(function (epid) {
+        if (!seenPortrait[epid]) queue.push({ kind: 'portrait', key: epid, src: EXTRA_PORTRAIT_FILES[epid] });
       });
       if (this.MANIFEST && this.MANIFEST.archetypes) {
         Object.keys(this.MANIFEST.archetypes).forEach(function (ak) {

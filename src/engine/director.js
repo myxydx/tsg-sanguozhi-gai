@@ -58,4 +58,20 @@
     hurt:    { frame: 0, dur: 0.22, offX: -8, offY: 1,  tint: '#B83B2A' },
     ko:      { frame: 0, dur: 0.40, offX: -6, offY: 6,  tint: '#4A4338' },
   };
+
+  // #37 · 战斗与营帐台词防重复池（记录近期使用，低频佳句不连刷）
+  var recentVoiceMap = {};
+  TSG.VoicePool = {
+    pick: function (heroId, kind) {
+      if (!heroId || !TSG.HERO_VOICE_LINES || !TSG.HERO_VOICE_LINES[heroId]) return '';
+      var line = TSG.HERO_VOICE_LINES[heroId][kind];
+      if (!line) return '';
+      var key = heroId + ':' + kind;
+      var now = Date.now();
+      if (recentVoiceMap[key] && (now - recentVoiceMap[key]) < 12000) return '';
+      recentVoiceMap[key] = now;
+      return line;
+    },
+    reset: function () { recentVoiceMap = {}; },
+  };
 })();

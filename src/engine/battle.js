@@ -1321,7 +1321,8 @@
         life: (this.PACING && this.PACING.floatLife) || 1.55,
         maxLife: (this.PACING && this.PACING.floatLife) || 1.55,
       });
-      if (list.length > 18) list.shift();
+      // S3 · 收拢战斗飘字总层数（同屏最多保留 10 条最新飘字，避免叠字遮挡精灵动作）
+      if (list.length > 10) list.shift();
     },
 
     triggerShake: function (mag, dur) {
@@ -2009,7 +2010,7 @@
           else if (res.matchup && res.matchup.code === 'dis') txt += '（被克）';
           if (res.bypassedFront) txt += '（奇袭后军！）';
           if (res.crit) {
-            var hvCrit = (TSG.HERO_VOICE_LINES && attacker && TSG.HERO_VOICE_LINES[attacker.id] && TSG.HERO_VOICE_LINES[attacker.id].crit) || '';
+            var hvCrit = (TSG.VoicePool && attacker) ? TSG.VoicePool.pick(attacker.id, 'crit') : ((TSG.HERO_VOICE_LINES && attacker && TSG.HERO_VOICE_LINES[attacker.id] && TSG.HERO_VOICE_LINES[attacker.id].crit) || '');
             txt = '会心一击！' + (hvCrit ? ('「' + hvCrit + '」') : '') + txt;
           }
           if (side === 'ally' && attacker.id === 'huangzhong' && res.crit) {

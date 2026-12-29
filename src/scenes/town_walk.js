@@ -918,6 +918,14 @@
               selfEqI.state.items = selfEqI.state.items || {};
               selfEqI.state.items[eqDef.rewardItem] = (selfEqI.state.items[eqDef.rewardItem] || 0) + 1;
             }
+            if (eqDef.chronicleNote && selfEqI.state.chronicle && Array.isArray(selfEqI.state.chronicle.entries)) {
+              selfEqI.state.chronicle.entries.push({
+                id: 'errand_' + eqDef.id,
+                title: '驿传 · ' + eqDef.title,
+                text: eqDef.chronicleNote,
+                honest: true,
+              });
+            }
             if (TSG.Audio) TSG.Audio.playSFX('treasure');
             var itName = (eqDef.rewardItem && TSG.ITEMS && TSG.ITEMS[eqDef.rewardItem]) ? (' + ' + TSG.ITEMS[eqDef.rewardItem].name) : '';
             if (TSG.Game && TSG.Game.toast) TSG.Game.toast('驿传已达【' + eqDef.title + '】！获赠 ' + (eqDef.rewardGold || 100) + 'G' + itName);
