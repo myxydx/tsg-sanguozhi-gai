@@ -580,15 +580,22 @@
     },
 
     transitionTo: function (fn, type, duration) {
+      this.padKeys = {};
+      if (this.heldKeys) {
+        this.heldKeys.up = false; this.heldKeys.down = false;
+        this.heldKeys.left = false; this.heldKeys.right = false;
+      }
+      if (TSG.Touch && typeof TSG.Touch.resetInputs === 'function') TSG.Touch.resetInputs();
       if (this.transition && !this.transition.switched && this.transition.fn) {
         this.transition.switched = true;
-        this.transition.fn();
+        try { this.transition.fn(); } catch (et0) { this._lastRuntimeError = String((et0 && et0.message) || et0); }
       }
       this.transition = {
         type: type || 'fade',
         progress: 0,
         duration: duration || (type === 'shutter' ? 0.56 : 0.36),
         switched: false,
+        startedAt: Date.now(),
         fn: fn || function () {},
         color: '#060810',
       };
@@ -643,16 +650,18 @@
       resetPad();
       window.addEventListener('blur',resetPad);
       window.addEventListener('resize',resetPad);
+      window.addEventListener('pointerup',resetPad);
+      window.addEventListener('pointercancel',resetPad);
       keys.querySelectorAll('button').forEach(function (button) {
         var action = button.dataset.action;
         function press() {
           game.setInputSource('touch');
-          TSG.Audio.unlock();
+          try { if (TSG.Audio && TSG.Audio.unlock) TSG.Audio.unlock(); } catch (_) {}
           game.handleKey(action);
         }
         button.addEventListener('pointerdown',function (event) {
           event.preventDefault();
-          button.setPointerCapture(event.pointerId);
+          try { if (button.setPointerCapture && event.pointerId !== undefined) button.setPointerCapture(event.pointerId); } catch (_) {}
           if (action in game.heldKeys) game.padKeys[action] = true;
           press();
         });
@@ -2846,9 +2855,16 @@
         this.transition.progress += dt / (this.transition.duration || 0.36);
         if (!this.transition.switched && this.transition.progress >= 0.5) {
           this.transition.switched = true;
-          if (this.transition.fn) this.transition.fn();
+          if (this.transition.fn) {
+            try { this.transition.fn(); } catch (et1) { this._lastRuntimeError = String((et1 && et1.message) || et1); }
+          }
         }
-        if (this.transition.progress >= 1) {
+        var timedOut = this.transition.startedAt && (Date.now() - this.transition.startedAt > 1800);
+        if (this.transition.progress >= 1 || timedOut) {
+          if (!this.transition.switched && this.transition.fn) {
+            this.transition.switched = true;
+            try { this.transition.fn(); } catch (et2) { this._lastRuntimeError = String((et2 && et2.message) || et2); }
+          }
           this.transition = null;
         }
         return;

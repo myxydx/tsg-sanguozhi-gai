@@ -123,6 +123,12 @@
           setTimeout(function () { self.updateOrientation(); }, 120);
         });
         window.addEventListener('blur', function () { self.resetInputs(); });
+        window.addEventListener('pointerup', function (ev) {
+          if (self._dragTouch && (ev.pointerId === undefined || self._dragTouch.id === ev.pointerId)) self._dragTouch = null;
+          if (self._dpadTouchId !== null && (ev.pointerId === undefined || self._dpadTouchId === ev.pointerId)) self._clearDpad();
+          if (ev.pointerId !== undefined && self._actionTouches[ev.pointerId]) delete self._actionTouches[ev.pointerId];
+        });
+        window.addEventListener('pointercancel', function () { self.resetInputs(); });
         if (window.visualViewport && window.visualViewport.addEventListener) {
           window.visualViewport.addEventListener('resize', function () { self.updateOrientation(); });
         }
@@ -440,7 +446,15 @@
             }
           }
 
-          // 4. 普通画面单指拖动/点击追踪
+          // 4. 普通画面单指拖动/点击追踪（移动端防孤儿 pointerup 死锁：超时或单指新触控自动覆写旧状态）
+          var nowTs = Date.now();
+          if (this._dragTouch !== null) {
+            var staleDrag = (nowTs - (this._dragTouch.ts || 0)) > 900;
+            var singleTouchReset = (!e || !e.touches || e.touches.length <= 1) && this._dpadTouchId === null && Object.keys(this._actionTouches).length === 0;
+            if (staleDrag || singleTouchReset) {
+              this._dragTouch = null;
+            }
+          }
           if (this._dragTouch === null) {
             this._dragTouch = {
               id: id,
@@ -448,6 +462,7 @@
               startY: pt.y,
               lastY: pt.y,
               moved: false,
+              ts: nowTs,
             };
             if (TSG.Game && !TSG.Game.transition && !TSG.Game.settingsOpen && TSG.UIHitbox && typeof TSG.UIHitbox.handleMove === 'function') {
               TSG.UIHitbox.handleMove(pt.x, pt.y);

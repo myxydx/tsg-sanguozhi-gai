@@ -91,6 +91,8 @@
     var quick = document.createElement('div');
     quick.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;';
     var buttons = [
+      ['🔓 测试全解锁', 'unlockall'],
+      ['⚔ 测张角战', 'boss zhangjiao'],
       ['一键秒杀敌方', 'kill'],
       ['+5级', '+5lv'],
       ['满血满SP', 'heal'],
@@ -195,8 +197,60 @@
       if (cmd === 'help' || cmd === '?') {
         res = {
           ok: true,
-          msg: '指令: kill/killall/秒杀 | lv <N> | goto <townId> | jump <chIdx|+1> | heal | gold <N> | recruit <id> | flag <k> [true/false] | cutscene <EV_01..EV_12>',
+          msg: '指令: unlockall(测试全解锁) | boss zhangjiao | kill/秒杀 | lv <N> | goto <townId> | jump <chIdx|+1> | heal | gold <N> | recruit <id> | flag <k> [true/false] | cutscene <EV_01..EV_12>',
         };
+      } else if (cmd === 'unlockall' || cmd === '测试全解锁') {
+        if (!st) res = { ok: false, msg: '请先开始或读取存档' };
+        else {
+          st.debugUnlockAll = true;
+          st.fastTravelUnlocked = true;
+          st.gold = Math.max(st.gold || 0, 50000);
+          st.visitedTowns = st.visitedTowns || {};
+          st.townOwners = st.townOwners || {};
+          var fac = st.factionId || 'shu';
+          Object.keys(TSG.TOWNS || {}).forEach(function (tid) {
+            st.visitedTowns[tid] = true;
+            if (!st.townOwners[tid]) st.townOwners[tid] = TSG.TOWNS[tid].defaultOwner || fac;
+          });
+          // 确保满编 5 人且达到阵型全解锁等级
+          var targetTestLv = Math.max(TSG.getTeamLevel ? TSG.getTeamLevel(st) : 1, 20);
+          st.teamLv = targetTestLv;
+          ['guanyu', 'zhangfei', 'zhaoyun', 'zhugeliang'].forEach(function (gid) {
+            var hasG = (st.party || []).concat(st.reserves || []).some(function (g) { return g && g.id === gid; });
+            if (!hasG && TSG.GENERALS && TSG.GENERALS[gid] && TSG.createGeneral) {
+              var ng = TSG.createGeneral(gid, targetTestLv);
+              if ((st.party || []).length < ((TSG.CONFIG && TSG.CONFIG.MAX_PARTY) || 5)) st.party.push(ng);
+              else { st.reserves = st.reserves || []; st.reserves.push(ng); }
+            }
+          });
+          if (typeof TSG.syncPartyToTeamLevel === 'function') TSG.syncPartyToTeamLevel(st);
+          (st.party || []).forEach(function (g) { if (g) { g.soldiers = g.maxSoldiers; g.wounded = false; } });
+          if (TSG.Roster && TSG.Roster.markStatus && TSG.RosterCatalog && TSG.RosterCatalog.getAllEntries) {
+            TSG.RosterCatalog.getAllEntries().forEach(function (e) { if (e && e.id) TSG.Roster.markStatus(st, e.id, 'met'); });
+          }
+          if (TSG.StoryState && TSG.StoryState.normalize) {
+            var ssU = TSG.StoryState.normalize(st.storyState);
+            ssU.setFlag('fastTravelUnlocked', true);
+            ssU.setFlag('recruited_guanyu', true);
+            ssU.setFlag('recruited_zhangfei', true);
+            st.storyState = ssU.toPlain();
+          }
+          res = { ok: true, msg: '已开启测试全解锁：驿站全通、全阵型开放、满编5将(Lv.' + targetTestLv + ')、全将录可见、黄金50000！' };
+        }
+      } else if (cmd === 'boss' && arg1 === 'zhangjiao') {
+        if (!st || !TSG.Battle || !TSG.createGeneral) res = { ok: false, msg: '请先开始游戏' };
+        else {
+          var gz = TSG.TOWNS && TSG.TOWNS.guangzong;
+          var foes = (gz && gz.garrison ? gz.garrison : [{ id: 'zhangjiao', lv: 4 }, { id: 'zhangbao', lv: 3 }, { id: 'zhangliang', lv: 3 }]).map(function (e) {
+            return TSG.createGeneral(e.id, e.lv);
+          });
+          DC.toggle(false);
+          TSG.Game.scene = 'battle';
+          TSG.Battle.start(st, foes, { isSiege: true, townId: 'guangzong', bgType: 'siege' }, function (won) {
+            if (TSG.WorldScene && TSG.WorldScene.enter) { TSG.Game.scene = 'world'; TSG.WorldScene.enter(st); }
+          });
+          res = { ok: true, msg: '已直达广宗·张角决战！' };
+        }
       } else if (cmd === 'kill' || cmd === 'killall' || cmd === '秒杀') {
         var B = TSG.Battle;
         if (!B || !B.active || !Array.isArray(B.enemies)) {

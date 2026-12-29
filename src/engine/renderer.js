@@ -358,63 +358,103 @@
     drawBox: function (ctx, x, y, w, h, borderColor) {
         x = Math.round(x);
         y = Math.round(y);
-        w = Math.round(w);
-        h = Math.round(h);
-        if (w < 1 || h < 1) return;
-    
+        w = Math.max(0, Math.round(w));
+        h = Math.max(0, Math.round(h));
         ctx.save();
         ctx.globalAlpha = 1;
         ctx.shadowBlur = 0;
         ctx.shadowOffsetX = 0;
         ctx.shadowOffsetY = 0;
         ctx.shadowColor = 'transparent';
-    
-        const ink = '#090B10';
-        const ivory = '#D8CEB8';
-        const stone = '#7D7768';
-        const recess = '#0E1118';
-        const lacquer = '#141821';
-    
-        // 兼容旧调用参数，统一收敛旧版金色边框。
-        const accent = typeof borderColor === 'string' ? borderColor.toUpperCase() : '';
-        const light = ['#D8CEB8', '#8F8672', '#B8B6A6', '#A9B7C8'].includes(accent) ? accent : ivory;
-    
-        if (w < 7 || h < 7) {
-            ctx.fillStyle = lacquer;
-            ctx.fillRect(x, y, w, h);
-            ctx.restore();
-            return;
-        }
-    
-        // 第一阶：墨线轮廓，四个角各留一个像素。
-        ctx.fillStyle = ink;
-        ctx.fillRect(x + 1, y, w - 2, h);
-        ctx.fillRect(x, y + 1, w, h - 2);
-    
-        // 第二阶：旧骨白受光面与灰石背光面。
-        ctx.fillStyle = stone;
-        ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
-        ctx.fillStyle = light;
-        ctx.fillRect(x + 1, y + 1, w - 2, 1);
-        ctx.fillRect(x + 1, y + 2, 1, h - 4);
-    
-        // 第三阶：窗框内沿压暗一像素。
-        ctx.fillStyle = lacquer;
-        ctx.fillRect(x + 3, y + 3, w - 6, h - 6);
-        ctx.strokeStyle = recess;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(x + 2.5, y + 2.5, w - 5, h - 5);
-    
-        // 固定相位的稀疏点阵，仅在大窗口内出现。
-        if (w >= 80 && h >= 40) {
-            ctx.fillStyle = '#181D27';
-            for (let sy = y + 7, row = 0; sy < y + h - 4; sy += 8, row++) {
-                for (let sx = x + 7 + (row % 2) * 6; sx < x + w - 4; sx += 12) {
-                    ctx.fillRect(sx, sy, 1, 1);
+        ctx.imageSmoothingEnabled = false;
+        const rect = (a, b, c, d, color) => {
+            if (c <= 0 || d <= 0) return;
+            ctx.fillStyle = color;
+            ctx.fillRect(x + a, y + b, c, d);
+        };
+        const small = w < 8 || h < 8;
+        if (small) {
+            rect(0, 0, w, h, '#1A1511');
+        } else {
+            // 漆木底板，四角留出阶梯形缺口。
+            rect(3, 0, w - 6, h, '#0D0A08');
+            rect(1, 1, w - 2, h - 2, '#0D0A08');
+            rect(0, 3, w, h - 6, '#0D0A08');
+            rect(3, 1, w - 6, 1, '#8E6D3B');
+            rect(1, 3, 1, h - 6, '#8E6D3B');
+            rect(3, h - 2, w - 6, 1, '#4A3720');
+            rect(w - 2, 3, 1, h - 6, '#4A3720');
+            rect(2, 2, w - 4, 1, '#C9A45C');
+            rect(2, 3, 1, h - 5, '#C9A45C');
+            rect(3, h - 3, w - 5, 1, '#76542C');
+            rect(w - 3, 3, 1, h - 6, '#76542C');
+            rect(4, 4, w - 8, h - 8, '#1A1511');
+            // 固定纹理相位，避免菜单重绘时木纹闪动。
+            for (let row = 8, n = 0; row < h - 5; row += 6, n++) {
+                rect(5, row, w - 10, 1, '#1F1914');
+                const offset = 7 + ((n * 17 + 9) % 43);
+                for (let col = offset; col < w - 6; col += 61) {
+                    rect(col, row, Math.min(11 + (n % 3) * 4, w - 5 - col), 1, '#241D16');
+                    if (row + 2 < h - 5) rect(col, row + 2, Math.min(5, w - 5 - col), 1, '#17120F');
                 }
             }
+            rect(4, 4, w - 8, 2, '#120E0B');
+            rect(4, h - 6, w - 8, 2, '#120E0B');
+            rect(4, 6, 1, h - 12, '#15100D');
+            rect(w - 5, 6, 1, h - 12, '#15100D');
+            if (h >= 18) {
+                rect(5, 6, w - 10, 1, '#211A13');
+                rect(5, h - 7, w - 10, 1, '#2A2017');
+            }
         }
-    
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = small ? 'rgba(0,0,0,0)' : '#2C2117';
+        if (ctx.setLineDash) ctx.setLineDash([]);
+        ctx.strokeRect(x + 3.5, y + 3.5, w - 7, h - 7);
+        if (w >= 48 && h >= 28) {
+            // 回纹包角，铜钉上缘受光，下缘压暗。
+            const corner = (right, bottom) => {
+                const p = (u, v, a, b, color) => rect(right ? w - u - a : u, bottom ? h - v - b : v, a, b, color);
+                p(2, 2, 12, 3, '#0D0A08');
+                p(2, 2, 3, 12, '#0D0A08');
+                p(3, 1, 10, 3, '#7A5B2E');
+                p(1, 3, 3, 10, '#7A5B2E');
+                p(2, 2, 6, 3, '#7A5B2E');
+                p(2, 2, 3, 6, '#7A5B2E');
+                p(3, 1, 9, 1, '#D4B26A');
+                p(1, 3, 1, 9, '#D4B26A');
+                p(2, 2, 3, 1, '#D4B26A');
+                p(2, 2, 1, 3, '#D4B26A');
+                p(5, 4, 4, 1, '#D4B26A');
+                p(4, 5, 1, 4, '#D4B26A');
+                p(8, 3, 1, 2, '#0D0A08');
+                p(3, 8, 2, 1, '#0D0A08');
+                p(11, 2, 2, 2, '#A47A3D');
+                p(2, 11, 2, 2, '#A47A3D');
+                p(12, 3, 1, 2, '#D4B26A');
+                p(3, 12, 2, 1, '#D4B26A');
+                p(4, 4, 4, 4, '#0D0A08');
+                p(5, 5, 2, 2, '#6E5228');
+                const rx = right ? w - 7 : 5;
+                const ry = bottom ? h - 7 : 5;
+                rect(rx, ry, 2, 1, '#E8CE8E');
+                rect(rx, ry + 1, 1, 1, '#B58A46');
+            };
+            corner(false, false);
+            corner(true, false);
+            corner(false, true);
+            corner(true, true);
+        }
+        if (w >= 160 && h >= 64) {
+            const mid = Math.floor(w / 2);
+            rect(mid - 7, 1, 14, 4, '#0D0A08');
+            rect(mid - 6, 1, 12, 3, '#C9A45C');
+            rect(mid - 5, 1, 10, 1, '#E8CE8E');
+            rect(mid - 4, 3, 8, 2, '#7A5B2E');
+            rect(mid - 2, 1, 4, 4, '#4A3720');
+            rect(mid - 1, 2, 2, 2, '#8F2E22');
+            rect(mid - 1, 2, 1, 1, '#CF6442');
+        }
         ctx.restore();
     },
 
@@ -1107,41 +1147,90 @@
       }
       c.restore();
     },
-    drawGoldFrame: function (ctx, x, y, w, h) {
+    drawGoldFrame: function (ctx, x, y, w, h, opts) {
         x = Math.round(x);
         y = Math.round(y);
         w = Math.round(w);
         h = Math.round(h);
         if (w < 7 || h < 7) return;
-    
+        opts = opts || {};
         ctx.save();
         ctx.globalAlpha = 1;
         ctx.shadowBlur = 0;
         ctx.shadowOffsetX = 0;
         ctx.shadowOffsetY = 0;
         ctx.shadowColor = 'transparent';
-    
-        // 保留旧函数名，改为旧宣纸包边。框内完全透明，避免覆盖头像与地图。
-        ctx.fillStyle = '#090B10';
-        ctx.fillRect(x + 1, y, w - 2, 1);
-        ctx.fillRect(x + 1, y + h - 1, w - 2, 1);
-        ctx.fillRect(x, y + 1, 1, h - 2);
-        ctx.fillRect(x + w - 1, y + 1, 1, h - 2);
-    
-        ctx.fillStyle = '#D8CEB8';
-        ctx.fillRect(x + 1, y + 1, w - 2, 1);
-        ctx.fillRect(x + 1, y + 2, 1, h - 4);
-    
-        ctx.fillStyle = '#7D7768';
-        ctx.fillRect(x + 1, y + h - 2, w - 2, 1);
-        ctx.fillRect(x + w - 2, y + 2, 1, h - 4);
-    
-        ctx.fillStyle = '#0E1118';
-        ctx.fillRect(x + 2, y + 2, w - 4, 1);
-        ctx.fillRect(x + 2, y + h - 3, w - 4, 1);
-        ctx.fillRect(x + 2, y + 3, 1, h - 6);
-        ctx.fillRect(x + w - 3, y + 3, 1, h - 6);
-    
+        ctx.imageSmoothingEnabled = false;
+        const rect = (a, b, c, d, color) => {
+            if (c <= 0 || d <= 0) return;
+            ctx.fillStyle = color;
+            ctx.fillRect(x + a, y + b, c, d);
+        };
+        const ink = '#0D0A08';
+        const gold = opts.dim ? '#A17D43' : '#C9A45C';
+        const light = opts.dim ? '#B99453' : '#D4B26A';
+        // 只绘包边，框内保留原有头像、地图和漆面。
+        rect(3, 0, w - 6, 1, ink);
+        rect(3, h - 1, w - 6, 1, ink);
+        rect(0, 3, 1, h - 6, ink);
+        rect(w - 1, 3, 1, h - 6, ink);
+        rect(2, 1, w - 4, 1, '#8E6D3B');
+        rect(1, 2, 1, h - 4, '#8E6D3B');
+        rect(2, h - 2, w - 4, 1, '#4A3720');
+        rect(w - 2, 2, 1, h - 4, '#4A3720');
+        rect(2, 2, w - 4, 1, gold);
+        rect(2, 3, 1, h - 5, gold);
+        rect(3, h - 3, w - 5, 1, '#896332');
+        rect(w - 3, 3, 1, h - 6, '#896332');
+        if (w >= 12 && h >= 12) {
+            rect(3, 3, w - 6, 1, '#2C2117');
+            rect(3, h - 4, w - 6, 1, '#2C2117');
+            rect(3, 4, 1, h - 8, '#2C2117');
+            rect(w - 4, 4, 1, h - 8, '#2C2117');
+        }
+        if (w >= 48 && h >= 28) {
+            for (let k = 0; k < 4; k++) {
+                const right = (k & 1) !== 0;
+                const bottom = (k & 2) !== 0;
+                const p = (u, v, a, b, color) => rect(right ? w - u - a : u, bottom ? h - v - b : v, a, b, color);
+                p(1, 1, 2, 2, ink);
+                p(2, 2, 13, 3, ink);
+                p(2, 2, 3, 13, ink);
+                p(3, 1, 11, 3, '#7A5B2E');
+                p(1, 3, 3, 11, '#7A5B2E');
+                p(2, 2, 6, 4, '#7A5B2E');
+                p(2, 2, 4, 6, '#7A5B2E');
+                p(3, 1, 10, 1, light);
+                p(1, 3, 1, 10, light);
+                p(2, 2, 4, 1, light);
+                p(2, 3, 1, 3, light);
+                p(6, 4, 4, 1, gold);
+                p(4, 6, 1, 4, gold);
+                p(9, 3, 1, 2, ink);
+                p(3, 9, 2, 1, ink);
+                p(12, 2, 2, 3, '#A47A3D');
+                p(2, 12, 3, 2, '#A47A3D');
+                p(13, 3, 1, 2, light);
+                p(3, 13, 2, 1, light);
+                p(4, 4, 4, 4, ink);
+                p(5, 5, 2, 2, '#6E5228');
+                const rx = right ? w - 7 : 5;
+                const ry = bottom ? h - 7 : 5;
+                rect(rx, ry, 2, 1, '#E8CE8E');
+                rect(rx, ry + 1, 1, 1, '#AD8341');
+            }
+        }
+        if (w >= 160 && h >= 64 && opts.clasp !== false) {
+            const mid = Math.floor(w / 2);
+            rect(mid - 10, 2, 20, 2, ink);
+            rect(mid - 8, 1, 16, 2, '#7A5B2E');
+            rect(mid - 6, 1, 12, 3, '#C9A45C');
+            rect(mid - 5, 1, 10, 1, '#E8CE8E');
+            rect(mid - 4, 4, 8, 1, '#7A5B2E');
+            rect(mid - 2, 1, 4, 4, '#4A3720');
+            rect(mid - 1, 2, 2, 2, '#8F2E22');
+            rect(mid - 1, 2, 1, 1, '#D46743');
+        }
         ctx.restore();
     },
 
@@ -1158,13 +1247,15 @@
       this.drawText(ctx,label,x,y,color,size,'left',bold);
     },
 
-    dialogueFrame(ctx, x, y, w, h, speaker, portraitSize) {
+    dialogueFrame: function (ctx, x, y, w, h, speaker) {
         x = Math.round(x);
         y = Math.round(y);
         w = Math.round(w);
         h = Math.round(h);
         if (w < 7 || h < 7) return;
-    
+        const portrait = Math.max(0, Math.round(Number(arguments[6]) || 0));
+        const hasPortrait = portrait > 0 && w >= portrait + 48 && h >= portrait + 8;
+        const name = speaker == null ? '' : String(speaker).trim();
         ctx.save();
         ctx.globalAlpha = 1;
         ctx.shadowBlur = 0;
@@ -1172,62 +1263,90 @@
         ctx.shadowOffsetY = 0;
         ctx.shadowColor = 'transparent';
         ctx.imageSmoothingEnabled = false;
-    
-        // 对话正文采用安静的靛青漆面，避免点阵干扰小字号汉字。
-        ctx.fillStyle = '#090B10';
-        ctx.fillRect(x + 1, y, w - 2, h);
-        ctx.fillRect(x, y + 1, w, h - 2);
-        ctx.fillStyle = '#7D7768';
-        ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
-        ctx.fillStyle = '#D8CEB8';
-        ctx.fillRect(x + 1, y + 1, w - 2, 1);
-        ctx.fillRect(x + 1, y + 2, 1, h - 4);
-        ctx.fillStyle = '#0E1118';
-        ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
-        ctx.fillStyle = '#1A1F2B';
-        ctx.fillRect(x + 3, y + 3, w - 6, h - 6);
-    
-        const portrait = Math.max(0, Math.round(Number(portraitSize) || 0));
-        const hasPortrait = portrait > 0 && w >= portrait + 48 && h >= portrait + 8;
-        const name = speaker == null ? '' : String(speaker).trim();
-        const textX = x + 8 + (hasPortrait ? portrait + 8 : 0);
-    
-        // 头像与正文之间仅保留一条细窄的压槽。
-        if (hasPortrait && h >= 24) {
-            const dividerX = x + portrait + 10;
-            ctx.fillStyle = '#0E1118';
-            ctx.fillRect(dividerX, y + 7, 1, h - 14);
-            ctx.fillStyle = '#343A46';
-            ctx.fillRect(dividerX + 1, y + 7, 1, h - 14);
+        const rect = (a, b, c, d, color) => {
+            if (c <= 0 || d <= 0) return;
+            ctx.fillStyle = color;
+            ctx.fillRect(a, b, c, d);
+        };
+        // 漆木横梁与暗绢底衬。
+        this.drawBox(ctx, x, y, w, h, '#C9A45C');
+        if (w >= 32 && h >= 24) {
+            rect(x + 5, y + 4, w - 10, 4, '#2A1F16');
+            rect(x + 5, y + h - 8, w - 10, 4, '#2A1F16');
+            rect(x + 8, y + 4, w - 16, 1, '#573B24');
+            rect(x + 8, y + 5, w - 16, 1, '#3A2A1C');
+            rect(x + 8, y + 7, w - 16, 1, '#120E0B');
+            rect(x + 8, y + h - 8, w - 16, 1, '#120E0B');
+            rect(x + 8, y + h - 6, w - 16, 1, '#49321F');
+            rect(x + 8, y + h - 5, w - 16, 1, '#654326');
+            for (let i = 17; i < w - 18; i += 37) {
+                rect(x + i, y + 5, Math.min(9, w - 13 - i), 1, '#50351F');
+                rect(x + i + 3, y + h - 6, Math.min(6, w - 16 - i), 1, '#382719');
+            }
+            this.drawGoldFrame(ctx, x, y, w, h, { clasp: false });
         }
-    
-        // 名牌骑在上沿，尽量将完整高度留给正文。
-        if (name && h >= 24 && x + w - textX >= 28) {
+        if (w >= 48 && h >= 28) {
+            for (let k = 0; k < 4; k++) {
+                const right = (k & 1) !== 0;
+                const bottom = (k & 2) !== 0;
+                const p = (u, v, a, b, color) => rect(x + (right ? w - u - a : u), y + (bottom ? h - v - b : v), a, b, color);
+                p(8, 3, 8, 4, '#4A3720');
+                p(8, 3, 7, 1, '#D4B26A');
+                p(8, 4, 6, 2, '#7A5B2E');
+                p(10, 4, 1, 3, '#0D0A08');
+                p(12, 4, 1, 2, '#C9A45C');
+                p(14, 5, 2, 2, '#8E6D3B');
+                p(15, 6, 1, 1, '#E8CE8E');
+            }
+        }
+        if (hasPortrait && h >= 28) {
+            const divider = x + portrait + 10;
+            rect(divider, y + 10, 1, h - 20, '#0D0A08');
+            rect(divider + 1, y + 10, 1, h - 20, '#493522');
+            rect(divider, y + 9, 2, 2, '#8E6D3B');
+            rect(divider, y + h - 11, 2, 2, '#8E6D3B');
+        }
+        const px = x + (hasPortrait ? portrait + 16 : 12);
+        const available = x + w - px - 10;
+        if (name && h >= 24 && available >= 36) {
             const fontSize = h >= 64 ? 14 : 12;
-            ctx.font = fontSize + 'px "SimSun", "Songti SC", "Noto Serif CJK SC", serif';
+            ctx.font = 'bold ' + fontSize + 'px "SimSun", "Songti SC", "Noto Serif CJK SC", serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            const plateH = fontSize + 8;
-            const plateW = Math.min(x + w - textX - 5, Math.max(38, Math.ceil(ctx.measureText(name).width) + 18));
-            const px = textX;
-            const py = Math.max(0, y - plateH + 6);
-    
-            ctx.fillStyle = '#090B10';
-            ctx.fillRect(px + 1, py, plateW - 2, plateH);
-            ctx.fillRect(px, py + 1, plateW, plateH - 2);
-            ctx.fillStyle = '#7D7768';
-            ctx.fillRect(px + 1, py + 1, plateW - 2, plateH - 2);
-            ctx.fillStyle = '#D8CEB8';
-            ctx.fillRect(px + 1, py + 1, plateW - 2, 1);
-            ctx.fillRect(px + 1, py + 2, 1, plateH - 4);
-            ctx.fillStyle = '#5A221C';
-            ctx.fillRect(px + 2, py + 2, plateW - 4, plateH - 4);
-            ctx.fillStyle = '#743129';
-            ctx.fillRect(px + 2, py + 2, plateW - 4, 1);
-            ctx.fillStyle = '#F4ECD8';
-            ctx.fillText(name, px + Math.floor(plateW / 2), py + Math.floor(plateH / 2), plateW - 10);
+            const plateH = fontSize + 10;
+            const plateW = Math.min(available, Math.max(54, Math.ceil(ctx.measureText(name).width) + 30));
+            const py = Math.max(0, y - plateH + 7);
+            const cy = py + Math.floor(plateH / 2);
+            // 名牌压住横梁，朱漆边缘保留两级铜色。
+            rect(px + 2, py + 2, plateW - 3, plateH, '#0D0A08');
+            rect(px + 2, py, plateW - 4, plateH, '#0D0A08');
+            rect(px, py + 2, plateW, plateH - 4, '#0D0A08');
+            rect(px + 2, py + 1, plateW - 4, plateH - 2, '#D4B26A');
+            rect(px + 1, py + 2, plateW - 2, plateH - 4, '#D4B26A');
+            rect(px + 3, py + 3, plateW - 6, plateH - 6, '#7C241B');
+            rect(px + 3, py + 3, plateW - 6, 1, '#AD4730');
+            rect(px + 3, py + 4, 1, plateH - 8, '#943324');
+            rect(px + 3, py + plateH - 5, plateW - 6, 2, '#541811');
+            rect(px + plateW - 4, py + 4, 1, plateH - 8, '#541811');
+            rect(px + 3, py + plateH - 2, plateW - 6, 1, '#8E6D3B');
+            rect(px + plateW - 2, py + 3, 1, plateH - 6, '#8E6D3B');
+            const sx = px + 7;
+            const sy = cy - 4;
+            rect(sx - 1, sy - 1, 10, 10, '#53150F');
+            rect(sx, sy, 8, 8, '#B83B2A');
+            rect(sx, sy, 8, 1, '#E58A58');
+            rect(sx, sy + 1, 1, 7, '#D86742');
+            rect(sx + 2, sy + 2, 4, 1, '#F0D58C');
+            rect(sx + 3, sy + 3, 1, 3, '#F0D58C');
+            rect(sx + 5, sy + 4, 1, 2, '#F0D58C');
+            rect(sx + 2, sy + 5, 2, 1, '#F0D58C');
+            const tx = px + 18 + Math.floor((plateW - 24) / 2);
+            const maxText = Math.max(1, plateW - 24);
+            ctx.fillStyle = '#3D100C';
+            ctx.fillText(name, tx + 1, cy + 1, maxText);
+            ctx.fillStyle = '#FFF0C8';
+            ctx.fillText(name, tx, cy, maxText);
         }
-    
         ctx.restore();
     },
 

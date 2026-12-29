@@ -34,6 +34,7 @@
       const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
       const {state:s,prevX,prevY}=(await new Response(stream).json())[route][id],town=T.TOWNS[id];
       if(!town||!s?.party?.length||s.townOwners[id]==='shu')throw Error('关卡快照无效');
+      s.fastTravelUnlocked=true;s.debugUnlockAll=true;
       G.state=s;G.scene='world';G.transition=null;
       T.SETTINGS.difficulty=s.difficulty;
       W.enter(s);W.prevX=prevX;W.prevY=prevY;W.pendingTown=town;W.confirmIdx=0;W.mode='siegeConfirm';

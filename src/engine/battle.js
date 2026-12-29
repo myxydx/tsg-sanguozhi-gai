@@ -397,6 +397,8 @@
       this.firstCasualty = null;
       this.turnNum = 1;
       this.triggeredEvents = {};
+      this.zhangjiaoAura = false;
+      this.peopleAidActive = false;
       this.introText = opts.introText || null;
 
       // 战场地形判定（与计策威力/命中联动）
@@ -1102,6 +1104,41 @@
         return '策略点 +' + gain + '！';
       }
 
+      if (this.townId === 'guangzong' && this.enemies.some(function (e) { return e.id === 'zhangjiao' && e.soldiers > 0; })) {
+        if (this.turnNum === 1 && mark('guangzong_zj_t1')) {
+          this.zhangjiaoAura = true;
+          this.triggerShake(7, 0.25);
+          this.showCutIn('zhangjiao', '张角', '黄天压阵', '苍天已死，黄天当立！凭尔等乡勇也敢撼动广宗？', 'yellow', '#C8A252', { allowQuote: true });
+          this.pushMsg('【强敌压境】张角挥动太平黄幡，黄巾死士结阵护主——正面强攻伤害大减！', 'command');
+          return;
+        } else if (this.turnNum === 2 && mark('guangzong_zj_t2')) {
+          this.zhangjiaoAura = false;
+          this.peopleAidActive = true;
+          var aidHeal = replenish(function (g) { return Math.max(90, Math.floor(g.maxSoldiers * 0.35)); });
+          var aidSp = recoverSP(20);
+          this.allyMorale = Math.min(100, (this.allyMorale || 50) + 25);
+          this.enemyMorale = Math.max(0, (this.enemyMorale || 50) - 22);
+          this.shieldTurns = Math.max(this.shieldTurns, 1);
+          this.triggerShake(8, 0.28);
+          if (TSG.Audio) TSG.Audio.playSFX('heal');
+          this.showCutIn('liubei', '广宗百姓', '万民驰援破黄幡', '刘使君素有仁名，乡亲们携粮举火，助义军破贼！', 'shu', '#5A8F7B', { allowQuote: true, replies: ['乡民 · 粮草汤药已送达阵前！', '义勇 · 动摇黄巾军心，趁势反攻！'] });
+          this.pushMsg('【百姓驰援】广宗乡民涌至阵后呐喊助威！张角「黄天压阵」告破，我军士气大振（全军攻+25%）！' + aidHeal + ' ' + aidSp, 'command');
+          return;
+        } else if (this.turnNum === 3 && this.peopleAidActive && mark('guangzong_zj_t3')) {
+          var aidSum = 0;
+          this.aliveEnemies().forEach(function (en) {
+            var ad = strike(en, 0.18);
+            aidSum += ad;
+            var ep = self.getEnemyPos(self.enemies.indexOf(en));
+            if (ad) self.spawnFloat(ep.x, ep.y - 26, '义民破阵 -' + ad, '#ff9c5a');
+          });
+          this.fx = { type: 'fire', chain: true, x: TSG.CONFIG.WIDTH - 240, y: lineCenter, progress: 0 };
+          this.triggerShake(8, 0.30);
+          if (TSG.Audio) TSG.Audio.playSFX('fire');
+          this.pushMsg('【义民合击】城外乡勇侧翼举火破阵，黄巾军共损兵 ' + aidSum + '！张角势穷，一举击溃！', 'command');
+          return;
+        }
+      }
       if (this.townId === 'sishui' && this.turnNum === 1 && has('guanyu') && mark('sishui_gy')) {
         var hx = this.enemies.find(function (e) { return e.id === 'huaxiong' && e.soldiers > 0; });
         if (hx) {
@@ -1677,6 +1714,13 @@
       // 动态天气修正（大雾物伤 -15%）
       var wObj = this.getWeatherObj();
       if (wObj.physMod && wObj.physMod !== 1.0) raw *= wObj.physMod;
+      // 张角广宗决战：首回合黄天压阵减伤 45%，第 2 回合百姓驰援破阵后我军攻 +25%
+      if (this.zhangjiaoAura && side === 'ally' && defender && defender.id === 'zhangjiao') {
+        raw *= 0.55;
+      }
+      if (this.peopleAidActive && side === 'ally') {
+        raw *= 1.25;
+      }
       // 司马炎：偶数回合「刚玺」物伤 -20%
       if (defender && defender.id === 'simayan' && this.turnNum % 2 === 0) {
         raw *= 0.80;
@@ -4289,6 +4333,11 @@
             return true;
           }
         }
+      }
+      // 移动端防卡死兜底：结算/消息/升级/败北阶段轻触任意位置均可继续推进
+      if (this.phase === 'message' || this.phase === 'victory' || this.phase === 'defeat' || this.phase === 'levelUp' || this.phase === 'prologueDefeat') {
+        this.handleKey('confirm');
+        return true;
       }
       return false;
     },
