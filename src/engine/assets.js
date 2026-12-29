@@ -165,6 +165,43 @@
     shanzei_2f: 'assets/battle/shanzei_2f.png',
   };
 
+  // GPT 美术补完 · 33 组扩展战斗双帧精灵（96×48 RGBA，统一面朝左，实现全库 76/76 100% 覆盖）
+  var EXTRA_BATTLE_FILES = {
+    zhangbao_2f: 'assets/battle/zhangbao_2f.png',
+    zhangliang_2f: 'assets/battle/zhangliang_2f.png',
+    yanliang_2f: 'assets/battle/yanliang_2f.png',
+    wenchou_2f: 'assets/battle/wenchou_2f.png',
+    xiliang_2f: 'assets/battle/xiliang_2f.png',
+    jingbing_2f: 'assets/battle/jingbing_2f.png',
+    shuijun_2f: 'assets/battle/shuijun_2f.png',
+    hubao_2f: 'assets/battle/hubao_2f.png',
+    jinbing_2f: 'assets/battle/jinbing_2f.png',
+    wangping_2f: 'assets/battle/wangping_2f.png',
+    jiaxu_2f: 'assets/battle/jiaxu_2f.png',
+    zhangren_2f: 'assets/battle/zhangren_2f.png',
+    sunjian_2f: 'assets/battle/sunjian_2f.png',
+    chengpu_2f: 'assets/battle/chengpu_2f.png',
+    huanggai_2f: 'assets/battle/huanggai_2f.png',
+    chengong_2f: 'assets/battle/chengong_2f.png',
+    duyu_2f: 'assets/battle/duyu_2f.png',
+    lukang_2f: 'assets/battle/lukang_2f.png',
+    caimao_2f: 'assets/battle/caimao_2f.png',
+    yangyi_2f: 'assets/battle/yangyi_2f.png',
+    jiangwan_2f: 'assets/battle/jiangwan_2f.png',
+    gaoshun_2f: 'assets/battle/gaoshun_2f.png',
+    guosi_2f: 'assets/battle/guosi_2f.png',
+    lijue_2f: 'assets/battle/lijue_2f.png',
+    zangba_2f: 'assets/battle/zangba_2f.png',
+    lidian_2f: 'assets/battle/lidian_2f.png',
+    wenpin_2f: 'assets/battle/wenpin_2f.png',
+    yujin_2f: 'assets/battle/yujin_2f.png',
+    wuyi_2f: 'assets/battle/wuyi_2f.png',
+    huangquan_2f: 'assets/battle/huangquan_2f.png',
+    caohong_2f: 'assets/battle/caohong_2f.png',
+    caozhen_2f: 'assets/battle/caozhen_2f.png',
+    wangshuang_2f: 'assets/battle/wangshuang_2f.png',
+  };
+
   var CORE_PORTRAIT_ORDER = ['liubei', 'guanyu', 'zhangfei', 'zhaoyun', 'caocao', 'zhugeliang'];
 
   // Task 006 · canonical(snake_case) <-> legacy ID 别名映射，杜绝 liu_bei vs liubei 静默回退
@@ -298,6 +335,14 @@
   // TASK-27.2 · 声明式战斗双帧精灵原始朝向表（按 43 张实图逐张核验：'right' 原图朝右 / 'left' 原图朝左）
   // 战斗渲染层统一按「我方朝右、敌方朝左」计算水平翻转，根治敌我背对 Bug
   var SPRITE_NATIVE_FACING = {
+    zhangbao: 'left', zhangliang: 'left', yanliang: 'left', wenchou: 'left',
+    xiliang: 'left', jingbing: 'left', shuijun: 'left', hubao: 'left',
+    jinbing: 'left', wangping: 'left', jiaxu: 'left', zhangren: 'left',
+    sunjian: 'left', chengpu: 'left', huanggai: 'left', chengong: 'left',
+    duyu: 'left', lukang: 'left', caimao: 'left', yangyi: 'left',
+    jiangwan: 'left', gaoshun: 'left', guosi: 'left', lijue: 'left',
+    zangba: 'left', lidian: 'left', wenpin: 'left', yujin: 'left',
+    wuyi: 'left', huangquan: 'left', caohong: 'left', caozhen: 'left', wangshuang: 'left',
     // 通用敌军与小兵双帧精灵（实图均朝右，作为敌军时自动水平翻转朝左）
     shanzei: 'right', shanzei_2f: 'right',
     huangjin: 'right', huangjin_2f: 'right',
@@ -830,6 +875,9 @@
       });
       Object.keys(ENEMY_BATTLE_FILES).forEach(function (ebk) {
         queue.push({ kind: 'battle', key: ebk, src: ENEMY_BATTLE_FILES[ebk] });
+      });
+      Object.keys(EXTRA_BATTLE_FILES).forEach(function (xbk) {
+        queue.push({ kind: 'battle', key: xbk, src: EXTRA_BATTLE_FILES[xbk] });
       });
       Object.keys(BG_FILES).forEach(function (bk) {
         if (bk !== 'title_main') queue.push({ kind: 'bg', key: bk, src: BG_FILES[bk] });
