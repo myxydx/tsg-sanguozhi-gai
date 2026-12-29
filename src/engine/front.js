@@ -243,6 +243,7 @@
     return (late.includes(n.target)?'可选·':'进军·')+n.name+'（'+p.x+','+p.y+'）';
   }
   function allowed(s,n){
+    if(s&&s.debugUnlockAll)return true;
     if(!n||complete(s,n))return false;
     if(['taoxi','jiange','mianzhu'].includes(n.key)&&!flags(s).dead_zhuge_liang&&!flags(s).zhuge_survived)return false;
     if(n.key==='nanzhong'&&!flags(s).yiling_settled&&!flags(s).won_yiling&&!flags(s).a2_e10_baidi_entrust_done)return false;
@@ -250,6 +251,7 @@
     return next(s)===n;
   }
   function northGate(s,x,y){
+    if(s&&s.debugUnlockAll)return false;
     if(s.townOwners.chengdu==='shu'||s.chapterIdx>=6)return false;
     return (x>=96&&x<=130&&y===137&&s.playerY>y)||
       (s.chapterIdx<5&&T.getZoneAt(x,y)===T.ENCOUNTER_ZONES.west&&T.getZoneAt(s.playerX,s.playerY)!==T.ENCOUNTER_ZONES.west);

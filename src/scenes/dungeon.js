@@ -769,6 +769,14 @@
       ren.drawText(ctx, '敌情', 666, 18, '#A89F8D', 11, 'left', false);
       ren.drawBar(ctx, 694, 19, 64, 8, dgEncRatio, dgEncColor, '#0E0D0C', { cells: 8 });
       ren.drawText(ctx, '[X]出洞', W - 18, 17, C.dim, 12, 'right');
+      var selfDg = this;
+      if (this.mode === 'explore' && TSG.UIHitbox && TSG.UIHitbox.register) {
+        TSG.UIHitbox.register('dungeon_exit_btn', W - 86, 4, 82, 34, function () {
+          selfDg.exitIdx = 0;
+          selfDg.mode = 'exitConfirm';
+          if (TSG.Audio) TSG.Audio.playSFX('cursor');
+        });
+      }
 
       if (this.mode === 'exitConfirm') {
         ren.drawBox(ctx, Math.floor(W / 2 - 150), Math.floor(H / 2 - 72), 300, 144, C.gold);
@@ -779,11 +787,22 @@
         var exOpts = ['继续探索', '确认离开'];
         for (var ei = 0; ei < 2; ei++) {
           var exSel = (this.exitIdx || 0) === ei;
+          var exBx = W/2-122+ei*128, exBy = H/2+14, exBw = 116, exBh = 33;
           ctx.fillStyle=exSel?'#684021':'#242019';
-          ctx.fillRect(W/2-122+ei*128,H/2+14,116,33);
+          ctx.fillRect(exBx, exBy, exBw, exBh);
           ctx.strokeStyle=exSel?'#d9b35e':'#655133';
-          ctx.strokeRect(W/2-121.5+ei*128,H/2+14.5,115,32);
+          ctx.strokeRect(exBx+0.5, exBy+0.5, exBw-1, exBh-1);
           ren.drawText(ctx, (exSel ? '▶ ' : '  ') + exOpts[ei], W / 2 - 64 + ei * 128, Math.floor(H / 2 + 22), exSel ? C.gold : C.text, 15, 'center', exSel);
+          if (TSG.UIHitbox && TSG.UIHitbox.register) {
+            (function (optIdx) {
+              TSG.UIHitbox.register('dungeon_exit_opt_' + optIdx, exBx - 4, exBy - 6, exBw + 8, exBh + 12, function () {
+                selfDg.exitIdx = optIdx;
+                selfDg.handleKey('confirm');
+              }, function () {
+                selfDg.exitIdx = optIdx;
+              });
+            })(ei);
+          }
         }
       }
 

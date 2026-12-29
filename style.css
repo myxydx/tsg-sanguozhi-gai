@@ -507,261 +507,335 @@ kbd {
 #fieldKeys [data-action=confirm]{background:linear-gradient(#853828eb,#492217ef);color:#ffe8af}
 #fieldKeys button:active{transform:translateY(1px)}
 
-/* === GPT UI Overall Beautification v2 (Warm Lacquer Wood & Antique Bronze SFC/GBA RPG) === */
-/* Classic handheld/console RPG UI overhaul — 汉末漆木与错金铜饰 */
+/* === GPT UI Overall Beautification v3 (Museum-Grade Carved Lacquer & Bronze SFC/GBA RPG) === */
+/* Three Kingdoms — carved walnut, antique bronze and vermilion lacquer */
 :root {
-  --sfc-ink: #0D0A08;
-  --sfc-recess: #120E0B;
-  --sfc-wood: #1A1511;
-  --sfc-beam: #2A1F16;
-  --sfc-bronze: #8E6D3B;
-  --sfc-dark: #4A3720;
-  --sfc-gold: #C9A45C;
-  --sfc-light: #D4B26A;
-  --sfc-paper: #EFE4CA;
-  --sfc-muted: #C1AD88;
-  --sfc-red: #7C241B;
-  --sfc-seal: #B83B2A;
-  --sfc-serif: 'SimSun','Songti SC','STSong','Noto Serif CJK SC',serif;
-  --sfc-sans: 'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif;
-  --sfc-grain: repeating-linear-gradient(0deg,transparent 0 5px,#1F1914 5px 6px);
-  --sfc-frame: inset 1px 1px 0 #C9A45C, inset -1px -1px 0 #4A3720, inset 0 0 0 3px #120E0B, 0 2px 0 #0D0A08;
-  --sfc-key: inset 1px 1px 0 #A98146,inset -1px -2px 0 #3D2B18,inset 0 0 0 2px #21180F,0 2px 0 #0D0A08;
-  --sfc-cut: polygon(0 3px,1px 3px,1px 1px,3px 1px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 1px,calc(100% - 1px) 1px,calc(100% - 1px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 1px) calc(100% - 3px),calc(100% - 1px) calc(100% - 1px),calc(100% - 3px) calc(100% - 1px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 1px),1px calc(100% - 1px),1px calc(100% - 3px),0 calc(100% - 3px));
+  --rpg-ink: #0a0806;
+  --rpg-walnut: #19130f;
+  --rpg-recess: #120d0a;
+  --rpg-wood: #2c2016;
+  --rpg-wood-hi: #493222;
+  --rpg-bronze: #b28d4b;
+  --rpg-bronze-dim: #573f21;
+  --rpg-gold: #e2c278;
+  --rpg-glint: #f3db99;
+  --rpg-paper: #ebd6a5;
+  --rpg-muted: #bca47a;
+  --rpg-red: #8a261c;
+  --rpg-red-hi: #b44029;
+  --rpg-font: "SimSun", "Songti SC", "Noto Serif CJK SC", "Microsoft YaHei", serif;
+  --rpg-bevel: inset 1px 1px #d3ad65, inset -1px -1px #573f21,
+    inset 2px 2px #76532d, inset -2px -2px #291b10;
+  --rpg-frame: inset 1px 1px #b28d4b, inset -1px -1px #573f21,
+    inset 2px 2px #e2c278, inset -2px -2px #896331,
+    inset 3px 3px #261b12, inset -3px -3px #261b12;
 }
-html,body {
+
+html, body {
   overscroll-behavior: none;
-  background-color: #100C09;
-  color: var(--sfc-paper);
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background-color: #0e0b08;
+  color: var(--rpg-paper);
 }
 body {
-  background: repeating-linear-gradient(0deg,#100C09 0 5px,#140F0B 5px 6px) !important;
-  font-family: var(--sfc-sans);
-}
-.cabinet {
+  margin: 0;
   box-sizing: border-box;
-  background: var(--sfc-grain),#1A1511 !important;
-  border: 2px solid #0D0A08 !important;
-  border-radius: 0 !important;
-  box-shadow: var(--sfc-frame) !important;
-  padding-top: max(6px,env(safe-area-inset-top));
-  padding-bottom: max(6px,env(safe-area-inset-bottom));
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  font-family: var(--rpg-font);
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 5px, #17110d 5px 6px),
+    repeating-linear-gradient(90deg, #100c09 0 31px, #15100c 31px 32px);
+  -webkit-tap-highlight-color: transparent;
 }
-.cabinet::before,.cabinet::after,.screen-wrap::before,.screen-wrap::after {
-  content: none !important;
-  animation: none !important;
-}
-.screen-wrap {
-  background: #0D0A08 !important;
-  border: 2px solid #4A3720 !important;
-  border-radius: 0 !important;
-  box-shadow: 0 -1px 0 #0D0A08,0 1px 0 #8E6D3B,inset 0 0 0 2px #0D0A08 !important;
+#game, #gameContainer, #gameWrapper, #gameShell, .game-shell,
+.game-container, .game-wrapper, .canvas-wrap, .canvas-container {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  border-radius: 0;
+  overflow-anchor: none;
 }
 #gameCanvas {
   display: block;
+  box-sizing: border-box;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 3 / 2 !important;
+  min-width: 0;
+  min-height: 0 !important;
+  max-width: 100%;
+  max-height: none !important;
+  flex: 0 0 auto;
+  align-self: center;
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 1px solid #0a0806;
+  box-shadow: 0 0 0 2px #8b6635, 0 0 0 3px #392719, 0 3px 0 3px #090705;
+  background: #100d09;
+  image-rendering: crisp-edges;
   image-rendering: pixelated;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  filter: none !important;
+  object-fit: contain;
   touch-action: manipulation;
-  user-select: none;
-}
-.stage-bar,.cabinet > header,.topbar,.controls-bar {
-  box-sizing: border-box;
-  color: #EFE4CA !important;
-  background: var(--sfc-grain),#1A1511 !important;
-  border: 1px solid #0D0A08 !important;
-  border-radius: 0 !important;
-  box-shadow: var(--sfc-frame) !important;
-  padding: 8px 12px;
-  gap: 8px;
-}
-.brand { gap: 9px; align-items: center; }
-.brand-seal {
-  display: inline-grid;
-  place-items: center;
-  width: 29px;
-  height: 29px;
-  flex: 0 0 29px;
-  background: #8F2E22 !important;
-  color: #F1D398 !important;
-  border: 1px solid #42130D !important;
-  border-radius: 0 !important;
-  box-shadow: inset 0 0 0 1px #D36B43,inset 0 0 0 3px #7C241B,1px 1px 0 #0D0A08 !important;
-  font: bold 21px/1 var(--sfc-serif);
-  clip-path: var(--sfc-cut);
-}
-.title {
-  font-family: var(--sfc-serif) !important;
-  font-weight: 700;
-  letter-spacing: .08em;
-  color: #E8CE8E !important;
-  background: none !important;
-  -webkit-text-fill-color: #E8CE8E;
-  text-shadow: 1px 2px 0 #0D0A08 !important;
-}
-.tag,.controls-bar { color: #C1AD88 !important; }
-.tag { background: none !important; border: 0 !important; }
-.actions { gap: 6px; }
-.game-btn,.actions button,#camp button,#campModal button,.modal-panel button,#tsgDebugConsole button,#fallbackStartBtn,#fieldKeys button {
-  box-sizing: border-box;
-  appearance: none;
-  border: 1px solid #0D0A08 !important;
-  border-radius: 0 !important;
-  background: #302318 !important;
-  color: #EFE4CA !important;
-  box-shadow: var(--sfc-key) !important;
-  text-shadow: 1px 1px 0 #0D0A08 !important;
-  font: 600 14px/1.4 var(--sfc-sans);
-  padding: 7px 12px;
-  min-height: 34px;
-  cursor: pointer;
-  touch-action: manipulation;
-  user-select: none;
   -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  overflow-anchor: none;
   transition: none !important;
   animation: none !important;
 }
-.game-btn.primary,.game-btn[data-primary],.actions #btnCamp,#fallbackStartBtn,#fieldKeys button[data-action='confirm'],#camp button.primary,#campModal button.primary,.modal-panel button.primary {
-  background: #7C241B !important;
-  color: #FFF0C8 !important;
-  box-shadow: inset 1px 1px 0 #D4B26A,inset -1px -2px 0 #48130E,inset 0 0 0 2px #A13A27,0 2px 0 #0D0A08 !important;
-}
-@media (hover:hover) {
-  :is(.game-btn,.actions button,#camp button,#campModal button,.modal-panel button,#tsgDebugConsole button,#fieldKeys button,#fallbackStartBtn):hover:not(:disabled) {
-    color: #FFF0C8 !important;
-    box-shadow: inset 0 0 0 1px #D4B26A,inset 0 0 0 2px #604525,0 2px 0 #0D0A08 !important;
-  }
-}
-:is(.game-btn,.actions button,#camp button,#campModal button,.modal-panel button,#tsgDebugConsole button,#fallbackStartBtn,#fieldKeys button):is(:active,.pressed,.is-pressed):not(:disabled) {
-  background: #21170F !important;
-  box-shadow: inset 0 2px 0 #0D0A08,inset 1px 0 0 #120E0B,inset 0 -1px 0 #8E6D3B !important;
-  transform: translateY(2px) !important;
-}
-.game-btn.primary:active,.actions #btnCamp:active,#fallbackStartBtn:active,#fieldKeys button[data-action='confirm']:is(:active,.pressed,.is-pressed),#camp button.primary:active,#campModal button.primary:active,.modal-panel button.primary:active {
-  background: #5E1912 !important;
-}
-.actions button[aria-pressed='true'],#campTabs button:is(.active,[aria-selected='true']),#campModal button.active {
-  background: #3A2C1D !important;
-  color: #F0D58C !important;
-  box-shadow: inset 3px 0 0 #B83B2A,inset 0 1px 0 #C9A45C,inset 0 -1px 0 #8E6D3B !important;
-}
-button:focus-visible,#camp :focus-visible,#tsgDebugConsole :focus-visible,#fieldKeys button:focus-visible {
-  outline: 2px solid #F0D58C !important;
-  outline-offset: -3px;
-}
-:is(.game-btn,.actions button,#camp button,#campModal button,#tsgDebugConsole button,#fieldKeys button):disabled {
-  color: #8E7D62 !important;
-  background: #201A15 !important;
-  box-shadow: inset 0 0 0 1px #493522 !important;
-  transform: none !important;
-  cursor: default;
-}
-.modal-panel,#campModal,#camp,#tsgDebugConsole,.fallback-entry-card {
+#fieldStatus {
+  display: block;
   box-sizing: border-box;
-  color: #EFE4CA !important;
-  background: var(--sfc-grain),#1A1511 !important;
-  border: 2px solid #0D0A08 !important;
-  border-radius: 0 !important;
-  box-shadow: var(--sfc-frame) !important;
-  scrollbar-color: #8E6D3B #120E0B;
-  overscroll-behavior: contain;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 30px !important;
+  min-height: 30px !important;
+  max-height: 30px !important;
+  flex: 0 0 30px;
+  margin: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  line-height: 28px;
+  font: 13px/28px var(--rpg-font);
+  letter-spacing: 0.04em;
+  color: var(--rpg-gold);
+  background: #19130f;
+  border: 1px solid var(--rpg-ink);
+  border-radius: 0;
+  box-shadow: inset 0 1px #76552c, inset 0 -1px #573f21,
+    inset 3px 0 #261b12, inset -3px 0 #261b12;
+  text-shadow: 1px 1px #070504;
+  contain: size layout paint;
+  overflow-anchor: none;
+  transition: none !important;
 }
-#camp::backdrop,#campModal::backdrop { background: rgba(13,10,8,.78); }
-#camp header,#campModal header,.modal-panel header,#tsgDebugConsole header {
-  background: #2A1F16 !important;
-  color: #E8CE8E !important;
-  border-bottom: 1px solid #8E6D3B !important;
-  box-shadow: inset 0 -2px 0 #120E0B !important;
+#fieldStatus:empty { display: block; }
+#fieldStatus > * {
+  display: inline;
+  white-space: nowrap;
+  line-height: inherit;
+  vertical-align: baseline;
 }
-#campTitle,.modal-panel h2,#campModal h2,#tsgDebugConsole h2 {
-  color: #E8CE8E !important;
-  font-family: var(--sfc-serif);
-  letter-spacing: .08em;
-  text-shadow: 1px 1px 0 #0D0A08;
+#fieldStatus br { display: none; }
+
+button, .btn, .control-btn, .action-btn, .dpad-btn, .menu-btn,
+#camp button, #tsgDebugConsole button, .modal-panel button {
+  box-sizing: border-box;
+  position: relative;
+  min-width: 0;
+  min-height: 34px;
+  padding: 7px 13px 8px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--rpg-ink);
+  border-radius: 0;
+  background-color: #362417;
+  background-image:
+    linear-gradient(#543921 0 2px, transparent 2px calc(100% - 3px), #21150e calc(100% - 3px)),
+    repeating-linear-gradient(0deg, #362417 0 3px, #3c291a 3px 4px, #322115 4px 7px);
+  color: #f0d69a;
+  font-family: var(--rpg-font);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-shadow: 1px 1px #100a06, 0 1px #100a06;
+  box-shadow: var(--rpg-bevel), 0 2px #0a0806, 0 3px #50371e;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: none;
 }
-#campBody,#campTabs,#tsgDebugConsole :is(input,textarea,select),#camp :is(input,select) {
-  background-color: #17120E !important;
-  color: #EFE4CA !important;
-  border-color: #604525 !important;
-  border-radius: 0 !important;
-}
-#fieldStatus,#statusToast {
-  color: #EFE4CA !important;
-  background: #1A1511 !important;
-  border: 1px solid #0D0A08 !important;
-  border-radius: 0 !important;
-  box-shadow: inset 3px 0 0 #8F2E22,inset 0 1px 0 #8E6D3B,inset 0 -1px 0 #4A3720,0 2px 0 #0D0A08 !important;
-  text-shadow: 1px 1px 0 #0D0A08;
-  padding: 7px 12px;
-  font: 14px/1.5 var(--sfc-sans);
+button::before, .btn::before, .control-btn::before, .action-btn::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 2px;
+  height: 2px;
+  background: #e2c278;
+  box-shadow: 1px 1px #6c4825;
   pointer-events: none;
 }
-#fieldStatus:empty { display: none; }
-#fallbackEntryOverlay { background: rgba(13,10,8,.86) !important; }
-#fallbackEntryOverlay[hidden] { display: none !important; }
-.fallback-entry-card { padding: 22px 26px; }
-.fallback-entry-msg { color: #EFE4CA !important; line-height: 1.8; }
-.controls-bar kbd {
-  color: #E8CE8E;
-  background: #302318 !important;
-  border: 1px solid #0D0A08;
-  border-radius: 0;
-  box-shadow: var(--sfc-key);
-  padding: 2px 6px;
+button::after, .btn::after, .control-btn::after, .action-btn::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 2px;
+  height: 2px;
+  background: #a37b3c;
+  box-shadow: -1px -1px #513719;
+  pointer-events: none;
 }
-#fieldKeys {
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):hover, .btn:hover, .control-btn:hover, .action-btn:hover {
+    color: #fff0b9;
+    background-color: #4b301c;
+    background-image: repeating-linear-gradient(0deg, #492f1d 0 4px, #533722 4px 5px);
+    box-shadow: inset 1px 1px #f3db99, inset -1px -1px #886331,
+      inset 2px 2px #9f753c, inset -2px -2px #382311, 0 2px #0a0806, 0 3px #674621;
+  }
+}
+button:focus-visible, .btn:focus-visible, [role="button"]:focus-visible {
+  outline: 2px solid #f3db99;
+  outline-offset: 2px;
+}
+button:active:not(:disabled), .btn:active, .control-btn:active,
+button.active, button.selected, button[aria-pressed="true"],
+#camp button.active, #tsgDebugConsole button.active, .modal-panel button.active {
+  color: #ffe9a8;
+  background-color: #8a261c;
+  background-image: repeating-linear-gradient(0deg, #762017 0 3px, #8a261c 3px 6px, #962c1e 6px 7px);
+  box-shadow: inset 1px 1px #35100c, inset 2px 2px #5a1810,
+    inset -1px -1px #e2c278, inset -2px -2px #a36f35, 0 1px #0a0806;
+  text-shadow: 1px 1px #330e09;
+}
+button:active:not(:disabled), .control-btn:active { transform: translateY(2px); }
+button:disabled, .btn.disabled, button[aria-disabled="true"] {
+  color: #887456;
+  background: #211a13;
+  border-color: #100c09;
+  box-shadow: inset 1px 1px #584329, inset -1px -1px #302316;
+  text-shadow: 1px 1px #100c09;
+  cursor: default;
+  transform: none;
+}
+button:disabled::before, button:disabled::after { background: #655031; }
+
+#camp, #tsgDebugConsole, .modal-panel {
   box-sizing: border-box;
-  background: var(--sfc-grain),#1A1511 !important;
-  border: 1px solid #0D0A08;
-  border-radius: 0;
-  box-shadow: var(--sfc-frame) !important;
-  padding: 9px 10px 11px;
-  gap: 5px;
-  user-select: none;
-  touch-action: manipulation;
-}
-#fieldKeys button {
   min-width: 0;
-  min-height: 44px;
-  padding: 4px;
-  font-size: 17px;
-  font-weight: 700;
-  -webkit-touch-callout: none;
+  max-width: 100%;
+  border: 1px solid #0a0806;
+  border-radius: 0;
+  color: var(--rpg-paper);
+  background-color: #19130f;
+  background-image:
+    linear-gradient(90deg, #120d0a 0 6px, transparent 6px calc(100% - 6px), #120d0a calc(100% - 6px)),
+    repeating-linear-gradient(0deg, #19130f 0 5px, #1f1812 5px 6px);
+  box-shadow: var(--rpg-frame), 0 3px #090705, 0 5px #080604;
+  padding: 10px;
+  font-family: var(--rpg-font);
+  scrollbar-color: #896331 #120d0a;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
 }
-#fieldKeys button:is([data-action='up'],[data-action='down'],[data-action='left'],[data-action='right']) {
-  background: #38291B !important;
-  color: #E8CE8E !important;
-  font: bold 23px/1 var(--sfc-sans);
-  box-shadow: inset 1px 1px 0 #C9A45C,inset -2px -3px 0 #4A3720,inset 0 0 0 3px #241A11,0 3px 0 #0D0A08 !important;
+#camp > :is(h1,h2,h3,header,.header,.title,.camp-header),
+#tsgDebugConsole > :is(h1,h2,h3,header,.header,.title,.debug-header),
+.modal-panel > :is(h1,h2,h3,header,.header,.title,.modal-header,.modal-title) {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 32px;
+  margin: -5px -5px 9px;
+  padding: 6px 15px;
+  border: 1px solid #0a0806;
+  border-radius: 0;
+  background-color: #2c2016;
+  background-image:
+    linear-gradient(90deg, #76512a 0 3px, #b28d4b 3px 4px, transparent 4px calc(100% - 4px), #b28d4b calc(100% - 4px) calc(100% - 3px), #573f21 calc(100% - 3px)),
+    repeating-linear-gradient(0deg, #2c2016 0 4px, #352518 4px 5px);
+  box-shadow: inset 0 1px #e2c278, inset 0 2px #76512a,
+    inset 0 -1px #b28d4b, inset 0 -2px #573f21, 0 2px #100c09;
+  color: #f3db99;
+  font: bold 16px/20px var(--rpg-font);
+  letter-spacing: 0.12em;
+  text-shadow: 1px 1px #0a0806;
 }
-#fieldKeys button[data-action='cancel'] { color: #E8CE8E !important; }
-@media (max-width:768px),(pointer:coarse) {
-  .stage-bar,.cabinet > header,.topbar { padding: 7px 9px; gap: 6px; }
-  .actions button,.game-btn { min-height: 44px; padding: 7px 10px; }
-  #fieldKeys {
-    width: min(100%,440px);
-    grid-template-columns: repeat(3,minmax(44px,1fr)) .25fr 1.35fr 1.35fr;
-    grid-template-rows: repeat(3,clamp(44px,7dvh,60px));
-    margin: 6px auto max(6px,env(safe-area-inset-bottom));
+#camp :is(hr,.divider), #tsgDebugConsole hr, .modal-panel hr {
+  height: 1px;
+  margin: 8px 3px;
+  border: 0;
+  background: #674823;
+  box-shadow: 0 1px #100c09;
+}
+#camp :is(input,select,textarea), #tsgDebugConsole :is(input,select,textarea),
+.modal-panel :is(input,select,textarea) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #7e6236;
+  border-radius: 0;
+  color: #ebd6a5;
+  background: #120d0a;
+  box-shadow: inset 1px 1px #090705, inset -1px -1px #382817;
+  accent-color: #a63022;
+  user-select: text;
+  -webkit-user-select: text;
+}
+#tsgDebugConsole :is(pre,code,.log) {
+  color: #d3bd8c;
+  background-color: #120d0a;
+  font-family: Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.controls, .game-controls, .touch-controls, .dpad, .action-buttons {
+  box-sizing: border-box;
+  min-width: 0;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+@media (max-width: 720px) {
+  #game, #gameContainer, #gameWrapper, #gameShell, .game-shell,
+  .game-container, .game-wrapper, .canvas-wrap, .canvas-container {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow-anchor: none;
   }
-  #fieldKeys button[data-action='confirm'],#fieldKeys button[data-action='cancel'] {
-    min-height: 52px;
-    height: 72%;
-    font-size: 16px;
+  #gameCanvas {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 3 / 2 !important;
+    flex-shrink: 0 !important;
   }
-  .controls-bar { font-size: 12px; padding: 7px 10px; }
+  #fieldStatus {
+    height: 30px !important;
+    min-height: 30px !important;
+    max-height: 30px !important;
+    flex: 0 0 30px !important;
+    padding-inline: 8px;
+    font-size: 12px;
+    line-height: 28px;
+    letter-spacing: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .touch-controls button, .dpad button, .action-buttons button {
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  #camp, #tsgDebugConsole, .modal-panel {
+    max-width: 100%;
+    padding: 9px;
+  }
+  .modal-panel {
+    max-height: calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);
+    overflow-y: auto;
+  }
 }
-@media (max-width:360px) {
-  #fieldKeys { gap: 3px; padding-inline: 6px; }
-  #fieldKeys button { font-size: 14px; }
-  .actions button { padding-inline: 7px; }
-  .title { letter-spacing: .03em; }
-}
-@media (prefers-reduced-motion:reduce) {
-  .cabinet,.stage-bar,.game-btn,.actions button,#fieldKeys button,#statusToast {
+@media (prefers-reduced-motion: reduce) {
+  button, .btn, #gameCanvas, #fieldStatus {
     animation: none !important;
     transition: none !important;
   }

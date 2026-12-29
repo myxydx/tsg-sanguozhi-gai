@@ -1111,31 +1111,20 @@
           this.showCutIn('zhangjiao', '张角', '黄天压阵', '苍天已死，黄天当立！凭尔等乡勇也敢撼动广宗？', 'yellow', '#C8A252', { allowQuote: true });
           this.pushMsg('【强敌压境】张角挥动太平黄幡，黄巾死士结阵护主——正面强攻伤害大减！', 'command');
           return;
-        } else if (this.turnNum === 2 && mark('guangzong_zj_t2')) {
-          this.zhangjiaoAura = false;
-          this.peopleAidActive = true;
-          var aidHeal = replenish(function (g) { return Math.max(90, Math.floor(g.maxSoldiers * 0.35)); });
-          var aidSp = recoverSP(20);
-          this.allyMorale = Math.min(100, (this.allyMorale || 50) + 25);
-          this.enemyMorale = Math.max(0, (this.enemyMorale || 50) - 22);
-          this.shieldTurns = Math.max(this.shieldTurns, 1);
-          this.triggerShake(8, 0.28);
-          if (TSG.Audio) TSG.Audio.playSFX('heal');
-          this.showCutIn('liubei', '广宗百姓', '万民驰援破黄幡', '刘使君素有仁名，乡亲们携粮举火，助义军破贼！', 'shu', '#5A8F7B', { allowQuote: true, replies: ['乡民 · 粮草汤药已送达阵前！', '义勇 · 动摇黄巾军心，趁势反攻！'] });
-          this.pushMsg('【百姓驰援】广宗乡民涌至阵后呐喊助威！张角「黄天压阵」告破，我军士气大振（全军攻+25%）！' + aidHeal + ' ' + aidSp, 'command');
-          return;
-        } else if (this.turnNum === 3 && this.peopleAidActive && mark('guangzong_zj_t3')) {
-          var aidSum = 0;
-          this.aliveEnemies().forEach(function (en) {
-            var ad = strike(en, 0.18);
-            aidSum += ad;
-            var ep = self.getEnemyPos(self.enemies.indexOf(en));
-            if (ad) self.spawnFloat(ep.x, ep.y - 26, '义民破阵 -' + ad, '#ff9c5a');
+        } else if (this.turnNum === 2 && !this.peopleAidActive && mark('guangzong_zj_t2_fall')) {
+          // 先败：张角催动伏兵与火箭齐射，压倒全军，三人相继倒地（knockedDown 渲染倒伏态，随后立刻由百姓扶起反杀）！
+          (this.state.party || []).forEach(function (al, idx) {
+            if (!al) return;
+            al.soldiers = Math.min(al.soldiers, 1);
+            al.knockedDown = true;
+            var ap = self.getAllyPos(idx);
+            self.spawnFloat(ap.x, ap.y - 26, '溃败倒地！', '#e05a47');
           });
-          this.fx = { type: 'fire', chain: true, x: TSG.CONFIG.WIDTH - 240, y: lineCenter, progress: 0 };
-          this.triggerShake(8, 0.30);
-          if (TSG.Audio) TSG.Audio.playSFX('fire');
-          this.pushMsg('【义民合击】城外乡勇侧翼举火破阵，黄巾军共损兵 ' + aidSum + '！张角势穷，一举击溃！', 'command');
+          this.fx = { type: 'fire', chain: true, x: 240, y: lineCenter, progress: 0 };
+          this.triggerShake(12, 0.42);
+          if (TSG.Audio) TSG.Audio.playSFX('rockCast');
+          this.showCutIn('zhangjiao', '张角', '黄天震岳', '哈哈哈！桃园三杰不过如此，全都倒下吧！', 'yellow', '#C8A252', { allowQuote: true });
+          this.pushMsg('【绝境先败】张角伏兵与火箭齐发，刘关张力战不支，三人相继倒地！', 'peopleRevive');
           return;
         }
       }
@@ -1714,12 +1703,12 @@
       // 动态天气修正（大雾物伤 -15%）
       var wObj = this.getWeatherObj();
       if (wObj.physMod && wObj.physMod !== 1.0) raw *= wObj.physMod;
-      // 张角广宗决战：首回合黄天压阵减伤 45%，第 2 回合百姓驰援破阵后我军攻 +25%
+      // 张角广宗决战：首回合黄天压阵减伤 55%，倒地后百姓驰援扶起三人，反攻伤害 +12%
       if (this.zhangjiaoAura && side === 'ally' && defender && defender.id === 'zhangjiao') {
-        raw *= 0.55;
+        raw *= 0.45;
       }
       if (this.peopleAidActive && side === 'ally') {
-        raw *= 1.25;
+        raw *= 1.12;
       }
       // 司马炎：偶数回合「刚玺」物伤 -20%
       if (defender && defender.id === 'simayan' && this.turnNum % 2 === 0) {
@@ -3560,7 +3549,37 @@
       this.recruitIdx = 0;
     },
 
+    triggerGuangzongPeopleRevive: function () {
+      this.zhangjiaoAura = false;
+      this.peopleAidActive = true;
+      var selfR = this;
+      (this.state.party || []).forEach(function (al, idx) {
+        if (!al) return;
+        al.soldiers = Math.max(1, Math.floor(al.maxSoldiers * 0.72));
+        al.wounded = false;
+        al.knockedDown = false;
+        al.confused = 0;
+        var ap = selfR.getAllyPos(idx);
+        selfR.spawnFloat(ap.x, ap.y - 28, '百姓扶起！重整再战', '#7EC4A8');
+      });
+      var maxSpR = TSG.getMaxSP ? TSG.getMaxSP(this.getStrategist(), this.state) : 40;
+      this.state.sp = Math.min(maxSpR, (this.state.sp || 0) + 15);
+      this.allyMorale = Math.min(100, (this.allyMorale || 50) + 25);
+      this.enemyMorale = Math.max(15, (this.enemyMorale || 50) - 20);
+      this.shieldTurns = Math.max(this.shieldTurns || 0, 1);
+      this.fx = { type: 'fire', chain: true, x: TSG.CONFIG.WIDTH - 240, y: 240, progress: 0 };
+      this.triggerShake(10, 0.36);
+      if (TSG.Audio) TSG.Audio.playSFX('heal');
+      this.showCutIn('liubei', '广宗百姓', '万民驰援 · 绝地反击', '刘使君护我乡里，乡亲们携粮举火冲阵！请使君再战！', 'shu', '#5A8F7B', { allowQuote: true, replies: ['百姓 · 扶起刘关张，送来粮草汤药！', '刘备 · 百姓如此相托，备岂敢不死战！'] });
+      this.pushMsg('【百姓驰援】广宗数千乡民冲入阵中扶起倒地的刘关张！张角「黄天压阵」告破，我军士气大振（攻+12%）！', 'command');
+    },
+
     handleDefeat: function () {
+      // 广宗张角战专属反转：先败全军倒地 -> 广宗百姓驰援扶起刘关张 -> 满血重起反杀张角！
+      if (this.townId === 'guangzong' && !this.peopleAidActive && this.enemies && this.enemies.some(function (e) { return e && e.id === 'zhangjiao' && e.soldiers > 0; })) {
+        this.triggerGuangzongPeopleRevive();
+        return;
+      }
       if (this.subBoss?.holdTurns) {
         TSG.Front.withdraw(this);
         this.pushMsg('后队已出险，收拢残军，撤！', 'finishLose');
@@ -3850,6 +3869,7 @@
       if (msg.afterFn) msg.afterFn();
       if (this.msgQueue.length > 0) { this.msgTimer = this.autoRound ? ((this.PACING && this.PACING.autoMsgHold) || 1.05) : ((this.PACING && this.PACING.manualMsgHold) || 0.42); return; }
       if (msg.nextPhase === 'turnStep') this.stepTurn();
+      else if (msg.nextPhase === 'peopleRevive') this.triggerGuangzongPeopleRevive();
       else if (msg.nextPhase === 'finishWin') this.finishBattle(true);
       else if (msg.nextPhase === 'finishLose') this.finishBattle(false);
       else if (msg.nextPhase === 'recruit') {

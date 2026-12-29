@@ -2529,9 +2529,9 @@
       }
 
       // 短暂离场时保存播放位置。战斗始终从头开始。
-      if(this.bgmTimer && ['town','world','northExp','weiCourt','wuCourt','council','chronicle'].includes(this._synthPlaying))
+      if(this.bgmTimer && ['town','inn','world','northExp','weiCourt','wuCourt','council','chronicle'].includes(this._synthPlaying))
         this._resumeSteps[this._synthPlaying]=this.step;
-      if(this._hdCurrent && ['world','northExp','chronicle','council'].includes(this.bgmName))
+      if(this._hdCurrent && ['town','inn','world','northExp','chronicle','council'].includes(this.bgmName))
         this._resumeSeconds[this._hdCurrentPath]=this._hdCurrent.currentTime || 0;
       this.bgmName = name;
       this.tempoScale = 1.0;
@@ -2552,20 +2552,26 @@
             }
           });
         }
-        // 若当前正在播另一首 HD mp3，平滑淡出旧元素
+        // 若当前正在播另一首 HD 音轨，平滑淡出旧元素
         if (this._hdCurrent && this._hdCurrentPath !== targetHdPath) {
           this._stopHdElement(CROSSFADE_SEC);
         } else if (force && this._hdCurrent) {
           this._stopHdElement(0);
         }
 
-        var el;
-        try {
-          el = new Audio(targetHdPath);
-        } catch (ce) {
-          this._hdStatus[targetHdPath] = 'failed';
-          this._startSynthTrack(this._resolveSynthTrack(name), true);
-          return;
+        // 复用音轨缓存，避免移动端进出城池/子菜单重复拉取 2MB WAV 导致卡顿断音（force 重播时重建实例）
+        this._hdAudioPool = this._hdAudioPool || {};
+        var el = (!force && this._hdAudioPool[targetHdPath]) ? this._hdAudioPool[targetHdPath] : null;
+        if (!el) {
+          try {
+            el = new Audio(targetHdPath);
+            el.preload = 'auto';
+            this._hdAudioPool[targetHdPath] = el;
+          } catch (ce) {
+            this._hdStatus[targetHdPath] = 'failed';
+            this._startSynthTrack(this._resolveSynthTrack(name), true);
+            return;
+          }
         }
         if(this._resumeSeconds[targetHdPath]){
           try { el.currentTime=this._resumeSeconds[targetHdPath]; } catch(e) {}

@@ -206,7 +206,7 @@
     // 统一战斗姿态解析（严格优先级）
     resolveBattlePose: function (unit, side, opts) {
       opts = opts || {};
-      if (!unit || unit.soldiers <= 0 || opts.pose === 'ko') return 'ko';
+      if (!unit || unit.soldiers <= 0 || unit.knockedDown || opts.pose === 'ko') return 'ko';
       if (opts.pose && POSES.indexOf(opts.pose) >= 0) return opts.pose;
       if (opts.hurt || opts.hitFlash || opts.flash || unit.hitFlashTimer > 0 || unit.recoilTimer > 0) {
         return 'hurt';

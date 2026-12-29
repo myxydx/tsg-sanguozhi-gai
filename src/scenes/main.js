@@ -2990,12 +2990,12 @@
         }
         ren.drawText(ctx, (this.lastInputSource === 'touch' || (TSG.Touch && TSG.Touch.enabled)) ? '点选开始 · 顶栏设置 · 横屏视野更佳' : '↑↓ 选择   Enter / Z 确认   O 设置   M 静音', W / 2, Math.min(H - 22, titleMenuY + titleMenuH + 18), '#E6DEC8', 14, 'center');
       } else if (this.scene === 'routeSelect') {
-        ctx.fillStyle = '#12151D';
+        ctx.fillStyle = '#14100D';
         ctx.fillRect(0, 0, W, H);
-        ren.drawText(ctx, '选 择 征 程 路 线', W / 2, 42, '#EAE0CA', 26, 'center', true);
-        ren.drawText(ctx, '共同历经汉末风云，于关键历史节点分叉命运走向', W / 2, 74, '#A8A293', 13, 'center');
+        ren.drawText(ctx, '武 将 寿 命 设 定', W / 2, 42, '#EFE4CA', 26, 'center', true);
+        ren.drawText(ctx, '此处仅决定武将年寿与历史退场规则；天下终局与统一线将在游玩中依条件自然达成', W / 2, 74, '#B9A682', 13, 'center');
 
-        // 正史 / IF 双线分叉示意图（184 桃园 → 208 赤壁 → 234 五丈原分歧点 → 上支正史线 / 下支 IF 幻想线）
+        // 武将寿命分歧示意图（仅展示武将寿命差异，不预选终局统一线）
         var dX = 86, dY = 98, dW = W - 172, dH = 114;
         ren.drawBox(ctx, dX, dY, dW, dH);
         var midY = dY + 58;
@@ -3003,56 +3003,51 @@
         var nodes = [
           { x: dX + 68,  y: midY, label: '184 桃园' },
           { x: dX + 190, y: midY, label: '208 赤壁' },
-          { x: dX + 318, y: midY, label: '228 祁山' },
-          { x: dX + 448, y: midY, label: '234 五丈原' },
+          { x: dX + 318, y: midY, label: '219 汉中' },
+          { x: dX + 448, y: midY, label: '史实大限节点' },
         ];
-        // 共同主干线
-        ctx.fillStyle = '#8F8672';
+        ctx.fillStyle = '#8E6D3B';
         ctx.fillRect(nodes[0].x, midY - 1, nodes[3].x - nodes[0].x, 2);
-        // 分叉支线：上支正史、下支 IF
-        var hCol = this.routeSelectIdx === 0 ? '#7EC4A8' : '#4E5866';
-        var fCol = this.routeSelectIdx === 1 ? '#E09A6C' : '#4E5866';
+        var hCol = this.routeSelectIdx === 0 ? '#7EC4A8' : '#5E5346';
+        var fCol = this.routeSelectIdx === 1 ? '#E2B66A' : '#5E5346';
         ctx.fillStyle = hCol;
         ctx.fillRect(nodes[3].x, histY, 2, midY - histY);
         ctx.fillRect(nodes[3].x, histY, 260, 2);
         ctx.fillStyle = fCol;
         ctx.fillRect(nodes[3].x, midY, 2, ifY - midY);
         ctx.fillRect(nodes[3].x, ifY, 260, 2);
-        // 共同节点
         for (var ni = 0; ni < nodes.length; ni++) {
           var nd = nodes[ni];
-          ctx.fillStyle = ni === 3 ? '#E8D7A8' : '#D8CEB8';
+          ctx.fillStyle = ni === 3 ? '#F0D58C' : '#D8CEB8';
           ctx.fillRect(nd.x - 4, nd.y - 4, 8, 8);
           ren.drawText(ctx, nd.label, nd.x, nd.y + 12, '#CFC7B4', 11, 'center', ni === 3);
         }
-        // 上支正史终点节点
         ctx.fillStyle = hCol;
         ctx.fillRect(nodes[3].x + 128, histY - 4, 8, 8);
         ctx.fillRect(nodes[3].x + 256, histY - 4, 8, 8);
         ren.drawText(ctx, '按史退场', nodes[3].x + 132, histY - 18, hCol, 11, 'center', this.routeSelectIdx === 0);
-        ren.drawText(ctx, '正史 · 季汉长歌', nodes[3].x + 260, histY - 18, hCol, 11, 'center', this.routeSelectIdx === 0);
-        // 下支 IF 终点节点
+        ren.drawText(ctx, '70 岁归隐 · 新老更替', nodes[3].x + 260, histY - 18, hCol, 11, 'center', this.routeSelectIdx === 0);
         ctx.fillStyle = fCol;
         ctx.fillRect(nodes[3].x + 128, ifY - 4, 8, 8);
         ctx.fillRect(nodes[3].x + 256, ifY - 4, 8, 8);
-        ren.drawText(ctx, '丞相生还', nodes[3].x + 132, ifY + 10, fCol, 11, 'center', this.routeSelectIdx === 1);
-        ren.drawText(ctx, 'IF · 光复长安 / 伐吴', nodes[3].x + 260, ifY + 10, fCol, 11, 'center', this.routeSelectIdx === 1);
+        ren.drawText(ctx, '放宽大限', nodes[3].x + 132, ifY + 10, fCol, 11, 'center', this.routeSelectIdx === 1);
+        ren.drawText(ctx, '78 岁归隐 · 老将续战', nodes[3].x + 260, ifY + 10, fCol, 11, 'center', this.routeSelectIdx === 1);
 
         var rCards = [
-          { x: 86,  y: 228, w: 380, h: 242, title: '正史线 · 季汉长歌', tag: '推荐史实体验', lines: ['严格遵循《三国志》生卒年', '名将按史退场，70 岁归隐山林', '关张 Ch6 后镇守二线，体验悲壮北伐', '终局按历史走向与四项指标结算'] },
-          { x: 494, y: 228, w: 380, h: 242, title: '幻想 / IF 线 · 九州逆命', tag: '改写遗憾分支', lines: ['放宽非正常横死，归隐延缓至 78 岁', '五丈原可达成丞相生还与八卦延续', '直通光复长安盛世结局', '通关后解锁「太康元年·晋军伐吴」'] },
+          { x: 86,  y: 228, w: 380, h: 242, title: '正史寿命 · 依年退场', tag: '史实代际更替', lines: ['严格遵循《三国志》武将生卒年', '名将届龄按史退场，70 岁归隐山林', '后期由姜维等新一代接棒出征', '终局与统一线仍由局内条件判定'] },
+          { x: 494, y: 228, w: 380, h: 242, title: '延寿模式 · 跨越遗憾', tag: '仅放宽武将寿命', lines: ['放宽非正常横死，归隐延缓至 78 岁', '核心名将可跨越史实大限继续出战', '不预设结局，统一线需在游戏中达成条件', '适合希望老将并肩作战到底的玩家'] },
         ];
         for (var rci = 0; rci < rCards.length; rci++) {
           var rc = rCards[rci];
           var rSel = this.routeSelectIdx === rci;
-          ren.drawBox(ctx, rc.x, rc.y, rc.w, rc.h, rSel ? '#EAE0CA' : '#6A655A');
+          ren.drawBox(ctx, rc.x, rc.y, rc.w, rc.h, rSel ? '#E2C278' : '#6A5B44');
           ren.drawText(ctx, (rSel ? '▶ ' : '') + rc.title, rc.x + rc.w / 2, rc.y + 22, rSel ? '#F4ECD8' : '#BDB6A5', 18, 'center', true);
-          ren.drawText(ctx, '［' + rc.tag + '］', rc.x + rc.w / 2, rc.y + 52, rci === 0 ? '#7EC4A8' : '#E09A6C', 13, 'center', true);
+          ren.drawText(ctx, '［' + rc.tag + '］', rc.x + rc.w / 2, rc.y + 52, rci === 0 ? '#7EC4A8' : '#E2B66A', 13, 'center', true);
           for (var rli = 0; rli < rc.lines.length; rli++) {
             ren.drawText(ctx, '· ' + rc.lines[rli], rc.x + 24, rc.y + 92 + rli * 32, '#E6DEC8', 13, 'left', false);
           }
         }
-        ren.drawText(ctx, '←/→ 切换路线   Enter / 点击 启程   Esc 返回标题', W / 2, H - 36, '#A8A293', 13, 'center');
+        ren.drawText(ctx, '←/→ 切换设定   Enter / 点击 启程   Esc 返回标题', W / 2, H - 36, '#A8A293', 13, 'center');
       } else if (this.scene === 'loadMenu') {
         ctx.fillStyle = '#14110d';
         ctx.fillRect(0, 0, W, H);

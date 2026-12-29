@@ -356,104 +356,107 @@
 
   TSG.Renderer = {
     drawBox: function (ctx, x, y, w, h, borderColor) {
-        x = Math.round(x);
-        y = Math.round(y);
-        w = Math.max(0, Math.round(w));
-        h = Math.max(0, Math.round(h));
+        x = Math.round(x); y = Math.round(y);
+        w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
         ctx.save();
-        ctx.globalAlpha = 1;
-        ctx.shadowBlur = 0;
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = 0;
-        ctx.shadowColor = 'transparent';
-        ctx.imageSmoothingEnabled = false;
-        const rect = (a, b, c, d, color) => {
-            if (c <= 0 || d <= 0) return;
-            ctx.fillStyle = color;
-            ctx.fillRect(x + a, y + b, c, d);
-        };
-        const small = w < 8 || h < 8;
-        if (small) {
-            rect(0, 0, w, h, '#1A1511');
-        } else {
-            // 漆木底板，四角留出阶梯形缺口。
-            rect(3, 0, w - 6, h, '#0D0A08');
-            rect(1, 1, w - 2, h - 2, '#0D0A08');
-            rect(0, 3, w, h - 6, '#0D0A08');
-            rect(3, 1, w - 6, 1, '#8E6D3B');
-            rect(1, 3, 1, h - 6, '#8E6D3B');
-            rect(3, h - 2, w - 6, 1, '#4A3720');
-            rect(w - 2, 3, 1, h - 6, '#4A3720');
-            rect(2, 2, w - 4, 1, '#C9A45C');
-            rect(2, 3, 1, h - 5, '#C9A45C');
-            rect(3, h - 3, w - 5, 1, '#76542C');
-            rect(w - 3, 3, 1, h - 6, '#76542C');
-            rect(4, 4, w - 8, h - 8, '#1A1511');
-            // 固定纹理相位，避免菜单重绘时木纹闪动。
-            for (let row = 8, n = 0; row < h - 5; row += 6, n++) {
-                rect(5, row, w - 10, 1, '#1F1914');
-                const offset = 7 + ((n * 17 + 9) % 43);
-                for (let col = offset; col < w - 6; col += 61) {
-                    rect(col, row, Math.min(11 + (n % 3) * 4, w - 5 - col), 1, '#241D16');
-                    if (row + 2 < h - 5) rect(col, row + 2, Math.min(5, w - 5 - col), 1, '#17120F');
-                }
-            }
-            rect(4, 4, w - 8, 2, '#120E0B');
-            rect(4, h - 6, w - 8, 2, '#120E0B');
-            rect(4, 6, 1, h - 12, '#15100D');
-            rect(w - 5, 6, 1, h - 12, '#15100D');
-            if (h >= 18) {
-                rect(5, 6, w - 10, 1, '#211A13');
-                rect(5, h - 7, w - 10, 1, '#2A2017');
+        var ink = '#0A0806', bronze = borderColor || '#B28D4B';
+        var gold = '#E2C278', glint = '#F3DB99', shade = '#573F21';
+        function px(a, b, c, d, col) {
+            var l = Math.max(0, a), t = Math.max(0, b);
+            var r = Math.min(w, a + c), f = Math.min(h, b + d);
+            if (r <= l || f <= t) return;
+            ctx.fillStyle = col;
+            ctx.fillRect(x + l, y + t, r - l, f - t);
+        }
+        function plate(i, cut, col) {
+            var a = w - i * 2, b = h - i * 2;
+            if (a < 1 || b < 1) return;
+            cut = Math.min(cut, Math.floor((a - 1) / 2), Math.floor((b - 1) / 2));
+            px(i + cut, i, a - cut * 2, b, col);
+            for (var j = 0; j < cut; j++) {
+                px(i + j, i + cut - j, 1, b - (cut - j) * 2, col);
+                px(w - i - j - 1, i + cut - j, 1, b - (cut - j) * 2, col);
             }
         }
+        plate(0, 3, ink);
+        plate(1, 2, shade);
+        px(3, 1, w - 6, 1, bronze);
+        px(1, 3, 1, h - 6, bronze);
+        px(2, 2, 1, 1, bronze);
+        px(w - 3, 2, 1, 1, '#8F6A35');
+        px(2, h - 3, 1, 1, '#8F6A35');
+        plate(2, 1, '#76562B');
+        px(3, 2, w - 6, 1, gold);
+        px(2, 3, 1, h - 6, gold);
+        px(3, h - 3, w - 6, 1, '#98703A');
+        px(w - 3, 3, 1, h - 6, '#805E30');
+        plate(3, 0, '#342518');
+        if (w > 8 && h > 8) {
+            px(4, 4, w - 8, h - 8, '#19130F');
+            for (var row = 8; row < h - 5; row += 6) {
+                px(5, row, w - 10, 1, '#1F1812');
+                if (row + 1 < h - 5) px(5, row + 1, w - 10, 1, '#17110D');
+            }
+            px(4, 4, 3, h - 8, '#120D0A');
+            px(w - 7, 4, 3, h - 8, '#120D0A');
+            px(7, 5, 1, h - 10, '#21180F');
+            px(w - 8, 5, 1, h - 10, '#21180F');
+            px(5, 4, w - 10, 1, '#100C09');
+            px(5, h - 5, w - 10, 1, '#302116');
+        }
+        var groove = Math.min(3, Math.floor((Math.min(w, h) - 1) / 2));
         ctx.lineWidth = 1;
-        ctx.strokeStyle = small ? 'rgba(0,0,0,0)' : '#2C2117';
-        if (ctx.setLineDash) ctx.setLineDash([]);
-        ctx.strokeRect(x + 3.5, y + 3.5, w - 7, h - 7);
-        if (w >= 48 && h >= 28) {
-            // 回纹包角，铜钉上缘受光，下缘压暗。
-            const corner = (right, bottom) => {
-                const p = (u, v, a, b, color) => rect(right ? w - u - a : u, bottom ? h - v - b : v, a, b, color);
-                p(2, 2, 12, 3, '#0D0A08');
-                p(2, 2, 3, 12, '#0D0A08');
-                p(3, 1, 10, 3, '#7A5B2E');
-                p(1, 3, 3, 10, '#7A5B2E');
-                p(2, 2, 6, 3, '#7A5B2E');
-                p(2, 2, 3, 6, '#7A5B2E');
-                p(3, 1, 9, 1, '#D4B26A');
-                p(1, 3, 1, 9, '#D4B26A');
-                p(2, 2, 3, 1, '#D4B26A');
-                p(2, 2, 1, 3, '#D4B26A');
-                p(5, 4, 4, 1, '#D4B26A');
-                p(4, 5, 1, 4, '#D4B26A');
-                p(8, 3, 1, 2, '#0D0A08');
-                p(3, 8, 2, 1, '#0D0A08');
-                p(11, 2, 2, 2, '#A47A3D');
-                p(2, 11, 2, 2, '#A47A3D');
-                p(12, 3, 1, 2, '#D4B26A');
-                p(3, 12, 2, 1, '#D4B26A');
-                p(4, 4, 4, 4, '#0D0A08');
-                p(5, 5, 2, 2, '#6E5228');
-                const rx = right ? w - 7 : 5;
-                const ry = bottom ? h - 7 : 5;
-                rect(rx, ry, 2, 1, '#E8CE8E');
-                rect(rx, ry + 1, 1, 1, '#B58A46');
-            };
-            corner(false, false);
-            corner(true, false);
-            corner(false, true);
-            corner(true, true);
+        ctx.strokeStyle = '#261B12';
+        ctx.strokeRect(x + groove + 0.5, y + groove + 0.5, Math.max(0, w - groove * 2 - 1), Math.max(0, h - groove * 2 - 1));
+        if (w >= 56 && h >= 32) {
+            function mount(right, bottom) {
+                function m(a, b, c, d, col) {
+                    px(right ? w - 2 - a - c : 2 + a, bottom ? h - 2 - b - d : 2 + b, c, d, col);
+                }
+                m(0, 0, 7, 2, shade);
+                m(0, 2, 2, 5, shade);
+                m(2, 2, 4, 1, '#422C17');
+                m(2, 3, 1, 3, '#422C17');
+                m(1, 0, 6, 1, bronze);
+                m(0, 1, 1, 6, bronze);
+                m(1, 1, 5, 1, gold);
+                m(1, 2, 1, 4, gold);
+                m(5, 1, 2, 3, bronze);
+                m(4, 3, 3, 1, gold);
+                m(4, 2, 1, 1, '#76562B');
+                m(1, 5, 3, 2, bronze);
+                m(3, 4, 1, 3, gold);
+                m(2, 4, 1, 1, '#76562B');
+                m(2, 2, 2, 2, glint);
+                m(3, 3, 1, 1, '#D4A955');
+                m(6, 0, 1, 1, glint);
+                m(0, 6, 1, 1, glint);
+            }
+            mount(false, false); mount(true, false);
+            mount(false, true); mount(true, true);
         }
-        if (w >= 160 && h >= 64) {
-            const mid = Math.floor(w / 2);
-            rect(mid - 7, 1, 14, 4, '#0D0A08');
-            rect(mid - 6, 1, 12, 3, '#C9A45C');
-            rect(mid - 5, 1, 10, 1, '#E8CE8E');
-            rect(mid - 4, 3, 8, 2, '#7A5B2E');
-            rect(mid - 2, 1, 4, 4, '#4A3720');
-            rect(mid - 1, 2, 2, 2, '#8F2E22');
-            rect(mid - 1, 2, 1, 1, '#CF6442');
+        if (w >= 180 && h >= 64) {
+            var mid = Math.floor(w / 2);
+            px(mid - 10, 1, 20, 3, ink);
+            px(mid - 8, 0, 16, 5, shade);
+            px(mid - 6, 1, 12, 5, ink);
+            px(mid - 9, 1, 18, 2, bronze);
+            px(mid - 7, 0, 14, 1, gold);
+            px(mid - 6, 2, 12, 3, '#926B34');
+            px(mid - 5, 1, 10, 3, gold);
+            px(mid - 4, 2, 8, 2, '#674421');
+            px(mid - 3, 1, 6, 4, '#412214');
+            px(mid - 2, 1, 4, 3, '#A63022');
+            px(mid - 2, 1, 3, 1, '#D95835');
+            px(mid - 2, 1, 1, 1, glint);
+            px(mid - 8, 1, 2, 1, glint);
+            px(mid + 6, 1, 2, 1, glint);
+            px(mid - 5, h - 4, 10, 3, ink);
+            px(mid - 4, h - 4, 8, 2, bronze);
+            px(mid - 3, h - 5, 6, 3, shade);
+            px(mid - 2, h - 5, 4, 3, gold);
+            px(mid - 1, h - 4, 2, 2, '#956B31');
+            px(mid - 1, h - 5, 2, 1, glint);
         }
         ctx.restore();
     },
@@ -1043,38 +1046,109 @@
       ctx.restore();
     },
 
-    drawBar: function (ctx, x, y, w, h, ratio, color, bg, opts) {
-      // TASK-26.4 · 还原 FC 原版分格小方块血条（无渐变，高对比平涂）
-      var r = Math.max(0, Math.min(1, ratio || 0));
-      var bx = Math.round(x), by = Math.round(y), bw = Math.max(2, Math.round(w)), bh = Math.max(2, Math.round(h));
-      var useCells = !(opts && opts.segmented === false) && bw >= 36;
-      ctx.save();
-      ctx.fillStyle = bg || '#0E0D0C';
-      ctx.fillRect(bx, by, bw, bh);
-      if (useCells) {
-        var cells = (opts && opts.cells) || (bw >= 70 ? 10 : 8);
-        var innerW = Math.max(2, bw - 2);
-        var innerH = Math.max(1, bh - 2);
-        var filledCells = r <= 0 ? 0 : Math.max(1, Math.min(cells, Math.round(r * cells)));
-        var cellFillColor = (r > 0 && r < 0.25 && (!color || color === C.hpGreen)) ? '#C84B31' : (color || C.hpGreen);
-        for (var ci = 0; ci < cells; ci++) {
-          var cLeft = bx + 1 + Math.floor((ci * innerW) / cells);
-          var cRight = bx + 1 + Math.floor(((ci + 1) * innerW) / cells);
-          var cw = Math.max(1, cRight - cLeft - (ci < cells - 1 ? 1 : 0));
-          ctx.fillStyle = ci < filledCells ? cellFillColor : '#23201D';
-          ctx.fillRect(cLeft, by + 1, cw, innerH);
+    drawBar: function (ctx, x, y, w, h, ratio, color, bgColor, opts) {
+        opts = opts || {};
+        x = Math.round(x); y = Math.round(y);
+        w = Math.max(0, Math.round(w)); h = Math.max(0, Math.round(h));
+        if (!w || !h) return;
+        ratio = Number(ratio);
+        ratio = Number.isNaN(ratio) ? 0 : Math.max(0, Math.min(1, ratio));
+        color = color || '#BD3B27';
+        bgColor = bgColor || '#14100D';
+        ctx.save();
+        function p(a, b, c, d, col) {
+            var l = Math.max(0, a), t = Math.max(0, b);
+            var r = Math.min(w, a + c), f = Math.min(h, b + d);
+            if (r <= l || f <= t) return;
+            ctx.fillStyle = col;
+            ctx.fillRect(x + l, y + t, r - l, f - t);
         }
-      } else {
-        var fillW = Math.max(r > 0 ? 1 : 0, Math.round((bw - 2) * r));
-        if (fillW > 0) {
-          ctx.fillStyle = color || C.hpGreen;
-          ctx.fillRect(bx + 1, by + 1, fillW, Math.max(1, bh - 2));
+        function tint(col, amount, fallback) {
+            var s = String(col).trim();
+            if (/^#[0-9a-f]{3}$/i.test(s)) s = '#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3];
+            var rgb;
+            if (/^#[0-9a-f]{6}$/i.test(s)) {
+                rgb = [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+            } else {
+                var match = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(s);
+                if (!match) return fallback;
+                rgb = [Number(match[1]), Number(match[2]), Number(match[3])];
+            }
+            for (var j = 0; j < 3; j++) {
+                var v = rgb[j];
+                rgb[j] = Math.max(0, Math.min(255, Math.round(amount > 0 ? v + (255 - v) * amount : v * (1 + amount))));
+            }
+            return 'rgb(' + rgb.join(',') + ')';
         }
-      }
-      ctx.strokeStyle = '#E6DEC8';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
-      ctx.restore();
+        var shine = opts.highlight || tint(color, 0.46, '#FFE0A0');
+        var low = opts.shadowColor || tint(color, -0.39, '#582318');
+        var crest = tint(color, 0.19, '#E7B363');
+        var ink = '#0D0A08', bronze = opts.borderColor || '#7E6236';
+        var framed = opts.frame !== false && opts.border !== false;
+        var pad = framed ? (h >= 7 && w >= 9 ? 2 : h >= 3 && w >= 5 ? 1 : 0) : 0;
+        var cut = pad === 2 && h >= 9 && w >= 16 ? 2 : pad ? 1 : 0;
+        function slab(i, notch, col) {
+            var a = w - i * 2, b = h - i * 2;
+            p(i + notch, i, a - 2 * notch, b, col);
+            for (var k = 0; k < notch; k++) {
+                p(i + k, i + notch - k, 1, b - 2 * (notch - k), col);
+                p(w - i - k - 1, i + notch - k, 1, b - 2 * (notch - k), col);
+            }
+        }
+        if (pad) {
+            slab(0, cut, ink);
+            if (pad === 2) {
+                slab(1, cut - 1, bronze);
+                p(2, 1, w - 4, 1, '#9A7840');
+                p(2, h - 2, w - 4, 1, '#B28D4B');
+                p(1, 2, 1, h - 4, '#624823');
+                p(w - 2, 2, 1, h - 4, '#A78344');
+                if (w >= 16) {
+                    p(2, 1, 2, 1, '#C6A15C');
+                    p(w - 4, h - 2, 2, 1, '#E2C278');
+                }
+            } else if (w >= 7) {
+                p(1, 0, w - 2, 1, '#624823');
+                p(1, h - 1, w - 2, 1, bronze);
+            }
+        }
+        var iw = w - 2 * pad, ih = h - 2 * pad;
+        p(pad, pad, iw, ih, bgColor);
+        if (ih >= 3) {
+            p(pad, pad, iw, 1, '#0D0A08');
+            p(pad, pad + ih - 1, iw, 1, '#2D2116');
+        }
+        var fw = ratio === 0 ? 0 : Math.min(iw, Math.max(1, Math.round(iw * ratio)));
+        if (fw > 0) {
+            p(pad, pad, fw, ih, color);
+            if (ih >= 2) p(pad, pad, fw, 1, shine);
+            if (ih >= 3) p(pad, pad + ih - 1, fw, 1, low);
+            if (ih >= 6) p(pad, pad + 1, fw, 1, crest);
+            if (fw >= 3 && ih >= 4) {
+                p(pad, pad + 1, 1, ih - 2, crest);
+                p(pad + fw - 1, pad + 1, 1, ih - 2, low);
+            }
+        }
+        if (opts.cells && iw >= 4) {
+            var cells = opts.cells === true ? 10 : Math.floor(Number(opts.cells));
+            cells = Math.min(Math.floor(iw / 2), Number.isFinite(cells) ? cells : 0);
+            var baseAlpha = typeof ctx.globalAlpha === 'number' ? ctx.globalAlpha : 1;
+            for (var i = 1; i < cells; i++) {
+                var tick = Math.round(iw * i / cells);
+                if (tick < 1 || tick >= iw) continue;
+                var major = i % 5 === 0;
+                ctx.globalAlpha = baseAlpha * (major ? 0.76 : 0.48);
+                p(pad + tick, pad, 1, ih, opts.tickColor || '#160F09');
+                ctx.globalAlpha = baseAlpha;
+                if (ih >= 4) {
+                    p(pad + tick, pad, 1, major ? 2 : 1, '#362414');
+                    p(pad + tick, pad + ih - 1, 1, 1, '#4A341D');
+                }
+                if (major && pad === 2) p(pad + tick, h - 2, 1, 1, '#E2C278');
+            }
+            ctx.globalAlpha = baseAlpha;
+        }
+        ctx.restore();
     },
 
     // 16 格图标，商店与试装共用同一套兵器轮廓。
@@ -1148,88 +1222,92 @@
       c.restore();
     },
     drawGoldFrame: function (ctx, x, y, w, h, opts) {
-        x = Math.round(x);
-        y = Math.round(y);
-        w = Math.round(w);
-        h = Math.round(h);
-        if (w < 7 || h < 7) return;
         opts = opts || {};
+        x = Math.round(x); y = Math.round(y);
+        w = Math.max(0, Math.round(w)); h = Math.max(0, Math.round(h));
+        if (w < 1 || h < 1) return;
         ctx.save();
-        ctx.globalAlpha = 1;
-        ctx.shadowBlur = 0;
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = 0;
-        ctx.shadowColor = 'transparent';
-        ctx.imageSmoothingEnabled = false;
-        const rect = (a, b, c, d, color) => {
-            if (c <= 0 || d <= 0) return;
-            ctx.fillStyle = color;
-            ctx.fillRect(x + a, y + b, c, d);
-        };
-        const ink = '#0D0A08';
-        const gold = opts.dim ? '#A17D43' : '#C9A45C';
-        const light = opts.dim ? '#B99453' : '#D4B26A';
-        // 只绘包边，框内保留原有头像、地图和漆面。
-        rect(3, 0, w - 6, 1, ink);
-        rect(3, h - 1, w - 6, 1, ink);
-        rect(0, 3, 1, h - 6, ink);
-        rect(w - 1, 3, 1, h - 6, ink);
-        rect(2, 1, w - 4, 1, '#8E6D3B');
-        rect(1, 2, 1, h - 4, '#8E6D3B');
-        rect(2, h - 2, w - 4, 1, '#4A3720');
-        rect(w - 2, 2, 1, h - 4, '#4A3720');
-        rect(2, 2, w - 4, 1, gold);
-        rect(2, 3, 1, h - 5, gold);
-        rect(3, h - 3, w - 5, 1, '#896332');
-        rect(w - 3, 3, 1, h - 6, '#896332');
-        if (w >= 12 && h >= 12) {
-            rect(3, 3, w - 6, 1, '#2C2117');
-            rect(3, h - 4, w - 6, 1, '#2C2117');
-            rect(3, 4, 1, h - 8, '#2C2117');
-            rect(w - 4, 4, 1, h - 8, '#2C2117');
+        var ink = opts.ink || '#0A0806';
+        var rim = opts.borderColor || opts.color || opts.gold || '#B28D4B';
+        var light = opts.highlight || '#E2C278';
+        var dark = opts.shadowColor || '#573F21';
+        var hot = '#F3DB99';
+        function p(a, b, c, d, col) {
+            var l = Math.max(0, a), t = Math.max(0, b);
+            var r = Math.min(w, a + c), f = Math.min(h, b + d);
+            if (r <= l || f <= t) return;
+            ctx.fillStyle = col;
+            ctx.fillRect(x + l, y + t, r - l, f - t);
         }
-        if (w >= 48 && h >= 28) {
-            for (let k = 0; k < 4; k++) {
-                const right = (k & 1) !== 0;
-                const bottom = (k & 2) !== 0;
-                const p = (u, v, a, b, color) => rect(right ? w - u - a : u, bottom ? h - v - b : v, a, b, color);
-                p(1, 1, 2, 2, ink);
-                p(2, 2, 13, 3, ink);
-                p(2, 2, 3, 13, ink);
-                p(3, 1, 11, 3, '#7A5B2E');
-                p(1, 3, 3, 11, '#7A5B2E');
-                p(2, 2, 6, 4, '#7A5B2E');
-                p(2, 2, 4, 6, '#7A5B2E');
-                p(3, 1, 10, 1, light);
-                p(1, 3, 1, 10, light);
-                p(2, 2, 4, 1, light);
-                p(2, 3, 1, 3, light);
-                p(6, 4, 4, 1, gold);
-                p(4, 6, 1, 4, gold);
-                p(9, 3, 1, 2, ink);
-                p(3, 9, 2, 1, ink);
-                p(12, 2, 2, 3, '#A47A3D');
-                p(2, 12, 3, 2, '#A47A3D');
-                p(13, 3, 1, 2, light);
-                p(3, 13, 2, 1, light);
-                p(4, 4, 4, 4, ink);
-                p(5, 5, 2, 2, '#6E5228');
-                const rx = right ? w - 7 : 5;
-                const ry = bottom ? h - 7 : 5;
-                rect(rx, ry, 2, 1, '#E8CE8E');
-                rect(rx, ry + 1, 1, 1, '#AD8341');
+        function rail(i, cut, hi, lo) {
+            var a = w - 2 * i, b = h - 2 * i;
+            if (a <= 0 || b <= 0) return;
+            cut = Math.min(cut, Math.floor((a - 1) / 2), Math.floor((b - 1) / 2));
+            p(i + cut, i, a - cut * 2, 1, hi);
+            p(i, i + cut, 1, b - cut * 2, hi);
+            p(i + cut, h - 1 - i, a - cut * 2, 1, lo);
+            p(w - 1 - i, i + cut, 1, b - cut * 2, lo);
+            for (var n = 1; n <= cut; n++) {
+                p(i + cut - n, i + n, 1, 1, hi);
+                p(w - 1 - i - cut + n, i + n, 1, 1, n === cut ? lo : hi);
+                p(i + cut - n, h - 1 - i - n, 1, 1, n === cut ? hi : lo);
+                p(w - 1 - i - cut + n, h - 1 - i - n, 1, 1, lo);
             }
         }
-        if (w >= 160 && h >= 64 && opts.clasp !== false) {
-            const mid = Math.floor(w / 2);
-            rect(mid - 10, 2, 20, 2, ink);
-            rect(mid - 8, 1, 16, 2, '#7A5B2E');
-            rect(mid - 6, 1, 12, 3, '#C9A45C');
-            rect(mid - 5, 1, 10, 1, '#E8CE8E');
-            rect(mid - 4, 4, 8, 1, '#7A5B2E');
-            rect(mid - 2, 1, 4, 4, '#4A3720');
-            rect(mid - 1, 2, 2, 2, '#8F2E22');
-            rect(mid - 1, 2, 1, 1, '#D46743');
+        var fill = typeof opts.fill === 'string' ? opts.fill : opts.fillColor || opts.bgColor || opts.background;
+        if (opts.fill === true && !fill) fill = '#19130F';
+        if (typeof fill === 'string' && opts.fill !== false) {
+            p(2, 2, w - 4, h - 4, fill);
+            p(3, 1, w - 6, 1, fill);
+            p(3, h - 2, w - 6, 1, fill);
+        }
+        var thin = opts.thin || opts.compact || w < 28 || h < 18;
+        rail(0, thin ? 1 : 3, ink, ink);
+        rail(1, thin ? 0 : 2, rim, dark);
+        if (w > 5 && h > 5) rail(2, thin ? 0 : 1, light, '#8A6633');
+        if (!thin) {
+            rail(3, 0, '#382817', '#382817');
+            if (opts.inner !== false) rail(4, 0, '#674A27', '#A67C3D');
+            p(7, 1, Math.min(12, w - 14), 1, '#D0AB60');
+            p(w - 19, h - 2, Math.min(12, w - 14), 1, '#745128');
+            if (opts.corners !== false && opts.ornate !== false && w >= 40 && h >= 24) {
+                function fitting(rx, ry) {
+                    function q(a, b, c, d, col) {
+                        p(rx ? w - a - c : a, ry ? h - b - d : b, c, d, col);
+                    }
+                    q(2, 2, 8, 2, dark);
+                    q(2, 4, 2, 6, dark);
+                    q(3, 2, 7, 1, light);
+                    q(2, 3, 1, 7, light);
+                    q(3, 3, 5, 1, rim);
+                    q(3, 4, 1, 4, rim);
+                    q(4, 4, 3, 3, '#392615');
+                    q(4, 4, 2, 2, hot);
+                    q(5, 5, 1, 1, '#C39645');
+                    q(7, 3, 2, 3, rim);
+                    q(6, 5, 3, 1, light);
+                    q(3, 7, 3, 2, rim);
+                    q(5, 6, 1, 3, light);
+                    q(9, 2, 1, 1, hot);
+                    q(2, 9, 1, 1, hot);
+                }
+                fitting(false, false); fitting(true, false);
+                fitting(false, true); fitting(true, true);
+            }
+            if (w >= 96 && h >= 36 && opts.ornate !== false && opts.studs !== false) {
+                var mid = Math.floor(w / 2);
+                for (var edge = 0; edge < 2; edge++) {
+                    var yy = edge ? h - 5 : 1;
+                    p(mid - 6, yy + 1, 12, 2, dark);
+                    p(mid - 4, yy, 8, 4, '#684923');
+                    p(mid - 3, yy, 6, 3, rim);
+                    p(mid - 2, yy, 4, 1, light);
+                    p(mid - 1, yy + 1, 2, 2, opts.accent || '#A63022');
+                    p(mid - 1, yy + 1, 1, 1, hot);
+                    p(mid - 6, yy + 1, 1, 1, light);
+                    p(mid + 5, yy + 1, 1, 1, light);
+                }
+            }
         }
         ctx.restore();
     },
@@ -1247,105 +1325,129 @@
       this.drawText(ctx,label,x,y,color,size,'left',bold);
     },
 
-    dialogueFrame: function (ctx, x, y, w, h, speaker) {
-        x = Math.round(x);
-        y = Math.round(y);
-        w = Math.round(w);
-        h = Math.round(h);
-        if (w < 7 || h < 7) return;
-        const portrait = Math.max(0, Math.round(Number(arguments[6]) || 0));
-        const hasPortrait = portrait > 0 && w >= portrait + 48 && h >= portrait + 8;
-        const name = speaker == null ? '' : String(speaker).trim();
+    dialogueFrame: function (ctx, x, y, w, h, speaker, portraitOffset) {
+        x = Math.round(x); y = Math.round(y);
+        w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+        portraitOffset = Math.max(0, Math.round(Number(portraitOffset) || 0));
         ctx.save();
-        ctx.globalAlpha = 1;
-        ctx.shadowBlur = 0;
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = 0;
-        ctx.shadowColor = 'transparent';
-        ctx.imageSmoothingEnabled = false;
-        const rect = (a, b, c, d, color) => {
+        this.drawBox(ctx, x, y, w, h);
+        function p(a, b, c, d, col) {
             if (c <= 0 || d <= 0) return;
-            ctx.fillStyle = color;
-            ctx.fillRect(a, b, c, d);
-        };
-        // 漆木横梁与暗绢底衬。
-        this.drawBox(ctx, x, y, w, h, '#C9A45C');
-        if (w >= 32 && h >= 24) {
-            rect(x + 5, y + 4, w - 10, 4, '#2A1F16');
-            rect(x + 5, y + h - 8, w - 10, 4, '#2A1F16');
-            rect(x + 8, y + 4, w - 16, 1, '#573B24');
-            rect(x + 8, y + 5, w - 16, 1, '#3A2A1C');
-            rect(x + 8, y + 7, w - 16, 1, '#120E0B');
-            rect(x + 8, y + h - 8, w - 16, 1, '#120E0B');
-            rect(x + 8, y + h - 6, w - 16, 1, '#49321F');
-            rect(x + 8, y + h - 5, w - 16, 1, '#654326');
-            for (let i = 17; i < w - 18; i += 37) {
-                rect(x + i, y + 5, Math.min(9, w - 13 - i), 1, '#50351F');
-                rect(x + i + 3, y + h - 6, Math.min(6, w - 16 - i), 1, '#382719');
+            ctx.fillStyle = col;
+            ctx.fillRect(x + a, y + b, c, d);
+        }
+        var ink = '#0A0806', gold = '#E2C278', rim = '#B28D4B';
+        var dark = '#573F21', hot = '#F3DB99';
+        if (w >= 32 && h >= 20) {
+            p(5, 3, w - 10, 4, '#2C2016');
+            p(5, h - 7, w - 10, 4, '#2C2016');
+            p(8, 3, w - 16, 1, '#75512B');
+            p(8, 4, w - 16, 1, '#47301D');
+            p(8, 6, w - 16, 1, '#100C09');
+            p(8, h - 7, w - 16, 1, '#100C09');
+            p(8, h - 5, w - 16, 1, '#49321F');
+            p(8, h - 4, w - 16, 1, '#906936');
+            for (var k = 14; k < w - 16; k += 12) {
+                p(k, 4, 4, 1, '#573A21');
+                p(k + 4, 5, 2, 1, '#3C2919');
+                p(k, h - 5, 3, 1, '#5B3E24');
             }
-            this.drawGoldFrame(ctx, x, y, w, h, { clasp: false });
-        }
-        if (w >= 48 && h >= 28) {
-            for (let k = 0; k < 4; k++) {
-                const right = (k & 1) !== 0;
-                const bottom = (k & 2) !== 0;
-                const p = (u, v, a, b, color) => rect(x + (right ? w - u - a : u), y + (bottom ? h - v - b : v), a, b, color);
-                p(8, 3, 8, 4, '#4A3720');
-                p(8, 3, 7, 1, '#D4B26A');
-                p(8, 4, 6, 2, '#7A5B2E');
-                p(10, 4, 1, 3, '#0D0A08');
-                p(12, 4, 1, 2, '#C9A45C');
-                p(14, 5, 2, 2, '#8E6D3B');
-                p(15, 6, 1, 1, '#E8CE8E');
+            for (var side = 0; side < 2; side++) {
+                var sx = side ? w - 7 : 3;
+                p(sx, 7, 4, h - 14, '#100C09');
+                p(sx + 1, 8, 2, h - 16, '#70532F');
+                p(sx + (side ? 2 : 1), 9, 1, h - 18, '#AB8951');
+                p(sx + (side ? 1 : 2), 9, 1, h - 18, '#634727');
+                for (var sy = 13; sy < h - 10; sy += 7) {
+                    p(sx + 1, sy, 2, 1, '#846137');
+                }
+                for (var end = 0; end < 2; end++) {
+                    var ey = end ? h - 10 : 6;
+                    p(sx - 1, ey, 6, 4, ink);
+                    p(sx, ey, 4, 3, dark);
+                    p(sx, ey, 4, 1, gold);
+                    p(sx + 1, ey + 1, 2, 1, rim);
+                    p(sx + 1, ey, 1, 1, hot);
+                }
             }
+            function bracket(rx, ry) {
+                function b(a, v, c, d, col) {
+                    p(rx ? w - a - c : a, ry ? h - v - d : v, c, d, col);
+                }
+                b(2, 2, 10, 2, dark);
+                b(2, 4, 2, 5, dark);
+                b(3, 2, 9, 1, gold);
+                b(2, 3, 1, 5, gold);
+                b(3, 3, 6, 1, rim);
+                b(3, 4, 1, 3, rim);
+                b(4, 4, 3, 3, '#422C17');
+                b(4, 4, 2, 2, hot);
+                b(5, 5, 1, 1, '#C69649');
+                b(8, 3, 2, 3, rim);
+                b(7, 5, 3, 1, gold);
+                b(11, 2, 1, 1, hot);
+            }
+            bracket(false, false); bracket(true, false);
+            bracket(false, true); bracket(true, true);
         }
-        if (hasPortrait && h >= 28) {
-            const divider = x + portrait + 10;
-            rect(divider, y + 10, 1, h - 20, '#0D0A08');
-            rect(divider + 1, y + 10, 1, h - 20, '#493522');
-            rect(divider, y + 9, 2, 2, '#8E6D3B');
-            rect(divider, y + h - 11, 2, 2, '#8E6D3B');
-        }
-        const px = x + (hasPortrait ? portrait + 16 : 12);
-        const available = x + w - px - 10;
-        if (name && h >= 24 && available >= 36) {
-            const fontSize = h >= 64 ? 14 : 12;
+        var name = speaker == null ? '' : String(speaker).trim();
+        if (name && w >= 44 && h >= 18) {
+            var fontSize = w < 100 ? 10 : 12;
+            ctx.font = 'bold ' + fontSize + 'px "SimSun", "Songti SC", "Noto Serif CJK SC", serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            var tw = ctx.measureText ? Math.ceil(ctx.measureText(name).width) : Array.from(name).length * fontSize;
+            var seal = w >= 68;
+            var inset = w >= 80 ? 10 : 5;
+            var pw = Math.min(w - inset * 2, Math.max(seal ? 54 : 30, tw + (seal ? 29 : 14)));
+            var ph = 20;
+            var ox = Math.max(inset, Math.min(inset + portraitOffset, w - inset - pw));
+            var oy = -Math.min(10, Math.max(0, y));
+            function n(a, b, c, d, col) { p(ox + a, oy + b, c, d, col); }
+            n(2, 1, pw - 4, ph, ink);
+            n(0, 3, pw, ph - 5, ink);
+            n(2, 0, pw - 4, ph, ink);
+            n(1, 2, pw - 2, ph - 4, dark);
+            n(2, 1, pw - 4, ph - 2, rim);
+            n(3, 1, pw - 6, 1, gold);
+            n(1, 3, 1, ph - 6, gold);
+            n(2, ph - 3, pw - 4, 2, '#745027');
+            n(pw - 3, 3, 2, ph - 6, '#694622');
+            n(3, 3, pw - 6, ph - 6, '#3A170F');
+            n(4, 3, pw - 8, 1, gold);
+            n(3, 4, 1, ph - 8, gold);
+            n(4, 4, pw - 8, ph - 8, '#8A261C');
+            n(4, 4, pw - 8, 1, '#C54A2D');
+            n(5, 5, pw - 10, 1, '#A63321');
+            n(4, ph - 6, pw - 8, 2, '#681A14');
+            n(4, ph - 4, pw - 8, 1, '#B28D4B');
+            n(pw - 4, 4, 1, ph - 8, '#B28D4B');
+            n(3, 1, 3, 1, hot);
+            n(pw - 6, 1, 3, 1, hot);
+            n(1, 4, 1, 2, hot);
+            var tx = 7;
+            if (seal) {
+                n(5, 4, 12, 12, '#45170E');
+                n(5, 4, 11, 11, '#E2C278');
+                n(6, 5, 9, 9, '#AA3020');
+                n(6, 5, 1, 1, hot);
+                n(18, 5, 1, 10, '#5B1D12');
+                n(19, 5, 1, 10, '#C56A3C');
+                ctx.font = 'bold 9px "SimSun", "Songti SC", "Noto Serif CJK SC", serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#FFE4A1';
+                ctx.fillText('\u5370', x + ox + 10.5, y + oy + 10, 9);
+                tx = 22;
+            }
             ctx.font = 'bold ' + fontSize + 'px "SimSun", "Songti SC", "Noto Serif CJK SC", serif';
             ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            const plateH = fontSize + 10;
-            const plateW = Math.min(available, Math.max(54, Math.ceil(ctx.measureText(name).width) + 30));
-            const py = Math.max(0, y - plateH + 7);
-            const cy = py + Math.floor(plateH / 2);
-            // 名牌压住横梁，朱漆边缘保留两级铜色。
-            rect(px + 2, py + 2, plateW - 3, plateH, '#0D0A08');
-            rect(px + 2, py, plateW - 4, plateH, '#0D0A08');
-            rect(px, py + 2, plateW, plateH - 4, '#0D0A08');
-            rect(px + 2, py + 1, plateW - 4, plateH - 2, '#D4B26A');
-            rect(px + 1, py + 2, plateW - 2, plateH - 4, '#D4B26A');
-            rect(px + 3, py + 3, plateW - 6, plateH - 6, '#7C241B');
-            rect(px + 3, py + 3, plateW - 6, 1, '#AD4730');
-            rect(px + 3, py + 4, 1, plateH - 8, '#943324');
-            rect(px + 3, py + plateH - 5, plateW - 6, 2, '#541811');
-            rect(px + plateW - 4, py + 4, 1, plateH - 8, '#541811');
-            rect(px + 3, py + plateH - 2, plateW - 6, 1, '#8E6D3B');
-            rect(px + plateW - 2, py + 3, 1, plateH - 6, '#8E6D3B');
-            const sx = px + 7;
-            const sy = cy - 4;
-            rect(sx - 1, sy - 1, 10, 10, '#53150F');
-            rect(sx, sy, 8, 8, '#B83B2A');
-            rect(sx, sy, 8, 1, '#E58A58');
-            rect(sx, sy + 1, 1, 7, '#D86742');
-            rect(sx + 2, sy + 2, 4, 1, '#F0D58C');
-            rect(sx + 3, sy + 3, 1, 3, '#F0D58C');
-            rect(sx + 5, sy + 4, 1, 2, '#F0D58C');
-            rect(sx + 2, sy + 5, 2, 1, '#F0D58C');
-            const tx = px + 18 + Math.floor((plateW - 24) / 2);
-            const maxText = Math.max(1, plateW - 24);
-            ctx.fillStyle = '#3D100C';
-            ctx.fillText(name, tx + 1, cy + 1, maxText);
-            ctx.fillStyle = '#FFF0C8';
-            ctx.fillText(name, tx, cy, maxText);
+            var room = Math.max(1, pw - tx - 6);
+            var cx = x + ox + tx + Math.floor(room / 2);
+            var cy = y + oy + 10;
+            ctx.fillStyle = '#38110B';
+            ctx.fillText(name, cx + 1, cy + 1, room);
+            ctx.fillStyle = '#FFE5A2';
+            ctx.fillText(name, cx, cy, room);
         }
         ctx.restore();
     },
@@ -1793,6 +1895,11 @@
           ctx.fillRect(0, 0, cw, ch);
           ctx.restore();
         }
+        return;
+      }
+      if (TSG.Assets && TSG.Assets.backgrounds && TSG.Assets.backgrounds.title_main === undefined && typeof Image !== 'undefined') {
+        ctx.fillStyle = '#120E0B';
+        ctx.fillRect(0, 0, cw, ch);
         return;
       }
       ctx.save();
