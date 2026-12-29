@@ -128,9 +128,42 @@
     }
   });
 
+  // TASK-36 · 五丈原丞相生还线（zhuge_survived）与太康元年·晋军伐吴差分史官长评
+  const BRANCH_HISTORIAN_COMMENTS = freezeRecords({
+    wuzhang_zhuge_survived: {
+      title: '渭滨续命 · 汉祚延年',
+      comment: '评曰：五丈原屯田既成，粮运不断，丞相得养沉疴而复出秦川。魏军失于旷日，关中遂动，天下始知持重养民之效，非徒一战之功也。'
+    },
+    changan_zhuge_survived: {
+      title: '关中重光 · 丞相入京',
+      comment: '评曰：丞相亲督六军克定长安，入城之日秋毫无犯，复汉旧制以安三辅。先帝兴复汉室之遗愿，至此乃见曙光焉。'
+    },
+    jianye_taikang_wu: {
+      title: '太康元年 · 三国归晋',
+      comment: '评曰：太康元年，王濬楼船自益州顺流东下，直指石头城，孙皓面缚舆榇出降。自汉末群雄并起至此百年，分久必合，四海重归一统矣。'
+    },
+  });
+
+  TSG.getHistorianCommentForTown = function (townId, state) {
+    if (!townId) return null;
+    var flags = (state && ((state.storyState && state.storyState.flags) || state.storyFlags)) || {};
+    if (townId === 'wuzhang' && flags.zhuge_survived) return BRANCH_HISTORIAN_COMMENTS.wuzhang_zhuge_survived;
+    if (townId === 'changan' && flags.zhuge_survived) return BRANCH_HISTORIAN_COMMENTS.changan_zhuge_survived;
+    if (townId === 'jianye' && (flags.taikang_wu_cleared || flags.ending_reached || (state && state.chapterIdx >= 9))) {
+      return BRANCH_HISTORIAN_COMMENTS.jianye_taikang_wu;
+    }
+    return HISTORIAN_COMMENTS[townId] || null;
+  };
+
   Object.defineProperties(TSG, {
     HISTORIAN_COMMENTS: {
       value: HISTORIAN_COMMENTS,
+      writable: false,
+      configurable: false,
+      enumerable: true
+    },
+    BRANCH_HISTORIAN_COMMENTS: {
+      value: BRANCH_HISTORIAN_COMMENTS,
       writable: false,
       configurable: false,
       enumerable: true
