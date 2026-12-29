@@ -1651,6 +1651,68 @@
       } catch (e) {}
     },
 
+    // TASK-33.3 · 12 类原创短音效本地 HTMLAudioElement 对象池（并发限制 + 独立音量 + 无缝回退 Web Audio 合成）
+    _sfxPool: {},
+    _sfxPoolFailed: {},
+    _SFX_FILE_MAP: {
+      hit: 'assets/audio/sfx_slash.wav',
+      slash: 'assets/audio/sfx_slash.wav',
+      heavy: 'assets/audio/sfx_heavy.wav',
+      crit: 'assets/audio/sfx_crit.wav',
+      block: 'assets/audio/sfx_block.wav',
+      defend: 'assets/audio/sfx_block.wav',
+      fire: 'assets/audio/sfx_fire.wav',
+      skill: 'assets/audio/sfx_fire.wav',
+      heal: 'assets/audio/sfx_heal.wav',
+      formation: 'assets/audio/sfx_formation.wav',
+      ui_confirm: 'assets/audio/sfx_confirm.wav',
+      confirm: 'assets/audio/sfx_confirm.wav',
+      ui_cancel: 'assets/audio/sfx_cancel.wav',
+      cancel: 'assets/audio/sfx_cancel.wav',
+      ui_scroll: 'assets/audio/sfx_page.wav',
+      cursor: 'assets/audio/sfx_page.wav',
+      type: 'assets/audio/sfx_type.wav',
+      victory: 'assets/audio/sfx_victory.wav',
+    },
+
+    _tryPlayPooledSfx: function (name) {
+      if (this.audioMode === 'synth') return false;
+      var src = this._SFX_FILE_MAP && this._SFX_FILE_MAP[name];
+      if (!src || this._sfxPoolFailed[src] || typeof Audio === 'undefined') return false;
+      try {
+        var pool = this._sfxPool[src];
+        if (!pool) {
+          pool = [];
+          this._sfxPool[src] = pool;
+        }
+        var slot = null;
+        for (var i = 0; i < pool.length; i++) {
+          if (pool[i].paused || pool[i].ended) { slot = pool[i]; break; }
+        }
+        if (!slot) {
+          if (pool.length >= 3) slot = pool[0];
+          else {
+            slot = new Audio(src);
+            slot.preload = 'auto';
+            var selfPool = this;
+            slot.onerror = function () { selfPool._sfxPoolFailed[src] = true; };
+            pool.push(slot);
+          }
+        }
+        slot.volume = Math.max(0, Math.min(1, (this.sfxVolume != null ? this.sfxVolume : 0.8) * (this.masterVolume != null ? this.masterVolume : 1)));
+        try { slot.currentTime = 0; } catch (e0) {}
+        var pr = slot.play && slot.play();
+        if (pr && typeof pr.catch === 'function') {
+          var selfCatch = this;
+          pr.catch(function () { selfCatch._sfxPoolFailed[src] = true; });
+        }
+        return true;
+      } catch (e) {
+        this._sfxPoolFailed[src] = true;
+        return false;
+      }
+    },
+
     playSFX: function (name) {
       if (this.muted || this.sfxMuted || this.sfxVolume <= 0) return;
       // GPT #16 · 并发与重复触发节流，避免连点/多段命中叠音失真
@@ -1659,6 +1721,7 @@
       var minGap = (name === 'step' || name === 'cursor' || name === 'ui_scroll') ? 32 : 45;
       if (this._sfxLastAt[name] && (nowSfx - this._sfxLastAt[name]) < minGap) return;
       this._sfxLastAt[name] = nowSfx;
+      if (this._tryPlayPooledSfx(name)) return;
       switch (name) {
         case 'step':
           this.noise(0.028, 0.014, 480, 0, 1.2);
