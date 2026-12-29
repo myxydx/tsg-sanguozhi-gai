@@ -259,12 +259,14 @@
             this.mode = 'shop';
             this.subIdx = 0;
           } else if (picked.key === 'equip') {
+            if (TSG.Camp && TSG.Camp.arrange) { TSG.Camp.arrange(); return; }
             this.mode = 'equip';
             this.equipUI = { focus: 'gen', genIdx: 0, slotIdx: 0, bagIdx: 0 };
           } else if (picked.key === 'rumor') {
             var rumor = this.town.rumor || '最近四处风声鹤唳，听说野外隐藏着诸多六格神兵秘宝！';
             if(TSG.Journey)TSG.Journey.tavern(this.state,this.town,rumor);
-            this.say('【酒馆掌柜】' + rumor);
+            var wCap = (TSG.getWildCaptureTavernRumor && this.town) ? TSG.getWildCaptureTavernRumor(this.town.id, this.state) : null;
+            this.say('【酒馆掌柜】' + rumor + (wCap ? ('  【在野风闻】' + wCap.rumor) : ''));
           } else if (picked.key === 'formation') {
             if(TSG.Camp){TSG.Camp.arrange();return;}
             this.mode = 'formation';

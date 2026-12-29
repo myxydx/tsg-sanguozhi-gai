@@ -237,4 +237,101 @@
       sampleLine: '陇右诸羌尚可招集，丞相旧志，维未敢忘。'
     }
   };
+  // TASK-36 · 10 名剧情完结后在野敌将的区域酒馆行踪传闻与正史克制归附短对白（零 P0 / 零新增 P1）
+  TSG.WILD_CAPTURE_RUMORS = {
+    chengyuanzhi: {
+      townIds: ['zhuojun', 'guangzong', 'yuyang'],
+      rumor: '听闻广宗败散后，旧部程远志流落冀州原野，若在北郊巡遇或可招安。',
+      captureLines: [
+        '程远志：大势既去，流落草野亦非久计。',
+        '程远志：将军既肯宽宥旧过，愿执戈随行，以补前愆。',
+      ],
+    },
+    dengmao: {
+      townIds: ['zhuojun', 'guangzong', 'qingfeng'],
+      rumor: '冀州山野近来有人见过邓茂，身旁只剩数名散卒，已无战意。',
+      captureLines: [
+        '邓茂：昔日随众起事，终究难敌正师。',
+        '邓茂：蒙将军不杀之恩，此后但听军令差遣。',
+      ],
+    },
+    lijue: {
+      townIds: ['luoyang', 'sishui', 'hulao'],
+      rumor: '长安旧部散落中原，有商旅在中原腹地撞见李傕旧骑游荡。',
+      captureLines: [
+        '李傕：关中既平，某已成无根浮萍。',
+        '李傕：将军若不弃西凉粗人，愿为前驱效命。',
+      ],
+    },
+    guosi: {
+      townIds: ['luoyang', 'xuzhou', 'chenliu_v'],
+      rumor: '洛阳以东官道外常有西凉散骑出没，传言领头的正是郭汜。',
+      captureLines: [
+        '郭汜：连年奔走，麾下士卒早已厌战。',
+        '郭汜：既败于将军阵前，愿卸旧旗归入麾下。',
+      ],
+    },
+    zangba: {
+      townIds: ['xuzhou', 'guandu', 'chenliu_v'],
+      rumor: '徐州战事平息后，泰山臧霸仍在兖徐郊野巡行，颇念旧部生计。',
+      captureLines: [
+        '臧霸：泰山子弟所求者，不过乱世安身立命。',
+        '臧霸：将军仁名远播，霸愿率余部归附帐下。',
+      ],
+    },
+    lidian: {
+      townIds: ['xinye', 'guandu', 'wancheng_v'],
+      rumor: '博望新野战罢，闻说李典巡视中原边野，常以兵书自随。',
+      captureLines: [
+        '李典：将军治军严整，非寻常辈可比。',
+        '李典：典素慕儒将之风，既已交锋落败，愿听节制。',
+      ],
+    },
+    wenpin: {
+      townIds: ['jingzhou', 'jiangxia', 'xiangyang_v'],
+      rumor: '荆州归定之后，文聘仍徘徊荆楚水乡，只愿保一方百姓无虞。',
+      captureLines: [
+        '文聘：昔守荆州不能保全，心常愧之。',
+        '文聘：今见将军抚民有道，聘愿效犬马之劳以安乡里。',
+      ],
+    },
+    caimao: {
+      townIds: ['jiangxia', 'chibi', 'jingzhou'],
+      rumor: '江夏赤壁既定，蔡瑁残余水卒多隐于荆楚泽畔，船桨尚存。',
+      captureLines: [
+        '蔡瑁：荆州水路曲折，非久居江汉者不能悉知。',
+        '蔡瑁：既已兵败势穷，愿以水师旧识为将军效力。',
+      ],
+    },
+    zhangren: {
+      townIds: ['chengdu', 'baidi_v', 'hanzhong'],
+      rumor: '益州既定，蜀中名将张任曾现身秦蜀古道，独守旧节不肯轻降。',
+      captureLines: [
+        '张任：蜀中既安，百姓免于兵燹，任亦无复多言。',
+        '张任：将军既以礼相待，愿执长枪护卫益州北门。',
+      ],
+    },
+    wangshuang: {
+      townIds: ['wuzhang', 'qishan', 'hanzhong'],
+      rumor: '陇右秦蜀古道近有悍将王双流落山间，力大善战，仍思一较短长。',
+      captureLines: [
+        '王双：好身手！某平生最服真本事。',
+        '王双：既输得心服口服，往后便随将军冲锋陷阵。',
+      ],
+    },
+  };
+
+  TSG.getWildCaptureTavernRumor = function (townId, state) {
+    if (!townId || !state || !TSG.WildCapture) return null;
+    var keys = Object.keys(TSG.WILD_CAPTURE_RUMORS);
+    for (var i = 0; i < keys.length; i++) {
+      var gid = keys[i];
+      var info = TSG.WILD_CAPTURE_RUMORS[gid];
+      if (!info || !Array.isArray(info.townIds) || info.townIds.indexOf(townId) < 0) continue;
+      if (TSG.WildCapture.canCaptureInWild(gid, state)) {
+        return { id: gid, rumor: info.rumor, captureLines: info.captureLines };
+      }
+    }
+    return null;
+  };
 })();

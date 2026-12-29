@@ -103,6 +103,106 @@
       rewardGold: 620,
       rewardItem: 'jixingliang',
       chronicleNote: '奉汉中督粮官之托，驰送木符至祁山，前军遣人接粮。'
+    },
+    {
+      id: 'errand_yuyang_salt',
+      title: '渔阳盐引',
+      chapterMin: 1,
+      fromTown: 'yuyang',
+      toTown: 'guangzong',
+      giverName: '渔阳盐商',
+      receiverName: '广宗仓曹',
+      acceptLines: [
+        { speaker: '渔阳盐商', text: '冀州战后百业待兴，官盐契引耽搁在渔阳多日。' },
+        { speaker: '渔阳盐商', text: '烦请将这份渔阳官盐勘合送往广宗仓曹。' }
+      ],
+      deliverLines: [
+        { speaker: '广宗仓曹', text: '盐引终于到了！城中百姓这几月淡食甚苦。' },
+        { speaker: '广宗仓曹', text: '多谢足下奔波，我即刻开坊平价发卖。' }
+      ],
+      rewardGold: 200,
+      rewardItem: 'chixindan',
+      chronicleNote: '自渔阳携官盐契引赴广宗，解冀州民食之困。'
+    },
+    {
+      id: 'errand_chenliu_forage',
+      title: '陈留草料单',
+      chapterMin: 3,
+      fromTown: 'chenliu_v',
+      toTown: 'guandu',
+      giverName: '陈留驿丞',
+      receiverName: '官渡辎重吏',
+      acceptLines: [
+        { speaker: '陈留驿丞', text: '黄河以南征集的草料已验讫，清单须速呈前营。' },
+        { speaker: '陈留驿丞', text: '劳驾将这份陈留草料簿送交官渡辎重吏。' }
+      ],
+      deliverLines: [
+        { speaker: '官渡辎重吏', text: '账目清楚，正合今夜马料急需！' },
+        { speaker: '官渡辎重吏', text: '有劳足下星夜驰递，请收下这点盘缠。' }
+      ],
+      rewardGold: 320,
+      rewardItem: 'zhifudan',
+      chronicleNote: '代陈留驿丞送草料簿至官渡，前营军马得济。'
+    },
+    {
+      id: 'errand_chaisang_tea',
+      title: '柴桑药札',
+      chapterMin: 5,
+      fromTown: 'chaisang_v',
+      toTown: 'jingzhou',
+      giverName: '柴桑老医',
+      receiverName: '荆州军医',
+      acceptLines: [
+        { speaker: '柴桑老医', text: '江汉夏秋多湿热，老夫新配了避暑方子。' },
+        { speaker: '柴桑老医', text: '请顺路将这册药札带给荆州军医，也好少些病卒。' }
+      ],
+      deliverLines: [
+        { speaker: '荆州军医', text: '柴桑老医的方子向来稳妥，正合水营将士之用！' },
+        { speaker: '荆州军医', text: '替军中弟兄谢过足下，这点药资聊表心意。' }
+      ],
+      rewardGold: 420,
+      rewardItem: 'dachixindan',
+      chronicleNote: '携柴桑老医药札送抵荆州，助水陆将士祛暑防疾。'
+    },
+    {
+      id: 'errand_baidi_timber',
+      title: '白帝舟木契',
+      chapterMin: 5,
+      fromTown: 'baidi_v',
+      toTown: 'chengdu',
+      giverName: '白帝船匠',
+      receiverName: '成都工曹',
+      acceptLines: [
+        { speaker: '白帝船匠', text: '三峡险滩损了几艘粮舟，须向成都请拨楠木修补。' },
+        { speaker: '白帝船匠', text: '烦请将这份修船木契送交成都工曹核准。' }
+      ],
+      deliverLines: [
+        { speaker: '成都工曹', text: '江运关乎东防，修舟之事刻不容缓！' },
+        { speaker: '成都工曹', text: '我即刻签发木料，有劳足下万里传书。' }
+      ],
+      rewardGold: 520,
+      rewardItem: 'ningshendan',
+      chronicleNote: '自白帝渡口递送修舟木契至成都，三峡粮运得以续行。'
+    },
+    {
+      id: 'errand_wuzhang_edict',
+      title: '渭滨屯田簿',
+      chapterMin: 7,
+      fromTown: 'wuzhang',
+      toTown: 'changan',
+      giverName: '五丈原屯田吏',
+      receiverName: '长安户曹',
+      acceptLines: [
+        { speaker: '五丈原屯田吏', text: '渭滨军民杂耕，今秋新收账册已造毕。' },
+        { speaker: '五丈原屯田吏', text: '请将这份屯田租税簿送交长安户曹备查，勿使百姓重税。' }
+      ],
+      deliverLines: [
+        { speaker: '长安户曹', text: '田亩分明，军民相安，实乃关中久违之气象！' },
+        { speaker: '长安户曹', text: '户曹即按簿轻徭薄赋，多谢足下奔走。' }
+      ],
+      rewardGold: 760,
+      rewardItem: 'bazhenfu',
+      chronicleNote: '携五丈原屯田簿赴长安户曹，关中军民轻徭复业。'
     }
   ];
 })();

@@ -863,7 +863,12 @@
       }
       if (doorMode === 'tavern') {
         var rm = this.town.rumor || '听说多探迷宫、多找角落秘宝，能大大提升攻城胜算！';
-        this.playDialog(TSG.Journey ? TSG.Journey.tavern(this.state,this.town,rm) : [{ speaker: '酒馆掌柜', text: rm }]);
+        var tLines = TSG.Journey ? TSG.Journey.tavern(this.state, this.town, rm) : [{ speaker: '酒馆掌柜', text: rm }];
+        var capHint = (TSG.getWildCaptureTavernRumor && this.town) ? TSG.getWildCaptureTavernRumor(this.town.id, this.state) : null;
+        if (capHint && capHint.rumor) {
+          tLines = tLines.concat([{ speaker: '酒馆掌柜', text: '【在野风闻】' + capHint.rumor }]);
+        }
+        this.playDialog(tLines);
         return;
       }
       if (doorMode === 'fastTravel') {

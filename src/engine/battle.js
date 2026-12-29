@@ -3557,11 +3557,14 @@
       this.pendingRecruits.shift();
       var next = this.pendingRecruits.length > 0 ? 'recruit' : 'finishWin';
       var rLine = TSG.RECRUIT_LINES && TSG.RECRUIT_LINES[en.id];
+      var wildRumor = TSG.WILD_CAPTURE_RUMORS && TSG.WILD_CAPTURE_RUMORS[en.id];
       if (Math.random() * 100 < chance) {
         var recruitLv = TSG.getTeamLevel ? TSG.getTeamLevel(this.state) : Math.max(1, Math.min(en.lv, this.state.party[0].lv + 1));
         var newG = TSG.createGeneral(en.id, recruitLv);
-        if(TSG.Journey&&!this.isBranch)TSG.Journey.meet(this.state,en.id,'战后入队');
-        var acceptMsg = (rLine && rLine.accept) ? (en.name + '：「' + rLine.accept + '」') : '';
+        if(TSG.Journey&&!this.isBranch)TSG.Journey.meet(this.state,en.id,'野外归附');
+        var acceptMsg = (wildRumor && Array.isArray(wildRumor.captureLines) && wildRumor.captureLines.length > 0)
+          ? wildRumor.captureLines.join(' ')
+          : ((rLine && rLine.accept) ? (en.name + '：「' + rLine.accept + '」') : '');
         if (this.state.party.length < TSG.CONFIG.MAX_PARTY) {
           this.state.party.push(newG);
           if (TSG.Roster && TSG.Roster.markStatus) TSG.Roster.markStatus(this.state, en.id, 'recruited');
@@ -4982,7 +4985,7 @@
         if(msg?.rewards)this.drawRewards(ctx,boxY,msg.rewards);
         else if(msg?.recruit){
           this.resultTrim(ctx,12,boxY,W-24);
-          ren.drawText(ctx,'招降成功 · '+msg.recruit,38,boxY+23,'#ffdc88',19,'left',true);
+          ren.drawText(ctx,'野外归附 · '+msg.recruit,38,boxY+23, (TSG.UI_PALETTE && TSG.UI_PALETTE.gold) || '#C8A252',19,'left',true);
           ren.drawWrappedText(ctx,txt,38,boxY+61,W-100,26,'#a9efd1',16,true);
         } else if (ren.drawWrappedText) {
           ren.drawWrappedText(ctx, txt, 36, boxY + 34, W - 96, 28, C.text, 18, true);
