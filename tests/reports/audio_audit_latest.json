@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-29T07:50:45.893Z",
+  "generatedAt": "2026-12-29T08:07:36.083Z",
   "totalMp3": 8,
   "validCount": 8,
   "loopCleanCount": 8,
-  "totalWav": 12,
-  "validWavCount": 12,
+  "totalWav": 14,
+  "validWavCount": 14,
   "items": [
     {
       "file": "bgm_battle.mp3",
@@ -88,6 +88,26 @@
     }
   ],
   "sfxItems": [
+    {
+      "file": "bgm_inn.wav",
+      "bytes": 2116844,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 48000,
+      "peak": 0.607,
+      "clipFree": true
+    },
+    {
+      "file": "bgm_town.wav",
+      "bytes": 2116844,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 48000,
+      "peak": 0.673,
+      "clipFree": true
+    },
     {
       "file": "sfx_block.wav",
       "bytes": 6438,
