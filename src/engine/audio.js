@@ -742,6 +742,8 @@
     epilogue: 'assets/audio/bgm_ending_hist.mp3',
     epitaph: 'assets/audio/bgm_epitaph.mp3',
     world: 'assets/audio/bgm_world.mp3',
+    town: 'assets/audio/bgm_town.wav',
+    inn: 'assets/audio/bgm_inn.wav',
     northExp: 'assets/audio/bgm_world.mp3',
     northSiege: 'assets/audio/bgm_boss.mp3',
     dungeon: 'assets/audio/bgm_dungeon.mp3',
