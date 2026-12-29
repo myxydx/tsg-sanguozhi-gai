@@ -8,7 +8,11 @@
 
   window.TSG = window.TSG || {};
 
-  var HERO_6F_IDS = ['liubei', 'guanyu', 'zhangfei', 'zhaoyun', 'zhugeliang', 'caocao', 'lvbu', 'simayi'];
+  var HERO_6F_IDS = [
+    'liubei', 'guanyu', 'zhangfei', 'zhaoyun', 'zhugeliang', 'caocao', 'lvbu', 'simayi',
+    // TASK-36-gpt · 第二梯队 10 名将（含马超骑兵防裁切评估，维持 288×48 保证 5 人阵列零重叠）
+    'machao', 'huangzhong', 'jiangwei', 'zhouyu', 'luxun', 'dengai', 'zhonghui', 'zhangjiao', 'xiahouyuan', 'zhangliao',
+  ];
   var TROOP_6F_IDS = [
     'shanzei', 'huangjin', 'huangjin_archer', 'guanbing', 'xiliang', 'enemy_general', 'enemy_boss',
     'jingbing', 'shuijun', 'hubao', 'jinbing',
@@ -79,6 +83,30 @@
       subtitle: '星落秋风五丈原，汉祚犹存一片心',
       fadeInMs: 800,
       holdMs: 2800,
+    },
+    CHIBI_FIRE: {
+      id: 'cutscene_chibi_fire',
+      src: 'assets/bg/cutscene_chibi_fire.jpg',
+      title: '赤壁火船',
+      subtitle: '东风借火照大江，三国鼎足自此始',
+      fadeInMs: 700,
+      holdMs: 2500,
+    },
+    A2_E10_BAIDI_ENTRUST: {
+      id: 'cutscene_baidi_entrust',
+      src: 'assets/bg/cutscene_baidi_entrust.jpg',
+      title: '白帝托孤',
+      subtitle: '君才十倍曹丕，必能安国，终定大事',
+      fadeInMs: 800,
+      holdMs: 2800,
+    },
+    TAIKANG_WU: {
+      id: 'cutscene_taikang_wu',
+      src: 'assets/bg/cutscene_taikang_wu.jpg',
+      title: '太康伐吴',
+      subtitle: '王濬楼船下益州，金陵王气黯然收',
+      fadeInMs: 750,
+      holdMs: 2600,
     },
   };
 
