@@ -123,37 +123,26 @@
     },
 
     startPrelude: function (beats, meta) {
+      if (TSG.BattleDialogue && TSG.BattleDialogue.startPrelude) {
+        return TSG.BattleDialogue.startPrelude(this, beats, meta);
+      }
       if (!Array.isArray(beats) || beats.length === 0) return false;
-      this.preludeQueue = beats.slice();
-      this.preludeIdx = 0;
-      this.preludeTimer = 0;
-      this.preludeMeta = meta || {};
-      var first = this.preludeQueue[0];
-      if (first && first.shake) this.triggerShake(first.shake, 0.25);
-      if (first && first.action === 'slash' && TSG.Audio) TSG.Audio.playSFX('hit_blade');
-      this.phase = 'prelude';
-      return true;
+      this.preludeQueue = beats.slice(); this.preludeIdx = 0; this.preludeTimer = 0; this.preludeMeta = meta || {};
+      this.phase = 'prelude'; return true;
     },
 
     advancePrelude: function () {
+      if (TSG.BattleDialogue && TSG.BattleDialogue.advancePrelude) {
+        return TSG.BattleDialogue.advancePrelude(this);
+      }
       if (this.phase !== 'prelude') return false;
-      this.preludeIdx++;
-      this.preludeTimer = 0;
+      this.preludeIdx++; this.preludeTimer = 0;
       if (this.preludeIdx >= this.preludeQueue.length) {
-        var meta = this.preludeMeta;
-        this.preludeQueue = [];
-        this.preludeIdx = 0;
-        this.preludeMeta = null;
-        if (meta && Array.isArray(meta.afterOpenDialogue) && meta.afterOpenDialogue.length > 0) {
-          this.startOpenDialogue(meta.afterOpenDialogue, meta.afterOpenMeta || null);
-        } else {
-          this.phase = this.msgQueue.length > 0 ? 'message' : 'command';
-        }
+        var meta = this.preludeMeta; this.preludeQueue = []; this.preludeIdx = 0; this.preludeMeta = null;
+        if (meta && Array.isArray(meta.afterOpenDialogue) && meta.afterOpenDialogue.length > 0) this.startOpenDialogue(meta.afterOpenDialogue, meta.afterOpenMeta || null);
+        else this.phase = this.msgQueue.length > 0 ? 'message' : 'command';
         return false;
       }
-      var cur = this.preludeQueue[this.preludeIdx];
-      if (cur && cur.shake) this.triggerShake(cur.shake, 0.26);
-      if (cur && cur.action === 'slash' && TSG.Audio) TSG.Audio.playSFX('hit_blade');
       return true;
     },
 

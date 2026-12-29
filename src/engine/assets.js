@@ -108,6 +108,13 @@
     title_main: 'assets/bg/title_main.jpg',
   };
 
+  // 扩展标志性战役背景（独立于既有 12 背景契约，自动预加载并由 LANDMARK_BG_ROUTES 路由）
+  var EXTRA_BG_FILES = {
+    battle_guandu: 'assets/bg/battle_guandu.jpg',
+    battle_changban: 'assets/bg/battle_changban.jpg',
+    battle_yiling: 'assets/bg/battle_yiling.jpg',
+  };
+
   var CORE_BATTLE_FILES = {
     caocao_2f: 'assets/battle/caocao_2f.png',
     caoren_2f: 'assets/battle/caoren_2f.png',
@@ -206,7 +213,11 @@
   var LANDMARK_BG_ROUTES = {
     qishan:        { bgKey: 'battle_mountain', fallbackMode: 'siege', weatherHint: 'clear', particlePreset: 'autumn_wind', label: '祁山秋色' },
     hulao:         { bgKey: 'battle_hulao',  fallbackMode: 'siege',  weatherHint: 'clear', particlePreset: 'embers',      label: '虎牢关烽烟' },
+    guandu:        { bgKey: 'battle_guandu', fallbackMode: 'siege',  weatherHint: 'clear', particlePreset: 'embers',      label: '官渡乌巢夜火' },
+    changban:      { bgKey: 'battle_changban',fallbackMode: 'plain', weatherHint: 'clear', particlePreset: 'autumn_wind', label: '长坂当阳桥' },
+    changban_rearguard: { bgKey: 'battle_changban', fallbackMode: 'plain', weatherHint: 'clear', particlePreset: 'autumn_wind', label: '长坂当阳桥' },
     chibi:         { bgKey: 'battle_chibi',  fallbackMode: 'water',  weatherHint: 'wind',  particlePreset: 'fire_wind',   label: '赤壁东南风' },
+    yiling:        { bgKey: 'battle_yiling', fallbackMode: 'forest', weatherHint: 'wind',  particlePreset: 'fire_wind',   label: '夷陵连营焦土' },
     wuzhang:       { bgKey: 'battle_wuzhang',fallbackMode: 'siege',  weatherHint: 'wind',  particlePreset: 'autumn_wind', label: '五丈原秋风' },
     jianye:        { bgKey: 'battle_jianye', fallbackMode: 'siege',  weatherHint: 'rain',  particlePreset: 'rain_mist',   label: '建业江雨' },
     ending_shuhan: { bgKey: 'ending_shuhan', fallbackMode: 'ending', weatherHint: 'clear', particlePreset: 'dawn_petals', label: '季汉长明' },
@@ -822,6 +833,9 @@
       });
       Object.keys(BG_FILES).forEach(function (bk) {
         if (bk !== 'title_main') queue.push({ kind: 'bg', key: bk, src: BG_FILES[bk] });
+      });
+      Object.keys(EXTRA_BG_FILES).forEach(function (ebk) {
+        queue.push({ kind: 'bg', key: ebk, src: EXTRA_BG_FILES[ebk] });
       });
       Object.keys(PORTRAIT_FILES).forEach(function (pid) {
         if (!seenPortrait[pid]) queue.push({ kind: 'portrait', key: pid, src: PORTRAIT_FILES[pid] });

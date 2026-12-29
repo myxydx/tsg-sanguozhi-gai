@@ -540,14 +540,21 @@
         var txt = '';
         if (n.kind === 'info') {
           lines = buildInfoDialog(town, n.name, self.styleKey, gameState);
-          // #25 · 郡县易帜：根据城池归属与章节局势，百姓谈资随局势演变
+          // Luxury #3 · 18 主城酒馆战前/战后差异化正史情报（TSG.TAVERN_INTEL）
+          var intelRow = (town && TSG.TAVERN_INTEL) ? TSG.TAVERN_INTEL[town.id] : null;
           var ownedByShu = !!(town && gameState && gameState.townOwners && gameState.townOwners[town.id] === 'shu');
-          var chNow = (gameState && typeof gameState.chapterIdx === 'number') ? gameState.chapterIdx : 0;
-          if (ownedByShu && chNow >= 2 && lines && lines.length > 0 && town.id !== 'taoyuan' && town.id !== 'zhuojun') {
-            var civicNote = chNow >= 6
-              ? '（街市安稳）自季汉旌旗立于城头，税赋减轻，商旅渐复旧观。'
-              : '（易帜新象）城头已换季汉旗号，军纪严明，百姓得以安耕。';
-            lines = lines.concat([{ speaker: n.name, text: civicNote }]);
+          if (intelRow && lines && lines.length > 0) {
+            var intelTxt = ownedByShu ? intelRow.after : intelRow.before;
+            if (intelTxt) lines = lines.concat([{ speaker: n.name, text: intelTxt }]);
+          } else {
+            // #25 · 郡县易帜兜底
+            var chNow = (gameState && typeof gameState.chapterIdx === 'number') ? gameState.chapterIdx : 0;
+            if (ownedByShu && chNow >= 2 && lines && lines.length > 0 && town.id !== 'taoyuan' && town.id !== 'zhuojun') {
+              var civicNote = chNow >= 6
+                ? '（街市安稳）自季汉旌旗立于城头，税赋减轻，商旅渐复旧观。'
+                : '（易帜新象）城头已换季汉旗号，军纪严明，百姓得以安耕。';
+              lines = lines.concat([{ speaker: n.name, text: civicNote }]);
+            }
           }
           txt = lines[0].text;
         } else if (n.kind === 'hint') {
