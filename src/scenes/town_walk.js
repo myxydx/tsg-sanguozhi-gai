@@ -763,7 +763,7 @@
         this.state.sp = TSG.getMaxSP(st, this.state);
         var cleansed = TSG.cleanseCaveDebuffs ? TSG.cleanseCaveDebuffs(this.state) : 0;
         if (TSG.Audio) {
-          TSG.Audio.playSFX('heal');
+          if (TSG.Audio) TSG.Audio.playSFX('innRest');
           if (cleansed) TSG.Audio.playSFX('purify');
         }
         var innMsg = this.town.freeInn ? '乡亲免费招待！全军兵力与策略点已回满。' : ('全军休整完毕（-' + cost + 'G），兵力与策略点已回满！');
@@ -1030,7 +1030,7 @@
       if (this.lake) { TSG.ReedLake.update(this, dt, heldKeys); return; }
       if (this.mode !== 'explore') return;
       if (this.moving) {
-        var stepDur = (TSG.getWalkStepDuration && this.state) ? TSG.getWalkStepDuration(this.state, 'town') : this.moveDuration;
+        var stepDur = ((TSG.getWalkStepDuration && this.state) ? TSG.getWalkStepDuration(this.state, 'town') : this.moveDuration) * 0.85;
         this.moveProgress += dt / stepDur;
         if (this.moveProgress >= 1) {
           var ov = this.moveProgress - 1;

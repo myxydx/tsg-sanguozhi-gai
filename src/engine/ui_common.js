@@ -6,6 +6,20 @@
   // 零依赖原生 JS IIFE · 100% file:// 离线直开兼容
   // ══════════════════════════════════════════════════════════════
 
+  // #3, #26 · 集中布局常量与三档固定字号层级（标题 / 正文 / 辅助）
+  TSG.LAYOUT = {
+    TOP_BAR_H: 42,
+    BOTTOM_BOX_H: 144,
+    PORTRAIT_DLG: 96,
+    PORTRAIT_CMD: 64,
+    LETTERBOX_H: 32,
+  };
+  TSG.FONT_SIZES = {
+    title: 18,
+    body: 14,
+    meta: 11,
+  };
+
   // #4 · 分级调试日志（替代静默空 catch，线上静默不崩屏）
   TSG.warnLog = function (tag, msg, err) {
     if (TSG.DEBUG && typeof console !== 'undefined' && console.warn) {

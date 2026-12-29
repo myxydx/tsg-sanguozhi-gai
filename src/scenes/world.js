@@ -1327,19 +1327,17 @@
         }
       }
 
-      // Task 18.4 · 轻量化低饱和像素流云特效（取代生硬暗色云朵阴影，克制不遮主体）
+      // S6 · 精简大地图流云数量（4→2 朵极淡流云，保持画面纯净且兼顾高空层次）
       var clShift = Math.floor(time / 95) % (W + 260);
       ctx.save();
       ctx.imageSmoothingEnabled = false;
-      for (var ci = 0; ci < 4; ci++) {
-        var cpx = ((ci * 305 + clShift) % (W + 260)) - 130;
-        var cpy = 76 + (ci % 2) * 18 + Math.floor(ci / 2) * 240;
-        var cw = 64 + (ci % 2) * 24;
+      for (var ci = 0; ci < 2; ci++) {
+        var cpx = ((ci * 480 + clShift) % (W + 260)) - 130;
+        var cpy = 76 + ci * 220;
+        var cw = 64 + ci * 18;
         ctx.fillStyle = 'rgba(230, 222, 200, 0.11)';
         ctx.fillRect(cpx + 14, cpy, cw - 28, 4);
         ctx.fillRect(cpx + 4, cpy + 4, cw - 8, 5);
-        ctx.fillStyle = 'rgba(196, 188, 170, 0.07)';
-        ctx.fillRect(cpx + 12, cpy + 9, cw - 20, 3);
       }
       ctx.restore();
 

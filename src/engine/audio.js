@@ -1666,6 +1666,20 @@
           // #16 · 剧情竹简打字机极轻木鱼微音
           this.tone(740, 0.022, 'triangle', 0.016, 0, 0.002);
           break;
+        case 'innRest':
+          // #14 · 经典 FC 五声音阶 1.5s 宿屋休整乐句
+          this.tone(523.25, 0.18, 'triangle', 0.042, 0);
+          this.tone(659.25, 0.18, 'triangle', 0.042, 0.20);
+          this.tone(783.99, 0.22, 'triangle', 0.045, 0.40);
+          this.tone(1046.5, 0.36, 'sine', 0.048, 0.65);
+          this.tone(783.99, 0.20, 'triangle', 0.036, 1.05);
+          this.tone(1046.5, 0.32, 'sine', 0.042, 1.25);
+          break;
+        case 'battleDrum':
+          // #13 · 遇敌/攻城切场 0.25s 低沉战鼓起手音
+          this.sweepTone(150, 58, 0.24, 'sine', 0.075, 0);
+          this.lowpassNoise(0.14, 0.045, 360, 0, 0.9);
+          break;
         case 'ui_confirm':
         case 'confirm':
           this.tone(880, 0.09, 'sine', 0.045, 0, 0.004);
@@ -2037,6 +2051,29 @@
 
     playBgm: function (name, force) {
       return this.playBGM(name, force);
+    },
+
+    // #16 · 页面切后台平滑暂停 BGM，切回恢复
+    pauseForBackground: function () {
+      if (this._hdCurrent && !this._hdCurrent.paused) {
+        this._bgPausedHd = true;
+        try { this._hdCurrent.pause(); } catch (e) {}
+      }
+      if (this.ctx && this.ctx.state === 'running' && typeof this.ctx.suspend === 'function') {
+        this._bgSuspendedCtx = true;
+        try { this.ctx.suspend(); } catch (e) {}
+      }
+    },
+
+    resumeFromBackground: function () {
+      if (this._bgPausedHd && this._hdCurrent && !this.muted) {
+        this._bgPausedHd = false;
+        try { this._hdCurrent.play(); } catch (e) {}
+      }
+      if (this._bgSuspendedCtx && this.ctx && this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
+        this._bgSuspendedCtx = false;
+        try { this.ctx.resume(); } catch (e) {}
+      }
     },
 
     // #14 · 对白/过场自动 BGM 压低（Ducking）与恢复

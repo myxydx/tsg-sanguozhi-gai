@@ -4409,6 +4409,12 @@
       } else {
         ren.drawText(ctx, '士气 ' + mVal, 376, 21, '#E6DEC8', 12, 'left', true);
       }
+      // S8 · 士气条旁合一呈现「骄兵 / 哀兵」极简状态微标
+      var hubrisVal = (this.state && this.state.storyState && this.state.storyState.if_metrics) ? (this.state.storyState.if_metrics.hubris || 0) : 0;
+      var underTurns = (this.state && this.state.underdogBattles) || 0;
+      if (underTurns > 0 || hubrisVal >= 90) {
+        ren.drawText(ctx, underTurns > 0 ? '哀' : '骄', 503, 21, underTurns > 0 ? '#7dffab' : '#ff8c7a', 11, 'center', true);
+      }
 
       var trLabel = this.terrain ? this.terrain.name : '平原';
       var efLabel = (this.enemyFormation !== 'balanced' && this.isSiege && this.enemyFormations && this.enemyFormations[this.enemyFormation]) ? ('·' + this.enemyFormations[this.enemyFormation].name) : '';

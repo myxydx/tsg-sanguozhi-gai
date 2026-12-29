@@ -603,11 +603,26 @@
 
     toast: function (msg) {
       var el = document.getElementById('statusToast');
-      if (!el) return;
+      if (!el || !msg) return;
+      // #8 · Toast 最多 2 条排队与去重，避免连续提示互相顶掉
+      this._toastQueue = this._toastQueue || [];
+      if (this._toastActiveMsg === msg || this._toastQueue.indexOf(msg) >= 0) return;
+      if (this._toastActiveMsg) {
+        if (this._toastQueue.length < 2) this._toastQueue.push(msg);
+        return;
+      }
+      var selfT = this;
+      this._toastActiveMsg = msg;
       el.textContent = msg;
-      if (el && el.classList && typeof el.classList.add === 'function') el.classList.add('show');
+      if (el.classList && typeof el.classList.add === 'function') el.classList.add('show');
       if (this.toastTimer) clearTimeout(this.toastTimer);
-      this.toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
+      this.toastTimer = setTimeout(function () {
+        if (el.classList && typeof el.classList.remove === 'function') el.classList.remove('show');
+        selfT._toastActiveMsg = null;
+        if (selfT._toastQueue && selfT._toastQueue.length > 0) {
+          selfT.toast(selfT._toastQueue.shift());
+        }
+      }, 2200);
     },
 
     bindCompactControls: function () {
@@ -846,8 +861,13 @@
       window.addEventListener('focus',refreshSlots);
       window.addEventListener('storage',refreshSlots);
       document.addEventListener('visibilitychange',function () {
-        if (document.hidden) { resetKeys(); self.padKeys = {}; }
-        else refreshSlots();
+        if (document.hidden) {
+          resetKeys(); self.padKeys = {};
+          if (TSG.Audio && TSG.Audio.pauseForBackground) TSG.Audio.pauseForBackground();
+        } else {
+          refreshSlots();
+          if (TSG.Audio && TSG.Audio.resumeFromBackground) TSG.Audio.resumeFromBackground();
+        }
       });
       // 1226-Debug Item 32 · 调试控制台开关（` 或 F9）；打开时拦截画布输入避免误触
       window.addEventListener('keydown', function (e) {
