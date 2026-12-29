@@ -604,6 +604,32 @@
           });
         });
       }
+      // 经典 FC 送信/驿传小流程 NPC（仅挂于安全空位，不阻塞城门与主线）
+      if (Array.isArray(TSG.ERRAND_QUESTS) && town && town.id && gameState) {
+        var selfEQ = this;
+        var eqMap = gameState.errandQuests || (gameState.errandQuests = {});
+        var curChEQ = typeof gameState.chapterIdx === 'number' ? gameState.chapterIdx : 0;
+        TSG.ERRAND_QUESTS.forEach(function (eq) {
+          if (!eq || curChEQ < (eq.chapterMin || 0)) return;
+          var stEQ = eqMap[eq.id] || 'open';
+          var isGiver = (eq.fromTown === town.id && stEQ !== 'done');
+          var isReceiver = (eq.toTown === town.id && stEQ === 'accepted');
+          if (!isGiver && !isReceiver) return;
+          var slotEQ = (selfEQ.layout && selfEQ.layout.rosterSlots || []).find(function (c) {
+            return c && selfEQ.isWalkable(c.x, c.y) && !selfEQ.npcs.some(function (n) { return n.x === c.x && n.y === c.y; });
+          });
+          if (!slotEQ) return;
+          selfEQ.npcs.push({
+            x: slotEQ.x, y: slotEQ.y,
+            name: isReceiver ? eq.receiverName : eq.giverName,
+            color: isReceiver ? '#7dffab' : '#ffd85a',
+            kind: isReceiver ? 'errand_receiver' : 'errand_giver',
+            dir: 'down',
+            errandId: eq.id,
+            text: eq.title,
+          });
+        });
+      }
       // 若队伍有第二名武将，用其配色装饰随军幕僚NPC
       if (gameState.party && gameState.party[1]) {
         var p1 = gameState.party[1];
@@ -866,6 +892,39 @@
       else if (this.dir === 'right') npc.dir = 'left';
       else if (this.dir === 'up') npc.dir = 'down';
       else if (this.dir === 'down') npc.dir = 'up';
+      if (npc.kind === 'errand_giver' || npc.kind === 'errand_receiver') {
+        var selfEqI = this;
+        var eqDef = (TSG.ERRAND_QUESTS || []).find(function (x) { return x.id === npc.errandId; });
+        if (!eqDef) return false;
+        this.state.errandQuests = this.state.errandQuests || {};
+        var curSt = this.state.errandQuests[eqDef.id] || 'open';
+        if (npc.kind === 'errand_giver') {
+          if (curSt === 'accepted') {
+            this.playDialog([{ speaker: eqDef.giverName, text: '书信已托付于足下，烦请送交 ' + eqDef.receiverName + '。' }]);
+            return true;
+          }
+          this.playDialog(eqDef.acceptLines || [], function () {
+            selfEqI.state.errandQuests[eqDef.id] = 'accepted';
+            if (TSG.Audio) TSG.Audio.playSFX('confirm');
+            if (TSG.Game && TSG.Game.toast) TSG.Game.toast('已受托送信【' + eqDef.title + '】→ 前往 ' + (TSG.TOWNS && TSG.TOWNS[eqDef.toTown] ? TSG.TOWNS[eqDef.toTown].name : eqDef.toTown));
+          });
+          return true;
+        }
+        if (npc.kind === 'errand_receiver' && curSt === 'accepted') {
+          this.playDialog(eqDef.deliverLines || [], function () {
+            selfEqI.state.errandQuests[eqDef.id] = 'done';
+            selfEqI.state.gold = (selfEqI.state.gold || 0) + (eqDef.rewardGold || 100);
+            if (eqDef.rewardItem) {
+              selfEqI.state.items = selfEqI.state.items || {};
+              selfEqI.state.items[eqDef.rewardItem] = (selfEqI.state.items[eqDef.rewardItem] || 0) + 1;
+            }
+            if (TSG.Audio) TSG.Audio.playSFX('treasure');
+            var itName = (eqDef.rewardItem && TSG.ITEMS && TSG.ITEMS[eqDef.rewardItem]) ? (' + ' + TSG.ITEMS[eqDef.rewardItem].name) : '';
+            if (TSG.Game && TSG.Game.toast) TSG.Game.toast('驿传已达【' + eqDef.title + '】！获赠 ' + (eqDef.rewardGold || 100) + 'G' + itName);
+          });
+          return true;
+        }
+      }
       if (npc.kind === 'village_quest' && TSG.PrologueCh0) {
         var selfVq = this;
         var vqDef = (TSG.VILLAGE_QUESTS || []).find(function (x) { return x.id === npc.questId; });

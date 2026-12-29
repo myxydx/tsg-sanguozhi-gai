@@ -474,6 +474,7 @@
       if (!d.visitedSteles || typeof d.visitedSteles !== 'object' || Array.isArray(d.visitedSteles)) d.visitedSteles = {};
       if (!d.seenMemorials || typeof d.seenMemorials !== 'object' || Array.isArray(d.seenMemorials)) d.seenMemorials = {};
       if (!d.officerMerits || typeof d.officerMerits !== 'object' || Array.isArray(d.officerMerits)) d.officerMerits = {};
+      if (!d.errandQuests || typeof d.errandQuests !== 'object' || Array.isArray(d.errandQuests)) d.errandQuests = {};
       if (typeof d.trainingTownId !== 'string') d.trainingTownId = '';
       if (typeof d.chronicle.honest !== 'number') d.chronicle.honest = 0;
       if (typeof d.chronicle.spin !== 'number') d.chronicle.spin = 0;
