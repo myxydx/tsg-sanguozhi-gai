@@ -847,6 +847,8 @@
       if (K.REPEAT && K.REPEAT.indexOf(code) >= 0) return 'repeat';
       if (K.QUICK_FORM && K.QUICK_FORM.indexOf(code) >= 0) return 'quickForm';
       if (code === 'KeyC') return 'cycleHubris';
+      if (code === 'KeyF' && this.scene === 'battle') return 'speed';
+      if (code === 'Tab' && this.scene === 'battle' && TSG.Battle && TSG.Battle.phase !== 'command' && TSG.Battle.phase !== 'subSkill' && TSG.Battle.phase !== 'subForm' && TSG.Battle.phase !== 'subItem' && TSG.Battle.phase !== 'targetEnemy' && TSG.Battle.phase !== 'targetAlly') return 'speed';
       if (K.FAST_TRAVEL && K.FAST_TRAVEL.indexOf(code) >= 0) return 'fastTravel';
       return null;
     },
@@ -874,7 +876,7 @@
         if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
         if (e.target && (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable)) return;
         if (e.target && e.target.tagName === 'BUTTON' && /^(Space|Enter|NumpadEnter)$/.test(e.code)) return;
-        if (e.repeat && /^(KeyV|KeyM|Backquote|F9)$/.test(e.code)) return;
+        if (e.repeat && /^(KeyV|KeyF|Tab|KeyM|Backquote|F9)$/.test(e.code)) return;
         if ((e.code === 'Backquote' || e.code === 'F9') && TSG.DebugConsole && typeof TSG.DebugConsole.toggle === 'function') {
           e.preventDefault();
           TSG.DebugConsole.toggle();

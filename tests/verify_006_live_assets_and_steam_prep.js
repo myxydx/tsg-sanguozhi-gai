@@ -207,7 +207,7 @@ async function main() {
   envHttp.TSG.Assets.preloadAll(() => {
     preloadFinished = true;
     envHttp.TSG.CharArtLoader.preloadCore6();
-  });
+  }, { full: true });
   // Batch 0 must strictly be title_main only
   assert.strictEqual(envHttp.requestedUrls.length, 1);
   assert.strictEqual(envHttp.requestedUrls[0], 'assets/bg/title_main.jpg?v=1.1.0');

@@ -82,6 +82,9 @@
       if (TSG.Branch && TSG.Branch.recoverIfCorrupted) {
         TSG.Branch.recoverIfCorrupted(gameState);
       }
+      if (TSG.Assets && typeof TSG.Assets.warmupForChapter === 'function' && gameState) {
+        TSG.Assets.warmupForChapter(gameState.chapterIdx || 0);
+      }
       this.state = gameState;
       this.crushRun = null;
       this.mode = 'explore';
