@@ -1021,7 +1021,7 @@
         /校尉|巡城甲士|乡勇|哨卒|哨兵|守卒/.test(rawKey)?'arch_general_light':null;
       if(localFace)return {id:localFace,name:rawKey,archetype:localFace};
       var key = resolveAssetId(rawKey);
-      var pools = [TSG.GENERALS, TSG.ROSTER_EXT];
+      var pools = [TSG.GENERALS, TSG.EXTRA_BATTLE_TEMPLATES, TSG.ROSTER_EXT];
       for (var p = 0; p < pools.length; p++) {
         var pool = pools[p];
         if (!pool) continue;

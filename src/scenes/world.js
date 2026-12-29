@@ -1432,16 +1432,7 @@
         }
       } else if (this.mode === 'dialog' && this.dialogQueue.length > 0) {
         var line = this.dialogQueue[0];
-        var speakerGen = (TSG.Assets && TSG.Assets.resolveSpeaker) ? TSG.Assets.resolveSpeaker(line.speaker) : null;
-        if (!speakerGen && TSG.GENERALS) {
-          var gKeys = Object.keys(TSG.GENERALS);
-          for (var gi = 0; gi < gKeys.length; gi++) {
-            if (TSG.GENERALS[gKeys[gi]].name === line.speaker) {
-              speakerGen = TSG.GENERALS[gKeys[gi]];
-              break;
-            }
-          }
-        }
+        var speakerGen = (TSG.Assets && TSG.Assets.resolveSpeaker) ? TSG.Assets.resolveSpeaker(line.portraitId || line.speaker) : null;
         ren.dialogueFrame(ctx,20,H-154,W-40,134,line.speaker,speakerGen?92:0);
         var textX = 44;
         var maxW = W - 108;
