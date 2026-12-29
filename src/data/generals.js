@@ -708,7 +708,7 @@
     var oldMax = g.maxSoldiers || tpl.baseSoldiers;
     var eq = TSG.getGeneralEquipBonuses(g);
     var rk = TSG.getRankMeta(g);
-    var treeHp = (state && TSG.getTreeBonuses) ? (TSG.getTreeBonuses(state).hpPct || 0) : 0;
+    var treeHp = 0; // R7 · 已清理废弃加成
     var useTeamFormula = !!(state && typeof state.teamLv === 'number' &&
       (((state.party || []).indexOf(g) >= 0) || ((state.reserves || []).indexOf(g) >= 0)));
     var baseMax = useTeamFormula
@@ -781,7 +781,7 @@
   TSG.getMaxSP = function (strategist, state, bonuses) {
     var eqSp = strategist ? (bonuses||TSG.getGeneralEquipBonuses(strategist)).spBonus : 0;
     var base = strategist ? Math.floor(TSG.getGeneralInt(strategist,bonuses) * 0.5 + strategist.lv * 4 + 12 + eqSp) : 15;
-    var treeBonus = (state && TSG.getTreeBonuses) ? (TSG.getTreeBonuses(state).spMaxBonus || 0) : 0;
+    var treeBonus = 0; // R7 · 已清理废弃加成
     return base + treeBonus;
   };
 

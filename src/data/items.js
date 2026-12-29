@@ -181,18 +181,18 @@
     1: [
       'duanjian', 'huanshoudao', 'tieqiang', 'sangmugong', 'baiyushan',
       'gejin', 'bujia', 'pijia', 'mudun', 'liema',
-      'chixindan', 'zhifudan', 'zhaohundan', 'zhaoxiangling',
+      'chixindan', 'zhifudan', 'zhaohundan',
     ],
     2: [
       'qingtongjian', 'tieqiang', 'liangyinqiang', 'gangdao', 'gudingdao', 'luorigong', 'heyushan',
       'tiedoumou', 'pijia', 'suozijia', 'tiekai',
-      'tiedun', 'zaohongma', 'sanlue', 'chixindan', 'dachixindan', 'zhifudan', 'zhaohundan', 'zhaoxiangling',
+      'tiedun', 'zaohongma', 'sanlue', 'chixindan', 'dachixindan', 'zhifudan', 'zhaohundan',
       'yanmudan', 'pojiashi', 'zhifengfu', 'tishenmuren',
     ],
     3: [
       'army_yitianjian', 'army_longdanqiang', 'gudingdao', 'army_qinglongdao', 'pozhidao', 'chuanyunnu', 'army_qixingshan', 'army_fangtianji',
       'liangyinkui', 'tiekai', 'huangjinkai',
-      'xipidun', 'army_jueying', 'sanlue', 'chixindan', 'dachixindan', 'zhifudan', 'ningshendan', 'zhaohundan', 'jiuzhuanzhaohun', 'zhaoxiangling',
+      'xipidun', 'army_jueying', 'sanlue', 'chixindan', 'dachixindan', 'zhifudan', 'ningshendan', 'zhaohundan', 'jiuzhuanzhaohun',
       'yanmudan', 'pojiashi', 'zhifengfu', 'tishenmuren', 'bazhenfu', 'jixingliang',
     ],
   };

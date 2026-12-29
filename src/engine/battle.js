@@ -262,6 +262,7 @@
         this.state.triggeredRivalDialogues[meta.rivalId] = true;
       }
       this.phase = 'openDialogue';
+      if (TSG.Audio && TSG.Audio.setDucking) TSG.Audio.setDucking(0.75);
       if(!this.openDialogueQueue.length)this.advanceOpenDialogue();
       return true;
     },
@@ -286,6 +287,7 @@
             ? this.state.triggeredRivalDialogues : {};
           this.state.triggeredRivalDialogues[meta.rivalId] = true;
         }
+        if (TSG.Audio && TSG.Audio.setDucking) TSG.Audio.setDucking(1.0);
         this.phase = this.msgQueue.length > 0 ? 'message' : 'command';
         return false;
       }
@@ -3112,7 +3114,7 @@
       var self = this;
       var item = TSG.ITEMS[itemId];
       if (!item || !this.state.items[itemId] || this.state.items[itemId] <= 0) {
-        this.pushMsg('没有该道具了！', 'turnStep');
+        this.pushMsg('军囊已空，无此物可用！', 'turnStep');
         return;
       }
       this.state.items[itemId]--;
@@ -3433,18 +3435,8 @@
         });
       }
 
-      var ownedIds = {};
-      this.state.party.forEach(function (g) { ownedIds[g.id] = true; });
-      (this.state.reserves || []).forEach(function (g) { ownedIds[g.id] = true; });
+      // R1 · 按制作人拍板：不做宝可梦式战后捕获武将，武将仅通过正史剧情与城池礼贤加入
       this.pendingRecruits = [];
-      this.enemies.forEach(function (e) {
-        if (TSG.isUnrecruitable && TSG.isUnrecruitable(e.id)) return;
-        if (e.recruitable && !['huaxiong','yanliang','wenchou','dongzhuo','zhangjiao','zhangbao','zhangliang'].includes(e.id) &&
-            !TSG.CampaignRoute?.retired(self.state, e.id) && !TSG.isSpeakerDeceased?.(e.name, self.state) &&
-            !ownedIds[e.id] && !self.pendingRecruits.some(function (x) { return x.id === e.id; })) {
-          self.pendingRecruits.push(e);
-        }
-      });
 
       var dropMsg = '';
       if (this.isSiege && Math.random() < 0.25) {

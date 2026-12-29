@@ -15,7 +15,7 @@
   TSG.TownScene = {
     state: null,
     town: null,
-    mode: 'menu', // menu, shop, sellGear, equip, skillTree, formation, affairs, message, saveSlot
+    mode: 'menu', // menu, shop, sellGear, equip, formation, message, saveSlot
     idx: 0,
     subIdx: 0,
     treeBranch: 0,
@@ -206,9 +206,7 @@
         return;
       }
 
-      if (this.mode === 'forge' || this.mode === 'campBuffs') {
-        this.mode = 'menu';
-      }
+      if (this.mode === 'forge' || this.mode === 'campBuffs') { this.mode = 'menu'; return; }
 
       if(this.fromWalk&&action==='cancel'&&['shop','fastTravel'].includes(this.mode)){
         TSG.TownWalkScene.mode='explore';this.mode='menu';return;

@@ -543,7 +543,7 @@
     five_passes_gauntlet:{
       prelude:{"lines":[["旁白","许都渐远，官道尽头烟尘骤起，三道关隘依次闭门。"],["关羽","封金挂印已毕，今日只寻兄长，挡路者莫怪。","军士","前方三关紧闭，曹营守将已列阵拦截。"]],"bgDim":"0.45","sfx":"horse_neigh","spriteMove":"guanyu -> center_left"},
       openingCue:{"lines":[["东岭/洛阳守将","丞相军令未至，无文书者，休想过关！"],["关羽","某去意已决，请借道一过！","大将","既无通路，便杀出一条生路！"]]},
-      wave2:{"lines":[["荥阳守将","休走！两侧伏兵已备，火起封道！"],["关羽","暗箭伏火，终非正道——破阵！","大将","稳住阵脚，防其火攻！"]],"bgDim":"0.35","sfx":"fire_whoosh","shake":"light","spriteMove":"wave2_enemies -> right_enter"},
+      wave2:{"lines":[["荥阳守将","休走！两侧伏兵已备，火起封道！"],["关羽","暗箭伏火，终非正道——破阵！","大将","稳住阵脚，防其纵火！"]],"bgDim":"0.35","sfx":"fire_whoosh","shake":"light","spriteMove":"wave2_enemies -> right_enter"},
       wave3:{"lines":[["蔡阳","渡口已断！今日便拿你首级，去见丞相！"],["关羽","鼓声未歇，这一刀便了结此行！","大将","渡口就在眼前，击溃追兵！"]],"bgmShift":"bgm_boss","sfx":"war_drum","shake":"medium","spriteMove":"caiyang -> right_charge"},
       postBattleBeats:{"lines":[["旁白","渡船离岸，北风卷起残旗。五关尘烟落定，兄长音讯已在河北。"]],"bgmShift":"fade_out_600ms -> bgm_world","sfx":"water_flow"}
     },
@@ -564,8 +564,8 @@
       postBattleBeats:{"lines":[["孟获","丞相待南人不欺不杀，某心服矣！此后南中必不复反。"],["旁白","蜀军不留外戍，仍任南中大姓自治。后方渐稳，北伐军资始得周转。"]],"bgmShift":"fade_out_600ms -> bgm_world"}
     },
     shouchun_yuanshu:{
-      prelude:{"lines":[["旁白","淮南旱荒，百姓流离，袁术却于寿春僭号称帝，天下共讨之。"],["纪灵","陛下既已受命，尔等织席之辈，也敢犯我淮南中军？"]],"bgDim":"0.35","sfx":"war_drum","spriteMove":"jiling -> right_advance"},
-      openingCue:{"lines":[["刘备","民饥而僭号，失信于天下，今日奉诏讨之！","大将","寿春失道寡助，破其中军！"],["纪灵","休得狂言，看枪！"]]},
+      prelude:{"lines":[["旁白","淮南旱荒，百姓流离，袁术却于寿春称帝建号，天下共讨之。"],["纪灵","陛下既已受命，尔等织席之辈，也敢犯我淮南中军？"]],"bgDim":"0.35","sfx":"war_drum","spriteMove":"jiling -> right_advance"},
+      openingCue:{"lines":[["刘备","民饥而妄称帝号，失信于天下，今日奉诏讨之！","大将","寿春失道寡助，破其中军！"],["纪灵","休得狂言，看枪！"]]},
       threshold:0.5,
       turn:0,
       midBattleCue:{"lines":[["纪灵","中军粮草已竭，各部死战，绝不可退！"]],"shake":"light","sfx":"blade_clash"},

@@ -12,7 +12,7 @@
 
   var TOWN_LR_MODES = {
     equip: true,
-    skillTree: true,
+    // 已清理废弃 skillTree 键位映射
   };
 
   function getCurrentContext() {

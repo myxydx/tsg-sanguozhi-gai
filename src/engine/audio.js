@@ -1662,6 +1662,10 @@
         case 'cursor':
           this.noise(0.045, 0.032, 1800, 0, 2.2);
           break;
+        case 'type':
+          // #16 · 剧情竹简打字机极轻木鱼微音
+          this.tone(740, 0.022, 'triangle', 0.016, 0, 0.002);
+          break;
         case 'ui_confirm':
         case 'confirm':
           this.tone(880, 0.09, 'sine', 0.045, 0, 0.004);
@@ -2033,6 +2037,22 @@
 
     playBgm: function (name, force) {
       return this.playBGM(name, force);
+    },
+
+    // #14 · 对白/过场自动 BGM 压低（Ducking）与恢复
+    setDucking: function (ratio) {
+      var r = Math.max(0.25, Math.min(1, typeof ratio === 'number' ? ratio : 1));
+      this._duckRatio = r;
+      if (this._hdEl && !this._hdEl.paused && !this.muted) {
+        try { this._hdEl.volume = Math.max(0, Math.min(1, (this.bgmVolume || 0.7) * r)); } catch (e) {}
+      }
+      if (this.bgmGain && this.ctx && !this.muted) {
+        try {
+          var now = this.ctx.currentTime;
+          this.bgmGain.gain.cancelScheduledValues(now);
+          this.bgmGain.gain.setTargetAtTime(Math.max(0.001, (this.bgmVolume || 0.7) * r), now, 0.12);
+        } catch (e) {}
+      }
     },
 
     _clearSynthFadeTimer: function () {
