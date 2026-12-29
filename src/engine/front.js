@@ -294,7 +294,8 @@
     if(n.key==='mianzhu')f.dead_zhuge_zhan=f.dead_zhuge_shang=true;
     T.EventStage?.campaign(s,n,n.postBattleBeats);
     // 接入 36 场子战专属史官短评（SUB_BOSS_COMMENTS），自动落入《史册》
-    const sbComment = T.SUB_BOSS_COMMENTS && (T.SUB_BOSS_COMMENTS[n.id] || T.SUB_BOSS_COMMENTS[n.key]);
+    const sbRaw = T.SUB_BOSS_COMMENTS && (T.SUB_BOSS_COMMENTS[n.id] || T.SUB_BOSS_COMMENTS[n.key]);
+    const sbComment = typeof sbRaw === 'string' ? sbRaw : (sbRaw && sbRaw.after);
     if (sbComment && s.chronicle && Array.isArray(s.chronicle.entries)) {
       const entryId = 'subboss_' + (n.id || n.key);
       if (!s.chronicle.entries.some(e => e && e.id === entryId)) {

@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-29T06:29:39.083Z",
+  "generatedAt": "2026-12-29T06:39:32.100Z",
   "totalSrcFiles": 75,
   "totalDefinedSymbols": 279,
   "multiDefCount": 3,
-  "runtimeOrphanCount": 65,
-  "trulyUnusedCount": 50,
+  "runtimeOrphanCount": 64,
+  "trulyUnusedCount": 49,
   "topCoupled": [
     {
       "file": "src/scenes/main.js",
@@ -18,12 +18,12 @@
     },
     {
       "file": "src/engine/battle.js",
-      "lines": 5061,
-      "dependsOnCount": 25
+      "lines": 5063,
+      "dependsOnCount": 26
     },
     {
       "file": "src/scenes/world.js",
-      "lines": 1704,
+      "lines": 1705,
       "dependsOnCount": 21
     },
     {
@@ -33,7 +33,7 @@
     },
     {
       "file": "src/scenes/chronicle_ui.js",
-      "lines": 1152,
+      "lines": 1154,
       "dependsOnCount": 16
     },
     {

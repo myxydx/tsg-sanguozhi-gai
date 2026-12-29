@@ -597,8 +597,6 @@
       if (sSet.yijun_xiongshi) startMorale += 10;
       if (sSet.changban_yingjie) startMorale += 8;
       if (stTraitStart && stTraitStart.id === 'benevolent') startMorale += 10;
-      var treeStartMorale = TSG.getTreeBonuses ? (TSG.getTreeBonuses(this.state).startMoraleBonus || 0) : 0;
-      if (treeStartMorale) startMorale += treeStartMorale;
       // P2-3 · 骄心刻度影响开战士气（0..59 无惩罚，60..89 轻敌-5，>=90 骄兵-10）
       if (TSG.Hubris) {
         var hTierStart = TSG.Hubris.getTier(TSG.Hubris.getValue(this.state));
@@ -608,6 +606,10 @@
       if(this.subBoss){
         TSG.Front.begin(this);
         TSG.EventStage?.campaign(this.state,this.subBoss,this.subBoss.prelude);
+        var sbComObj = TSG.SUB_BOSS_COMMENTS && (TSG.SUB_BOSS_COMMENTS[this.subBoss.id] || TSG.SUB_BOSS_COMMENTS[this.subBoss.key]);
+        if (sbComObj && sbComObj.brief && typeof this.addLog === 'function') {
+          this.addLog('【军师简报】' + sbComObj.brief, '#C8A252');
+        }
       }
       // 触发统一 Buff 调度层：onBattleStart
       if (TSG.Buffs && TSG.Buffs.trigger) {

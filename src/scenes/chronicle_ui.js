@@ -635,10 +635,12 @@
           ctx.strokeStyle = '#8C6D32';
           ctx.strokeRect(rdx + 0.5, rdy + 0.5, rdw - 1, rdh - 1);
           var curFac = (TSG.FACTION_META && TSG.FACTION_META[curR.faction]) || { name: '群雄', color: '#8f9db5' };
-          var hasHdReady = !!(TSG.Assets && TSG.Assets.MANIFEST && TSG.Assets.MANIFEST.portraits && TSG.Assets.MANIFEST.portraits[curR.id]);
-          var pTypeTag = hasHdReady ? '高清立绘' : (isCurL1 ? '像素头像' : ('原型·' + (archLabelMap[curR.archetype] || '群像')));
+          var hasHdReady = !!(TSG.Assets && ((TSG.Assets.MANIFEST && TSG.Assets.MANIFEST.portraits && TSG.Assets.MANIFEST.portraits[curR.id]) || (TSG.Assets.getPortrait && TSG.Assets.getPortrait(curR.id))));
+          var pTypeTag = hasHdReady ? '专属肖像' : (isCurL1 ? '像素头像' : ('原型·' + (archLabelMap[curR.archetype] || '群像')));
           if (ren.drawPortrait) ren.drawPortrait(ctx, rdx + 18, rdy + 18, 80, curR, { breathAmp: 0 });
-          ren.drawText(ctx, curR.name, rdx + 114, rdy + 18, '#C8A252', 20, 'left', true);
+          var curEraT = (typeof TSG.getEraTitle === 'function') ? TSG.getEraTitle(curR.id, state ? (state.chapterIdx || 0) : 0) : '';
+          var nameDisplay = (curEraT && curEraT !== curR.name) ? (curR.name + ' · ' + curEraT) : curR.name;
+          ren.drawText(ctx, nameDisplay, rdx + 114, rdy + 18, '#C8A252', 20, 'left', true);
           var statusTagStr = curBadge ? ('［' + curBadge.label + '］ · ') : '';
           var lifeInfo = (TSG.OfficerAge && TSG.OfficerAge.getLifeStatus) ? TSG.OfficerAge.getLifeStatus(curR.id, state) : null;
           var ageTagStr = lifeInfo ? (' · ' + lifeInfo.label) : '';
