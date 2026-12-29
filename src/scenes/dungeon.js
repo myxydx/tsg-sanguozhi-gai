@@ -135,7 +135,9 @@
 
     playDialog: function (lines, afterFn) {
       if (!lines || !lines.length) { if (afterFn) afterFn(); return; }
-      this.dialogQueue = lines.slice();
+      this.dialogQueue = (TSG.Director && TSG.Director.prepareLines)
+        ? TSG.Director.prepareLines(lines, this.state)
+        : lines.slice();
       this.afterDialog = afterFn || null;
       this.mode = 'dialog';
     },

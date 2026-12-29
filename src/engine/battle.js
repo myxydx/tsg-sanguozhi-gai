@@ -1537,36 +1537,30 @@
       }
     },
 
-    // 1226-Debug Item 16 · 残兵兵力折损因子（低兵力不再保留 0.55 高底线）
+    // 1226-Debug Item 16 + Epic E1 · 委派至 TSG.BattleCalc（保留无加载时兜底）
     getSoldierStrengthFactor: function (attacker) {
+      if (TSG.BattleCalc && TSG.BattleCalc.getSoldierStrengthFactor) {
+        return TSG.BattleCalc.getSoldierStrengthFactor(attacker);
+      }
       var s = Math.max(0, (attacker && attacker.soldiers) || 0);
       var maxS = Math.max(1, (attacker && attacker.maxSoldiers) || s || 1);
       var ratio = s / maxS;
       var base = 0.55 + Math.sqrt(Math.max(1, s)) / 36;
-      var ratioMult = ratio < 0.25 ? Math.max(0.10, ratio / 0.25) : 1.0;
-      var absMult = s < 60 ? Math.max(0.08, s / 60) : 1.0;
-      var remnantMult = Math.min(ratioMult, absMult);
-      return {
-        factor: base * remnantMult,
-        remnantMult: remnantMult,
-        ratio: ratio,
-        isRemnant: remnantMult < 0.999,
-        isCriticalRemnant: (s <= 15 || ratio <= 0.05),
-      };
+      var remnantMult = Math.min(ratio < 0.25 ? Math.max(0.10, ratio / 0.25) : 1.0, s < 60 ? Math.max(0.08, s / 60) : 1.0);
+      return { factor: base * remnantMult, remnantMult: remnantMult, ratio: ratio, isRemnant: remnantMult < 0.999, isCriticalRemnant: (s <= 15 || ratio <= 0.05) };
     },
 
-    // 1226-Debug Item 16 · 极低兵力普通敌兵溃散判定（不适用于玩家及核心攻城 Boss）
     checkResidualRout: function (attacker, side) {
+      if (TSG.BattleCalc && TSG.BattleCalc.checkResidualRout) {
+        return TSG.BattleCalc.checkResidualRout(this, attacker, side);
+      }
       if (side !== 'enemy' || !attacker || attacker.soldiers <= 0) return false;
-      if(this.subBoss&&(attacker.id==='pangde'||this.subBoss.battleRule==='resolve'))return false;
+      if (this.subBoss && (attacker.id === 'pangde' || this.subBoss.battleRule === 'resolve')) return false;
       var maxS = Math.max(1, attacker.maxSoldiers || attacker.soldiers);
-      var ratio = attacker.soldiers / maxS;
-      if (attacker.soldiers > 10 && ratio > 0.035) return false;
+      if (attacker.soldiers > 10 && (attacker.soldiers / maxS) > 0.035) return false;
       var genericTroops = { shanzei: 1, huangjin: 1, xiliang: 1, jingbing: 1, shuijun: 1, hubao: 1, jinbing: 1 };
-      var isGeneric = !!genericTroops[attacker.id] || TSG.GENERALS[attacker.id]?.localTroop;
-      if (!isGeneric && this.isSiege) return false;
-      if (Math.random() < 0.70) return true;
-      return false;
+      if (!genericTroops[attacker.id] && !TSG.GENERALS[attacker.id]?.localTroop && this.isSiege) return false;
+      return Math.random() < 0.70;
     },
 
     calcPhysDamage: function (attacker, defender, side, attackerSlot, defenderSlot) {
@@ -2578,16 +2572,11 @@
     },
 
     getTerrainSkillHint: function (skill) {
+      if (TSG.BattleCalc && TSG.BattleCalc.getTerrainSkillHint) {
+        return TSG.BattleCalc.getTerrainSkillHint(this.terrain, this.getWeatherObj());
+      }
       var trn = this.terrain;
-      var wObj = this.getWeatherObj();
-      if (!trn) return '';
-      var parts = [];
-      if (trn.fireMod > 1) parts.push('火计+' + Math.round((trn.fireMod - 1) * 100) + '%');
-      if (trn.waterMod > 1) parts.push('水计+' + Math.round((trn.waterMod - 1) * 100) + '%');
-      if (trn.rockMod > 1) parts.push('落石+' + Math.round((trn.rockMod - 1) * 100) + '%');
-      if (trn.confuseBonus > 0) parts.push('混乱+' + Math.round(trn.confuseBonus * 100) + '%');
-      var base = parts.length === 0 ? (trn.name + ':平') : (trn.name + ':' + parts.join(' '));
-      return '[' + base + ' | ' + wObj.name + ']';
+      return trn ? ('[' + trn.name + ']') : '';
     },
 
     estimateSkillRange: function (skill) {
