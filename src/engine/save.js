@@ -639,11 +639,13 @@
           savedAt: parsed.savedAt || '',
           factionName: TSG.PROTAGONIST.name,
           campaignRoute:d.campaignRoute,
+          routeLabel: d.campaignRoute === 'fantasy' ? '幻想' : '正史',
           chapterNum: ch.num,
           chapterYear: ch.year,
           chapterTitle: ch.title,
           level:d.teamLv||d.party?.[0]?.lv||1,
           seconds:readClock(slot,parsed.timestamp),
+          leadIds: Array.isArray(d.party) ? d.party.slice(0, 3).map(function (g) { return g && g.id; }).filter(Boolean) : [],
           place:Object.values(TSG.TOWNS).find(t=>t.x===d.playerX&&t.y===d.playerY)?.name||
             (d.playerX!=null?'野外 ('+d.playerX+','+d.playerY+')':'驻地 '+(TSG.TOWNS[d.lastTownId]?.name||'未知')),
           gold: d.gold,
@@ -713,9 +715,18 @@
         } catch (e) { /* skip broken slot */ }
       });
       var settings = this.loadSettings() || (TSG.SETTINGS ? Object.assign({}, TSG.SETTINGS) : null);
+      var savesStr = JSON.stringify(saves);
+      var fnv = 2166136261;
+      for (var fi = 0; fi < savesStr.length; fi++) {
+        fnv ^= savesStr.charCodeAt(fi);
+        fnv = Math.imul(fnv, 16777619) >>> 0;
+      }
       return JSON.stringify({
         app: 'tsg_fc',
         version: 2,
+        schemaVersion: 2,
+        releaseName: 'v1.2.0-stable',
+        checksum: ('00000000' + fnv.toString(16)).slice(-8),
         exportedAt: new Date().toISOString(),
         settings: settings,
         saves: saves,
@@ -729,11 +740,23 @@
       try {
         obj = JSON.parse(rawStr);
       } catch (e) {
-        return { ok: false, error: 'JSON 解析失败' };
+        return { ok: false, error: 'JSON 解析失败（文件可能损坏或被截断）' };
       }
       if (!isPlainObject(obj) || obj.app !== 'tsg_fc' || !isSupportedVersion(obj.version) ||
           !isPlainObject(obj.saves) || (obj.settings != null && !isPlainObject(obj.settings))) {
-        return { ok: false, error: '存档文件格式或版本无效' };
+        return { ok: false, error: '存档文件格式或版本不兼容' };
+      }
+      if (typeof obj.checksum === 'string' && obj.checksum.length === 8) {
+        var checkStr = JSON.stringify(obj.saves);
+        var cFnv = 2166136261;
+        for (var ci = 0; ci < checkStr.length; ci++) {
+          cFnv ^= checkStr.charCodeAt(ci);
+          cFnv = Math.imul(cFnv, 16777619) >>> 0;
+        }
+        var calcHex = ('00000000' + cFnv.toString(16)).slice(-8);
+        if (calcHex !== obj.checksum) {
+          return { ok: false, error: '存档备份校验失败（内容已被篡改或截断），未覆盖现有存档' };
+        }
       }
 
       // 全部栏位预检通过后才允许写入；迁移仅在深拷贝副本上试跑，不修改备份原文

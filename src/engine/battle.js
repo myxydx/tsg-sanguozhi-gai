@@ -1334,6 +1334,7 @@
     },
 
     triggerShake: function (mag, dur) {
+      if (TSG.SETTINGS && TSG.SETTINGS.reduceMotion) return;
       this.shakeMag = Math.max(this.shakeMag, mag || 6);
       this.shakeTimer = Math.max(this.shakeTimer, dur || 0.2);
     },
@@ -1964,7 +1965,7 @@
             dealt = aRes.dmg;
             guardTxt = aRes.txt;
             skipNormalDmgFloat = !!aRes.decoyTriggered;
-            if (res.crit) self.triggerHitstop(0.055);
+            if (res.crit) self.triggerHitstop(0.075);
             if (actualTarget.soldiers > 0 && TSG.addTemperExp) {
               var gRes = TSG.addTemperExp(actualTarget, 'guard', 1);
               if (gRes.leveled) {
@@ -1982,7 +1983,7 @@
             actualTarget.recoilDir = side === 'ally' ? 1 : -1;
           }
           var tp = side === 'ally' ? self.getEnemyPos(actualSlot) : self.getAllyPos(actualSlot);
-          self.fx = { type: aWDef.fx || 'slash', x: tp.x, y: tp.y, progress: 0 };
+          self.fx = { type: aWDef.fx || 'slash', x: tp.x, y: tp.y, progress: 0, crit: !!res.crit };
           if (!skipNormalDmgFloat) {
             var fPrefix = res.crit ? '会心 -' : ((side === 'enemy' && actualTarget.defending) ? '格挡 -' : '-');
             var fColor = res.crit ? '#C8A252' : ((side === 'enemy' && actualTarget.defending) ? '#E6DEC8' : '#B83B2A');
@@ -2804,7 +2805,7 @@
       var injured = this.aliveEnemies().filter(function (e) { return e.soldiers / e.maxSoldiers < 0.55; });
       const siegeNormal=this.isSiege&&this.difficulty.id==='normal';
       const finalStand=siegeNormal&&this.townId==='jianye'&&(this.turnNum>=12||this.aliveEnemies().length<=2);
-      const recovery=finalStand?4:(siegeNormal&&['changan','chibi'].includes(this.townId)?2:0);
+      const recovery=Math.max(1, finalStand?4:(siegeNormal&&['changan','chibi'].includes(this.townId)?2:1));
       if (caster.id !== 'jiaxu' && injured.length > 0 && this.turnNum-this.lastEnemyHealTurn>=recovery && Math.random() < (finalStand?0.23:0.45)) {
         this.lastEnemyHealTurn=this.turnNum;
         var tgt = injured[0];
@@ -2832,7 +2833,9 @@
         return true;
       }
       var roll = Math.random();
-      if (caster.id !== 'jiaxu' && roll < 0.28 && caster.lv >= 5) {
+      var aoeReady = !caster._lastAoeTurn || (this.turnNum - caster._lastAoeTurn >= 2);
+      if (caster.id !== 'jiaxu' && aoeReady && roll < 0.28 && caster.lv >= 5) {
+        caster._lastAoeTurn = this.turnNum;
         this.startActionAnim({
           kind: 'skill',
           side: 'enemy',
@@ -3208,6 +3211,28 @@
             self.spawnFloat(dPos.x, dPos.y - 34, '替身护符', '#7dffab');
             if (TSG.Audio) TSG.Audio.playSFX('guardBlock');
             return '「替身木人」护持 ' + da.name + '！可抵挡 1 次致命伤并回复至 40% 兵力！';
+          } else if (item.effect === 'shieldAll') {
+            var shT = item.power || 2;
+            self.shieldTurns = Math.max(self.shieldTurns || 0, shT);
+            self.fx = { type: 'formation', x: 240, y: lineCenter, progress: 0, label: '八阵护军' };
+            self.spawnFloat(240, lineCenter - 36, '全军护盾 ' + shT + 'T', '#D8B36A');
+            if (TSG.Audio) TSG.Audio.playSFX('guardBlock');
+            return '祭出「' + item.name + '」！全军结阵固守，减伤护盾持续 ' + shT + ' 回合！';
+          } else if (item.effect === 'moraleHeal') {
+            var mhMult = 1 + (TSG.getTreeBonuses ? (TSG.getTreeBonuses(self.state).itemPotency || 0) : 0);
+            var mhAmt = Math.floor((item.power || 550) * mhMult);
+            var totalRec = 0;
+            self.aliveAllies().forEach(function (al) {
+              var gain = Math.min(al.maxSoldiers - al.soldiers, mhAmt);
+              al.soldiers += gain;
+              totalRec += gain;
+              var apM = self.getAllyPos(self.state.party.indexOf(al));
+              if (gain > 0) self.spawnFloat(apM.x, apM.y - 26, '+' + gain, '#7dffab');
+            });
+            self.addMorale(12, '急行军粮振军');
+            self.fx = { type: 'heal', x: 240, y: lineCenter, progress: 0 };
+            if (TSG.Audio) TSG.Audio.playSFX('heal');
+            return '分发「' + item.name + '」！全军共补兵 ' + totalRec + '，士气大振（+12）！';
           }
           return null;
         },
@@ -4213,6 +4238,12 @@
           if (r.kind === 'toggleLog') {
             this.handleKey('log');
             return true;
+          } else if (r.kind === 'toggleSpeed') {
+            TSG.CONFIG.BATTLE_SPEED = TSG.CONFIG.BATTLE_SPEED === 2 ? 1 : 2;
+            if (TSG.SETTINGS) TSG.SETTINGS.battleSpeed = TSG.CONFIG.BATTLE_SPEED;
+            if (TSG.Game && TSG.Game.saveSettingsNow) TSG.Game.saveSettingsNow();
+            if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('confirm');
+            return true;
           } else if (r.kind === 'toggleMode') {
             this.toggleCommandMode();
             return true;
@@ -4384,8 +4415,8 @@
       const encounter = fieldLabel + '[' + trLabel + ']' + efLabel;
       ren.drawText(ctx, encounter, W - 24, (typeof foes !== 'undefined' && foes && foes.label) ? 13 : 22, '#E6DEC8', 12, 'right', false, 220);
       if (typeof foes !== 'undefined' && foes && foes.label) ren.battleText(ctx, foes.label, W - 24, 30, '#a5e3ce', 12, 'right', true, 216);
-      var modePillX = 520;
-      var modePillW = 92;
+      var modePillX = 508;
+      var modePillW = 86;
       var manual = this.isManualMode();
       ctx.fillStyle = '#0E0D0C';
       ctx.fillRect(modePillX, 17, modePillW, 24);
@@ -4397,8 +4428,8 @@
       ren.drawText(ctx, manual ? '当前 · 逐将' : '当前 · 全军', modePillX + modePillW / 2, 22, '#E6DEC8', 11, 'center', false);
       this.uiRects.push({ kind: 'toggleMode', x: modePillX, y: 17, w: modePillW, h: 24 });
 
-      var logPillX = 620;
-      var logPillW = 74;
+      var logPillX = 598;
+      var logPillW = 66;
       ctx.fillStyle = '#0E0D0C';
       ctx.fillRect(logPillX, 17, logPillW, 24);
       ctx.strokeStyle = this.logOpen ? C.gold : '#8C6D32';
@@ -4406,6 +4437,17 @@
       ctx.strokeRect(logPillX + 0.5, 17.5, logPillW - 1, 23);
       ren.drawText(ctx, '[战报 L]', logPillX + logPillW / 2, 22, this.logOpen ? C.gold : '#E6DEC8', 11, 'center', false);
       this.uiRects.push({ kind: 'toggleLog', x: logPillX, y: 17, w: logPillW, h: 24 });
+
+      var spdPillX = 668;
+      var spdPillW = 46;
+      var isFast = TSG.CONFIG.BATTLE_SPEED === 2;
+      ctx.fillStyle = isFast ? '#3b2e16' : '#0E0D0C';
+      ctx.fillRect(spdPillX, 17, spdPillW, 24);
+      ctx.strokeStyle = isFast ? C.gold : '#8C6D32';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(spdPillX + 0.5, 17.5, spdPillW - 1, 23);
+      ren.drawText(ctx, isFast ? '2x[V]' : '1x[V]', spdPillX + spdPillW / 2, 22, isFast ? C.gold : '#E6DEC8', 11, 'center', false);
+      this.uiRects.push({ kind: 'toggleSpeed', x: spdPillX, y: 17, w: spdPillW, h: 24 });
 
       // Task 13.5 · 还原 FC 原版双方大将头像显示（锐利像素化渲染、零遮挡；openDialogue 期间隐藏避免与对话立绘重复）
       if (this.phase !== 'openDialogue') {
@@ -4592,7 +4634,8 @@
         var statusTag = (g.defending ? '[防]' : '') + (g.wounded ? '[伤]' : '') + (g.armorBreak > 0 ? '[减防]' : '') + (g.decoy ? '[替]' : '');
 
         ren.battleText(ctx, g.name + (isCmdA?'':' Lv'+g.lv) + (statusTag ? (' ' + statusTag) : ''), activeManualUnit===g?45:24, pos.y - 16, (activeManualUnit === g || isCmdA) ? C.gold : (g.soldiers > 0 ? C.text : '#777'), 13, 'left', true,activeManualUnit===g?149:170);
-        ren.battleText(ctx, g.soldiers > 0 ? g.soldiers + '/' + g.maxSoldiers : '败退', 24, pos.y + 6, g.soldiers > 0 ? '#E6DEC8' : '#888', 12,'left',false,81);
+        var lowWarnA = (g.soldiers > 0 && g.soldiers / g.maxSoldiers <= 0.25) ? '▲' : '';
+        ren.battleText(ctx, g.soldiers > 0 ? lowWarnA + g.soldiers + '/' + g.maxSoldiers : '败退', 24, pos.y + 6, lowWarnA ? '#ff8874' : (g.soldiers > 0 ? '#E6DEC8' : '#888'), 12,'left',!!lowWarnA,81);
         ren.drawBar(ctx, 110, pos.y + 8, 76, 8, g.soldiers / g.maxSoldiers, hpColor);
 
         self.uiRects.push({ kind: 'ally', idx: i, x: 16, y: pos.y - 26, w: 396, h: 52 });
@@ -4615,7 +4658,8 @@
         var stTag = e.ironStance > 0 ? '[固守] ' : '';
 
         ren.battleText(ctx, abTag + stTag + e.name + (isCmdE?'':' Lv'+e.lv), W - 30, pos.y - 16, isCmdE ? C.gold : (e.soldiers > 0 ? C.text : '#666'), 13, 'right', true,170);
-        ren.battleText(ctx, e.soldiers > 0 ? e.soldiers + '/' + e.maxSoldiers : '败退', W - 30, pos.y + 6, e.soldiers > 0 ? '#E6DEC8' : '#888', 12, 'right',false,80);
+        var lowWarnE = (e.soldiers > 0 && e.soldiers / e.maxSoldiers <= 0.25) ? '▲' : '';
+        ren.battleText(ctx, e.soldiers > 0 ? lowWarnE + e.soldiers + '/' + e.maxSoldiers : '败退', W - 30, pos.y + 6, lowWarnE ? '#ff8874' : (e.soldiers > 0 ? '#E6DEC8' : '#888'), 12, 'right',!!lowWarnE,80);
         ren.drawBar(ctx, W - 190, pos.y + 8, 76, 8, e.soldiers / e.maxSoldiers, hpColor);
         if (self.phase === 'targetEnemy' && self.targetIdx === i) ren.battleText(ctx, '◎', W - 294, pos.y - 7, C.gold, 18);
         self.uiRects.push({ kind: 'enemy', idx: i, x: W - 412, y: pos.y - 26, w: 396, h: 52 });
@@ -4779,6 +4823,12 @@
             ren.drawText(ctx, ((leadA && TSG.TROOP_TYPES[this.getTroopOf(leadA)]?.name)||'我方')+' → '+teMeta.name, rightX + 168, boxY + 22, teMeta.color || '#cbd6f5', 14, 'left', true);
             if (muTxt) ren.drawText(ctx, muTxt, rightX + rightW - 24, boxY + 22, muCol, 14, 'right', true);
             var pa=this.pendingAction||{},use=TSG.ITEMS[pa.itemId],sk=pa.skill;
+            var tacTags = [];
+            if (sk && sk.fx === 'water' && (this.terrain?.id === 'water' || this.bgType === 'water')) tacTags.push('水计地利 ↑');
+            if (sk && sk.fx === 'rock' && (this.terrain?.id === 'mountain' || this.bgType === 'mountain')) tacTags.push('落石地利 ↑');
+            if (sk && sk.fx === 'fire' && this.weather === 'wind') tacTags.push('顺风火计 ↑');
+            if (te.ironStance > 0 || te.defending) tacTags.push('敌防高 ↓');
+            if (tacTags.length > 0) ren.drawText(ctx, tacTags.join(' · '), rightX + rightW - 24, boxY + 56, '#ffd85a', 12, 'right', true);
             var br=use?.effect==='armorBreak'?use.power:sk?.id==='pojia'?2:sk?.breakTurns?sk.breakTurns+(this.getStrategist()?.id==='huangyueying'?1:0):0;
             if(br)ren.drawText(ctx,(sk?'伤害另计 · ':'')+'破甲 '+(te.armorBreak||0)+' → '+Math.max(te.armorBreak||0,br)+' 回合（取较长值）',rightX+24,boxY+118,C.gold,13);
             ren.drawText(ctx, te.name + '  Lv.' + te.lv + '   武:' + te.str + '  智:' + te.int + '  速:' + te.spd, rightX + 24, boxY + 56, C.text, 15);
@@ -4870,11 +4920,15 @@
         var curFm = forms[this.subIdx];
         if (curFm) {
           var curFg = TSG.canUseFormation ? TSG.canUseFormation(self.state, curFm.id) : { ok: true };
-          ren.drawText(ctx, curFm.name, rightX + 24, boxY + 18, C.gold, 18, 'left', true);
+          var fmTextMaxW = rightW - 172;
+          ren.drawText(ctx, curFm.name, rightX + 24, boxY + 18, C.gold, 18, 'left', true, fmTextMaxW);
           var fmPrev = TSG.formatFormationPreview ? TSG.formatFormationPreview(curFm) : '';
-          ren.drawText(ctx, fmPrev || curFm.desc, rightX + 24, boxY + 52, '#E6DEC8', 13);
-          ren.drawText(ctx, curFg.ok ? curFm.desc : curFg.reason, rightX + 24, boxY + 80, curFg.ok ? C.text : '#B83B2A', 14);
-          ren.drawText(ctx, TSG.slotSummary(curFm), rightX + 24, boxY + 108, C.dim, 12);
+          ren.drawText(ctx, fmPrev || curFm.desc, rightX + 24, boxY + 52, '#E6DEC8', 13, 'left', false, fmTextMaxW);
+          ren.drawText(ctx, curFg.ok ? curFm.desc : curFg.reason, rightX + 24, boxY + 80, curFg.ok ? C.text : '#B83B2A', 14, 'left', false, fmTextMaxW);
+          ren.drawText(ctx, TSG.slotSummary(curFm), rightX + 24, boxY + 108, C.dim, 12, 'left', false, fmTextMaxW);
+          if (ren.drawFormationDiagram) {
+            ren.drawFormationDiagram(ctx, rightX + rightW - 144, boxY + 16, 128, 112, curFm.id);
+          }
         }
       } else if (this.phase === 'subItem') {
         var uItems = this.getUsableItems();

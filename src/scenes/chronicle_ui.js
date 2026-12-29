@@ -651,21 +651,53 @@
         }
         ren.drawText(ctx, '↑↓ 浏览　确认翻页　点击层级/势力筛选   ←/→ 切页签   H / Esc 收卷   已收录 ' + rosterCounts.seen + '/' + rosterCatalogTotal, W / 2, by + bh - 34, '#B8B09A', 12, 'center');
       } else if (this.tab === 'sideStories') {
-        var sideItems = povUnlocked.map(function (p) {
-          return { kind: 'POV', id: p.id, title: '[' + p.code + '] ' + p.title, subtitle: p.year || '', beats: p.beats || [] };
+        var allSideItems = povUnlocked.map(function (p) {
+          return { kind: 'POV', cat: 'pov', id: p.id, title: '[' + p.code + '] ' + p.title, subtitle: p.year || '', beats: p.beats || [] };
         }).concat(starUnlocked.map(function (d) {
-          return { kind: '群星', id: d.id, title: '[' + (d.groupLabel || '群星') + '] ' + d.title, subtitle: '', beats: d.beats || [] };
+          var gl = d.groupLabel || '群星';
+          var catKey = gl.indexOf('季汉') >= 0 ? 'shu' : (gl.indexOf('曹魏') >= 0 ? 'wei' : (gl.indexOf('江东') >= 0 ? 'wu' : 'qun'));
+          return { kind: '群星', cat: catKey, id: d.id, title: '[' + gl + '] ' + d.title, subtitle: '', beats: d.beats || [] };
         }));
+        var sideCats = [
+          { id: 'all', label: '全部' },
+          { id: 'pov', label: 'POV外传' },
+          { id: 'shu', label: '季汉' },
+          { id: 'wei', label: '曹魏' },
+          { id: 'wu', label: '江东' },
+          { id: 'qun', label: '群雄' },
+        ];
+        var curSideCat = this.sideCatFilter || 'all';
+        var scW = Math.floor((bw - 52 - (sideCats.length - 1) * 6) / sideCats.length);
+        for (var sci = 0; sci < sideCats.length; sci++) {
+          var scObj = sideCats[sci];
+          var scX = bx + 26 + sci * (scW + 6);
+          var scY = by + 100;
+          var scOn = curSideCat === scObj.id;
+          ctx.fillStyle = scOn ? 'rgba(200, 162, 82, 0.24)' : 'rgba(14, 13, 12, 0.82)';
+          ctx.fillRect(scX, scY, scW, 22);
+          ctx.strokeStyle = scOn ? '#C8A252' : '#4A4338';
+          ctx.strokeRect(scX + 0.5, scY + 0.5, scW - 1, 21);
+          ren.drawText(ctx, scObj.label, scX + scW / 2, scY + 4, scOn ? '#FFD85A' : '#E6DEC8', 11, 'center', scOn);
+          if (TSG.UIHitbox) {
+            (function (cid) {
+              TSG.UIHitbox.register('chronicle_side_cat_' + cid, scX, scY, scW, 22, function () {
+                self.sideCatFilter = cid;
+                self.sideIdx = 0;
+              });
+            })(scObj.id);
+          }
+        }
+        var sideItems = curSideCat === 'all' ? allSideItems : allSideItems.filter(function (it) { return it.cat === curSideCat; });
         if (sideItems.length === 0) {
-          ren.drawText(ctx, '尚未解锁外传与群星对话——随章节行军拜访各城军帐/客栈即可收录（未触发前隐藏不剧透）。', W / 2, by + 250, '#B8B09A', 14, 'center');
+          ren.drawText(ctx, '该分类暂未解锁篇目——随章节行军拜访各城军帐/客栈即可收录（未触发前隐藏不剧透）。', W / 2, by + 260, '#B8B09A', 14, 'center');
         } else {
           if (typeof this.sideIdx !== 'number' || this.sideIdx >= sideItems.length) this.sideIdx = 0;
-          var sListW = 280, sVis = 10;
+          var sListW = 280, sVis = 9;
           var sStart = Math.max(0, Math.min(Math.max(0, sideItems.length - sVis), this.sideIdx - 4));
           for (var si = 0; si < Math.min(sVis, sideItems.length - sStart); si++) {
             var sReal = sStart + si;
             var sIt = sideItems[sReal];
-            var syRow = by + 114 + si * 33;
+            var syRow = by + 132 + si * 33;
             var sAct = sReal === this.sideIdx;
             ctx.fillStyle = sAct ? 'rgba(200, 162, 82, 0.22)' : 'rgba(230, 222, 200, 0.04)';
             ctx.fillRect(bx + 24, syRow, sListW, 29);
@@ -682,7 +714,7 @@
             }
           }
           var curSide = sideItems[this.sideIdx];
-          var rx = bx + 318, ry = by + 114, rw = bw - 342, rh = 340;
+          var rx = bx + 318, ry = by + 132, rw = bw - 342, rh = 322;
           ctx.fillStyle = 'rgba(14, 13, 12, 0.72)';
           ctx.fillRect(rx, ry, rw, rh);
           ctx.strokeStyle = '#8C6D32';
@@ -700,7 +732,7 @@
             lineY += 4;
           }
         }
-        ren.drawText(ctx, '↑/↓ 切换篇目   ←/→ 切页签   已收录 ' + sideUnlockedCount + '/' + sideTotalCount + '   H / Esc 收卷', W / 2, by + bh - 34, '#B8B09A', 12, 'center');
+        ren.drawText(ctx, '↑/↓ 切换篇目   PgUp/PgDn·滚轮快翻   ←/→ 切页签   已收录 ' + sideUnlockedCount + '/' + sideTotalCount + '   H / Esc 收卷', W / 2, by + bh - 34, '#B8B09A', 12, 'center');
       } else if (this.tab === 'achievements') {
         var achStats = (state && state.stats) || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0 };
         var achUlk = (state && state.unlockedAchievements) || {};

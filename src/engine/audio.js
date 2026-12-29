@@ -1647,6 +1647,12 @@
 
     playSFX: function (name) {
       if (this.muted || this.sfxMuted || this.sfxVolume <= 0) return;
+      // GPT #16 · 并发与重复触发节流，避免连点/多段命中叠音失真
+      var nowSfx = Date.now();
+      this._sfxLastAt = this._sfxLastAt || {};
+      var minGap = (name === 'step' || name === 'cursor' || name === 'ui_scroll') ? 32 : 45;
+      if (this._sfxLastAt[name] && (nowSfx - this._sfxLastAt[name]) < minGap) return;
+      this._sfxLastAt[name] = nowSfx;
       switch (name) {
         case 'step':
           this.noise(0.028, 0.014, 480, 0, 1.2);

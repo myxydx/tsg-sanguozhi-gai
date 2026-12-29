@@ -327,7 +327,31 @@
       else if (type === 'armorBreak') drawArmorBreak(ctx, cx, cy, p, f);
       else if (type === 'thrust') drawThrust(ctx, cx, cy, fx, f);
       else if (type === 'synergy') drawSynergy(ctx, cx, cy, fx, p, f);
+      else if (type === 'formation') {
+        var rF = 24 + f * 12;
+        pxBox(ctx, cx - rF, cy - Math.round(rF * 0.55), rF * 2, Math.round(rF * 1.1), PAL.gold, 2);
+        pxBox(ctx, cx - Math.round(rF * 0.72), cy - Math.round(rF * 0.38), Math.round(rF * 1.44), Math.round(rF * 0.76), PAL.paper, 1);
+        for (var fi = 0; fi < 8; fi++) {
+          var fa = (fi / 8) * Math.PI * 2 + p * 0.6;
+          pxRect(ctx, cx + Math.cos(fa) * rF - 2, cy + Math.sin(fa) * (rF * 0.55) - 2, 4, 4, fi % 2 === 0 ? PAL.gold : PAL.paper);
+        }
+        if (fx.label) drawLabel(ctx, fx.label, cx, cy - 34 - f * 2, PAL.gold, 14);
+      }
       else drawSlash(ctx, cx, cy, p, f);
+
+      // GPT #6 · 会心朱砂红 + 宣纸金像素冲击线（纯整数像素，零霓虹）
+      if (fx.crit) {
+        var spreadC = 14 + f * 10;
+        for (var ci = 0; ci < 6; ci++) {
+          var ca = (ci / 6) * Math.PI * 2 + 0.35;
+          var x1 = cx + Math.cos(ca) * spreadC;
+          var y1 = cy + Math.sin(ca) * (spreadC * 0.65);
+          pxRect(ctx, x1 - 4, y1 - 1, 8, 2, ci % 2 === 0 ? PAL.cinnabar : PAL.gold);
+          pxRect(ctx, x1 - 1, y1 - 4, 2, 8, ci % 2 === 0 ? PAL.gold : PAL.paper);
+        }
+        pxRect(ctx, cx - 26 + f * 4, cy - 2, 52 - f * 8, 3, PAL.cinnabar);
+        pxRect(ctx, cx - 18 + f * 3, cy - 1, 36 - f * 6, 1, PAL.paper);
+      }
 
       ctx.restore();
       return true;

@@ -636,27 +636,39 @@
       if (gameState && gameState.governors && town && gameState.governors[town.id] && TSG.Roster && TSG.Roster.markSeen) {
         TSG.Roster.markSeen(gameState, gameState.governors[town.id]);
       }
-      // TASK-27.4 · 四条核心伏笔链按章节与城池自动触发
+      // agy #4 & #17 · 统一进城叙事优先级调度（每次进城至多触发 1 条：伏笔 > POV 外传 > 群星对话 > 五虎列传；
+      // 若我军重伤回城补给（均兵<55%），不强制打断补给节奏，待休整后再次进城或对话触发）
+      var partyInjured = false;
+      if (gameState && Array.isArray(gameState.party) && gameState.party.length > 0) {
+        var hpSum = 0, maxSum = 0;
+        for (var pi = 0; pi < gameState.party.length; pi++) {
+          hpSum += Math.max(0, gameState.party[pi].soldiers || 0);
+          maxSum += Math.max(1, gameState.party[pi].maxSoldiers || 1);
+        }
+        partyInjured = (hpSum / maxSum) < 0.55;
+      }
+      var triggeredTownNarrative = false;
       if (gameState && town && town.id && TSG.triggerForeshadowForTown) {
         var fsHit = TSG.triggerForeshadowForTown(gameState, town.id);
         if (fsHit && fsHit.text) {
           this.playDialog([{ speaker: fsHit.speaker || '军报', text: fsHit.text }]);
+          triggeredTownNarrative = true;
         }
       }
-      // TASK-28 · 五虎/群雄 POV 外传与 24 组群星对话（城池军帐/客栈触发，每档一次，不打断战斗）
-      if (!keepPos && this.mode === 'explore' && gameState && town && town.id) {
+      if (!triggeredTownNarrative && !partyInjured && !keepPos && this.mode === 'explore' && gameState && town && town.id) {
         var povHit = (TSG.POVStories && TSG.POVStories.triggerForTown) ? TSG.POVStories.triggerForTown(gameState, town.id) : null;
         if (povHit && Array.isArray(povHit.beats) && povHit.beats.length > 0) {
           this.playDialog(povHit.beats);
+          triggeredTownNarrative = true;
         } else {
           var starHit = (TSG.AllstarDialogues && TSG.AllstarDialogues.triggerForTown) ? TSG.AllstarDialogues.triggerForTown(gameState, town.id) : null;
           if (starHit && Array.isArray(starHit.beats) && starHit.beats.length > 0) {
             this.playDialog(starHit.beats);
+            triggeredTownNarrative = true;
           }
         }
       }
-      // 五虎列传融入主线章节与城池（如赵云公孙瓒时期界桥初试、马超葭萌关、黄忠定军山）
-      if (!keepPos && gameState && town && town.id && TSG.tryTriggerHeroStoryForTown && TSG.Game) {
+      if (!triggeredTownNarrative && !partyInjured && !keepPos && gameState && town && town.id && TSG.tryTriggerHeroStoryForTown && TSG.Game) {
         if (TSG.tryTriggerHeroStoryForTown(TSG.Game, gameState, town.id)) {
           return;
         }

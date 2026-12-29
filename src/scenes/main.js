@@ -2553,6 +2553,13 @@
       if (result && result.isPrologueBattle) {
         this._restorePrologueParty();
         if (TSG.PrologueCh0) {
+          if (!result.won) {
+            // agy #10 · 第 0 章张角序章战败提供重打提示，兼顾挑战与零卡关
+            this._prologueCanRetry = true;
+            if (this.toast) this.toast('太平道暂退一步：按 [R] 重整阵势再战，或按 Enter 继续起义');
+          } else {
+            this._prologueCanRetry = false;
+          }
           TSG.PrologueCh0.phaseIdx = 2; // 聚众起义
           TSG.PrologueCh0.beatIdx = 0;
           TSG.PrologueCh0.active = true;

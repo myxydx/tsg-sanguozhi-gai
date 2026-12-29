@@ -154,6 +154,18 @@
       id: 'tishenmuren', name: '替身木人', type: 'consumable', price: 380,
       effect: 'decoy', power: 0.4, desc: '战斗使用，令我方1人获得替身护符，抵挡1次致命伤并回复至40%兵力',
     },
+    bazhenfu: {
+      id: 'bazhenfu', name: '八阵符', type: 'consumable', price: 980,
+      effect: 'shieldAll', power: 2, desc: '高阶军备：全军结阵护体2回合（所受物理与计策伤害大减）',
+    },
+    jixingliang: {
+      id: 'jixingliang', name: '急行军粮', type: 'consumable', price: 820,
+      effect: 'moraleHeal', power: 550, desc: '高阶军备：全军补粮恢复550兵力并提振士气+12',
+    },
+    jiuzhuanzhaohun: {
+      id: 'jiuzhuanzhaohun', name: '九转招魂丹', type: 'consumable', price: 1180,
+      effect: 'revive', power: 1.0, desc: '高阶军备：复苏阵亡武将并恢复100%满编兵力',
+    },
   };
 
   TSG.isEquipItem = function (item) {
@@ -180,8 +192,8 @@
     3: [
       'army_yitianjian', 'army_longdanqiang', 'gudingdao', 'army_qinglongdao', 'pozhidao', 'chuanyunnu', 'army_qixingshan', 'army_fangtianji',
       'liangyinkui', 'tiekai', 'huangjinkai',
-      'xipidun', 'army_jueying', 'sanlue', 'chixindan', 'dachixindan', 'zhifudan', 'ningshendan', 'zhaohundan', 'zhaoxiangling',
-      'yanmudan', 'pojiashi', 'zhifengfu', 'tishenmuren',
+      'xipidun', 'army_jueying', 'sanlue', 'chixindan', 'dachixindan', 'zhifudan', 'ningshendan', 'zhaohundan', 'jiuzhuanzhaohun', 'zhaoxiangling',
+      'yanmudan', 'pojiashi', 'zhifengfu', 'tishenmuren', 'bazhenfu', 'jixingliang',
     ],
   };
 })();
