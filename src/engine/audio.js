@@ -749,11 +749,11 @@
     dungeon: 'assets/audio/bgm_dungeon.mp3',
     battle: 'assets/audio/bgm_battle.mp3',
     boss: 'assets/audio/bgm_boss.mp3',
-    oath_peach: 'assets/audio/bgm_oath_peach.mp3',
-    longzhong: 'assets/audio/bgm_longzhong.mp3',
-    chibi_epic: 'assets/audio/bgm_chibi_epic.mp3',
-    uprising: 'assets/audio/bgm_uprising.mp3',
-    prologue: 'assets/audio/bgm_prologue.mp3',
+    oath_peach: 'assets/audio/bgm_oath_peach.wav',
+    longzhong: 'assets/audio/bgm_longzhong.wav',
+    chibi_epic: 'assets/audio/bgm_chibi_epic.wav',
+    uprising: 'assets/audio/bgm_uprising.wav',
+    prologue: 'assets/audio/bgm_prologue.wav',
   };
 
   var SYNTH_FALLBACK_ALIAS = {

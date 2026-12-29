@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-29T08:50:57.441Z",
-  "totalChecked": 430,
-  "passCount": 430,
+  "generatedAt": "2026-12-29T10:20:19.640Z",
+  "totalChecked": 443,
+  "passCount": 443,
   "warnCount": 0,
   "errorCount": 0,
   "counts": {
     "portraits": 284,
-    "battle": 125,
-    "bg": 21
+    "battle": 135,
+    "bg": 24
   },
   "warnItems": []
 }

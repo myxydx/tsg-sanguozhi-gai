@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-29T08:08:43.540Z",
+  "generatedAt": "2026-12-29T10:20:19.709Z",
   "totalMp3": 8,
   "validCount": 8,
   "loopCleanCount": 8,
-  "totalWav": 14,
-  "validWavCount": 14,
+  "totalWav": 19,
+  "validWavCount": 19,
   "items": [
     {
       "file": "bgm_battle.mp3",
@@ -89,6 +89,16 @@
   ],
   "sfxItems": [
     {
+      "file": "bgm_chibi_epic.wav",
+      "bytes": 2116844,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 48000,
+      "peak": 0.781,
+      "clipFree": true
+    },
+    {
       "file": "bgm_inn.wav",
       "bytes": 2116844,
       "channels": 1,
@@ -99,6 +109,36 @@
       "clipFree": true
     },
     {
+      "file": "bgm_longzhong.wav",
+      "bytes": 2116844,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 48000,
+      "peak": 0.695,
+      "clipFree": true
+    },
+    {
+      "file": "bgm_oath_peach.wav",
+      "bytes": 2116844,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 48000,
+      "peak": 0.739,
+      "clipFree": true
+    },
+    {
+      "file": "bgm_prologue.wav",
+      "bytes": 2116844,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 48000,
+      "peak": 0.694,
+      "clipFree": true
+    },
+    {
       "file": "bgm_town.wav",
       "bytes": 2116844,
       "channels": 1,
@@ -106,6 +146,16 @@
       "bits": 16,
       "durationMs": 48000,
       "peak": 0.673,
+      "clipFree": true
+    },
+    {
+      "file": "bgm_uprising.wav",
+      "bytes": 2116844,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 48000,
+      "peak": 0.808,
       "clipFree": true
     },
     {
