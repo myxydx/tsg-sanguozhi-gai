@@ -5,16 +5,16 @@
 
   window.TSG.STRATEGIST_BRIEFS = {
     qingfeng: {
-      brief: '贼众新集，行伍未整，宜聚精锐直破其中军。',
-      recommendedForm: '锋矢阵'
+      brief: '贼众新集，行伍未整，宜先以散开阵稳住步调，合围破其中军。',
+      recommendedForm: '散开阵'
     },
     guangzong: {
       brief: '敌众凭垒而守，宜分兵扼其归路，俟其出而夹击。',
       recommendedForm: '鹤翼阵'
     },
     sishui: {
-      brief: '关前道狭，敌骑乘势而下，宜列长枪以待之。',
-      recommendedForm: '鱼鳞阵'
+      brief: '关前道狭，敌骑乘势而下，宜张鹤翼两翼夹击，遏其冲势。',
+      recommendedForm: '鹤翼阵'
     },
     hulao: {
       brief: '敌将骁勇，锋不可当，宜坚守中军，徐出两翼。',
@@ -29,8 +29,8 @@
       recommendedForm: '鱼鳞阵'
     },
     guandu: {
-      brief: '敌众粮运道远，宜坚壁持久，遣奇兵断其粮道。',
-      recommendedForm: '八卦阵'
+      brief: '敌众粮运道远，宜列鱼鳞厚阵坚壁持久，遣奇兵断其粮道。',
+      recommendedForm: '鱼鳞阵'
     },
     xinye: {
       brief: '城小道曲，敌兵难以并进，宜设伏两旁，击其半渡。',

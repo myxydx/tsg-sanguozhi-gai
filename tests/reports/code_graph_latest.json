@@ -1,0 +1,261 @@
+{
+  "generatedAt": "2026-12-29T06:29:39.083Z",
+  "totalSrcFiles": 75,
+  "totalDefinedSymbols": 279,
+  "multiDefCount": 3,
+  "runtimeOrphanCount": 65,
+  "trulyUnusedCount": 50,
+  "topCoupled": [
+    {
+      "file": "src/scenes/main.js",
+      "lines": 3833,
+      "dependsOnCount": 34
+    },
+    {
+      "file": "src/scenes/town_walk.js",
+      "lines": 1573,
+      "dependsOnCount": 27
+    },
+    {
+      "file": "src/engine/battle.js",
+      "lines": 5061,
+      "dependsOnCount": 25
+    },
+    {
+      "file": "src/scenes/world.js",
+      "lines": 1704,
+      "dependsOnCount": 21
+    },
+    {
+      "file": "src/engine/renderer.js",
+      "lines": 4617,
+      "dependsOnCount": 16
+    },
+    {
+      "file": "src/scenes/chronicle_ui.js",
+      "lines": 1152,
+      "dependsOnCount": 16
+    },
+    {
+      "file": "src/engine/save.js",
+      "lines": 949,
+      "dependsOnCount": 14
+    },
+    {
+      "file": "src/scenes/town.js",
+      "lines": 1016,
+      "dependsOnCount": 14
+    },
+    {
+      "file": "src/scenes/dungeon.js",
+      "lines": 802,
+      "dependsOnCount": 12
+    },
+    {
+      "file": "src/engine/branch.js",
+      "lines": 253,
+      "dependsOnCount": 10
+    }
+  ],
+  "multiDefSymbols": [
+    {
+      "symbol": "Assets",
+      "files": [
+        "src/engine/assets.js",
+        "src/engine/sprites.js"
+      ]
+    },
+    {
+      "symbol": "HERO_VOICE_LINES",
+      "files": [
+        "src/data/hero_voices.js",
+        "src/data/hero_voices_ext.js"
+      ]
+    },
+    {
+      "symbol": "SETTINGS",
+      "files": [
+        "src/config.js",
+        "src/engine/battle.js",
+        "src/scenes/main.js"
+      ]
+    }
+  ],
+  "trulyUnusedSymbols": [
+    {
+      "symbol": "ACTIVE_CHAPTER_SPAN",
+      "definedIn": [
+        "src/data/officer_age.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "BUFF_DEFS",
+      "definedIn": [
+        "src/engine/buffs.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "BoxLayout",
+      "definedIn": [
+        "src/engine/ui_common.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "CAMP_EDICT_IDS",
+      "definedIn": [
+        "src/engine/buffs.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "CHAPTER_YEARS",
+      "definedIn": [
+        "src/data/officer_age.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "CHRONICLE_TEMPLATES",
+      "definedIn": [
+        "src/data/story_assets.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "CITY_BIOME_MAP",
+      "definedIn": [
+        "src/data/maps.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "DECEASED_SPEAKER_FLAGS",
+      "definedIn": [
+        "src/data/story.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "DIFFICULTY_BANDS",
+      "definedIn": [
+        "src/config.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "DUNGEON_MAX_FLOORS",
+      "definedIn": [
+        "src/data/dungeons.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "Deterministic",
+      "definedIn": [
+        "src/engine/ui_common.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "ENCOUNTER_ZONES",
+      "definedIn": [
+        "src/data/maps.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "ENEMY_TRAIT_DEFS",
+      "definedIn": [
+        "src/config.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "ERA_TITLES",
+      "definedIn": [
+        "src/data/era_titles.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "FONT_SIZES",
+      "definedIn": [
+        "src/engine/ui_common.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "FORESHADOW_CHAINS",
+      "definedIn": [
+        "src/data/task27_content.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "GENERAL_PASSIVES",
+      "definedIn": [
+        "src/data/generals.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "GENERAL_ROLE_MAP",
+      "definedIn": [
+        "src/data/generals.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "GOVERNOR_FLAVOR",
+      "definedIn": [
+        "src/data/story_assets.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "HIDDEN_LOYALTY",
+      "definedIn": [
+        "src/data/generals.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "LATE_JOIN_MIN_CHAPTER",
+      "definedIn": [
+        "src/data/story.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "LAYOUT",
+      "definedIn": [
+        "src/engine/ui_common.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "LOCAL_HONOURS",
+      "definedIn": [
+        "src/config.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "ListNav",
+      "definedIn": [
+        "src/engine/ui_common.js"
+      ],
+      "usedInTests": false
+    },
+    {
+      "symbol": "MAP_SCALE",
+      "definedIn": [
+        "src/data/maps.js"
+      ],
+      "usedInTests": false
+    }
+  ]
+}

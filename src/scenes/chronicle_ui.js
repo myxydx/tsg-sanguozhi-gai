@@ -378,7 +378,23 @@
           ctx.strokeStyle = 'rgba(140, 109, 50, 0.45)';
           ctx.lineWidth = 1;
           ctx.strokeRect(bx + 26.5, by + 106.5, bw - 53, 33);
-          ren.drawText(ctx, '【当前史期】' + eraNow.eraSpan + ' · ' + eraNow.keyEvent + '  —  ' + eraNow.factionSituation, bx + 38, by + 116, '#C8A252', 12, 'left', false);
+          var eraCh = state.chapterIdx || 0;
+          var eraRoles = '';
+          if (typeof TSG.getEraTitle === 'function') {
+            var lbT = TSG.getEraTitle('liubei', eraCh);
+            var zgT = TSG.getEraTitle('zhugeliang', eraCh);
+            var ccT = TSG.getEraTitle('caocao', eraCh);
+            var roleParts = [];
+            if (eraCh <= 6 && lbT) roleParts.push('刘备·' + lbT);
+            else if (zgT) roleParts.push('诸葛亮·' + zgT);
+            if (eraCh <= 6 && ccT) roleParts.push('曹操·' + ccT);
+            else {
+              var smT = TSG.getEraTitle('simayi', eraCh);
+              if (smT) roleParts.push('司马懿·' + smT);
+            }
+            if (roleParts.length) eraRoles = '  [' + roleParts.join(' / ') + ']';
+          }
+          ren.drawText(ctx, '【当前史期】' + eraNow.eraSpan + ' · ' + eraNow.keyEvent + eraRoles, bx + 38, by + 116, '#C8A252', 12, 'left', false);
           eraOffsetY = 36;
         }
         if (list.length === 0) {

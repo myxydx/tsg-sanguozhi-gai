@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T01:17:05.238Z",
+  "generatedAt": "2026-12-29T06:31:15.854Z",
   "readOnly": true,
   "filesScanned": [
     "data/story/act1_events.json",
@@ -21,13 +21,13 @@
     "src/scenes/workshop.js"
   ],
   "summary": {
-    "totalFindings": 5,
-    "pendingCount": 4,
+    "totalFindings": 2,
+    "pendingCount": 1,
     "p0Count": 0,
     "p0DialogueCount": 0,
-    "p1Count": 5,
+    "p1Count": 2,
     "byCategory": {
-      "player_dialogue": 5,
+      "player_dialogue": 2,
       "code_comment": 0,
       "historical_quote": 0,
       "biography": 0,
@@ -85,10 +85,10 @@
         "chapter_intro": 0
       },
       "src/data/major_events_directing.js": {
-        "total": 3,
+        "total": 0,
         "p0": 0,
-        "p1": 3,
-        "player_dialogue": 3,
+        "p1": 0,
+        "player_dialogue": 0,
         "code_comment": 0,
         "historical_quote": 0,
         "biography": 0,
@@ -225,33 +225,6 @@
       "category": "player_dialogue",
       "term": "汉贼",
       "snippet": "{ speaker: '周瑜', portraitId: 'zhouyu', side: 'left', text: '（按剑冷笑）子敬所见，正与瑜暗合。操虽托名汉相，其实汉贼也。诸人徒见檄书言水步八十万，何尝料其实？' },"
-    },
-    {
-      "file": "src/data/major_events_directing.js",
-      "line": 546,
-      "severity": "P1",
-      "group": "civilian_cost_check",
-      "category": "player_dialogue",
-      "term": "火攻",
-      "snippet": "wave2:{\"lines\":[[\"荥阳守将\",\"休走！两侧伏兵已备，火起封道！\"],[\"关羽\",\"暗箭伏火，终非正道——破阵！\",\"大将\",\"稳住阵脚，防其火攻！\"]],\"bgDim\":\"0.35\",\"sfx\":\"fire_whoosh\",\"shake\":\"light\",\"sp"
-    },
-    {
-      "file": "src/data/major_events_directing.js",
-      "line": 567,
-      "severity": "P1",
-      "group": "narrator_framing",
-      "category": "player_dialogue",
-      "term": "僭号",
-      "snippet": "prelude:{\"lines\":[[\"旁白\",\"淮南旱荒，百姓流离，袁术却于寿春僭号称帝，天下共讨之。\"],[\"纪灵\",\"陛下既已受命，尔等织席之辈，也敢犯我淮南中军？\"]],\"bgDim\":\"0.35\",\"sfx\":\"war_drum\",\"spriteMove\":\"jilin"
-    },
-    {
-      "file": "src/data/major_events_directing.js",
-      "line": 568,
-      "severity": "P1",
-      "group": "narrator_framing",
-      "category": "player_dialogue",
-      "term": "僭号",
-      "snippet": "openingCue:{\"lines\":[[\"刘备\",\"民饥而僭号，失信于天下，今日奉诏讨之！\",\"大将\",\"寿春失道寡助，破其中军！\"],[\"纪灵\",\"休得狂言，看枪！\"]]},"
     }
   ],
   "reviewed": [

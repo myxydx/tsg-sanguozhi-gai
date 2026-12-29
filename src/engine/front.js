@@ -293,6 +293,22 @@
     if(n.key==='nanzhong')f.nanzhong_submitted=true;
     if(n.key==='mianzhu')f.dead_zhuge_zhan=f.dead_zhuge_shang=true;
     T.EventStage?.campaign(s,n,n.postBattleBeats);
+    // 接入 36 场子战专属史官短评（SUB_BOSS_COMMENTS），自动落入《史册》
+    const sbComment = T.SUB_BOSS_COMMENTS && (T.SUB_BOSS_COMMENTS[n.id] || T.SUB_BOSS_COMMENTS[n.key]);
+    if (sbComment && s.chronicle && Array.isArray(s.chronicle.entries)) {
+      const entryId = 'subboss_' + (n.id || n.key);
+      if (!s.chronicle.entries.some(e => e && e.id === entryId)) {
+        s.chronicle.entries.push({
+          id: entryId,
+          townId: n.townId || null,
+          title: (n.name || n.title || '前线捷报') + ' · 史评',
+          honestText: sbComment,
+          spinText: sbComment,
+          verdict: 'honest',
+          chapterIdx: s.chapterIdx || 0,
+        });
+      }
+    }
     const through={
       bianshui:'A1_E06',jiameng:'A2_E04',xiangfan_water:'A2_E07',maicheng_breakout:'A2_E08',
       yiling:'A2_E10',nanzhong:'A3_E01',jieting:'A3_E02',taoxi:'A4_E02',jiange:'A4_E03',mianzhu:'A4_E04'

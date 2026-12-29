@@ -22,7 +22,7 @@ const fileDeps = {}; // file -> Set(targetFile)
 
 for (const f of files) {
   const txt = fs.readFileSync(f, 'utf8');
-  const defRe = /\bTSG\.([A-Za-z0-9_]+)\s*=/g;
+  const defRe = /\bTSG\.([A-Za-z0-9_]+)\s*=(?!=)/g;
   let m;
   while ((m = defRe.exec(txt))) {
     const sym = m[1];

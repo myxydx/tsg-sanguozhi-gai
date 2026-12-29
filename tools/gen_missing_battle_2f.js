@@ -177,6 +177,20 @@ function drawFrame(spec, isAttack) {
       set(6 + ox, 3 + oy, steelHi);
       if (w === 'halberd') rect(4 + ox, 5 + oy, 2, 2, trim);
     }
+  } else if (w === 'bow') {
+    if (isAttack) {
+      // Drawn bow/crossbow releasing arrow left
+      rect(5 + ox, 8 + oy, 1, 7, wood);
+      set(6 + ox, 7 + oy, wood);
+      set(6 + ox, 15 + oy, wood);
+      rect(1, 11 + oy, 6, 1, steelHi);
+      set(0, 11 + oy, trim);
+    } else {
+      rect(6 + ox, 8 + oy, 1, 7, wood);
+      set(7 + ox, 7 + oy, wood);
+      set(7 + ox, 15 + oy, wood);
+      rect(5 + ox, 11 + oy, 3, 1, steel);
+    }
   } else {
     // sword / blade
     if (isAttack) {
