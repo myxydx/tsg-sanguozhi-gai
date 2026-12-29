@@ -2008,7 +2008,10 @@
           if (res.matchup && res.matchup.code === 'adv') txt += '（克制！）';
           else if (res.matchup && res.matchup.code === 'dis') txt += '（被克）';
           if (res.bypassedFront) txt += '（奇袭后军！）';
-          if (res.crit) txt = '会心一击！' + txt;
+          if (res.crit) {
+            var hvCrit = (TSG.HERO_VOICE_LINES && attacker && TSG.HERO_VOICE_LINES[attacker.id] && TSG.HERO_VOICE_LINES[attacker.id].crit) || '';
+            txt = '会心一击！' + (hvCrit ? ('「' + hvCrit + '」') : '') + txt;
+          }
           if (side === 'ally' && attacker.id === 'huangzhong' && res.crit) {
             self.showCutIn('huangzhong', '黄忠', null, null, 'shu', '#58b368', { isPassive: true });
           } else if (res.machaoBoost) {
