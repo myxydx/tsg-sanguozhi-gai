@@ -540,6 +540,15 @@
         var txt = '';
         if (n.kind === 'info') {
           lines = buildInfoDialog(town, n.name, self.styleKey, gameState);
+          // #25 · 郡县易帜：根据城池归属与章节局势，百姓谈资随局势演变
+          var ownedByShu = !!(town && gameState && gameState.townOwners && gameState.townOwners[town.id] === 'shu');
+          var chNow = (gameState && typeof gameState.chapterIdx === 'number') ? gameState.chapterIdx : 0;
+          if (ownedByShu && chNow >= 2 && lines && lines.length > 0 && town.id !== 'taoyuan' && town.id !== 'zhuojun') {
+            var civicNote = chNow >= 6
+              ? '（街市安稳）自季汉旌旗立于城头，税赋减轻，商旅渐复旧观。'
+              : '（易帜新象）城头已换季汉旗号，军纪严明，百姓得以安耕。';
+            lines = lines.concat([{ speaker: n.name, text: civicNote }]);
+          }
           txt = lines[0].text;
         } else if (n.kind === 'hint') {
           lines = buildHintDialog(town, n.name, self.styleKey, gameState);
@@ -653,6 +662,28 @@
         if (fsHit && fsHit.text) {
           this.playDialog([{ speaker: fsHit.speaker || '军报', text: fsHit.text }]);
           triggeredTownNarrative = true;
+        }
+      }
+      // #17 · 历史人物陨落后的生者悼念/遗志连锁台词（每故将至多触发 1 次，严格正史克制）
+      if (!triggeredTownNarrative && !partyInjured && !keepPos && this.mode === 'explore' && gameState && gameState.storyState && gameState.storyState.flags) {
+        var sfM = gameState.storyState.flags;
+        gameState.seenMemorials = gameState.seenMemorials || {};
+        var partyIdsM = (gameState.party || []).map(function (g) { return g && g.id; });
+        var memorials = [
+          { flag: 'dead_pang_tong', key: 'mem_pangtong', spId: 'liubei', speaker: '刘备', text: '落凤坡一别，士元再不能同议进蜀之策。吾辈当守其志，不负贤才。' },
+          { flag: 'dead_guan_yu', key: 'mem_guanyu', spId: 'liubei', speaker: '刘备', text: '云长既逝，桃园旧盟已缺一角。今日整军西望，惟愿不堕当年初誓。' },
+          { flag: 'dead_zhang_fei', key: 'mem_zhangfei', spId: 'zhugeliang', speaker: '诸葛亮', text: '翼德将军忠勇一生，竟陨于营帐。军中上下当戒骄戒躁，慎之又慎。' },
+          { flag: 'dead_zhao_yun', key: 'mem_zhaoyun', spId: 'zhugeliang', speaker: '诸葛亮', text: '子龙久历战阵，临终犹念北伐大计。斯人已去，汉室又折一柱。' },
+          { flag: 'dead_zhuge_liang', key: 'mem_zhugeliang', spId: 'jiangwei', speaker: '姜维', text: '丞相星落五丈原，遗书犹在案头。维虽不才，敢不竭力以继北伐之志！' },
+        ];
+        for (var mi = 0; mi < memorials.length; mi++) {
+          var mm = memorials[mi];
+          if (sfM[mm.flag] && !gameState.seenMemorials[mm.key] && partyIdsM.indexOf(mm.spId) >= 0) {
+            gameState.seenMemorials[mm.key] = true;
+            this.playDialog([{ speaker: mm.speaker, text: mm.text }]);
+            triggeredTownNarrative = true;
+            break;
+          }
         }
       }
       if (!triggeredTownNarrative && !partyInjured && !keepPos && this.mode === 'explore' && gameState && town && town.id) {
@@ -1242,6 +1273,19 @@
         }
       }
 
+      // #13 · 城内天气与昼夜灯火同步（按章节季节轻绘细雨/秋叶/冬雪与暖色屋檐灯火）
+      var twCh = (this.state && typeof this.state.chapterIdx === 'number') ? this.state.chapterIdx : 0;
+      if (twCh >= 4) {
+        ctx.save();
+        var isWinter = (twCh === 6 || twCh === 7);
+        ctx.fillStyle = isWinter ? 'rgba(226, 236, 248, 0.52)' : 'rgba(214, 152, 84, 0.48)';
+        for (var wi = 0; wi < 14; wi++) {
+          var wx = ((wi * 79 + Math.floor(time / (isWinter ? 38 : 26))) % (W + 40)) - 20;
+          var wy = ((wi * 53 + Math.floor(time / (isWinter ? 24 : 32))) % (H - 90)) + 44;
+          ctx.fillRect(wx, wy, isWinter ? 2 : 3, isWinter ? 2 : 2);
+        }
+        ctx.restore();
+      }
       // 城池生态专属地标（严格收束于自身 32×32 地砖内，零越界零遮门）
       var lmTile = ly.landmark || { x: Math.floor(cols / 2), y: 6 };
       var lmX = offX + lmTile.x * T + 16;

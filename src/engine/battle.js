@@ -3240,6 +3240,22 @@
     },
 
     handleVictory: function () {
+      var selfVic = this;
+      // #40 · 功臣列传出阵战功统计 & #38 · 留守练兵所攻城胜后自动锤炼后备武将
+      if (this.state && Array.isArray(this.state.party)) {
+        this.state.officerMerits = this.state.officerMerits || {};
+        this.state.party.forEach(function (g) {
+          if (!g || !g.id) return;
+          var om = selfVic.state.officerMerits[g.id] || (selfVic.state.officerMerits[g.id] = { battles: 0, sieges: 0 });
+          om.battles++;
+          if (selfVic.isSiege) om.sieges++;
+        });
+        if (this.isSiege && this.state.trainingTownId && Array.isArray(this.state.reserves) && TSG.addTemperExp) {
+          this.state.reserves.forEach(function (rg) {
+            if (rg) TSG.addTemperExp(rg, 'attack', 1);
+          });
+        }
+      }
       if (this.townId === 'jianye') TSG.Audio?.stopBGM?.();
       if (this.subBoss) TSG.Front.withdraw(this);
       if (!this.subBoss?.holdTurns && TSG.Audio) TSG.Audio.playSFX('victory');

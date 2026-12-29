@@ -605,7 +605,7 @@
       var el = document.getElementById('statusToast');
       if (!el) return;
       el.textContent = msg;
-      el.classList.add('show');
+      if (el && el.classList && typeof el.classList.add === 'function') el.classList.add('show');
       if (this.toastTimer) clearTimeout(this.toastTimer);
       this.toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
     },
@@ -3386,6 +3386,11 @@
         }
         ren.drawText(ctx, entry.name, cx + pSize / 2, pY + pSize + 12, '#C8A252', 14, 'center', true);
         ren.drawText(ctx, entry.closing, cx + pSize / 2, pY + pSize + 34, '#E6DEC8', 12, 'center', false);
+        // #40 · 功臣列传：清晰标注本局出阵战功，与正史记载相呼应
+        var omE = this.state && this.state.officerMerits && entry.general && this.state.officerMerits[entry.general.id];
+        if (omE && omE.battles > 0) {
+          ren.drawText(ctx, '本局 ' + omE.battles + '战' + (omE.sieges > 0 ? ('·' + omE.sieges + '城') : ''), cx + pSize / 2, pY + pSize + 52, '#9ae6b4', 10, 'center', false);
+        }
       }
 
       ren.drawText(

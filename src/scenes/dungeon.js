@@ -465,12 +465,20 @@
         return;
       }
 
-      // 踩机关开启铁闸门
+      // #5 · 踩机关开启石闸/点亮火盆（退水启门 + 驱散周边迷雾 + 全军整备恢复 15% 兵力）
       if (ch === 'S' && !this.switchOn) {
         this.switchOn = true;
+        this.revealTorchAround(this.px, this.py, 7.0);
+        if (this.state && Array.isArray(this.state.party)) {
+          this.state.party.forEach(function (g) {
+            if (g && g.soldiers > 0) {
+              g.soldiers = Math.min(g.maxSoldiers, g.soldiers + Math.ceil(g.maxSoldiers * 0.15));
+            }
+          });
+        }
         if (TSG.Journey) TSG.Journey.switchHint(this);
         if (TSG.Audio) TSG.Audio.playSFX('forge');
-        this.playDialog([{ speaker: '机关', text: '咔嚓——！远处的铁闸门缓缓升起了！现在可以前往祭坛深处。' }]);
+        this.playDialog([{ speaker: '石闸火盆', text: '咔嚓——！石闸应声而开，壁上火盆次第燃亮！暗渠退水、雾气尽散，全军休整恢复 15% 兵力，可直赴祭坛深处。' }]);
         return;
       }
 

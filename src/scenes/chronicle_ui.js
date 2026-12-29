@@ -273,6 +273,45 @@
         : rosterEntries.length;
       var rosterCounts = (TSG.Roster && TSG.Roster.getCounts) ? TSG.Roster.getCounts(state) : { seen: rosterEntries.length, total: rosterCatalogTotal };
       ren.drawText(ctx, '密信 ' + dispatches.length + '  |  将录 ' + rosterCounts.seen + '/' + rosterCounts.total, W / 2, by + 48, '#E6DEC8', 13, 'center', false);
+      // #16 · [兵法要略] 四卡片图文微百科入口（不改动顶部页签结构）
+      var manBtnX = bx + bw - 108, manBtnY = by + 40, manBtnW = 86, manBtnH = 24;
+      ctx.fillStyle = this.activeManual ? '#79291c' : '#16120e';
+      ctx.fillRect(manBtnX, manBtnY, manBtnW, manBtnH);
+      ctx.strokeStyle = this.activeManual ? '#FFD85A' : '#8C6D32';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(manBtnX + 0.5, manBtnY + 0.5, manBtnW - 1, manBtnH - 1);
+      ren.drawText(ctx, this.activeManual ? '关闭要略' : '兵法要略', manBtnX + manBtnW / 2, manBtnY + 5, this.activeManual ? '#FFD85A' : '#E6DEC8', 11, 'center', true);
+      if (TSG.UIHitbox) {
+        TSG.UIHitbox.register('chronicle_manual_btn', manBtnX, manBtnY, manBtnW, manBtnH, function () {
+          self.activeManual = !self.activeManual;
+        });
+      }
+      if (this.activeManual) {
+        var mCards = [
+          { t: '一、兵种克制三角', lines: ['步兵克弓兵 · 弓兵克骑兵 · 骑兵克步兵', '克制命中伤害 ×1.20，被克 ×0.85；水师江河作战有额外地利。'] },
+          { t: '二、五人阵法与站位', lines: ['满 5 人方可结阵，按队伍等级依次开放鹤翼/鱼鳞/锋矢/八卦。', '1 号位为大将；八卦阵为诸葛亮任军师专属。'] },
+          { t: '三、天时地利与破甲', lines: ['顺风增火计、暴雨增水计、山地增落石、大雾降双方物理命中。', '破甲矢与破甲技可削减目标防御，持续回合取较长值。'] },
+          { t: '四、哀兵骄兵与残兵', lines: ['连胜积骄（满 90 触发骄兵易受暴击），战败转哀兵得反攻加成。', '兵力过低时攻势显著衰减，及时休整或使用替身/军粮稳阵。'] },
+        ];
+        ctx.fillStyle = 'rgba(11, 14, 20, 0.94)';
+        ctx.fillRect(bx + 20, by + 72, bw - 40, bh - 112);
+        ctx.strokeStyle = '#C8A252';
+        ctx.strokeRect(bx + 20.5, by + 72.5, bw - 41, bh - 113);
+        var cwM = Math.floor((bw - 84) / 2), chM = 160;
+        for (var mci = 0; mci < mCards.length; mci++) {
+          var colM = mci % 2, rowM = Math.floor(mci / 2);
+          var mcx = bx + 34 + colM * (cwM + 16), mcy = by + 90 + rowM * (chM + 16);
+          ctx.fillStyle = 'rgba(26, 22, 18, 0.92)';
+          ctx.fillRect(mcx, mcy, cwM, chM);
+          ctx.strokeStyle = '#8C6D32';
+          ctx.strokeRect(mcx + 0.5, mcy + 0.5, cwM - 1, chM - 1);
+          ren.drawText(ctx, mCards[mci].t, mcx + 14, mcy + 14, '#D8B36A', 14, 'left', true);
+          ren.drawText(ctx, mCards[mci].lines[0], mcx + 14, mcy + 52, '#E6DEC8', 12, 'left', false, cwM - 28);
+          ren.drawText(ctx, mCards[mci].lines[1], mcx + 14, mcy + 86, '#B8B09A', 12, 'left', false, cwM - 28);
+        }
+        ren.drawText(ctx, '点击右上角 [关闭要略] 返回史册', W / 2, by + bh - 30, '#B8B09A', 12, 'center');
+        return;
+      }
 
       // 顶部页签：[本纪] / [密信] / [将录] / [外传] / [战功]（1226-Debug Item 20：已移除「史传」）
       if (this.tab === 'story') this.tab = 'chronicle';

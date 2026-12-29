@@ -460,6 +460,15 @@
           var allyAvgLv = partyArr.reduce(function (s, g) { return s + (g ? g.lv : 1); }, 0) / Math.max(1, partyArr.length);
           var enemyAvgLv = foes.reduce(function (s, e) { return s + (e ? e.lv : 1); }, 0) / Math.max(1, foes.length);
           var encInfo = { foes: foes, wildBg: wildBg, zoneName: zName, allyAvgLv: Math.round(allyAvgLv), enemyAvgLv: Math.round(enemyAvgLv) };
+          if (allyAvgLv - enemyAvgLv >= 8) {
+            // #8 · 强弱碾压自动驱散（等级领先 ≥8 级免进战斗、不中断行军心流）
+            var fleeGold = Math.max(8, Math.round(enemyAvgLv * 4));
+            this.state.gold = (this.state.gold || 0) + fleeGold;
+            if (TSG.Game && TSG.Game.toast) {
+              TSG.Game.toast('敌众望风而逃！缴获散粮 +' + fleeGold + 'G');
+            }
+            return;
+          }
           if (allyAvgLv - enemyAvgLv >= 5) {
             this.pendingCrush = encInfo;
             this.crushIdx = 0;
@@ -1238,6 +1247,84 @@
           ren.drawText(ctx, lbl.text, pillX + pillW / 2, pillY + 2, lbl.color, 12, 'center', true);
         }
         ctx.restore();
+      }
+
+      // #20 · 三国地标古碑巡礼（6 处历史古迹碑刻，靠近可调查并收录至 state.visitedSteles）
+      var WORLD_STELES = TSG.WORLD_STELES || (TSG.WORLD_STELES = [
+        { id: 'stele_taoyuan', name: '桃园古碑', x: 326, y: 31, lines: ['【桃园旧址】「建安之前，三义盟于桃下，不求同生，但愿同死。」', '碑侧桃花虽落，春风犹带故人意气。'] },
+        { id: 'stele_hulao', name: '虎牢古垒碑', x: 256, y: 122, lines: ['【虎牢古垒】「关东诸侯盟于酸枣，惟玄德兄弟与孙文台血战关前。」', '残垣尚存箭痕，风过如闻金鼓。'] },
+        { id: 'stele_longzhong', name: '隆中茅庐碑', x: 218, y: 186, lines: ['【隆中旧庐】「草庐对罢，天下三分之势已定于方寸。」', '竹影摇窗，犹见羽扇指点山河。'] },
+        { id: 'stele_chibi', name: '赤壁古岸碑', x: 248, y: 214, lines: ['【赤壁古岸】「黄盖火船顺东南风而发，曹军楼船灰飞烟灭。」', '江涛拍石，千载犹存焦烟气。'] },
+        { id: 'stele_baidi', name: '白帝托孤碑', x: 162, y: 204, lines: ['【白帝城畔】「君才十倍曹丕，必能安国，终定大事。」', '三峡猿声凄清，孤臣之志由此长存。'] },
+        { id: 'stele_wuzhang', name: '五丈原秋风碑', x: 148, y: 128, lines: ['【五丈原】「秋风五丈原，鞠躬尽瘁，死而后已。」', '星落秋原，营垒犹整齐如生。'] },
+      ]);
+      for (var sti = 0; sti < WORLD_STELES.length; sti++) {
+        var stObj = WORLD_STELES[sti];
+        var stx = stObj.x * T - camPxX;
+        var sty = stObj.y * T - camPxY;
+        if (stx > -T && sty > -T && stx < W && sty < H) {
+          var stSeen = !!(this.state.visitedSteles && this.state.visitedSteles[stObj.id]);
+          ctx.fillStyle = '#3a342c';
+          ctx.fillRect(stx + 10, sty + 22, 12, 6);
+          ctx.fillStyle = stSeen ? '#9c8a6e' : '#C8A252';
+          ctx.fillRect(stx + 12, sty + 8, 8, 15);
+          ctx.fillStyle = '#E6DEC8';
+          ctx.fillRect(stx + 14, sty + 11, 4, 2);
+          ctx.fillRect(stx + 14, sty + 15, 4, 2);
+          if (!stSeen && Math.abs(this.state.playerX - stObj.x) + Math.abs(this.state.playerY - stObj.y) <= 2) {
+            this.state.visitedSteles = this.state.visitedSteles || {};
+            this.state.visitedSteles[stObj.id] = true;
+            if (TSG.Game && TSG.Game.toast && typeof document !== 'undefined') {
+              try { TSG.Game.toast('巡礼古碑【' + stObj.name + '】已收录！' + stObj.lines[0]); } catch (e) {}
+            }
+          }
+        }
+      }
+
+      // #2 · 大地图季节色温微调（随章节年份春夏秋冬渐变，低饱和克制，零额外贴图）
+      var chSeasonIdx = (this.state && typeof this.state.chapterIdx === 'number') ? this.state.chapterIdx : 0;
+      var seasonVeils = [
+        'rgba(180, 220, 165, 0.04)', 'rgba(190, 215, 160, 0.04)',
+        'rgba(235, 185, 110, 0.05)', 'rgba(225, 170, 95, 0.06)',
+        'rgba(210, 145, 78, 0.07)', 'rgba(195, 130, 72, 0.07)',
+        'rgba(130, 165, 205, 0.08)', 'rgba(120, 155, 198, 0.09)',
+        'rgba(175, 135, 92, 0.07)', 'rgba(145, 155, 178, 0.06)',
+      ];
+      ctx.fillStyle = seasonVeils[chSeasonIdx] || seasonVeils[0];
+      ctx.fillRect(0, 44, W, H - 44);
+
+      // #11 · 大地图主线目标罗盘微标（目标在屏外时指向方位并显示估算步距）
+      var compTarget = null;
+      if (TSG.Front && TSG.Front.next) {
+        var fnNext = TSG.Front.next(this.state);
+        if (fnNext && fnNext.mapPos) compTarget = { name: fnNext.name, x: fnNext.mapPos.x, y: fnNext.mapPos.y };
+      }
+      if (!compTarget && TSG.CHAPTERS && TSG.CHAPTERS[chSeasonIdx]) {
+        var chTgs = TSG.CHAPTERS[chSeasonIdx].targets || [];
+        for (var cti = 0; cti < chTgs.length; cti++) {
+          var ctw = TSG.TOWNS && TSG.TOWNS[chTgs[cti]];
+          if (ctw && this.state.townOwners && this.state.townOwners[ctw.id] !== 'shu') {
+            compTarget = { name: ctw.name, x: ctw.x, y: ctw.y };
+            break;
+          }
+        }
+      }
+      if (compTarget && this.mode === 'explore') {
+        var cdx = compTarget.x - this.state.playerX;
+        var cdy = compTarget.y - this.state.playerY;
+        var cDist = Math.abs(cdx) + Math.abs(cdy);
+        if (cDist > 10) {
+          var cAng = Math.atan2(cdy, cdx);
+          var arrows = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+          var aIdx = ((Math.round(cAng / (Math.PI / 4)) % 8) + 8) % 8;
+          var compTxt = arrows[aIdx] + ' ' + compTarget.name + ' · ' + cDist + '步';
+          ctx.fillStyle = 'rgba(14, 13, 12, 0.80)';
+          ctx.fillRect(W - 186, 52, 174, 22);
+          ctx.strokeStyle = '#8C6D32';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(W - 185.5, 52.5, 173, 21);
+          ren.drawText(ctx, compTxt, W - 99, 57, '#D8B36A', 11, 'center', true);
+        }
       }
 
       // Task 18.4 · 轻量化低饱和像素流云特效（取代生硬暗色云朵阴影，克制不遮主体）

@@ -84,6 +84,11 @@
             });
           }
         }
+        // #38 · 留守练兵所：指定己方城池作为练兵所，攻城捷报后留守武将自动锤炼熟稔度
+        entries.push({
+          key: 'trainingCamp',
+          label: this.state.trainingTownId === this.town.id ? '留守练兵所 [已设]' : '设为留守练兵所',
+        });
       }
       entries.push({ key: 'exit', label: '出城征战' });
       return entries;
@@ -281,6 +286,10 @@
             this.subIdx = 0;
           } else if (picked.key === 'recruitHidden') {
             this.recruitHiddenGeneralNow();
+          } else if (picked.key === 'trainingCamp') {
+            this.state.trainingTownId = this.town.id;
+            if (TSG.Audio) TSG.Audio.playSFX('confirm');
+            this.say('已将「' + this.town.name + '」设为留守练兵所！此后每克敌城，后备将士皆同步操演精进。', 'menu');
           } else if (picked.key === 'branch' && picked.branch && TSG.Branch) {
             TSG.Branch.start(this.state, picked.branch.id, null, { returnScene: 'town', returnTown: this.town });
           } else if (picked.key === 'exit') {
