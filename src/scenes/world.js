@@ -1601,7 +1601,8 @@
         scItems.push('暂且退兵（稍后再战）');
         var scHighlight = this.confirmIdx === 0 ? 0 : (scPreBr ? (this.confirmIdx === 1 ? 2 : 3) : 2);
         var scEra = (typeof TSG.getChapterEraSummary === 'function') ? TSG.getChapterEraSummary(this.state.chapterIdx || 0) : null;
-        var scout = siegeNotes[pt.id];
+        var sbRow = (TSG.STRATEGIST_BRIEFS && TSG.STRATEGIST_BRIEFS[pt.id]) || null;
+        var scout = sbRow ? (sbRow.brief + (sbRow.recommendedForm ? ('（宜用' + sbRow.recommendedForm + '）') : '')) : siegeNotes[pt.id];
         if (pt.id==='hulao' && !TSG.siegeRoster(pt,this.state).some(g=>g.id==='lvbu'))
           scout='西凉军据险而守，先破前锋。';
         if (pt.id === 'chibi') scout += this.state.party.some(g=>g.id==='zhugeliang' && g.soldiers>0) ? '孔明已出阵。' : '孔明未就绪。';
