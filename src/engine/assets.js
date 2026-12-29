@@ -113,6 +113,9 @@
     battle_guandu: 'assets/bg/battle_guandu.jpg',
     battle_changban: 'assets/bg/battle_changban.jpg',
     battle_yiling: 'assets/bg/battle_yiling.jpg',
+    battle_dingjunshan: 'assets/bg/battle_dingjunshan.jpg',
+    battle_jiange: 'assets/bg/battle_jiange.jpg',
+    battle_baidi: 'assets/bg/battle_baidi.jpg',
   };
 
   var CORE_BATTLE_FILES = {
@@ -310,6 +313,11 @@
     changban_rearguard: { bgKey: 'battle_changban', fallbackMode: 'plain', weatherHint: 'clear', particlePreset: 'autumn_wind', label: '长坂当阳桥' },
     chibi:         { bgKey: 'battle_chibi',  fallbackMode: 'water',  weatherHint: 'wind',  particlePreset: 'fire_wind',   label: '赤壁东南风' },
     yiling:        { bgKey: 'battle_yiling', fallbackMode: 'forest', weatherHint: 'wind',  particlePreset: 'fire_wind',   label: '夷陵连营焦土' },
+    dingjunshan:   { bgKey: 'battle_dingjunshan', fallbackMode: 'mountain', weatherHint: 'clear', particlePreset: 'autumn_wind', label: '定军山峻岭' },
+    jiange:        { bgKey: 'battle_jiange', fallbackMode: 'mountain', weatherHint: 'wind',  particlePreset: 'rain_mist',   label: '剑阁雄关栈道' },
+    jiange_defense:{ bgKey: 'battle_jiange', fallbackMode: 'mountain', weatherHint: 'wind',  particlePreset: 'rain_mist',   label: '剑阁雄关栈道' },
+    baidi:         { bgKey: 'battle_baidi',  fallbackMode: 'water',  weatherHint: 'wind',  particlePreset: 'rain_mist',   label: '白帝城瞿塘暮江' },
+    baidi_v:       { bgKey: 'battle_baidi',  fallbackMode: 'water',  weatherHint: 'wind',  particlePreset: 'rain_mist',   label: '白帝城瞿塘暮江' },
     wuzhang:       { bgKey: 'battle_wuzhang',fallbackMode: 'siege',  weatherHint: 'wind',  particlePreset: 'autumn_wind', label: '五丈原秋风' },
     jianye:        { bgKey: 'battle_jianye', fallbackMode: 'siege',  weatherHint: 'rain',  particlePreset: 'rain_mist',   label: '建业江雨' },
     ending_shuhan: { bgKey: 'ending_shuhan', fallbackMode: 'ending', weatherHint: 'clear', particlePreset: 'dawn_petals', label: '季汉长明' },
@@ -1018,9 +1026,9 @@
         3: ['battle_guandu', 'battle_forest'],
         4: ['battle_chibi', 'battle_changban', 'battle_water'],
         5: ['battle_mountain', 'battle_siege'],
-        6: ['battle_yiling', 'battle_mountain'],
+        6: ['battle_yiling', 'battle_dingjunshan', 'battle_baidi', 'battle_mountain'],
         7: ['battle_wuzhang', 'battle_mountain'],
-        8: ['battle_siege', 'ending_shuhan'],
+        8: ['battle_jiange', 'battle_siege', 'ending_shuhan'],
         9: ['battle_water', 'ending_shuhan'],
       };
       var CHAPTER_HERO_MAP = {
