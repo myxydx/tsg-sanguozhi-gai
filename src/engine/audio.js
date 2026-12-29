@@ -1193,7 +1193,11 @@
     tone: function (freq, duration, type, gainVal, delay, attackSec) {
       if (this.muted || !freq) return;
       if (!this.ctx && !this.unlock()) return;
+      // Epic E9 · 有限复音资源管理（上限 14 并发声部，防止密集 AoE 叠音削波）
+      this._activeVoices = this._activeVoices || 0;
+      if (this._activeVoices >= 14) return;
       try {
+        var selfA = this;
         var t0 = this.ctx.currentTime + (delay || 0);
         var osc = this.ctx.createOscillator();
         var gain = this.ctx.createGain();
@@ -1207,6 +1211,8 @@
         gain.gain.exponentialRampToValueAtTime(0.0008, t0 + duration);
         osc.connect(gain);
         gain.connect(this.dest());
+        this._activeVoices++;
+        osc.onended = function () { selfA._activeVoices = Math.max(0, (selfA._activeVoices || 1) - 1); };
         osc.start(t0);
         osc.stop(t0 + duration + 0.015);
       } catch (e) {}
@@ -1723,19 +1729,25 @@
           } catch (be) {}
           this.sweepTone(220, 70, 0.11, 'sine', 0.068, 0);
           break;
-        case 'hit_sword':
-          this.tone(1200, 0.09, 'triangle', 0.042, 0);
-          this.tone(1860, 0.09, 'triangle', 0.030, 0);
-          this.tone(1876, 0.085, 'triangle', 0.018, 0.005);
+        case 'hit_sword': {
+          var js = 0.94 + Math.random() * 0.12;
+          this.tone(Math.round(1200 * js), 0.09, 'triangle', 0.042, 0);
+          this.tone(Math.round(1860 * js), 0.09, 'triangle', 0.030, 0);
+          this.tone(Math.round(1876 * js), 0.085, 'triangle', 0.018, 0.005);
           break;
-        case 'hit_bow':
-          this.tone(320, 0.03, 'triangle', 0.052, 0);
-          this.lowpassNoise(0.06, 0.055, 600, 0.04, 0.9);
+        }
+        case 'hit_bow': {
+          var jb = 0.94 + Math.random() * 0.12;
+          this.tone(Math.round(320 * jb), 0.03, 'triangle', 0.052, 0);
+          this.lowpassNoise(0.06, 0.055, Math.round(600 * jb), 0.04, 0.9);
           break;
-        case 'hit_fan':
-          this.noiseSweep(400, 1600, 0.07, 0.044, 0, 1.4);
-          this.noiseSweep(1600, 500, 0.07, 0.038, 0.07, 1.4);
+        }
+        case 'hit_fan': {
+          var jf = 0.94 + Math.random() * 0.12;
+          this.noiseSweep(Math.round(400 * jf), Math.round(1600 * jf), 0.07, 0.044, 0, 1.4);
+          this.noiseSweep(Math.round(1600 * jf), Math.round(500 * jf), 0.07, 0.038, 0.07, 1.4);
           break;
+        }
         case 'enterTown':
           this.tone(392.0, 0.07, 'triangle', 0.05, 0);
           this.tone(523.25, 0.07, 'triangle', 0.05, 0.06);
