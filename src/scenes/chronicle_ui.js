@@ -551,12 +551,15 @@
             var ryRow = by + 136 + ri * 33;
             var rSel = absIdx === this.rosterIdx;
             var facMeta = (TSG.FACTION_META && TSG.FACTION_META[re.faction]) || { name: '群', color: '#8f9db5' };
+            var facGlyph = ({ shu: '◆', wei: '■', wu: '▲', jin: '★' })[re.faction] || '●';
+            var inPartyNow = !!(state && Array.isArray(state.party) && state.party.some(function (pg) { return pg && pg.id === re.id; }));
             ctx.fillStyle = rSel ? 'rgba(200, 162, 82, 0.22)' : 'rgba(230, 222, 200, 0.04)';
             ctx.fillRect(bx + 24, ryRow, rListW, 29);
             ctx.strokeStyle = rSel ? '#C8A252' : 'rgba(140, 109, 50, 0.35)';
             ctx.strokeRect(bx + 24.5, ryRow + 0.5, rListW - 1, 28);
-            var rowLabel = (rSel ? '▶ ' : '') + '[' + facMeta.name + '] ' + re.name;
-            ren.drawText(ctx, rowLabel, bx + 32, ryRow + 7, rSel ? '#C8A252' : '#E6DEC8', 12, 'left', rSel);
+            ren.drawText(ctx, facGlyph, bx + 30, ryRow + 7, facMeta.color || '#C8A252', 11, 'left', true);
+            var rowLabel = (rSel ? '▶ ' : '') + '[' + facMeta.name + '] ' + re.name + (inPartyNow ? '·阵' : '');
+            ren.drawText(ctx, rowLabel, bx + 44, ryRow + 7, rSel ? '#C8A252' : (inPartyNow ? '#9ae6b4' : '#E6DEC8'), 12, 'left', rSel);
             if (rBadge) {
               ren.drawText(ctx, rBadge.label, bx + 24 + rListW - 8, ryRow + 8, rBadge.color, 10, 'right', false);
             }

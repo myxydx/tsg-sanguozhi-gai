@@ -2986,6 +2986,21 @@
           })();
         });
         ren.drawMenu(ctx,130,178,W-260,232,items,this.loadIdx,{lacquer:true,lineH:48,size:16});
+        // agy #20 · 读档卡片右侧叠绘主力前 3 将迷你头像缩略图
+        if (TSG.Assets && TSG.Assets.drawHDPortrait) {
+          for (var lsi = 0; lsi < items.length; lsi++) {
+            var lIds = items[lsi] && items[lsi].leadIds;
+            if (!Array.isArray(lIds) || lIds.length === 0) continue;
+            var rowY = 178 + 18 + lsi * 48;
+            for (var pi = 0; pi < Math.min(3, lIds.length); pi++) {
+              var px = W - 150 - (Math.min(3, lIds.length) - pi) * 32;
+              TSG.Assets.drawHDPortrait(ctx, lIds[pi], px, rowY + 4, 28, 28, { radius: 2 });
+              ctx.strokeStyle = lsi === this.loadIdx ? C.gold : '#6A5B3A';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(px + 0.5, rowY + 4.5, 27, 27);
+            }
+          }
+        }
         ren.drawText(ctx, (this.lastInputSource === 'touch' || (TSG.Touch && TSG.Touch.enabled)) ? '点选存档读取 · 点框外返回' : 'Enter / Z 读取   X / ESC 返回', W / 2, 450, C.dim, 15, 'center');
       } else if (this.scene === 'prologueBrief') {
         this.renderPrologueBrief(ctx, W, H, ren);

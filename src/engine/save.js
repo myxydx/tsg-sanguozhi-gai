@@ -419,12 +419,44 @@
       if (d.exploredDungeon && typeof d.exploredDungeon === 'object' && !Array.isArray(d.exploredDungeon)) {
         var edClean = {};
         Object.keys(d.exploredDungeon).forEach(function (dk) {
-          var arr = d.exploredDungeon[dk];
-          if (!Array.isArray(arr)) return;
+          var rawVal = d.exploredDungeon[dk];
           var dSeen = {};
           var dList = [];
-          for (var edi = 0; edi < arr.length; edi++) {
-            var ek = arr[edi];
+          if (typeof rawVal === 'string' && rawVal.indexOf('rle:') === 0) {
+            // agy #14 · 解压紧凑行游程迷雾（rle:y:x1-x2,x3;...）还原运行时数组
+            var rowsR = rawVal.slice(4).split(';');
+            for (var ri = 0; ri < rowsR.length; ri++) {
+              if (!rowsR[ri]) continue;
+              var partsR = rowsR[ri].split(':');
+              if (partsR.length !== 2) continue;
+              var ryR = partsR[0];
+              var segs = partsR[1].split(',');
+              for (var si = 0; si < segs.length; si++) {
+                var dash = segs[si].indexOf('-');
+                if (dash > 0) {
+                  var aR = parseInt(segs[si].slice(0, dash), 10);
+                  var bR = parseInt(segs[si].slice(dash + 1), 10);
+                  if (isFinite(aR) && isFinite(bR)) {
+                    for (var xR = aR; xR <= bR; xR++) {
+                      var ekR = xR + ',' + ryR;
+                      if (!dSeen[ekR]) { dSeen[ekR] = true; dList.push(ekR); }
+                    }
+                  }
+                } else {
+                  var xS = parseInt(segs[si], 10);
+                  if (isFinite(xS)) {
+                    var ekS = xS + ',' + ryR;
+                    if (!dSeen[ekS]) { dSeen[ekS] = true; dList.push(ekS); }
+                  }
+                }
+              }
+            }
+            edClean[dk] = dList;
+            return;
+          }
+          if (!Array.isArray(rawVal)) return;
+          for (var edi = 0; edi < rawVal.length; edi++) {
+            var ek = rawVal[edi];
             if (typeof ek === 'string' && ek && !dSeen[ek]) {
               dSeen[ek] = true;
               dList.push(ek);
@@ -501,7 +533,8 @@
       if(!info)return {label:title,detail:'—'};
       const t=info.seconds;
       const duration=t==null?'未记录':Math.floor(t/3600)+'时'+String(Math.floor(t/60)%60).padStart(2,'0')+'分';
-      return {label:title+'  '+info.chapterTitle,detail:'等级 '+info.level+'　·　时长 '+duration+'　·　'+info.place+'　·　'+info.gold+' 金'};
+      const rBadge = '[' + (info.routeLabel || (info.campaignRoute === 'fantasy' ? '幻想' : '正史')) + '] ';
+      return {label:title+'  '+rBadge+info.chapterTitle,detail:'等级 '+info.level+'　·　时长 '+duration+'　·　'+info.place+'　·　'+info.gold+' 金',leadIds:info.leadIds||[]};
     },
 
     slotProblem: function (slot) {
@@ -576,11 +609,43 @@
         var st = getStorage();
         if (!st || typeof st.setItem !== 'function') return false;
         var key = this.getKey(slot);
+        var clonedData = JSON.parse(JSON.stringify(state));
+        // agy #14 · 落盘时将 exploredDungeon 压缩为行游程串，大幅缩减 localStorage 体积
+        if (clonedData.exploredDungeon && typeof clonedData.exploredDungeon === 'object') {
+          Object.keys(clonedData.exploredDungeon).forEach(function (dk) {
+            var arr = clonedData.exploredDungeon[dk];
+            if (!Array.isArray(arr) || arr.length < 16) return;
+            var byRow = {};
+            for (var i = 0; i < arr.length; i++) {
+              var sp = String(arr[i]).split(',');
+              if (sp.length !== 2) continue;
+              var rx = parseInt(sp[0], 10), ry = parseInt(sp[1], 10);
+              if (!isFinite(rx) || !isFinite(ry)) continue;
+              if (!byRow[ry]) byRow[ry] = [];
+              byRow[ry].push(rx);
+            }
+            var rowStrs = [];
+            Object.keys(byRow).sort(function (a, b) { return a - b; }).forEach(function (rk) {
+              var xs = byRow[rk].sort(function (a, b) { return a - b; });
+              var segs = [];
+              var s = xs[0], prev = xs[0];
+              for (var xi = 1; xi < xs.length; xi++) {
+                if (xs[xi] === prev) continue;
+                if (xs[xi] === prev + 1) { prev = xs[xi]; continue; }
+                segs.push(s === prev ? String(s) : (s + '-' + prev));
+                s = prev = xs[xi];
+              }
+              segs.push(s === prev ? String(s) : (s + '-' + prev));
+              rowStrs.push(rk + ':' + segs.join(','));
+            });
+            clonedData.exploredDungeon[dk] = 'rle:' + rowStrs.join(';');
+          });
+        }
         var payload = {
           version: 2,
           timestamp: Date.now(),
           savedAt: new Date().toLocaleString('zh-CN'),
-          data: JSON.parse(JSON.stringify(state)),
+          data: clonedData,
         };
         var serialized = JSON.stringify(payload);
         var res = st.setItem(key, serialized);

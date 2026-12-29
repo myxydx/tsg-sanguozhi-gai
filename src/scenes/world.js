@@ -996,6 +996,51 @@
       var startRow = Math.max(0, Math.floor(camPxY / T));
       var endRow = Math.min(TSG.MAP_HEIGHT - 1, Math.ceil((camPxY + H) / T));
 
+      // agy #13 · 16×16 静态地形区块离屏缓存（零 getImageData；仅静态陆地瓦片入缓存，水面/城池/地宫/宝箱实时叠绘）
+      var useChunkCache = (typeof document !== 'undefined' && typeof document.createElement === 'function' && ctx && typeof ctx.drawImage === 'function');
+      var CHUNK = 16;
+      if (useChunkCache) {
+        if (!this._terrainChunks) this._terrainChunks = {};
+        var cStartX = Math.floor(startCol / CHUNK);
+        var cEndX = Math.floor(endCol / CHUNK);
+        var cStartY = Math.floor(startRow / CHUNK);
+        var cEndY = Math.floor(endRow / CHUNK);
+        for (var cy = cStartY; cy <= cEndY; cy++) {
+          for (var cx = cStartX; cx <= cEndX; cx++) {
+            var ck = cx + ',' + cy;
+            var chunkCv = this._terrainChunks[ck];
+            if (!chunkCv) {
+              chunkCv = document.createElement('canvas');
+              chunkCv.width = CHUNK * T;
+              chunkCv.height = CHUNK * T;
+              var cctx = chunkCv.getContext && chunkCv.getContext('2d');
+              if (cctx) {
+                for (var ly = 0; ly < CHUNK; ly++) {
+                  var gy = cy * CHUNK + ly;
+                  if (gy >= TSG.MAP_HEIGHT) break;
+                  for (var lx = 0; lx < CHUNK; lx++) {
+                    var gx = cx * CHUNK + lx;
+                    if (gx >= TSG.MAP_WIDTH) break;
+                    var gch = TSG.getTile(gx, gy);
+                    if (gch !== '~' && gch !== 'W' && gch !== 'C' && gch !== 'G' && gch !== 'V' && gch !== 'D') {
+                      ren.drawTile(cctx, gch, lx * T, ly * T, 0, null, gx, gy, null);
+                    }
+                  }
+                }
+                this._terrainChunks[ck] = chunkCv;
+              } else {
+                useChunkCache = false;
+                break;
+              }
+            }
+            if (useChunkCache && chunkCv) {
+              ctx.drawImage(chunkCv, cx * CHUNK * T - camPxX, cy * CHUNK * T - camPxY);
+            }
+          }
+          if (!useChunkCache) break;
+        }
+      }
+
       // 绘制大地图瓦片（平滑像素偏移）并收集据点/地宫文字标签以便置顶绘制
       var mapLabels = [];
       for (var my = startRow; my <= endRow; my++) {
@@ -1005,7 +1050,10 @@
           var ch = TSG.getTile(mx, my);
           var tw = (ch === 'C' || ch === 'G' || ch === 'V') ? TSG.getTownAt(mx, my) : null;
           var owner = tw ? (this.state.townOwners[tw.id] || tw.defaultOwner) : null;
-          ren.drawTile(ctx, ch, sx, sy, time, owner, mx, my, tw);
+          var isDynamicTile = (ch === '~' || ch === 'W' || ch === 'C' || ch === 'G' || ch === 'V' || ch === 'D');
+          if (!useChunkCache || isDynamicTile) {
+            ren.drawTile(ctx, ch, sx, sy, time, owner, mx, my, tw);
+          }
           if (tw) {
             mapLabels.push({
               text: tw.name,
