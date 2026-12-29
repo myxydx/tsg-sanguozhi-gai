@@ -480,6 +480,8 @@
       if (typeof d.prologueCompleted !== 'boolean') d.prologueCompleted = true;
       if (!d.villageQuestsDone || typeof d.villageQuestsDone !== 'object') d.villageQuestsDone = {};
       if (!d.retiredGenerals || typeof d.retiredGenerals !== 'object') d.retiredGenerals = {};
+      if (!d.seenPovStories || typeof d.seenPovStories !== 'object') d.seenPovStories = {};
+      if (!d.seenAllstarDialogues || typeof d.seenAllstarDialogues !== 'object') d.seenAllstarDialogues = {};
       if (d.storyState && d.storyState.flags && d.storyState.flags.zhuge_survived) {
         d.storyState.flags.dead_zhuge_liang = false;
       }

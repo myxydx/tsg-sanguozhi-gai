@@ -26,7 +26,7 @@ const TARGET_FILES = [
   'data/story/act4_events.json',
   'src/data/story.js',
   'src/data/major_events_directing.js',
-  ...(process.argv.includes('--campaign') ? ['src/data/sub_bosses_32.js','src/engine/front.js'] : []),
+  ...(process.argv.includes('--campaign') ? ['src/data/sub_bosses_32.js','src/engine/front.js','src/data/pov_stories.js','src/data/allstar_dialogues.js'] : []),
   'src/engine/event_stage.js',
   'src/data/story_assets.js',
   'src/data/roster_catalog_200.js',

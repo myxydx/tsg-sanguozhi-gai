@@ -257,7 +257,7 @@
         TSG.UIHitbox.register('chronicle_panel', bx, by, bw, bh, function () {});
         if (TSG.UIHitbox.setWheel) {
           TSG.UIHitbox.setWheel(function (dy) {
-            if (self.tab === 'roster' || self.tab === 'dispatches' || self.tab === 'achievements') {
+            if (self.tab === 'roster' || self.tab === 'dispatches' || self.tab === 'achievements' || self.tab === 'sideStories') {
               self.handleKey(dy > 0 ? 'down' : 'up', state);
             }
           });
@@ -274,18 +274,23 @@
       var rosterCounts = (TSG.Roster && TSG.Roster.getCounts) ? TSG.Roster.getCounts(state) : { seen: rosterEntries.length, total: rosterCatalogTotal };
       ren.drawText(ctx, '密信 ' + dispatches.length + '  |  将录 ' + rosterCounts.seen + '/' + rosterCounts.total, W / 2, by + 48, '#E6DEC8', 13, 'center', false);
 
-      // 顶部页签：[本纪] / [密信] / [将录] / [战功]（1226-Debug Item 20：已移除「史传」）
+      // 顶部页签：[本纪] / [密信] / [将录] / [外传] / [战功]（1226-Debug Item 20：已移除「史传」）
       if (this.tab === 'story') this.tab = 'chronicle';
       var achsAll = TSG.ALL_HONOURS || [];
       var achUlkMap = (state && state.unlockedAchievements) || {};
       var achUnlockedCnt = achsAll.filter(function (a) { return a && achUlkMap[a.id]; }).length;
+      var povUnlocked = (TSG.POVStories && TSG.POVStories.getUnlockedList) ? TSG.POVStories.getUnlockedList(state) : [];
+      var starUnlocked = (TSG.AllstarDialogues && TSG.AllstarDialogues.getUnlockedList) ? TSG.AllstarDialogues.getUnlockedList(state) : [];
+      var sideUnlockedCount = povUnlocked.length + starUnlocked.length;
+      var sideTotalCount = ((TSG.POV_STORIES && TSG.POV_STORIES.length) || 0) + ((TSG.ALLSTAR_DIALOGUES && TSG.ALLSTAR_DIALOGUES.length) || 0);
       var tabs = [
         { id: 'chronicle', label: '［本纪］实录' },
         { id: 'dispatches', label: '［密信］(' + dispatches.length + ')' },
         { id: 'roster', label: '［将录］' + rosterCounts.seen + '/' + rosterCounts.total },
         { id: 'achievements', label: '［战功］' + achUnlockedCnt + '/' + achsAll.length },
+        { id: 'sideStories', label: '［外传］' + sideUnlockedCount + '/' + sideTotalCount },
       ];
-      var tw = 164, tGap = 12;
+      var tw = 148, tGap = 8;
       var tStartX = Math.floor(W / 2 - (tw * tabs.length + tGap * (tabs.length - 1)) / 2);
       for (var ti = 0; ti < tabs.length; ti++) {
         var tx = tStartX + ti * (tw + tGap), ty = by + 72, th = 26;
@@ -645,6 +650,57 @@
           }
         }
         ren.drawText(ctx, '↑↓ 浏览　确认翻页　点击层级/势力筛选   ←/→ 切页签   H / Esc 收卷   已收录 ' + rosterCounts.seen + '/' + rosterCatalogTotal, W / 2, by + bh - 34, '#B8B09A', 12, 'center');
+      } else if (this.tab === 'sideStories') {
+        var sideItems = povUnlocked.map(function (p) {
+          return { kind: 'POV', id: p.id, title: '[' + p.code + '] ' + p.title, subtitle: p.year || '', beats: p.beats || [] };
+        }).concat(starUnlocked.map(function (d) {
+          return { kind: '群星', id: d.id, title: '[' + (d.groupLabel || '群星') + '] ' + d.title, subtitle: '', beats: d.beats || [] };
+        }));
+        if (sideItems.length === 0) {
+          ren.drawText(ctx, '尚未解锁外传与群星对话——随章节行军拜访各城军帐/客栈即可收录（未触发前隐藏不剧透）。', W / 2, by + 250, '#B8B09A', 14, 'center');
+        } else {
+          if (typeof this.sideIdx !== 'number' || this.sideIdx >= sideItems.length) this.sideIdx = 0;
+          var sListW = 280, sVis = 10;
+          var sStart = Math.max(0, Math.min(Math.max(0, sideItems.length - sVis), this.sideIdx - 4));
+          for (var si = 0; si < Math.min(sVis, sideItems.length - sStart); si++) {
+            var sReal = sStart + si;
+            var sIt = sideItems[sReal];
+            var syRow = by + 114 + si * 33;
+            var sAct = sReal === this.sideIdx;
+            ctx.fillStyle = sAct ? 'rgba(200, 162, 82, 0.22)' : 'rgba(230, 222, 200, 0.04)';
+            ctx.fillRect(bx + 24, syRow, sListW, 29);
+            ctx.strokeStyle = sAct ? '#C8A252' : '#4A4338';
+            ctx.strokeRect(bx + 24.5, syRow + 0.5, sListW - 1, 28);
+            var shortT = sIt.title.length > 18 ? (sIt.title.slice(0, 17) + '…') : sIt.title;
+            ren.drawText(ctx, shortT, bx + 32, syRow + 7, sAct ? '#FFD85A' : '#E6DEC8', 12, 'left', sAct);
+            if (TSG.UIHitbox) {
+              (function (targetI) {
+                TSG.UIHitbox.register('chronicle_side_' + targetI, bx + 24, syRow, sListW, 29, function () {
+                  self.sideIdx = targetI;
+                });
+              })(sReal);
+            }
+          }
+          var curSide = sideItems[this.sideIdx];
+          var rx = bx + 318, ry = by + 114, rw = bw - 342, rh = 340;
+          ctx.fillStyle = 'rgba(14, 13, 12, 0.72)';
+          ctx.fillRect(rx, ry, rw, rh);
+          ctx.strokeStyle = '#8C6D32';
+          ctx.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1);
+          ren.drawText(ctx, curSide.title, rx + 16, ry + 12, '#C8A252', 14, 'left', true);
+          var lineY = ry + 40;
+          for (var bi = 0; bi < curSide.beats.length && lineY < ry + rh - 24; bi++) {
+            var bt = curSide.beats[bi];
+            var spTxt = '【' + bt.speaker + '】' + bt.text;
+            var chunks = spTxt.match(/.{1,30}/gu) || [spTxt];
+            for (var cj = 0; cj < chunks.length && lineY < ry + rh - 18; cj++) {
+              ren.drawText(ctx, chunks[cj], rx + 16, lineY, cj === 0 ? '#E6DEC8' : '#C8C0AE', 12, 'left', false);
+              lineY += 18;
+            }
+            lineY += 4;
+          }
+        }
+        ren.drawText(ctx, '↑/↓ 切换篇目   ←/→ 切页签   已收录 ' + sideUnlockedCount + '/' + sideTotalCount + '   H / Esc 收卷', W / 2, by + bh - 34, '#B8B09A', 12, 'center');
       } else if (this.tab === 'achievements') {
         var achStats = (state && state.stats) || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0 };
         var achUlk = (state && state.unlockedAchievements) || {};
@@ -763,7 +819,7 @@
     },
 
     handleKey: function (action, state) {
-      var tabOrder = ['chronicle', 'dispatches', 'roster', 'achievements'];
+      var tabOrder = TSG.POVStories ? ['chronicle', 'dispatches', 'roster', 'achievements', 'sideStories'] : ['chronicle', 'dispatches', 'roster', 'achievements'];
       if (this.tab === 'story') this.tab = 'chronicle';
       if (action === 'tabPrev' || action === 'tabNext') {
         this.activeNote = null;
@@ -832,6 +888,18 @@
             const selected=rEntries[this.rosterIdx];
             if(selected?.bioLong)this.turnLife(selected,1);
             else this.rosterDetailMode = (this.rosterDetailMode === 'hist') ? 'bio' : 'hist';
+            if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
+          }
+        }
+      } else if (this.tab === 'sideStories') {
+        var sCount = ((TSG.POVStories && TSG.POVStories.getUnlockedList) ? TSG.POVStories.getUnlockedList(state).length : 0)
+          + ((TSG.AllstarDialogues && TSG.AllstarDialogues.getUnlockedList) ? TSG.AllstarDialogues.getUnlockedList(state).length : 0);
+        if (sCount > 0) {
+          if (action === 'up') {
+            this.sideIdx = ((this.sideIdx || 0) - 1 + sCount) % sCount;
+            if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
+          } else if (action === 'down') {
+            this.sideIdx = ((this.sideIdx || 0) + 1) % sCount;
             if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
           }
         }

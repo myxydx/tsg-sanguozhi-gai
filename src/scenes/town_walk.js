@@ -643,6 +643,18 @@
           this.playDialog([{ speaker: fsHit.speaker || '军报', text: fsHit.text }]);
         }
       }
+      // TASK-28 · 五虎/群雄 POV 外传与 24 组群星对话（城池军帐/客栈触发，每档一次，不打断战斗）
+      if (!keepPos && this.mode === 'explore' && gameState && town && town.id) {
+        var povHit = (TSG.POVStories && TSG.POVStories.triggerForTown) ? TSG.POVStories.triggerForTown(gameState, town.id) : null;
+        if (povHit && Array.isArray(povHit.beats) && povHit.beats.length > 0) {
+          this.playDialog(povHit.beats);
+        } else {
+          var starHit = (TSG.AllstarDialogues && TSG.AllstarDialogues.triggerForTown) ? TSG.AllstarDialogues.triggerForTown(gameState, town.id) : null;
+          if (starHit && Array.isArray(starHit.beats) && starHit.beats.length > 0) {
+            this.playDialog(starHit.beats);
+          }
+        }
+      }
       // 五虎列传融入主线章节与城池（如赵云公孙瓒时期界桥初试、马超葭萌关、黄忠定军山）
       if (!keepPos && gameState && town && town.id && TSG.tryTriggerHeroStoryForTown && TSG.Game) {
         if (TSG.tryTriggerHeroStoryForTown(TSG.Game, gameState, town.id)) {
