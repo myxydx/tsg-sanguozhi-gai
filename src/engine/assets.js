@@ -225,6 +225,15 @@
     shuqi_2f: 'assets/battle/shuqi_2f.png',
     jinqi_2f: 'assets/battle/jinqi_2f.png',
     jinshui_2f: 'assets/battle/jinshui_2f.png',
+    // 8 套高精可复用通用武将模型（按阵营×文武/兵种适配全库众多武将）
+    model_yellow_priest_2f: 'assets/battle/model_yellow_priest_2f.png',
+    model_shu_general_2f: 'assets/battle/model_shu_general_2f.png',
+    model_wei_general_2f: 'assets/battle/model_wei_general_2f.png',
+    model_wu_general_2f: 'assets/battle/model_wu_general_2f.png',
+    model_cavalry_general_2f: 'assets/battle/model_cavalry_general_2f.png',
+    model_strategist_2f: 'assets/battle/model_strategist_2f.png',
+    model_archer_general_2f: 'assets/battle/model_archer_general_2f.png',
+    model_jin_general_2f: 'assets/battle/model_jin_general_2f.png',
   };
 
   // GPT 美术补完 · 198 张扩展像素肖像（169×169 暗炭底，独立于既有 85 肖像契约，实现全库 261 名将 + 15 特色兵种 100% 专属肖像覆盖）
@@ -416,6 +425,9 @@
     hebei: 'left', xuzubing: 'left', bingzhou: 'left', liangbu: 'left', weibu: 'left',
     weiqi: 'left', weinu: 'left', weishui: 'left', jingshui: 'left', jingnu: 'left',
     shubu: 'left', shunu: 'left', shuqi: 'left', jinqi: 'left', jinshui: 'left',
+    model_yellow_priest: 'left', model_shu_general: 'left', model_wei_general: 'left',
+    model_wu_general: 'left', model_cavalry_general: 'left', model_strategist: 'left',
+    model_archer_general: 'left', model_jin_general: 'left',
     // 通用敌军与小兵双帧精灵（实图均朝右，作为敌军时自动水平翻转朝左）
     shanzei: 'right', shanzei_2f: 'right',
     huangjin: 'right', huangjin_2f: 'right',
@@ -1038,7 +1050,7 @@
         9: ['battle_water', 'ending_shuhan'],
       };
       var CHAPTER_HERO_MAP = {
-        0: ['liubei', 'guanyu', 'zhangfei', 'jianyon', 'zhangjiao', 'zhangbao', 'zhangliang', 'chengyuanzhi', 'dengmao', 'shanzei', 'huangjin', 'huangjin_archer', 'guanbing'],
+        0: ['liubei', 'guanyu', 'zhangfei', 'jianyon', 'zhangjiao', 'zhangbao', 'zhangliang', 'chengyuanzhi', 'dengmao', 'shanzei', 'huangjin', 'huangjin_archer', 'guanbing', 'model_yellow_priest', 'model_shu_general', 'model_wei_general', 'model_wu_general', 'model_cavalry_general', 'model_strategist', 'model_archer_general', 'model_jin_general'],
         1: ['huaxiong', 'lvbu', 'dongzhuo', 'xiliang', 'lijue', 'guosi', 'liangbu', 'sunjian', 'caocao'],
         2: ['caoren', 'zhangliao', 'chengong', 'gaoshun', 'xuzubing', 'bingzhou', 'zangba'],
         3: ['yuanshao', 'yanliang', 'wenchou', 'zhanghe', 'hebei', 'zhaoyun', 'guojia', 'xiahoudun', 'lidian'],

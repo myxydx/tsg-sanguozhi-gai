@@ -911,6 +911,11 @@
     weibu: [6, 46, 24, 20], weiqi: [4, 46, 24, 20], weinu: [6, 46, 24, 20], weishui: [6, 46, 24, 20],
     jingshui: [6, 46, 24, 20], jingnu: [6, 46, 24, 20], shubu: [6, 46, 24, 20], shunu: [6, 46, 24, 20],
     shuqi: [4, 46, 24, 20], jinqi: [4, 46, 24, 20], jinshui: [6, 46, 24, 20],
+    // 8 套高精通用武将模型头冠与脚底锚点
+    model_yellow_priest: [4, 46, 24, 22], model_shu_general: [4, 46, 24, 22],
+    model_wei_general: [4, 46, 24, 22],   model_wu_general: [4, 46, 24, 22],
+    model_cavalry_general: [4, 46, 24, 22], model_strategist: [5, 46, 24, 22],
+    model_archer_general: [4, 46, 24, 22], model_jin_general: [4, 46, 24, 22],
   };
 
   // A 款 18×21 像素图置于旧 24×24 画布，保留脚底、镜像和外部步态接口。
@@ -2674,11 +2679,31 @@
         wangping: 'enemy_general_2f',
         madai: 'enemy_general_2f',
       };
+      function resolveGenericModelKey(u, tType, wT) {
+        var fac = (u && (u.faction || u.camp)) || '';
+        var role = (u && u.role) || '';
+        var intV = (u && u.int) || 0, strV = (u && u.str) || 0;
+        if (wT === 'fan' || role === 'strategist' || (intV >= 82 && intV > strV + 12)) return 'model_strategist_2f';
+        if (tType === 'arc' || wT === 'bow') return 'model_archer_general_2f';
+        if (tType === 'cav') return 'model_cavalry_general_2f';
+        if (fac === 'yellow') return 'model_yellow_priest_2f';
+        if (fac === 'shu') return 'model_shu_general_2f';
+        if (fac === 'wei') return 'model_wei_general_2f';
+        if (fac === 'wu') return 'model_wu_general_2f';
+        if (fac === 'jin') return 'model_jin_general_2f';
+        return 'model_cavalry_general_2f';
+      }
       var spriteId = unitKey;
       var custom = null;
       if (TSG.Assets && typeof TSG.Assets.get === 'function') {
         if (unitKey) {
           custom = TSG.Assets.get('battle', unitKey + '_2f') || TSG.Assets.get('battle', unitKey);
+        }
+        // 未拥有专属精灵的具名武将：按阵营×文武/兵种自动匹配 8 套高精通用武将模型（敌我通用）
+        if (!custom && unit && !unit.isGeneric) {
+          var genModelKey = resolveGenericModelKey(unit, troopTypeStr, wType);
+          custom = TSG.Assets.get('battle', genModelKey);
+          if (custom) spriteId = genModelKey.slice(0, -3);
         }
         if (!custom && (flipX || ENEMY_2F_FALLBACK_ALIAS[unitKey])) {
           var aliasKey = unitKey && ENEMY_2F_FALLBACK_ALIAS[unitKey];

@@ -356,22 +356,88 @@
 
   TSG.Renderer = {
     drawBox: function (ctx, x, y, w, h, borderColor) {
-      // Task 13.3 · 还原 FC 风格单层黑底漆金/白边框，去除嵌套内框、阴影、渐变与网页角标
+      // 古风汉简漆匣切角双框：像素台阶切角 + 墨漆阴影 + 双层檀木内底 + 古铜青金回纹角饰（零渐变纯像素）
       var opts = (borderColor && typeof borderColor === 'object') ? borderColor : { borderColor: borderColor };
-      var border = opts.borderColor || opts.border || P.gold;
+      var border = opts.borderColor || opts.border || '#B8985A';
+      if (border === '#C8A252' || border === '#c8a252' || border === '#f59e0b' || border === '#e8a838') {
+        border = '#B8985A'; // 去刺眼橙感，收敛为沉稳古铜青金
+      }
       var rx = Math.round(x);
       var ry = Math.round(y);
       var rw = Math.round(w);
       var rh = Math.round(h);
       if (rw <= 0 || rh <= 0) return;
 
+      var cut = (rw >= 64 && rh >= 32) ? 4 : (rw >= 28 && rh >= 20 ? 2 : 0);
+      var fillMain = opts.fill || '#181410';
+      var fillBand = opts.fill ? opts.fill : '#201A14';
+
       ctx.save();
       if (typeof opts.alpha === 'number') ctx.globalAlpha *= opts.alpha;
-      ctx.fillStyle = opts.fill || P.inkSolid;
-      ctx.fillRect(rx, ry, rw, rh);
-      ctx.strokeStyle = border;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(rx + 1, ry + 1, Math.max(0, rw - 2), Math.max(0, rh - 2));
+
+      // 1. 墨漆立体投影（向右下方偏移 3px，建立游戏浮窗纵深感）
+      if (rw >= 36 && rh >= 24) {
+        ctx.fillStyle = 'rgba(4, 3, 2, 0.56)';
+        ctx.fillRect(rx + cut + 3, ry + 3, Math.max(0, rw - cut * 2), rh);
+        ctx.fillRect(rx + 3, ry + cut + 3, rw, Math.max(0, rh - cut * 2));
+      }
+
+      // 2. 切角八边形深墨外廓（#0B0907）
+      ctx.fillStyle = '#0B0907';
+      ctx.fillRect(rx + cut, ry, Math.max(0, rw - cut * 2), rh);
+      ctx.fillRect(rx, ry + cut, rw, Math.max(0, rh - cut * 2));
+      if (cut >= 4) {
+        ctx.fillRect(rx + 2, ry + 2, Math.max(0, rw - 4), Math.max(0, rh - 4));
+      }
+
+      // 3. 古檀木宣纸双阶内底（无渐变 API，用上半轻亮带营造古典漆匣光泽）
+      ctx.fillStyle = fillMain;
+      ctx.fillRect(rx + cut + 1, ry + 2, Math.max(0, rw - (cut + 1) * 2), Math.max(0, rh - 4));
+      ctx.fillRect(rx + 2, ry + cut + 1, Math.max(0, rw - 4), Math.max(0, rh - (cut + 1) * 2));
+      if (rh >= 36 && !opts.fill) {
+        ctx.fillStyle = fillBand;
+        ctx.fillRect(rx + cut + 2, ry + 3, Math.max(0, rw - (cut + 2) * 2), Math.min(18, Math.floor(rh * 0.28)));
+      }
+
+      // 4. 古铜青金切角外框 + 顶部/左侧暖玉高光线
+      ctx.fillStyle = border;
+      ctx.fillRect(rx + cut, ry + 1, Math.max(0, rw - cut * 2), 2);
+      ctx.fillRect(rx + cut, ry + rh - 3, Math.max(0, rw - cut * 2), 2);
+      ctx.fillRect(rx + 1, ry + cut, 2, Math.max(0, rh - cut * 2));
+      ctx.fillRect(rx + rw - 3, ry + cut, 2, Math.max(0, rh - cut * 2));
+      // 顶部 1px 暖玉高光
+      ctx.fillStyle = '#DFC68E';
+      ctx.fillRect(rx + cut + 2, ry + 1, Math.max(0, rw - cut * 2 - 4), 1);
+      // 切角斜阶像素连接点
+      if (cut >= 2) {
+        ctx.fillStyle = border;
+        ctx.fillRect(rx + 2, ry + 2, 2, 2);
+        ctx.fillRect(rx + rw - 4, ry + 2, 2, 2);
+        ctx.fillRect(rx + 2, ry + rh - 4, 2, 2);
+        ctx.fillRect(rx + rw - 4, ry + rh - 4, 2, 2);
+      }
+
+      // 5. 内嵌暗青铜回纹细线 + 四角铜钉角饰（大中框自动点缀）
+      if (rw >= 68 && rh >= 36) {
+        ctx.strokeStyle = 'rgba(184, 152, 90, 0.34)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(rx + 5.5, ry + 5.5, Math.max(0, rw - 11), Math.max(0, rh - 11));
+        // 四角古典云雷回纹 L 形铜角与铆钉
+        var corners = [
+          [rx + 4, ry + 4, 1, 1],
+          [rx + rw - 5, ry + 4, -1, 1],
+          [rx + 4, ry + rh - 5, 1, -1],
+          [rx + rw - 5, ry + rh - 5, -1, -1],
+        ];
+        for (var ci = 0; ci < 4; ci++) {
+          var cx = corners[ci][0], cy = corners[ci][1], dx = corners[ci][2], dy = corners[ci][3];
+          ctx.fillStyle = '#7F6538';
+          ctx.fillRect(dx > 0 ? cx : cx - 8, cy, 9, 1);
+          ctx.fillRect(cx, dy > 0 ? cy : cy - 8, 1, 9);
+          ctx.fillStyle = '#E8CF96';
+          ctx.fillRect(cx + (dx > 0 ? 2 : -3), cy + (dy > 0 ? 2 : -3), 2, 2);
+        }
+      }
       ctx.restore();
     },
 
@@ -1065,18 +1131,28 @@
       c.restore();
     },
     drawGoldFrame: function (ctx, x, y, w, h) {
+      var rx = Math.round(x), ry = Math.round(y), rw = Math.round(w), rh = Math.round(h);
       ctx.save();
+      // 汉风双折回纹铜角 + 上下中轴铜扣
       ctx.lineWidth = 1;
-      ctx.strokeStyle = '#8C6D32';
-      ctx.strokeRect(x+3.5, y+3.5, w-7, h-7);
-      ctx.strokeStyle = '#C8A252';
-      ctx.strokeRect(x+.5, y+.5, w-1, h-1);
-      for (const dx of [-1,1]) for (const dy of [-1,1]) {
-        const a = dx > 0 ? x : x+w, b = dy > 0 ? y : y+h;
-        ctx.fillStyle = '#E4C57E';
-        ctx.fillRect(a+(dx<0?-12:0),b+(dy<0?-2:0),12,2);
-        ctx.fillRect(a+(dx<0?-2:0),b+(dy<0?-12:0),2,12);
-        ctx.fillRect(a+(dx<0?-8:5),b+(dy<0?-8:5),3,3);
+      ctx.strokeStyle = 'rgba(140, 109, 50, 0.72)';
+      ctx.strokeRect(rx + 5.5, ry + 5.5, Math.max(0, rw - 11), Math.max(0, rh - 11));
+      for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
+        const a = dx > 0 ? rx + 3 : rx + rw - 3, b = dy > 0 ? ry + 3 : ry + rh - 3;
+        ctx.fillStyle = '#DFC68E';
+        ctx.fillRect(a + (dx < 0 ? -13 : 0), b + (dy < 0 ? -2 : 0), 13, 2);
+        ctx.fillRect(a + (dx < 0 ? -2 : 0), b + (dy < 0 ? -13 : 0), 2, 13);
+        ctx.fillStyle = '#B83B2A';
+        ctx.fillRect(a + (dx < 0 ? -7 : 4), b + (dy < 0 ? -7 : 4), 3, 3);
+      }
+      if (rw >= 140) {
+        var mx = rx + Math.floor(rw / 2);
+        ctx.fillStyle = '#DFC68E';
+        ctx.fillRect(mx - 10, ry + 1, 20, 2);
+        ctx.fillRect(mx - 10, ry + rh - 3, 20, 2);
+        ctx.fillStyle = '#B83B2A';
+        ctx.fillRect(mx - 2, ry + 1, 4, 2);
+        ctx.fillRect(mx - 2, ry + rh - 3, 4, 2);
       }
       ctx.restore();
     },
@@ -1140,10 +1216,14 @@
         var zoneId = (opts.hitboxPrefix || 'menu') + '_' + i;
         var isHover = !!(TSG.UIHitbox && TSG.UIHitbox.hoverId === zoneId);
         if (i === selectedIdx) {
-          ctx.fillStyle = opts.command||opts.gearItems ? '#69451e' : 'rgba(200, 162, 82, 0.21)';
+          ctx.fillStyle = opts.command||opts.gearItems ? '#4B281B' : 'rgba(184, 59, 42, 0.24)';
           ctx.fillRect(ix - 4, iy - 2, colW - 4, lineH - 4);
+          ctx.fillStyle = '#B83B2A';
+          ctx.fillRect(ix - 4, iy - 2, 3, lineH - 4);
+          ctx.fillStyle = 'rgba(223, 198, 142, 0.35)';
+          ctx.fillRect(ix - 1, iy - 2, colW - 7, 1);
         } else if (isHover) {
-          ctx.fillStyle = 'rgba(200, 162, 82, 0.08)';
+          ctx.fillStyle = 'rgba(184, 152, 90, 0.11)';
           ctx.fillRect(ix - 4, iy - 2, colW - 4, lineH - 4);
         }
         if (opts.lacquer && i === selectedIdx) {
