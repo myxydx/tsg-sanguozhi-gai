@@ -102,10 +102,11 @@
     if(!attacker.soldiers)b.onEnemyKilled(attacker);
     return ' 伏兵反击，追兵损失'+dmg+'。';
   }
-  function enemies(n){
+  function enemies(n, diffId){
     if(n.waves)return guards(n,0);
+    const lvOffset = diffId === 'epic' ? 2 : (diffId === 'strategist' ? 1 : 0);
     return n.enemyIds.map((id,i)=>{
-      const g=T.createGeneral(n.templateIds[i],n.recLv);
+      const g=T.createGeneral(n.templateIds[i],n.recLv + lvOffset);
       g.id=id;
       g.name=n.enemyNames[i];
       g.recruitable=false;
@@ -119,7 +120,7 @@
       if(n.terrain==='water')g.troopType='nav';
       if(id==="pangde"||rule==="persuade"||n.key==="hanshui"&&i===1)g.troopType="cav";
       if(rule==="persuade")g.spd+=26;
-      const strength=id==='menghuo'?1.18:{shouchun:2.35,jiangzhou:1.35,xiangfan_water:1.42,hanshui:1.22,lucheng:.76,mianzhu:.90,baima:1.25,yanjin:1.55,fankou:1.35,lingling:1.15}[n.key]||(rule==='guard'?1.25:1);
+      const strength=id==='menghuo'?1.18:{shouchun:2.35,bowang:1.32,jiangzhou:1.35,xiangfan_water:1.42,hanshui:1.22,lucheng:.76,mianzhu:.90,baima:1.25,yanjin:1.55,fankou:1.35,lingling:1.15}[n.key]||(rule==='guard'?1.25:1);
       g.soldiers=g.maxSoldiers=Math.round(g.maxSoldiers*strength);
       return g;
     });
@@ -264,7 +265,7 @@
       });
       return true;
     }
-    game.startBattle(enemies(n),options(n,s));
+    game.startBattle(enemies(n, s && s.difficulty),options(n,s));
     return true;
   }
   function intercept(game,target){

@@ -723,32 +723,33 @@
       this.narrativeConfirm = null;
       this.narrativeConfirmIdx = 0;
       if (!triggeredTownNarrative && !partyInjured && !keepPos && this.mode === 'explore' && gameState && town && town.id) {
-        var pendingItem = null;
+        var candidates = [];
         var povHit = (TSG.POVStories && TSG.POVStories.triggerForTown) ? TSG.POVStories.triggerForTown(gameState, town.id) : null;
         if (povHit && Array.isArray(povHit.beats) && povHit.beats.length > 0) {
-          pendingItem = { kind: 'pov', title: povHit.title || '外传密报', beats: povHit.beats };
-        } else {
-          var starHit = (TSG.AllstarDialogues && TSG.AllstarDialogues.triggerForTown) ? TSG.AllstarDialogues.triggerForTown(gameState, town.id) : null;
-          if (starHit && Array.isArray(starHit.beats) && starHit.beats.length > 0) {
-            pendingItem = { kind: 'allstar', title: starHit.title || '群星对谈', beats: starHit.beats };
-          }
+          candidates.push({ kind: 'pov', title: povHit.title || '外传密报', beats: povHit.beats });
         }
+        var starHit = (TSG.AllstarDialogues && TSG.AllstarDialogues.triggerForTown) ? TSG.AllstarDialogues.triggerForTown(gameState, town.id) : null;
+        if (starHit && Array.isArray(starHit.beats) && starHit.beats.length > 0) {
+          candidates.push({ kind: 'allstar', title: starHit.title || '群星对谈', beats: starHit.beats });
+        }
+        var heroStoryPreview = (TSG.peekHeroStoryForTown) ? TSG.peekHeroStoryForTown(gameState, town.id) : null;
+        if (heroStoryPreview) {
+          candidates.push({
+            kind: 'heroStory',
+            title: heroStoryPreview.title || '五虎列传',
+            run: function () { TSG.tryTriggerHeroStoryForTown(TSG.Game, gameState, town.id); },
+          });
+        }
+        var pendingItem = (TSG.NarrativeQueue && TSG.NarrativeQueue.pickHighest)
+          ? TSG.NarrativeQueue.pickHighest(candidates)
+          : (candidates[0] || null);
         if (pendingItem) {
           this.promptDeferredNarrative(pendingItem);
           triggeredTownNarrative = true;
         }
       }
       if (!triggeredTownNarrative && !partyInjured && !keepPos && gameState && town && town.id && TSG.tryTriggerHeroStoryForTown && TSG.Game) {
-        var heroStoryPreview = (TSG.peekHeroStoryForTown) ? TSG.peekHeroStoryForTown(gameState, town.id) : null;
-        if (heroStoryPreview) {
-          var selfTwHs = this;
-          this.promptDeferredNarrative({
-            kind: 'heroStory',
-            title: heroStoryPreview.title || '五虎列传',
-            run: function () { TSG.tryTriggerHeroStoryForTown(TSG.Game, gameState, town.id); },
-          });
-          triggeredTownNarrative = true;
-        } else if (TSG.tryTriggerHeroStoryForTown(TSG.Game, gameState, town.id)) {
+        if (TSG.tryTriggerHeroStoryForTown(TSG.Game, gameState, town.id)) {
           return;
         }
       }

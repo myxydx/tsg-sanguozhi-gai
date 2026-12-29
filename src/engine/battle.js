@@ -3154,9 +3154,8 @@
             if (TSG.Audio) TSG.Audio.playSFX('heal');
             return '使用「' + item.name + '」，策略点恢复 ' + spGainIt + '！';
           } else if (item.effect === 'recruit') {
-            self.recruitBonus += item.power;
-            if (TSG.Audio) TSG.Audio.playSFX('confirm');
-            return '出示「招降令」！本战劝降成功率提升 ' + item.power + '%！';
+            if (TSG.Audio) TSG.Audio.playSFX('cancel');
+            return '战阵之中不可临阵招降；剧情完结后的非核心敌将可于大地图野外战捕获！';
           } else if (item.effect === 'smoke') {
             self.weather = 'fog';
             self.enemyBlindTurns = Math.max(self.enemyBlindTurns || 0, item.power || 2);
@@ -3419,8 +3418,16 @@
         });
       }
 
-      // R1 · 按制作人拍板：不做宝可梦式战后捕获武将，武将仅通过正史剧情与城池礼贤加入
+      // TASK-34.1 · 彻底移除攻城/子战/Boss战中招降；仅大地图野外战击败剧情已完结的非核心敌将时允许野外捕获
       this.pendingRecruits = [];
+      if (!this.isSiege && !this.subBoss && !this.dungeonId && !this.isPrologueBattle && !this.isBranch && TSG.WildCapture) {
+        for (var wi = 0; wi < this.enemies.length; wi++) {
+          var we = this.enemies[wi];
+          if (we && we.wildCapturable && TSG.WildCapture.canCaptureInWild(we.id, this.state)) {
+            this.pendingRecruits.push(we);
+          }
+        }
+      }
 
       var dropMsg = '';
       if (this.isSiege && Math.random() < 0.25) {
@@ -4958,14 +4965,14 @@
         var p2 = this.calcRecruitChance(en, true);
         ren.drawBox(ctx, 12, boxY, W - 360, boxH);
         ren.drawPortrait(ctx, 28, boxY + 26, 72, en);
-        ren.drawText(ctx, '俘虏名将：' + en.name + ' (武' + en.str + ' 智' + en.int + ' 速' + en.spd + ')', 116, boxY + 26, C.gold, 17, 'left', true);
+        ren.drawText(ctx, '野外擒获：' + en.name + ' (武' + en.str + ' 智' + en.int + ' 速' + en.spd + ')', 116, boxY + 26, C.gold, 17, 'left', true);
         ren.drawText(ctx, en.bio || '', 116, boxY + 62, '#dbe4ff', 14);
         var repBonus = Math.min(18, Math.floor((this.state.reputation || 0) / 5));
-        ren.drawText(ctx, '黄金:' + this.state.gold + '  劝降加成:+' + this.recruitBonus + '%' + (repBonus > 0 ? ('  声望:+' + repBonus + '%') : ''), 116, boxY + 96, '#9ae6b4', 13);
+        ren.drawText(ctx, '黄金:' + this.state.gold + '  声望加成:+' + repBonus + '%（仅野外在野敌将可收编）', 116, boxY + 96, '#9ae6b4', 13);
         ren.drawMenu(ctx, W - 336, boxY, 324, boxH, [
-          '诚意劝降 (' + p1 + '%)',
-          '重金礼聘 -300G (' + p2 + '%)',
-          '释放 (+80G)',
+          '以礼收编 (' + p1 + '%)',
+          '厚赏归附 -300G (' + p2 + '%)',
+          '放归山野 (+80G)',
         ], this.recruitIdx, { lineH: 38, size: 15 });
         recordMenuRects('recruit', W - 336, boxY, 324, 3, 38, 1);
       } else if (this.phase === 'message') {

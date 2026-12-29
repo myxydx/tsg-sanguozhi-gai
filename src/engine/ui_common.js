@@ -189,4 +189,29 @@
       return lines;
     },
   };
+
+  // TASK-34.3 · 统一只读叙事调度队列（优先级：主线事件 > 伏笔 > POV 外传 > 群星对话 > 五虎列传），避免单次进城多剧情撞车
+  var NARRATIVE_PRIORITY = {
+    main: 100,
+    foreshadow: 80,
+    memorial: 70,
+    pov: 60,
+    allstar: 50,
+    heroStory: 40,
+  };
+  TSG.NarrativeQueue = {
+    PRIORITY: NARRATIVE_PRIORITY,
+    sortCandidates: function (items) {
+      if (!Array.isArray(items)) return [];
+      return items.filter(Boolean).slice().sort(function (a, b) {
+        var pa = NARRATIVE_PRIORITY[a.kind] || 0;
+        var pb = NARRATIVE_PRIORITY[b.kind] || 0;
+        return pb - pa;
+      });
+    },
+    pickHighest: function (items) {
+      var sorted = this.sortCandidates(items);
+      return sorted.length > 0 ? sorted[0] : null;
+    },
+  };
 })();

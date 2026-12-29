@@ -127,8 +127,8 @@
         { speaker: '关羽', text: '既知惶恐，便不会失心。先开仓安抚广宗流民、收拢降卒，再南渡黄河，破汜水与官渡之锁！' },
       ],
       garrison: [
-        { id: 'zhangjiao', lv: 6 }, { id: 'zhangbao', lv: 4 }, { id: 'zhangliang', lv: 4 },
-        { id: 'huangjin', lv: 3 }, { id: 'huangjin', lv: 3 },
+        { id: 'zhangjiao', lv: 4 }, { id: 'zhangbao', lv: 3 }, { id: 'zhangliang', lv: 3 },
+        { id: 'huangjin', lv: 2 }, { id: 'huangjin', lv: 2 },
       ],
     },
 
@@ -322,7 +322,7 @@
         { speaker: '关羽', text: '旧都既定，切莫沉溺悲愤。即刻救治流民、严申军纪——唯有如此，三军所向方得人心归附。' },
       ],
       garrison: [
-        { id: 'dongzhuo', lv: 11 }, { id: 'lvbu', lv: 10 }, { id: 'lijue', lv: 10 }, { id: 'jiaxu', lv: 9 }, { id: 'xiliang', lv: 9 },
+        { id: 'dongzhuo', lv: 12 }, { id: 'lvbu', lv: 11 }, { id: 'lijue', lv: 11 }, { id: 'jiaxu', lv: 10 }, { id: 'xiliang', lv: 10 },
       ],
     },
     changan: {
@@ -343,8 +343,8 @@
         { speaker: '诸葛亮', text: '陛下，许昌尚有司马昭重兵盘踞。稍作休整，便去完成这最后两步吧！' },
       ],
       garrison: [
-        { id: 'simazhao', lv: 23 }, { id: 'guohuai', lv: 23 }, { id: 'chentai', lv: 23 },
-        { id: 'dengai', lv: 23 }, { id: 'zhonghui', lv: 23 },
+        { id: 'simazhao', lv: 20 }, { id: 'guohuai', lv: 20 }, { id: 'chentai', lv: 20 },
+        { id: 'dengai', lv: 20 }, { id: 'zhonghui', lv: 20 },
       ],
     },
 
@@ -364,7 +364,7 @@
         { speaker: '关羽', text: '赤壁一战关乎天下三分。众将士，今夜务必随军师号令行事！' },
       ],
       garrison: [
-        { id: 'caimao', lv: 17 }, { id: 'wenpin', lv: 17 }, { id: 'weinu', lv: 16 }, { id: 'weishui', lv: 16 }, { id: 'weishui', lv: 16 },
+        { id: 'caimao', lv: 18 }, { id: 'wenpin', lv: 18 }, { id: 'weinu', lv: 17 }, { id: 'weishui', lv: 17 }, { id: 'weishui', lv: 17 },
       ],
     },
     chibi: {
@@ -386,7 +386,7 @@
         { speaker: '诸葛亮', text: '亮察看敌军溃散文书——西川益州门户松动，正是平定荆州、西图天府之良机！' },
       ],
       garrison: [
-        { id: 'xiahouyuan', lv: 18 }, { id: 'xiahoudun', lv: 17 }, { id: 'yujin', lv: 16, soldierModel: 'hubao' }, { id: 'weishui', lv: 16 }, { id: 'weishui', lv: 16 },
+        { id: 'xiahouyuan', lv: 19 }, { id: 'xiahoudun', lv: 18 }, { id: 'yujin', lv: 17, soldierModel: 'hubao' }, { id: 'weishui', lv: 17 }, { id: 'weishui', lv: 17 },
       ],
     },
 
@@ -483,7 +483,7 @@
         { speaker: '刘备', text: '益州既定，接下来便是北上汉中定军山——莫教魏晋铁骑顺褒斜古道叩问巴蜀！' },
       ],
       garrison: [
-        { id: 'zhangren', lv: 21 }, { id: 'wuyi', lv: 20 }, { id: 'huangquan', lv: 19 }, { id: 'shuqi', lv: 20 }, { id: 'shunu', lv: 19 },
+        { id: 'zhangren', lv: 19 }, { id: 'wuyi', lv: 18 }, { id: 'huangquan', lv: 17 }, { id: 'shuqi', lv: 18 }, { id: 'shunu', lv: 17 },
       ],
     },
     hanzhong: {
@@ -1261,18 +1261,88 @@
     return Math.max(0.095, Math.min(0.18, Number(dur.toFixed(4))));
   };
 
+  // TASK-34.1 · 重要 Boss 战敌人与核心权臣/君主严禁进入野外遇敌池黑名单
+  TSG.FORBIDDEN_WILD_BOSS_IDS = [
+    'caocao', 'simayi', 'simashi', 'simazhao', 'simayan',
+    'sunquan', 'sunce', 'sunjian', 'luxun', 'zhouyu', 'lumeng', 'lukang',
+    'lvbu', 'dongzhuo', 'zhangjiao', 'zhangbao', 'zhangliang', 'yuanshao',
+    'huaxiong', 'dengai', 'zhonghui', 'yanliang', 'wenchou', 'duyu',
+    'menghuo', 'caoren', 'xiahoudun', 'xiahouyuan', 'xuchu', 'zhangliao',
+    'zhanghe', 'guojia', 'jiaxu', 'caozhen', 'guohuai', 'chengong', 'gaoshun',
+  ];
+
+  // TASK-34.1 · 声明式「剧情完结后野外遇敌捕获」规则表（仅非核心敌将，须已过全部出场章节且在世/未归隐/非不可招募）
+  TSG.WILD_CAPTURE_RULES = [
+    { id: 'chengyuanzhi', zone: 'north',   afterChapter: 1, requiredTown: 'guangzong', note: '黄巾散兵游勇，广宗既平后流落冀州原野' },
+    { id: 'dengmao',      zone: 'north',   afterChapter: 1, requiredTown: 'guangzong', note: '广宗败溃后隐匿冀州山野' },
+    { id: 'lijue',        zone: 'central', afterChapter: 3, requiredTown: 'luoyang',   note: '长安旧乱既平，流落中原腹地' },
+    { id: 'guosi',        zone: 'central', afterChapter: 3, requiredTown: 'luoyang',   note: '西凉散部，洛阳既定后游荡中原' },
+    { id: 'zangba',       zone: 'central', afterChapter: 3, requiredTown: 'xuzhou',    note: '徐州战事终结后游走泰山中原' },
+    { id: 'lidian',       zone: 'central', afterChapter: 4, requiredTown: 'xinye',     note: '博望新野之后卸防巡野' },
+    { id: 'wenpin',       zone: 'jingchu', afterChapter: 5, requiredTown: 'jingzhou',  note: '荆州归定后流寓荆楚水乡' },
+    { id: 'caimao',       zone: 'jingchu', afterChapter: 5, requiredTown: 'jiangxia',  note: '江夏赤壁既终，残部散于荆楚' },
+    { id: 'zhangren',     zone: 'west',    afterChapter: 6, requiredTown: 'chengdu',   note: '益州既定后隐迹秦蜀险道' },
+    { id: 'wangshuang',   zone: 'west',    afterChapter: 8, requiredTown: 'wuzhang',   note: '北伐后期散将，游走秦蜀古道' },
+  ];
+
+  TSG.WildCapture = {
+    isForbiddenWildBoss: function (gid) {
+      if (!gid) return true;
+      if (TSG.FORBIDDEN_WILD_BOSS_IDS.indexOf(gid) >= 0) return true;
+      var def = TSG.GENERALS && TSG.GENERALS[gid];
+      if (def && (def.unrecruitable || def.isBoss)) return true;
+      return false;
+    },
+    getRule: function (gid) {
+      for (var i = 0; i < TSG.WILD_CAPTURE_RULES.length; i++) {
+        if (TSG.WILD_CAPTURE_RULES[i].id === gid) return TSG.WILD_CAPTURE_RULES[i];
+      }
+      return null;
+    },
+    canCaptureInWild: function (gid, state) {
+      if (!gid || !state) return false;
+      if (this.isForbiddenWildBoss(gid)) return false;
+      var rule = this.getRule(gid);
+      if (!rule) return false;
+      var ch = typeof state.chapterIdx === 'number' ? state.chapterIdx : 0;
+      if (ch < (rule.afterChapter || 1)) return false;
+      if (rule.requiredTown && state.townOwners && state.townOwners[rule.requiredTown] !== 'shu') return false;
+      if (state.retired && state.retired[gid]) return false;
+      var flags = (state.storyState && state.storyState.flags) || state.storyFlags || {};
+      if (flags['dead_' + gid] || flags['retired_' + gid]) return false;
+      var def = TSG.GENERALS && TSG.GENERALS[gid];
+      if (!def || def.unrecruitable) return false;
+      if (TSG.isSpeakerDeceased && TSG.isSpeakerDeceased(def.name, state)) return false;
+      var owned = (state.party || []).concat(state.reserves || []).some(function (g) { return g && g.id === gid; });
+      if (owned) return false;
+      return true;
+    },
+    getEligiblePool: function (state, zoneKey) {
+      var out = [];
+      if (!state) return out;
+      for (var i = 0; i < TSG.WILD_CAPTURE_RULES.length; i++) {
+        var r = TSG.WILD_CAPTURE_RULES[i];
+        if (zoneKey && r.zone !== zoneKey) continue;
+        if (this.canCaptureInWild(r.id, state)) out.push(r.id);
+      }
+      return out;
+    },
+  };
+
   TSG.rollWildEncounter = function (x, y, gameStateOrChapter) {
     var gameState = (gameStateOrChapter && typeof gameStateOrChapter === 'object') ? gameStateOrChapter : null;
     var chapter = typeof gameStateOrChapter === 'number' ? gameStateOrChapter : (gameState && typeof gameState.chapterIdx === 'number' ? gameState.chapterIdx : ((TSG.Game && TSG.Game.state && TSG.Game.state.chapterIdx) || 0));
     var zone = TSG.getZoneAt(x, y, chapter);
-    var pool = zone.pools[Math.floor(Math.random() * zone.pools.length)];
+    var zoneKey = 'central';
+    Object.keys(TSG.ENCOUNTER_ZONES).forEach(function (zk) { if (TSG.ENCOUNTER_ZONES[zk] === zone) zoneKey = zk; });
+    var pool = zone.pools[Math.floor(Math.random() * zone.pools.length)].slice();
     var minLv = zone.lvRange[0];
     var maxLv = zone.lvRange[1];
     var st = gameState || (TSG.Game && TSG.Game.state) || null;
     var cal = TSG.STARTER_WILD_CALIBRATION;
     var teamLv = st ? (TSG.getTeamLevel ? TSG.getTeamLevel(st) : ((st.party && st.party[0] && st.party[0].lv) || 1)) : 1;
     var useStarterCal = !!(cal && (!st || (st.chapterIdx || 0) <= cal.maxChapterIdx) && teamLv <= cal.maxTeamLv && (zone === TSG.ENCOUNTER_ZONES.starter || zone === TSG.ENCOUNTER_ZONES.north));
-    return pool.map(function (gid) {
+    var enemies = pool.map(function (gid) {
       var lv = minLv + Math.floor(Math.random() * (maxLv - minLv + 1));
       if (zone === TSG.ENCOUNTER_ZONES.central && chapter >= 3) {
         gid = gid === 'xiliang' ? 'weiqi' : 'weibu';
@@ -1280,6 +1350,7 @@
       if (zone === TSG.ENCOUNTER_ZONES.west && y < 180) {
         gid = ({ shubu: 'weibu', shuqi: 'weiqi', shunu: 'weinu' })[gid] || gid;
       }
+      if (TSG.WildCapture.isForbiddenWildBoss(gid)) gid = 'shanzei';
       var g = TSG.createGeneral(gid, lv);
       if (useStarterCal) {
         g.soldiers = g.maxSoldiers = Math.max(cal.minSoldiers || 45, Math.round(g.maxSoldiers * cal.soldierScale));
@@ -1287,5 +1358,19 @@
       }
       return g;
     });
+    // TASK-34.1 · 剧情完结后的非核心敌将可于对应区域野外遇敌出现（18% 概率）
+    if (st && !useStarterCal && TSG.WildCapture) {
+      var eligible = TSG.WildCapture.getEligiblePool(st, zoneKey);
+      if (eligible.length > 0 && Math.random() < 0.18) {
+        var capId = eligible[Math.floor(Math.random() * eligible.length)];
+        if (!TSG.WildCapture.isForbiddenWildBoss(capId)) {
+          var capLv = Math.max(minLv, Math.min(maxLv, teamLv));
+          var capUnit = TSG.createGeneral(capId, capLv);
+          capUnit.wildCapturable = true;
+          enemies[0] = capUnit;
+        }
+      }
+    }
+    return enemies;
   };
 })();
