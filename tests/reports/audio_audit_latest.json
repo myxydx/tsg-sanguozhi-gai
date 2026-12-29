@@ -1,0 +1,212 @@
+{
+  "generatedAt": "2026-12-29T07:34:20.234Z",
+  "totalMp3": 8,
+  "validCount": 8,
+  "loopCleanCount": 8,
+  "totalWav": 12,
+  "validWavCount": 12,
+  "items": [
+    {
+      "file": "bgm_battle.mp3",
+      "bytes": 480812,
+      "hasId3": true,
+      "firstFrameOffset": 44,
+      "kbps": 128,
+      "sampleRate": 48000,
+      "durationSec": 30.05,
+      "loopClean": true
+    },
+    {
+      "file": "bgm_boss.mp3",
+      "bytes": 480812,
+      "hasId3": true,
+      "firstFrameOffset": 44,
+      "kbps": 128,
+      "sampleRate": 48000,
+      "durationSec": 30.05,
+      "loopClean": true
+    },
+    {
+      "file": "bgm_chronicle.mp3",
+      "bytes": 480812,
+      "hasId3": true,
+      "firstFrameOffset": 44,
+      "kbps": 128,
+      "sampleRate": 48000,
+      "durationSec": 30.05,
+      "loopClean": true
+    },
+    {
+      "file": "bgm_dungeon.mp3",
+      "bytes": 480812,
+      "hasId3": true,
+      "firstFrameOffset": 44,
+      "kbps": 128,
+      "sampleRate": 48000,
+      "durationSec": 30.05,
+      "loopClean": true
+    },
+    {
+      "file": "bgm_ending_hist.mp3",
+      "bytes": 480812,
+      "hasId3": true,
+      "firstFrameOffset": 44,
+      "kbps": 128,
+      "sampleRate": 48000,
+      "durationSec": 30.05,
+      "loopClean": true
+    },
+    {
+      "file": "bgm_epitaph.mp3",
+      "bytes": 480812,
+      "hasId3": true,
+      "firstFrameOffset": 44,
+      "kbps": 128,
+      "sampleRate": 48000,
+      "durationSec": 30.05,
+      "loopClean": true
+    },
+    {
+      "file": "bgm_title.mp3",
+      "bytes": 480812,
+      "hasId3": true,
+      "firstFrameOffset": 44,
+      "kbps": 128,
+      "sampleRate": 48000,
+      "durationSec": 30.05,
+      "loopClean": true
+    },
+    {
+      "file": "bgm_world.mp3",
+      "bytes": 480812,
+      "hasId3": true,
+      "firstFrameOffset": 44,
+      "kbps": 128,
+      "sampleRate": 48000,
+      "durationSec": 30.05,
+      "loopClean": true
+    }
+  ],
+  "sfxItems": [
+    {
+      "file": "sfx_block.wav",
+      "bytes": 6438,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 145,
+      "peak": 0.379,
+      "clipFree": true
+    },
+    {
+      "file": "sfx_cancel.wav",
+      "bytes": 5336,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 120,
+      "peak": 0.31,
+      "clipFree": true
+    },
+    {
+      "file": "sfx_confirm.wav",
+      "bytes": 4674,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 105,
+      "peak": 0.26,
+      "clipFree": true
+    },
+    {
+      "file": "sfx_crit.wav",
+      "bytes": 10848,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 245,
+      "peak": 0.485,
+      "clipFree": true
+    },
+    {
+      "file": "sfx_fire.wav",
+      "bytes": 15920,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 360,
+      "peak": 0.32,
+      "clipFree": true
+    },
+    {
+      "file": "sfx_formation.wav",
+      "bytes": 16802,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 380,
+      "peak": 0.37,
+      "clipFree": true
+    },
+    {
+      "file": "sfx_heal.wav",
+      "bytes": 17242,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 390,
+      "peak": 0.35,
+      "clipFree": true
+    },
+    {
+      "file": "sfx_heavy.wav",
+      "bytes": 9304,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 210,
+      "peak": 0.449,
+      "clipFree": true
+    },
+    {
+      "file": "sfx_page.wav",
+      "bytes": 4232,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 95,
+      "peak": 0.25,
+      "clipFree": true
+    },
+    {
+      "file": "sfx_slash.wav",
+      "bytes": 5556,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 125,
+      "peak": 0.34,
+      "clipFree": true
+    },
+    {
+      "file": "sfx_type.wav",
+      "bytes": 2690,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 60,
+      "peak": 0.249,
+      "clipFree": true
+    },
+    {
+      "file": "sfx_victory.wav",
+      "bytes": 18566,
+      "channels": 1,
+      "sampleRate": 22050,
+      "bits": 16,
+      "durationMs": 420,
+      "peak": 0.4,
+      "clipFree": true
+    }
+  ]
+}
