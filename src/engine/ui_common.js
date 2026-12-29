@@ -29,12 +29,61 @@
 
   // #1 · 切场景瞬态状态统一清零入口
   TSG.resetSceneTransientState = function () {
+    if (TSG.FocusStack && typeof TSG.FocusStack.clear === 'function') {
+      TSG.FocusStack.clear();
+    }
     if (TSG.UIHitbox && typeof TSG.UIHitbox.clear === 'function') {
       TSG.UIHitbox.clear();
     }
     if (TSG.Game && TSG.Game.heldKeys) {
       Object.keys(TSG.Game.heldKeys).forEach(function (k) { TSG.Game.heldKeys[k] = false; });
     }
+  };
+
+  // Epic E2 · 确定性 Mulberry32 PRNG 与状态规范化哈希（供自动化回放与回归定位）
+  TSG.Deterministic = {
+    createRng: function (seed) {
+      var a = (seed >>> 0) || 42;
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        var t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    },
+    hashState: function (obj) {
+      var s = JSON.stringify(obj || {});
+      var h = 2166136261;
+      for (var i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619) >>> 0;
+      }
+      return ('00000000' + h.toString(16)).slice(-8);
+    },
+  };
+
+  // Epic E4 · 轻量声明式盒模型排版器（Flex-Lite：自动算边距、网格与热区，消除坐标硬编码）
+  TSG.BoxLayout = {
+    row: function (x, y, w, h, count, gap) {
+      var g = gap || 0;
+      var n = Math.max(1, count || 1);
+      var itemW = Math.floor((w - g * (n - 1)) / n);
+      var rects = [];
+      for (var i = 0; i < n; i++) {
+        rects.push({ x: Math.round(x + i * (itemW + g)), y: Math.round(y), w: itemW, h: Math.round(h) });
+      }
+      return rects;
+    },
+    col: function (x, y, w, h, count, gap) {
+      var g = gap || 0;
+      var n = Math.max(1, count || 1);
+      var itemH = Math.floor((h - g * (n - 1)) / n);
+      var rects = [];
+      for (var i = 0; i < n; i++) {
+        rects.push({ x: Math.round(x), y: Math.round(y + i * (itemH + g)), w: Math.round(w), h: itemH });
+      }
+      return rects;
+    },
   };
 
   // #2 · 公共列表滚动视窗与热区注册助手

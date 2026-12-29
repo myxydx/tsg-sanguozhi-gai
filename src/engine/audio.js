@@ -1692,11 +1692,13 @@
         case 'cancel':
           this.sweepTone(360, 220, 0.075, 'triangle', 0.032, 0);
           break;
-        // P3-3 · 5 系武器差异化命中音效
-        case 'hit_spear':
-          this.noise(0.055, 0.05, 2800, 0, 2.0);
-          this.sweepTone(1400, 420, 0.07, 'triangle', 0.048, 0);
+        // P3-3 + Epic E9 · 5 系武器差异化命中音效（带 ±6% 随机音高微扰防机械重复）
+        case 'hit_spear': {
+          var jp = 0.94 + Math.random() * 0.12;
+          this.noise(0.055, 0.05, Math.round(2800 * jp), 0, 2.0);
+          this.sweepTone(Math.round(1400 * jp), Math.round(420 * jp), 0.07, 'triangle', 0.048, 0);
           break;
+        }
         case 'hit_blade':
           // 900Hz 低通厚重锯齿 + 低音闷击（220Hz -> 70Hz, 0.11s）
           if (!this.ctx && !this.unlock()) return;
