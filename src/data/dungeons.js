@@ -282,7 +282,7 @@
       spawn: { x: 7, y: 29 },
       chests: {
         '5,19': { id: 'dc_jg_1', name: '栈道军械箱', gold: 750, itemId: 'tiekai' },
-        '22,3': { id: 'dc_jg_2', name: '古道良驹匣', gold: 650, itemId: 'jueying' },
+        '22,3': { id: 'dc_jg_2', name: '古道良驹匣', gold: 650, itemId: 'feidian' },
       },
     };
   }
@@ -369,6 +369,60 @@
   var wz = buildWuzhangAltar();
   var jy = buildJianyeSanctum();
 
+  // 首层保留旧宝箱 ID，深层按洞窟序号改变回廊方向、偏移与物资。
+  TSG.caveFloor = function (d, floor) {
+    if (floor === 1) return {map:d.map.map(row=>row.replace('B','D')), chests:d.chests, spawn:d.spawn};
+    const i = d.layout;
+    const loot = [
+      ['mudun','gejin','tiedoumou'], ['gejin','tiedoumou','sanlue'],
+      ['sanlue','tiedoumou','tiekai'], ['sanlue','xipidun','liangyinkui'],
+      ['liangyinkui','tiekai','jueying'], ['jueying','tiekai','huangjinkai'],
+      ['huangjinkai','baguapao','qilinjian']
+    ][i];
+    const g = createCanvasGrid(31,21), c = 12 + i, mid = floor === 2 ? 11 : 8;
+    const mirror = (i + floor) % 2;
+    const x = n => mirror ? 30-n : n;
+    for (const [a,b] of [[c,17],[5,mid],[25,mid],[c,3]]) {
+      if (i===2 || i===6) g.carveRect(a-3,b-2,7,5);
+      else if (i===1 || i===5) g.carveDiamond(a,b,4,3);
+      else g.carveEllipse(a,b,4,3);
+    }
+    g.carveCorridor(c,17,c,3,1);
+    g.carveCorridor(5,mid,25,mid,2);
+    // 两翼回廊、栈道岔路和水寨双渠。
+    const wing = floor===2 ? 5 : 25;
+    if (i!==4) {
+      g.carveCorridor(wing,mid,wing,16,1);
+      g.carveCorridor(wing,16,c,16,1);
+    }
+    if (i===3 || i===6) {
+      g.carveCorridor(5,15,25,15,2);
+      g.carveCorridor(5,mid,5,15,1);
+      g.carveCorridor(25,mid,25,15,1);
+    }
+    if (i===1 || i===5) {
+      for (const offset of [-5,5]) g.carveDiamond(c+offset,mid,3,2);
+    }
+    if (floor===3) {
+      g.carveCorridor(5,15,5,mid,2);
+      g.carveEllipse(5,15,3,2);
+    }
+    const chests = {};
+    function chest(a,b,k) {
+      g.g[b][a]='T';
+      chests[x(a)+','+b]={id:d.id+'_deep_'+k,name:['偏室木箱','石门铜匣','内殿宝匣'][k],itemId:loot[k]};
+    }
+    if(floor===2){chest(3,mid,0);chest(26,mid-1,1);}
+    else chest(4,15,2);
+    g.g[mid][floor===2?24:4]='S';
+    g.g[6][c]='L';
+    g.g[3][c]=floor===2?'D':'B';
+    g.g[18][c]='E';
+    for(const [a,b] of [[c-2,16],[c+2,16],[c-2,3],[c+2,3],[7,mid],[23,mid]])g.g[b][a]='F';
+    const map=g.g.map((row,y)=>row.map((v,a)=>v===' ' && g.g.slice(Math.max(0,y-1),y+2).some(r=>r.slice(Math.max(0,a-1),a+2).some(t=>t!==' '))?'#':v));
+    return {map:map.map(r=>(mirror?r.reverse():r).join('')),chests,spawn:{x:x(c),y:17}};
+  };
+
   TSG.DUNGEONS = {
     qingfeng_cave: {
       id: 'qingfeng_cave',
@@ -378,8 +432,9 @@
       worldX: 306,
       worldY: 48,
       linkedTown: 'qingfeng',
+      layout: 0, sabotage: '焚毁寨兵器械', penalty: 'str',
       recLv: 2,
-      desc: '清风寨后山的暗道，摧毁粮仓祭坛可削弱清风寨守军 15% 兵力！',
+      desc: '清风寨后山的暗道，摧毁粮仓祭坛可削弱清风寨守军 25% 兵力！',
       spawn: qf.spawn,
       encounterPool: [['shanzei', 'shanzei'], ['shanzei', 'huangjin']],
       lvRange: [2, 3],
@@ -392,7 +447,7 @@
       ],
       clearDialog: [
         { speaker: '关羽', text: '粮仓已毁，清风寨守军士气大挫。' },
-        { speaker: '提示', text: '[提示] 通关「清风山洞」：攻打清风寨时敌军兵力 -15%！' },
+        { speaker: '提示', text: '[提示] 通关「清风山洞」：攻打清风寨时敌军兵力 -25%！' },
       ],
       boss: [
         { id: 'dengmao', lv: 3 }, { id: 'shanzei', lv: 2 }, { id: 'shanzei', lv: 2 },
@@ -409,6 +464,7 @@
       worldX: 240,
       worldY: 78,
       linkedTown: 'guangzong',
+      layout: 1, sabotage: '收缴太平符书', penalty: 'int',
       recLv: 4,
       desc: '张角暗中祭炼「黄天残卷」的地下祭坛，摧毁后可大幅削弱广宗敌军！',
       spawn: gz.spawn,
@@ -419,14 +475,14 @@
         { speaker: '刘备', text: '小心脚下的机关与火把影里的黄巾伏兵，切勿冒进。' },
       ],
       bossDialog: [
-        { speaker: '张宝', text: '地公祭坛岂容外人亵渎！看我召来地宫妖兵！' },
+        { speaker: '波才', text: '上头几千张嘴，全指望这条粮道。想夺仓，先过我波才这一关！' },
       ],
       clearDialog: [
-        { speaker: '刘备', text: '妖坛碎裂，黑雾消散了大半。' },
-        { speaker: '提示', text: '[提示] 通关「广宗黄巾地宫」：攻打广宗时敌军兵力 -15%！' },
+        { speaker: '刘备', text: '波才已退，留人守住粮仓，不许惊扰运粮的乡民。' },
+        { speaker: '提示', text: '[提示] 通关「广宗黄巾地宫」：攻打广宗时敌军兵力 -25%！' },
       ],
       boss: [
-        { id: 'zhangbao', lv: 5 }, { id: 'huangjin', lv: 4 }, { id: 'huangjin', lv: 4 },
+        { id: 'bocai', lv: 5 }, { id: 'huangjin', lv: 4 }, { id: 'huangjin', lv: 4 },
       ],
       chests: gz.chests,
       map: gz.map,
@@ -440,6 +496,7 @@
       worldX: 108,
       worldY: 126,
       linkedTown: 'luoyang',
+      layout: 2, sabotage: '截获西凉战马', penalty: 'spd',
       recLv: 9,
       desc: '董卓偷藏第一枚暗影龙玺的皇陵地宫，毁掉祭坛后攻克洛阳事半功倍！',
       spawn: ly.spawn,
@@ -454,7 +511,7 @@
       ],
       clearDialog: [
         { speaker: '刘备', text: '皇陵暗影祭坛已毁，第一枚龙玺失去根基。' },
-        { speaker: '提示', text: '[提示] 通关「洛阳皇陵密道」：攻打洛阳时敌军兵力 -15%！' },
+        { speaker: '提示', text: '[提示] 通关「洛阳皇陵密道」：攻打洛阳时敌军兵力 -25%！' },
       ],
       boss: [
         { id: 'huaxiong', lv: 10 }, { id: 'xiliang', lv: 9 }, { id: 'xiliang', lv: 9 },
@@ -472,8 +529,9 @@
       worldX: 294,
       worldY: 186,
       linkedTown: 'chibi',
+      layout: 3, sabotage: '凿沉前哨快船', penalty: 'spd',
       recLv: 16,
-      desc: '曹军藏于长江北岸的铁索暗渠，截断火油补给可削弱赤壁水寨守军 15% 兵力！',
+      desc: '曹军藏于长江北岸的铁索暗渠，截断火油补给可削弱赤壁水寨守军 25% 兵力！',
       spawn: cb.spawn,
       encounterPool: [['weishui', 'weishui'], ['weishui', 'hubao']],
       lvRange: [15, 17],
@@ -486,7 +544,7 @@
       ],
       clearDialog: [
         { speaker: '诸葛亮', text: '铁索枢纽已松，火油尽倾江心。' },
-        { speaker: '提示', text: '[提示] 通关「赤壁水寨暗道」：攻打赤壁水寨时敌军兵力 -15%！' },
+        { speaker: '提示', text: '[提示] 通关「赤壁水寨暗道」：攻打赤壁水寨时敌军兵力 -25%！' },
       ],
       boss: [
         { id: 'caimao', lv: 16 }, { id: 'weishui', lv: 15 }, { id: 'weishui', lv: 15 },
@@ -504,8 +562,9 @@
       worldX: 42,
       worldY: 180,
       linkedTown: 'hanzhong',
+      layout: 4, sabotage: '摧毁山口弩车', penalty: 'str',
       recLv: 21,
-      desc: '入汉中必经的峭壁密栈，摧毁魏军前哨粮站可削弱汉中守军 15% 兵力！',
+      desc: '入汉中必经的峭壁密栈，摧毁魏军前哨粮站可削弱汉中守军 25% 兵力！',
       spawn: jg.spawn,
       encounterPool: [['hubao', 'weiqi'], ['hubao', 'hubao']],
       lvRange: [20, 22],
@@ -518,7 +577,7 @@
       ],
       clearDialog: [
         { speaker: '刘备', text: '粮道既断，汉中魏军必然人心惶惶。' },
-        { speaker: '提示', text: '[提示] 通关「剑阁古栈道」：攻打汉中时敌军兵力 -15%！' },
+        { speaker: '提示', text: '[提示] 通关「剑阁古栈道」：攻打汉中时敌军兵力 -25%！' },
       ],
       boss: [
         { id: 'zhanghe', lv: 21 }, { id: 'hubao', lv: 20 }, { id: 'hubao', lv: 20 },
@@ -536,8 +595,9 @@
       worldX: 60,
       worldY: 93,
       linkedTown: 'wuzhang',
+      layout: 5, sabotage: '夺取北原阵图', penalty: 'int',
       recLv: 24,
-      desc: '司马懿暗设的渭南伏兵古营，破除后可削弱五丈原守军 15% 兵力，并稳固我军粮道！',
+      desc: '司马懿暗设的渭南伏兵古营，破除后可削弱五丈原守军 25% 兵力，并稳固我军粮道！',
       spawn: wz.spawn,
       encounterPool: [['hubao', 'weinu'], ['hubao', 'hubao']],
       lvRange: [23, 25],
@@ -550,7 +610,7 @@
       ],
       clearDialog: [
         { speaker: '诸葛亮', text: '魏军暗营既破，渭南粮道稳固，三军可安心对峙了。' },
-        { speaker: '提示', text: '[提示] 通关「五丈原古营」：攻打五丈原时敌军兵力 -15%，获赠军略点 +1！' },
+        { speaker: '提示', text: '[提示] 通关「五丈原古营」：攻打五丈原时敌军兵力 -25%，获赠军略点 +1！' },
       ],
       boss: [
         { id: 'guohuai', lv: 25 }, { id: 'hubao', lv: 24 }, { id: 'hubao', lv: 24 },
@@ -568,8 +628,9 @@
       worldX: 318,
       worldY: 252,
       linkedTown: 'jianye',
+      layout: 6, sabotage: '截断水师军械', penalty: 'str',
       recLv: 30,
-      desc: '司马炎屯积江东楼船军械的水府旧库，毁掉军械枢纽可削弱建业终战守军 15% 兵力！',
+      desc: '司马炎屯积江东楼船军械的水府旧库，毁掉军械枢纽可削弱建业终战守军 25% 兵力！',
       spawn: jy.spawn,
       encounterPool: [['jinbing', 'jinbing'], ['jinbing', 'jinqi']],
       lvRange: [29, 31],
@@ -582,7 +643,7 @@
       ],
       clearDialog: [
         { speaker: '诸葛亮', text: '水府军械枢纽已破，司马炎的最后依仗动摇了。' },
-        { speaker: '提示', text: '[提示] 通关「建业水府旧库」：攻打建业·归晋行宫时敌军兵力 -15%，获赠军略点 +1！' },
+        { speaker: '提示', text: '[提示] 通关「建业水府旧库」：攻打建业·归晋行宫时敌军兵力 -25%，获赠军略点 +1！' },
       ],
       boss: [
         { id: 'duyu', lv: 30 }, { id: 'jinbing', lv: 29 }, { id: 'jinbing', lv: 29 },

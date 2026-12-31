@@ -276,11 +276,11 @@
     var u = sz / 32;
 
     if (usedBaseImg) {
-      // 仅使用 globalCompositeOperation 染色微调，不读取像素缓冲
+      // 仅对衣甲下半区做阵营染色，保护面部肤色不被染蓝/发紫
       ctx.save();
       ctx.globalCompositeOperation = 'source-atop';
       ctx.fillStyle = pal.tint;
-      ctx.fillRect(0, 0, sz, sz);
+      ctx.fillRect(0, Math.round(sz * 0.62), sz, sz - Math.round(sz * 0.62));
       ctx.restore();
     }
 
@@ -323,6 +323,10 @@
   function getVariantCanvas(entry, size) {
     if (typeof document === 'undefined' || !document.createElement) return null;
     var sz = Math.max(16, Math.round(size || 64));
+    var cacheKeys = Object.keys(_canvasCache);
+    if (cacheKeys.length > 64) {
+      delete _canvasCache[cacheKeys[0]];
+    }
     var recipe = getVariantRecipe(entry);
     var baseImg = (entry && entry._baseImage) ||
       (TSG.Assets && typeof TSG.Assets.getArchetypeImage === 'function' ? TSG.Assets.getArchetypeImage(recipe.archetype) : null);

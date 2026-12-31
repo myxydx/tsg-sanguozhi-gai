@@ -102,10 +102,11 @@
       }
       opts = opts || {};
       var br = TSG.BRANCHES[branchId];
-      // 深拷贝快照
+      // 深拷贝快照（含 items 背包，防支线消耗主角稀有道具）
       state.branchSnapshot = {
         party: JSON.parse(JSON.stringify(state.party || [])),
         reserves: JSON.parse(JSON.stringify(state.reserves || [])),
+        items: JSON.parse(JSON.stringify(state.items || {})),
         strategistId: state.strategistId || '',
         gold: typeof state.gold === 'number' ? state.gold : 0,
         sp: typeof state.sp === 'number' ? state.sp : 20,
@@ -145,6 +146,7 @@
           TSG.Game.startBattle(enemies, {
             isSiege: false,
             isBranch: true,
+            skipRivalDialogue: true,
             branchId: br.id,
             townId: br.triggerTown,
             bgType: stage.bgType || 'plain',
@@ -191,6 +193,7 @@
         var snap = state.branchSnapshot;
         state.party = JSON.parse(JSON.stringify(snap.party || []));
         state.reserves = JSON.parse(JSON.stringify(snap.reserves || []));
+        if (snap.items) state.items = JSON.parse(JSON.stringify(snap.items));
         state.strategistId = snap.strategistId || (state.party[0] ? state.party[0].id : '');
         state.gold = typeof snap.gold === 'number' ? snap.gold : state.gold;
         state.sp = typeof snap.sp === 'number' ? snap.sp : state.sp;

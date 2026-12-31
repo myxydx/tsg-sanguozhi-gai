@@ -152,6 +152,8 @@ function createBotEnv() {
     'src/scenes/world.js',
     'src/scenes/chronicle_ui.js',
     'src/engine/journey.js',
+    'src/data/trigger_dialogues.js',
+    'src/scenes/ending_ui.js',
     'src/scenes/main.js',
   ].forEach((f) => loadInto(sandbox, f));
 
@@ -308,11 +310,22 @@ function fightCurrentBattle(TSG, Game, ctx, opts) {
       const hurtCount = aliveAllies.filter((g) => (g.soldiers / g.maxSoldiers) < 0.78).length;
       const skills = (typeof B.getAvailableSkills === 'function') ? B.getAvailableSkills() : [];
       const availSp = (typeof B.getAvailableSP === 'function') ? B.getAvailableSP() : (Game.state ? Game.state.sp : 0);
-      const affordableHeals = skills
+      const affordableActions = skills
         .map((sk, idx) => ({ sk, idx, cost: (typeof B.getSkillCost === 'function') ? B.getSkillCost(sk) : (sk && sk.cost || 0) }))
-        .filter((x) => x.sk && (x.sk.type === 'heal' || x.sk.target === 'ally_one' || x.sk.target === 'ally_all') && x.sk.target !== 'revive' && availSp >= x.cost);
-      const aoeHeal = affordableHeals.find((x) => x.sk.target === 'ally_all');
-      const oneHeal = affordableHeals.find((x) => x.sk.target === 'ally_one') || affordableHeals[0];
+        .filter((x) => x.sk && (x.sk.type === 'heal' || x.sk.type === 'shield') && availSp >= x.cost);
+      const aoeHeal = affordableActions.find((x) => x.sk.target === 'ally_all' && x.sk.type === 'heal');
+      if (opts?.tactical && isManual && B.isSiege && !B.shieldTurns &&
+          !B.manualOrders.some(o => o?.skill?.type === 'shield')) {
+        const shield = affordableActions.find(x => x.sk.type === 'shield');
+        if (shield) {
+          B.cmdIdx = cmds.indexOf('计策');
+          B.handleKey('confirm');
+          B.subIdx = shield.idx;
+          B.handleKey('confirm');
+          continue;
+        }
+      }
+      const oneHeal = affordableActions.find((x) => x.sk.target === 'ally_one') || aoeHeal;
       const curTurn = B.turnNum;
       const pickedHeal = (lastHealTurn !== curTurn)
         ? ((hurtCount >= 2 && aoeHeal) ? aoeHeal : ((lowAlly && (lowAlly.soldiers / lowAlly.maxSoldiers) < 0.55) ? (oneHeal || aoeHeal) : null))
@@ -538,8 +551,8 @@ function runCampaign(historical, probe) {
     for (const tid of siegeOrder) {
       const town = TSG.TOWNS[tid];
       if (!town || !Array.isArray(town.garrison) || town.garrison.length === 0) continue;
-      // 模拟合理练度与当阶装备（纯总攻无治疗/无计策策略，使用推荐等级+6确保不因盲打随机阵亡误报软锁）
-      const targetLv = Math.min(40, (town.recLv || 3) + 6);
+      // 模拟合理练度与当阶装备（纯总攻无治疗/无计策策略，使用推荐等级+7确保含文官军师留队时亦不因盲打误报软锁）
+      const targetLv = Math.min(40, (town.recLv || 3) + 7);
       levelAndGearParty(TSG, state, targetLv);
       equipTierGear(TSG, state, targetLv);
       function clearFront(target){
@@ -608,7 +621,12 @@ function runCampaign(historical, probe) {
     // 不手动补剧情，不注入结局条件。两个独立新档都必须在胜利画面前完成分流。
     flags = state.storyState.flags;
     report.storyFlow.eventsTriggered = state.storyState.completedEvents.length;
-    assert.equal(report.storyFlow.eventsTriggered, ifRun ? 26 : 27);
+    const expected = TSG.StoryFlow.getAllActs().flatMap(a=>a.data.events.map(e=>e.id)).filter(id=>
+      !id.startsWith('A4_E06B') && !(ifRun ? /^(A3_E05|A4_E05A|A4_E06A)/ : /^A4_E05B/).test(id));
+    assert.deepStrictEqual(Array.from(state.storyState.completedEvents).sort(),Array.from(expected).sort());
+    if (ifRun) {
+      assert(flags.zhuge_survived && !flags.dead_zhuge_liang, 'IF route should preserve Zhuge Liang');
+    }
     assert(flags.ev_02_done && flags.ev_10_done);
     assert.equal(new Set(state.storyState.completedEvents).size, report.storyFlow.eventsTriggered);
     report.storyFlow.ending = ifRun ? 'EV_12' : 'EV_11';

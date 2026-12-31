@@ -319,6 +319,11 @@
     var leader = (state && state.party && state.party[0]) ? state.party[0] : null;
     var leaderName = (leader && leader.name) ? leader.name : '刘备';
     var chIdx = Math.min(CHAPTER_MOODS.length - 1, Math.max(0, (state && state.chapterIdx) || 0));
+    if(chIdx===0&&['taoyuan','zhuojun'].includes(town.id)){
+      const funded=state?.journey?.villageAid;
+      return [{speaker:npcName,text:funded?'新募的乡勇正跟着队伍操练，干粮也备齐了。':'近来村外盗匪出没，市集上的人都盼有人能领头守村。'},
+        {speaker:leaderName,text:funded?'多谢乡亲相助。此去定尽力保境安民。':'我去问问，有谁愿同我一道护住乡里。'}];
+    }
     var baseRef = TOWN_REFLECTIONS[town.id];
     if (!baseRef) {
       var styleFallback = {
@@ -408,8 +413,25 @@
     return outLines;
   }
 
+  let folk;
+  function townFace(ctx,name,person,x,y,size) {
+    if(!name || name==='旁白' || typeof Image==='undefined')return false;
+    if (!folk) {folk=new Image();folk.src='assets/portraits/town_folk.png';}
+    if (!folk.naturalWidth || (person && !person._useVariant && !/^npc_|^arch_/.test(person.id)))return false;
+    if(person?.id && !person.id.startsWith('arch_') && TSG.Assets?.getPortrait?.(person.id))return false;
+    const roles=[/村老|长者|老人|村长|里正|长老|老丈/,/老妇|婆婆|老妪/,/农夫|乡亲|佃户|村民/,/织户|织女|姑娘|阿妹|少女/,/商|掌柜|店主/,/女店|老板娘/,/铁匠|工匠/,/哨|守|巡/,/史官|军师|幕僚|先生/,/书生|学子/,/使|驿|信/,/兵|将|军|校尉/,/船|渔/,/童|小儿/,/医|郎中/,/妇|大嫂/];
+    let n=roles.findIndex(re=>re.test(name));
+    if(n<0)n=person?.archetype?.includes('general')?11:[8,9,10,4,2][name.charCodeAt(0)%5];
+    const w=folk.naturalWidth/4,h=folk.naturalHeight/4;
+    ctx.drawImage(folk,w*(n%4)+2,h*Math.floor(n/4)+2,w-4,h-4,x,y,size,size);
+    ctx.strokeStyle='#ba9555';ctx.strokeRect(x+.5,y+.5,size-1,size-1);
+    return true;
+  }
+
   function resolveNpcPortrait(speaker, town, state) {
     if (!speaker) return null;
+    const guest=TSG.TownGuests?.find(speaker);
+    if(guest)return guest;
     if (TSG.RosterCatalog && typeof TSG.RosterCatalog.getById === 'function') {
       var rcById = TSG.RosterCatalog.getById(speaker);
       var rcByName = (!rcById && TSG.RosterCatalog.getByName) ? TSG.RosterCatalog.getByName(speaker) : null;
@@ -500,6 +522,8 @@
     enter: function (gameState, town, keepPos) {
       this.state = gameState;
       this.town = town;
+      this.arrivalUntil = keepPos ? 0 : Date.now()+2200;
+      if(!folk && typeof Image!=='undefined'){folk=new Image();folk.src='assets/portraits/town_folk.png';}
       this.styleKey = getTownStyle(town);
       this.biomeKey = (TSG.getTownBiome ? TSG.getTownBiome(town) : ((town && town.biome) || 'north_plains'));
       this.biomeTheme = (TSG.CITY_BIOMES && TSG.CITY_BIOMES[this.biomeKey]) || (TSG.CITY_BIOMES && TSG.CITY_BIOMES.north_plains) || null;
@@ -535,7 +559,8 @@
         if (ownTW === gameState.factionId) gameState.lastTownId = town.id;
       }
       var self = this;
-      this.npcs = this.layout.npcs.filter(function(n){return n.kind!=='banter'}).map(function (n) {
+      var hasCompanion = !!(gameState && Array.isArray(gameState.party) && gameState.party.length >= 2);
+      this.npcs = this.layout.npcs.filter(function (n) { return n.kind !== 'banter' || hasCompanion; }).map(function (n) {
         var lines = null;
         var txt = '';
         if (n.kind === 'info') {
@@ -587,15 +612,23 @@
         });
       }
       // TASK-26.1 · 桃园/涿郡乡民互动小任务 NPC
+      // 为村镇/驿传任务优先使用独立安全街面坐标，避免抢占本土名士 rosterSlots
+      var questExtraSlots = [{ x: 6, y: 10 }, { x: 15, y: 10 }, { x: 8, y: 11 }, { x: 13, y: 11 }, { x: 4, y: 10 }, { x: 17, y: 10 }];
+      var pickQuestSlot = function (selfRef) {
+        var doorsQ = (selfRef.layout && selfRef.layout.doors) || {};
+        var poolQ = questExtraSlots.concat((selfRef.layout && selfRef.layout.rosterSlots) || []);
+        return poolQ.find(function (c) {
+          return c && selfRef.isWalkable(c.x, c.y) && !doorsQ[c.x + ',' + c.y] && !selfRef.npcs.some(function (n) { return n.x === c.x && n.y === c.y; });
+        });
+      };
       if (Array.isArray(TSG.VILLAGE_QUESTS) && town && town.id) {
         var selfVQ = this;
+        var doorsVQ = (selfVQ.layout && selfVQ.layout.doors) || {};
         TSG.VILLAGE_QUESTS.forEach(function (vq) {
           if (!vq || vq.townId !== town.id) return;
           var qx = vq.x, qy = vq.y;
-          if (!selfVQ.isWalkable(qx, qy) || selfVQ.npcs.some(function (n) { return n.x === qx && n.y === qy; })) {
-            var alt = (selfVQ.layout && selfVQ.layout.rosterSlots || []).find(function (c) {
-              return c && selfVQ.isWalkable(c.x, c.y) && !selfVQ.npcs.some(function (n) { return n.x === c.x && n.y === c.y; });
-            });
+          if (!selfVQ.isWalkable(qx, qy) || doorsVQ[qx + ',' + qy] || selfVQ.npcs.some(function (n) { return n.x === qx && n.y === qy; })) {
+            var alt = pickQuestSlot(selfVQ);
             if (alt) { qx = alt.x; qy = alt.y; }
           }
           selfVQ.npcs.push({
@@ -604,7 +637,7 @@
           });
         });
       }
-      // 经典 FC 送信/驿传小流程 NPC（仅挂于安全空位，不阻塞城门与主线）
+      // 经典 FC 送信/驿传小流程 NPC（仅挂于独立空位，不挤占本土名士 rosterSlots）
       if (Array.isArray(TSG.ERRAND_QUESTS) && town && town.id && gameState) {
         var selfEQ = this;
         var eqMap = gameState.errandQuests || (gameState.errandQuests = {});
@@ -615,9 +648,7 @@
           var isGiver = (eq.fromTown === town.id && stEQ !== 'done');
           var isReceiver = (eq.toTown === town.id && stEQ === 'accepted');
           if (!isGiver && !isReceiver) return;
-          var slotEQ = (selfEQ.layout && selfEQ.layout.rosterSlots || []).find(function (c) {
-            return c && selfEQ.isWalkable(c.x, c.y) && !selfEQ.npcs.some(function (n) { return n.x === c.x && n.y === c.y; });
-          });
+          var slotEQ = pickQuestSlot(selfEQ);
           if (!slotEQ) return;
           selfEQ.npcs.push({
             x: slotEQ.x, y: slotEQ.y,
@@ -641,12 +672,19 @@
           }
         });
       }
+      const visitor=TSG.TownGuests?.visitors.find(g=>g.town===town.id&&gameState.chapterIdx>=g.chapters[0]&&gameState.chapterIdx<=g.chapters[1]);
+      if(visitor && !TSG.CampaignRoute?.retired(gameState,visitor.id)){
+        const spot=pickQuestSlot(this);
+        if(spot)this.npcs.push({...spot,kind:'visitor',rosterId:visitor.id,name:visitor.name,color:visitor.color,roleLabel:visitor.roleLabel});
+      }
       // Task 16.2 · 挂载 244 人正史名册 L2–L4 本土人物至城池安全空位
       if (TSG.TownRosterNPCs && typeof TSG.TownRosterNPCs.getActiveTownNPCs === 'function' && town && town.id) {
         var rosterSlots = this.layout.rosterSlots || [];
         var activeLocals = TSG.TownRosterNPCs.getActiveTownNPCs(town.id, gameState, rosterSlots.length || 3);
         for (var rli = 0; rli < activeLocals.length; rli++) {
           var loc = activeLocals[rli];
+          if(this.npcs.some(n=>n.rosterId===loc.id))continue;
+          if(TSG.isSpeakerDeceased?.(loc.name,gameState)||TSG.CampaignRoute?.retired(gameState,loc.id))continue;
           if(Object.values(lodgings).some(r=>r.id===loc.id)&&((this.lodging?.id===loc.id&&gameState.chapterIdx>=this.lodging.chapter)||gameState.party.concat(gameState.reserves||[]).some(u=>u.id===loc.id)))continue;
           var chosenSlot = null;
           for (var si = 0; si < rosterSlots.length; si++) {
@@ -724,13 +762,23 @@
       this.narrativeConfirmIdx = 0;
       if (!triggeredTownNarrative && !partyInjured && !keepPos && this.mode === 'explore' && gameState && town && town.id) {
         var candidates = [];
-        var povHit = (TSG.POVStories && TSG.POVStories.triggerForTown) ? TSG.POVStories.triggerForTown(gameState, town.id) : null;
+        var povHit = (TSG.POVStories && TSG.POVStories.peekForTown) ? TSG.POVStories.peekForTown(gameState, town.id) : null;
         if (povHit && Array.isArray(povHit.beats) && povHit.beats.length > 0) {
-          candidates.push({ kind: 'pov', title: povHit.title || '外传密报', beats: povHit.beats });
+          candidates.push({
+            kind: 'pov',
+            title: povHit.title || '外传密报',
+            beats: povHit.beats,
+            onConsume: function () { TSG.POVStories.markSeen(gameState, povHit); },
+          });
         }
-        var starHit = (TSG.AllstarDialogues && TSG.AllstarDialogues.triggerForTown) ? TSG.AllstarDialogues.triggerForTown(gameState, town.id) : null;
+        var starHit = (TSG.AllstarDialogues && TSG.AllstarDialogues.peekForTown) ? TSG.AllstarDialogues.peekForTown(gameState, town.id) : null;
         if (starHit && Array.isArray(starHit.beats) && starHit.beats.length > 0) {
-          candidates.push({ kind: 'allstar', title: starHit.title || '群星对谈', beats: starHit.beats });
+          candidates.push({
+            kind: 'allstar',
+            title: starHit.title || '群星对谈',
+            beats: starHit.beats,
+            onConsume: function () { TSG.AllstarDialogues.markSeen(gameState, starHit); },
+          });
         }
         var heroStoryPreview = (TSG.peekHeroStoryForTown) ? TSG.peekHeroStoryForTown(gameState, town.id) : null;
         if (heroStoryPreview) {
@@ -746,11 +794,6 @@
         if (pendingItem) {
           this.promptDeferredNarrative(pendingItem);
           triggeredTownNarrative = true;
-        }
-      }
-      if (!triggeredTownNarrative && !partyInjured && !keepPos && gameState && town && town.id && TSG.tryTriggerHeroStoryForTown && TSG.Game) {
-        if (TSG.tryTriggerHeroStoryForTown(TSG.Game, gameState, town.id)) {
-          return;
         }
       }
       if (TSG.Journey && !keepPos) TSG.Journey.visit(this);
@@ -774,6 +817,22 @@
       if (!exists && Array.isArray(this.npcs)) {
         var hx = Math.max(2, (this.px || 8) - 2);
         var hy = Math.max(2, (this.py || 8) - 1);
+        var doorsMap = (this.layout && this.layout.doors) || {};
+        var selfDefer = this;
+        var isOccupied = function (tx, ty) {
+          if (doorsMap[tx + ',' + ty]) return true;
+          return (selfDefer.npcs || []).some(function (n) { return n && n.x === tx && n.y === ty; });
+        };
+        if ((typeof this.isWalkable === 'function' && !this.isWalkable(hx, hy)) || isOccupied(hx, hy)) {
+          var offsets = [[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1],[-2,0],[2,0],[0,-2],[0,2]];
+          for (var oi = 0; oi < offsets.length; oi++) {
+            var cx = (this.px || 8) + offsets[oi][0];
+            var cy = (this.py || 8) + offsets[oi][1];
+            if ((typeof this.isWalkable !== 'function' || this.isWalkable(cx, cy)) && !isOccupied(cx, cy)) {
+              hx = cx; hy = cy; break;
+            }
+          }
+        }
         this.npcs.push({
           x: hx, y: hy, dir: 'down', kind: 'camp_herald',
           name: '军帐传令官', label: '报', portraitId: 'jianyon',
@@ -789,10 +848,13 @@
       this.narrativeConfirm = null;
       this.deferredNarrative = null;
       this.mode = 'explore';
+      if (typeof item.onConsume === 'function') item.onConsume();
       if (typeof item.run === 'function') {
         item.run();
       } else if (Array.isArray(item.beats) && item.beats.length > 0) {
-        this.playDialog(item.beats);
+        this.playDialog(item.beats.map(line=>({...line,storyCast:true})),()=>{
+          TSG.Save?.save?.('auto',this.state);
+        });
       }
     },
 
@@ -801,6 +863,8 @@
       this.dialogQueue = (TSG.Director && TSG.Director.prepareLines)
         ? TSG.Director.prepareLines(lines, this.state)
         : (TSG.sanitizeDialogLines ? TSG.sanitizeDialogLines(lines, this.state) : lines.slice());
+      if(!this.dialogQueue.length){afterFn?.();return;}
+      this.talkLetters=0;this.talkFreeze=Date.now();
       this.afterDialog = afterFn || null;
       this.mode = 'dialog';
     },
@@ -846,9 +910,9 @@
           this.playDialog([{ speaker: '宿屋掌柜', text: '黄金不足！住店休整需要 ' + cost + ' 金。' }]);
           return;
         }
-        TSG.changeGold(this.state, -cost, '城务');
+        if (cost > 0) TSG.changeGold(this.state, -cost, '城务');
         this.state.party.forEach(function (g) { g.soldiers = g.maxSoldiers; g.wounded = false; });
-        (this.state.reserves || []).forEach(function (g) { if (g) g.wounded = false; });
+        (this.state.reserves || []).forEach(function (g) { if (g) { g.soldiers = g.maxSoldiers; g.wounded = false; } });
         var st = this.state.party.find(function (g) { return g.id === TSG.TownWalkScene.state.strategistId; }) || this.state.party[0];
         this.state.sp = TSG.getMaxSP(st, this.state);
         var cleansed = TSG.cleanseCaveDebuffs ? TSG.cleanseCaveDebuffs(this.state) : 0;
@@ -978,7 +1042,8 @@
         if (npc.kind === 'errand_receiver' && curSt === 'accepted') {
           this.playDialog(eqDef.deliverLines || [], function () {
             selfEqI.state.errandQuests[eqDef.id] = 'done';
-            selfEqI.state.gold = (selfEqI.state.gold || 0) + (eqDef.rewardGold || 100);
+            if (TSG.changeGold) TSG.changeGold(selfEqI.state, eqDef.rewardGold || 100, '驿传');
+            else selfEqI.state.gold = (selfEqI.state.gold || 0) + (eqDef.rewardGold || 100);
             if (eqDef.rewardItem) {
               selfEqI.state.items = selfEqI.state.items || {};
               selfEqI.state.items[eqDef.rewardItem] = (selfEqI.state.items[eqDef.rewardItem] || 0) + 1;
@@ -988,12 +1053,15 @@
                 id: 'errand_' + eqDef.id,
                 title: '驿传 · ' + eqDef.title,
                 text: eqDef.chronicleNote,
+                honestText: eqDef.chronicleNote,
                 honest: true,
               });
             }
+            selfEqI.npcs = (selfEqI.npcs || []).filter(function (itemN) { return itemN !== npc; });
+            if (TSG.Save && TSG.Save.save) TSG.Save.save('auto', selfEqI.state);
             if (TSG.Audio) TSG.Audio.playSFX('treasure');
             var itName = (eqDef.rewardItem && TSG.ITEMS && TSG.ITEMS[eqDef.rewardItem]) ? (' + ' + TSG.ITEMS[eqDef.rewardItem].name) : '';
-            if (TSG.Game && TSG.Game.toast) TSG.Game.toast('驿传已达【' + eqDef.title + '】！获赠 ' + (eqDef.rewardGold || 100) + 'G' + itName);
+            selfEqI.playDialog([{speaker:'获得谢礼',text:'驿传已达【'+eqDef.title+'】！获得 '+(eqDef.rewardGold||100)+' 金'+itName}]);
           });
           return true;
         }
@@ -1011,7 +1079,8 @@
           var res = TSG.PrologueCh0.completeVillageQuest(selfVq.state, vqDef.id);
           if (res && res.ok) {
             if (TSG.Audio) TSG.Audio.playSFX('levelUp');
-            if (TSG.Game && TSG.Game.toast) TSG.Game.toast(res.label || '乡民相助完成！');
+            TSG.Save?.save('auto',selfVq.state);
+            selfVq.playDialog([{speaker:'获得资助',text:res.label||'乡民相助完成！'}]);
           }
         });
         return true;
@@ -1027,6 +1096,7 @@
           ? (TSG.RECRUIT_ZHANGFEI_DIALOG || [{ speaker: '张飞', text: '俺愿随大哥起事！' }])
           : (TSG.RECRUIT_GUANYU_DIALOG || [{ speaker: '关羽', text: '关某愿随玄德兄同行！' }]);
         if (TSG.Journey) dLines = TSG.Journey.join(this,gidRec,dLines);
+        dLines=dLines.map(l=>l.speaker===npc.name?{...l,introduction:true}:l);
         this.playDialog(dLines, function () {
           var st = selfRec.state;
           st.recruitedBrothers = st.recruitedBrothers || { zhangfei: false, guanyu: false, oathDone: false };
@@ -1037,6 +1107,7 @@
             if(TSG.Journey)TSG.Journey.meet(st,gidRec,'入队');
             if (st.party.length < (TSG.CONFIG.MAX_PARTY || 5)) st.party.push(newGen);
             else { st.reserves = st.reserves || []; st.reserves.push(newGen); }
+            TSG.recalcGeneral(newGen,st);
           }
           st.recruitedBrothers[gidRec] = true;
           if(!st.recruitedBrothers.guanyu||!st.recruitedBrothers.zhangfei)TSG.Save?.save('auto',st);
@@ -1048,7 +1119,7 @@
           if (st.recruitedBrothers.zhangfei && st.recruitedBrothers.guanyu && !st.recruitedBrothers.oathDone) {
             TSG.changeGold(st,100,'结义');
             if (TSG.Game && typeof TSG.Game.playPeachGardenOathCutscene === 'function') {
-              TSG.Game.playPeachGardenOathCutscene();
+              TSG.Game.playPeachGardenOathCutscene(()=>{TSG.Audio?.playBGM('town');selfRec.playDialog([{speaker:'刘备',text:'两位贤弟，咱们先去拜访乡亲，筹些粮草，再招募守村的乡勇。'}]);});
             } else {
               st.recruitedBrothers.oathDone = true;
               if (TSG.StoryState && TSG.StoryState.normalize) {
@@ -1066,6 +1137,18 @@
         return true;
       }
       if (npc.kind === 'banter') {
+        // 优先纳入新增 40 组同队共阵/营地闲谈未读池（复用 seenTriggerDialogues 去重）
+        if (typeof TSG.peekTriggerSynergyForParty === 'function' && this.state) {
+          var synHit = TSG.peekTriggerSynergyForParty(this.state);
+          if (synHit && Array.isArray(synHit.beats) && synHit.beats.length > 0) {
+            var synLines = TSG.sanitizeDialogLines ? TSG.sanitizeDialogLines(synHit.beats, this.state) : synHit.beats;
+            if (synLines && synLines.length > 0) {
+              if (typeof TSG.markTriggerDialogueSeen === 'function') TSG.markTriggerDialogueSeen(this.state, synHit.id);
+              this.playDialog(synLines,()=>TSG.Save?.save?.('auto',this.state));
+              return true;
+            }
+          }
+        }
         if (TSG.getTavernFlavorEgg && this.state) {
           var eggLine = TSG.getTavernFlavorEgg(this.state, this.town && this.town.id);
           if (eggLine&&TSG.sanitizeDialogLines([eggLine],this.state).length) {
@@ -1078,10 +1161,11 @@
           var moodKey = (TSG.Buffs && TSG.Buffs.has && TSG.Buffs.has(this.state, 'aibing_bisheng'))
             ? 'underdog'
             : (((this.state && this.state.hubris) || 0) >= 60 ? 'hubris' : 'normal');
-          var talkPool = (this.state.party || []).filter(function (g) { return g && g.id && TSG.CAMP_TALKS[g.id]; });
+          var talkPool = (this.state.party || []).filter(g=>{ return g && g.id && g.soldiers !== 0 && !TSG.isSpeakerDeceased?.(g.name,this.state) && (TSG.CAMP_TALKS[g.id] || TSG.HERO_VOICE_LINES?.[g.id]?.camp); });
           if (talkPool.length > 0) {
-            var pickedG = talkPool[(this.town && this.town.id ? this.town.id.length : 0) % talkPool.length];
-            var talkTxt = TSG.getCampTalk(pickedG.id, moodKey);
+            var pickedG = talkPool[(this.state.campTalkIndex || 0) % talkPool.length];
+            this.state.campTalkIndex = (this.state.campTalkIndex || 0) + 1;
+            var talkTxt = TSG.getCampTalk(pickedG.id, moodKey) || TSG.HERO_VOICE_LINES?.[pickedG.id]?.camp;
             if (talkTxt) {
               var cLines = [{ speaker: pickedG.name, text: talkTxt }];
               if (TSG.sanitizeDialogLines) cLines = TSG.sanitizeDialogLines(cLines, this.state);
@@ -1104,7 +1188,14 @@
         this.playDialog([{ speaker: npc.name || '随军幕僚', text: npc.text || '主公若想听听诸位同僚对当前局势的看法，随时找我一叙！' }]);
         return true;
       }
+      if(npc.kind==='visitor'){
+        const g=TSG.TownGuests.find(npc.rosterId);
+        if(TSG.RosterCatalog?.getById(g.id))TSG.Roster?.markSeen?.(this.state,g.id);
+        this.playDialog(g.lines.map(text=>({speaker:g.name,portraitId:g.id,roleLabel:g.roleLabel,text})));
+        return true;
+      }
       if (npc.kind === 'roster_local') {
+        if (TSG.isSpeakerDeceased?.(npc.name,this.state) || TSG.CampaignRoute?.retired(this.state,npc.rosterId)) return false;
         if (TSG.Roster && typeof TSG.Roster.markSeen === 'function' && npc.rosterId) {
           TSG.Roster.markSeen(this.state, npc.rosterId);
         }
@@ -1112,19 +1203,19 @@
           speaker: npc.name,
           portraitId: npc.rosterId,
           roleLabel: npc.roleLabel || '',
-          text: npc.text,
+          text: npc.text || TSG.RosterCatalog?.getById(npc.rosterId)?.bioShort || '城里正忙着清点粮仓，若要问军情，请往军府一行。',
         }]);
         return true;
       }
       if (npc.kind === 'info') {
-        this.playDialog(buildInfoDialog(this.town, npc.name, this.styleKey, this.state));
+        this.playDialog(npc.dialogLines?.length?npc.dialogLines:buildInfoDialog(this.town, npc.name, this.styleKey, this.state));
         return true;
       }
       if (npc.kind === 'hint') {
         this.playDialog(buildHintDialog(this.town, npc.name, this.styleKey, this.state));
         return true;
       }
-      this.playDialog([{ speaker: npc.name, text: npc.text || '你好！' }]);
+      this.playDialog([{ speaker: npc.name, text: npc.text || ('敝处是'+this.town.name+'，宿屋能歇脚，集市可添置兵器。') }]);
       return true;
     },
 
@@ -1134,6 +1225,8 @@
       var dx = this.dir === 'left' ? -1 : (this.dir === 'right' ? 1 : 0);
       var dy = this.dir === 'up' ? -1 : (this.dir === 'down' ? 1 : 0);
       var tx = curX + dx, ty = curY + dy;
+      const facing=this.npcs.find(n=>n.x===tx&&n.y===ty);
+      if(facing)return this.interactWithNpc(facing);
       if (this.checkHiddenSpot(curX, curY) || this.checkHiddenSpot(tx, ty)) return;
       // 角落/树旁隐藏宝物：允许按确认键触发四周正交相邻的未搜刮 H 点
       var adj = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -1169,6 +1262,9 @@
     update: function (dt, heldKeys) {
       if (this.workshop) { TSG.Workshop.update(this, dt, heldKeys); return; }
       if (this.lake) { TSG.ReedLake.update(this, dt, heldKeys); return; }
+      if(this.mode==='dialog'){
+        this.talkLetters=TSG.readLetters(this.talkLetters||0,dt,this.dialogQueue[0]?.text||'');return;
+      }
       if (this.mode !== 'explore') return;
       if (this.moving) {
         var stepDur = ((TSG.getWalkStepDuration && this.state) ? TSG.getWalkStepDuration(this.state, 'town') : this.moveDuration) * 0.85;
@@ -1219,6 +1315,9 @@
         if (action === 'confirm' || action === 'cancel') {
           TSG.Audio.playSFX(action === 'confirm' ? 'ui_confirm' : 'ui_scroll');
           if(TSG.Camp)TSG.Camp.read();
+          const len=this.dialogQueue[0]?.text?.length||0;
+          if(action==='confirm' && this.talkLetters<len){this.talkLetters=len;return;}
+          this.talkLetters=0;
           this.dialogQueue.shift();
           if (this.dialogQueue.length === 0) {
             var cb = this.afterDialog; this.afterDialog = null;
@@ -1246,7 +1345,7 @@
       }
       var W = TSG.CONFIG.WIDTH, H = TSG.CONFIG.HEIGHT;
       var ren = R();
-      var time = Date.now();
+      var time = this.mode==='dialog'?this.talkFreeze:Date.now();
       var ly = this.layout;
       var bt = this.biomeTheme || {
         id: this.biomeKey || 'north_plains',
@@ -1316,14 +1415,25 @@
             }
             ctx.fillStyle = 'rgba(0,0,0,0.32)';
             ctx.fillRect(sx, sy + T - 3, T, 3);
+            if(!bt.wallStyle || !['wood_stockade','mossy_cliff','river_dock'].includes(bt.wallStyle)){
+              ctx.fillStyle='#32261c66';ctx.fillRect(sx,sy+26,T,6);
+              ctx.fillStyle='#b9a17b';for(let i=0;i<2;i++)ctx.fillRect(sx+i*16,sy,10,5);
+              if(map[y]?.[x-1]==='E'||map[y]?.[x+1]==='E'){
+                ctx.fillStyle='#523426';ctx.fillRect(sx+7,sy,18,T);
+                ctx.fillStyle='#b47c45';ctx.fillRect(sx+10,sy,4,T);
+                ctx.fillStyle='#d8ab60';ctx.fillRect(sx+6,sy+6,20,3);
+              }
+            }
           } else if (ch === 'W' || ch === '1' || ch === '2' || ch === '3' || ch === '4' || ch === '5') {
             // Task 18.4 · 严格对齐 32×32 网格的两行建筑（上排屋脊，下排檐壁+门牌，移除已废止的铁匠铺“铁”牌）
             var isBuildingChar = function (c) { return c === 'W' || c === '1' || c === '2' || c === '3' || c === '4' || c === '5'; };
             var hasBelow = (y + 1 < rows) && isBuildingChar(map[y + 1][x]);
             var hasAbove = (y - 1 >= 0) && isBuildingChar(map[y - 1][x]);
             if (hasBelow && !hasAbove) {
-              // 上排：整齐瓦顶与脊线
-              ctx.fillStyle = bt.roofBase || ly.roofBase;
+              // 以门牌识别整座屋顶，避免同一栋建筑出现三种颜色。
+              const sign=Array.from(map[y+1]).slice(Math.max(0,x-1),x+2).join('').match(/[1-5]/)?.[0];
+              const roof={'1':'#805238','2':'#465865','3':'#497066','4':'#914932','5':'#364347'}[sign];
+              ctx.fillStyle = roof || bt.roofBase || ly.roofBase;
               ctx.fillRect(sx, sy, T, T);
               ctx.fillStyle = bt.roofTrim || ly.roofTrim;
               ctx.fillRect(sx, sy, T, 4);
@@ -1331,6 +1441,20 @@
               ctx.fillRect(sx, sy + 4, T, 3);
               ctx.fillStyle = 'rgba(0,0,0,0.22)';
               for (var rx = 4; rx < T; rx += 6) ctx.fillRect(sx + rx, sy + 7, 2, T - 7);
+              const outerLeft=!isBuildingChar(map[y][x-1]),outerRight=!isBuildingChar(map[y][x+1]);
+              ctx.fillStyle=sign==='5'?'#e4ae61':'#432e28';
+              for(let i=0;i<3;i++){
+                if(outerLeft)ctx.fillRect(sx+i*4,sy+21+i*3,5,3);
+                if(outerRight)ctx.fillRect(sx+T-5-i*4,sy+21+i*3,5,3);
+              }
+              if(!outerLeft&&!outerRight&&sign){
+                ctx.fillStyle='#382523';ctx.fillRect(sx+3,sy+2,26,6);
+                ctx.fillStyle='#d6a354';
+                if(sign==='5'){ctx.fillRect(sx+1,sy+1,30,3);ctx.fillRect(sx+7,sy-3,18,4)}
+                if(sign==='1')ctx.fillRect(sx+6,sy+4,20,2);
+                if(sign==='4'){ctx.fillStyle='#c74b27';ctx.fillRect(sx+10,sy+2,12,10)}
+                if(sign==='2')for(let j=0;j<3;j++)ctx.fillRect(sx+7+j*8,sy+1,3,9);
+              }
             } else {
               // 下排：檐口阴影 + 墙体 + 居中招牌（严格不越界）
               ctx.fillStyle = bt.roofTrim || ly.roofTrim;
@@ -1381,12 +1505,13 @@
               }
             }
           } else if (ch === 'T' || ch === '~' || ch === '^' || ch === '=') {
-            ren.drawTile(ctx, ch, sx, sy, time, 'shu', x, y);
+            if(ch!=='=')ren.drawTile(ctx,ch,sx,sy,time,'shu',x,y,null,map);
             if (ch === '=') {
+              ctx.fillStyle='#7d735d';ctx.fillRect(sx,sy,T,T);
               for (let i=0;i<3;i++) {
                 const rowY = sy+1+i*10;
                 const seam = sx+((i+y)%2 ? 10 : 21);
-                ctx.fillStyle = (x+y+i)%3 ? '#867969AA' : '#9A8872AA';
+                ctx.fillStyle = (x+y+i)%3 ? '#a3957a' : '#b19f80';
                 ctx.fillRect(sx,rowY,T,9);
                 ctx.fillStyle = '#3B302897';
                 ctx.fillRect(seam,rowY,1,9);
@@ -1411,11 +1536,24 @@
             ctx.fillRect(sx + 3, sy + 4, 4, 5);
             ctx.fillRect(sx + T - 7, sy + 4, 4, 5);
           } else if (ch === 'E') {
-            ren.drawTile(ctx, '=', sx, sy, time, 'shu', x, y);
-            ctx.fillStyle = 'rgba(63,185,80,0.35)';
+            ctx.fillStyle='#c3a673';ctx.fillRect(sx,sy,T,T);
+            ctx.fillStyle = 'rgba(120,77,34,0.12)';
             ctx.fillRect(sx, sy, T, T);
           } else {
-            ren.drawTile(ctx, '.', sx, sy, time, 'shu', x, y);
+            ren.drawTile(ctx,'.',sx,sy,time,'shu',x,y,null,map);
+            if(ch==='.' && (x===1||x===cols-2) && y>2 && y<rows-2 && y%4===0){
+              ctx.fillStyle='#473324';ctx.fillRect(sx+6,sy+22,22,4);
+              if((x+y)%3===0){
+                for(let j=0;j<4;j++){
+                  ctx.fillStyle='#6e4631';ctx.fillRect(sx+5,sy+6+4*j,22,4);
+                  ctx.fillStyle='#dfad64';ctx.fillRect(sx+6,sy+6+4*j,4,3);
+                }
+              }else{
+                ctx.fillStyle='#93592f';ctx.fillRect(sx+9,sy+8,14,15);
+                ctx.fillStyle='#cf9955';ctx.fillRect(sx+9,sy+6,14,4);
+                ctx.fillStyle='#412c21';for(const a of [11,19])ctx.fillRect(sx+8,sy+a,16,2);
+              }
+            }
             if (bt.groundTint) {
               ctx.fillStyle = bt.groundTint;
               ctx.fillRect(sx, sy, T, T);
@@ -1423,24 +1561,29 @@
             if (ch === 'H' && !(this.state.townHiddenFound && this.state.townHiddenFound[this.town.id])) {
               var hDist = Math.hypot(x - this.px, y - this.py);
               ren.drawTreasure(ctx, sx, sy, { hidden: true }, false, time, hDist);
+              const glow=3+Math.floor(2*Math.sin(time/180));
+              ctx.fillStyle='#ffc1434a';ctx.fillRect(sx+7,sy+6,18,18);
+              ctx.fillStyle='#fff3a2';ctx.fillRect(sx+15-glow,sy+14,2*glow+2,2);ctx.fillRect(sx+15,sy+14-glow,2,2*glow+2);
             }
           }
         }
       }
 
-      // #13 · 城内天气与昼夜灯火同步（按章节季节轻绘细雨/秋叶/冬雪与暖色屋檐灯火）
+      // #13 · 城内四季天气与灯火同步（全 10 章均有对应季节微粒：春夏花絮/细风、秋冬落叶/飞雪）
       var twCh = (this.state && typeof this.state.chapterIdx === 'number') ? this.state.chapterIdx : 0;
-      if (twCh >= 4) {
-        ctx.save();
-        var isWinter = (twCh === 6 || twCh === 7);
-        ctx.fillStyle = isWinter ? 'rgba(226, 236, 248, 0.52)' : 'rgba(214, 152, 84, 0.48)';
-        for (var wi = 0; wi < 14; wi++) {
-          var wx = ((wi * 79 + Math.floor(time / (isWinter ? 38 : 26))) % (W + 40)) - 20;
-          var wy = ((wi * 53 + Math.floor(time / (isWinter ? 24 : 32))) % (H - 90)) + 44;
-          ctx.fillRect(wx, wy, isWinter ? 2 : 3, isWinter ? 2 : 2);
-        }
-        ctx.restore();
+      ctx.save();
+      var isWinter = (twCh === 6 || twCh === 7);
+      var isSpring = (twCh <= 2);
+      var pCount = isSpring ? 10 : 14;
+      ctx.fillStyle = isWinter
+        ? 'rgba(226, 236, 248, 0.52)'
+        : (isSpring ? 'rgba(246, 186, 202, 0.46)' : 'rgba(214, 152, 84, 0.46)');
+      for (var wi = 0; wi < pCount; wi++) {
+        var wx = ((wi * 79 + Math.floor(time / (isWinter ? 38 : 28))) % (W + 40)) - 20;
+        var wy = ((wi * 53 + Math.floor(time / (isWinter ? 24 : 34))) % (H - 90)) + 44;
+        ctx.fillRect(wx, wy, isWinter ? 2 : 3, 2);
       }
+      ctx.restore();
       // 城池生态专属地标（严格收束于自身 32×32 地砖内，零越界零遮门）
       var lmTile = ly.landmark || { x: Math.floor(cols / 2), y: 6 };
       var lmX = offX + lmTile.x * T + 16;
@@ -1553,19 +1696,24 @@
 
       // NPC 居民、可招募兄弟与随军幕僚（营地闲谈）
       if (TSG.Journey) TSG.Journey.townArt(this,ctx,offX,offY,time);
-      var selfTW = this;
-      this.npcs.forEach(function (npc, npcIdx) {
-        var u = npc.unit || { mapStyle: selfTW.styleKey, id: npc.kind === 'banter' ? 'jianyon' : (npc.rosterId || 'soldier'), color: npc.color, accent: '#ffd85a' };
+      for (let npcIdx = 0; npcIdx < this.npcs.length; npcIdx++) {
+        const npc = this.npcs[npcIdx];
+        var u = npc.unit || (npc._sprite ||= { name:npc.name, mapStyle: selfTW.styleKey, id: npc.kind === 'banter' ? 'jianyon' : (npc.rosterId || 'soldier'), color: npc.color, accent: '#ffd85a' });
         var nxPx = offX + npc.x * T;
         var nyPx = offY + npc.y * T;
         var pose = TSG.Journey && TSG.Journey.pose(selfTW,npc,time);
         if (pose==='shake') nxPx += Math.round(Math.sin(time/85)*2);
-        ren.drawPlayerSprite(ctx, nxPx, nyPx, npc.dir || 'down', 0, npc.color, u, false, { roleKind: npc.kind });
+        if(!TSG.TownGuests?.draw(ctx,npc.rosterId,selfTW.state.journey?.still?0:Math.floor(time/240)%6,nxPx,nyPx,T))
+          ren.drawPlayerSprite(ctx, nxPx, nyPx, npc.dir || 'down', 0, npc.color, u, false, npc._drawOpts ||= { roleKind: npc.kind });
         if (TSG.Journey && npc.kind==='hint') {
           TSG.Journey.flag(ctx,nxPx-23,nyPx+4,selfTW.state.townOwners[selfTW.town.id]||selfTW.town.defaultOwner,selfTW.styleKey);
         }
         if (pose) TSG.Journey.hand(ctx,nxPx,nyPx,npc,pose,time);
         if ((npc.kind === 'recruit_zhangfei' || npc.kind === 'recruit_guanyu')) {
+          if(Math.abs(npc.x-selfTW.px)+Math.abs(npc.y-selfTW.py)<=4){
+            ctx.fillStyle='#271d14';ctx.fillRect(nxPx-3,nyPx-13,33,17);
+            ren.drawText(ctx,npc.name,nxPx+13,nyPx-12,'#ffdf92',13,'center',true);
+          }
           var qBob = Math.floor(time / 280) % 2;
           ctx.save();
           ctx.fillStyle = '#ffde76';
@@ -1574,11 +1722,9 @@
           ctx.fillRect(nxPx+28,nyPx-8-qBob*2,16,18);
           ren.drawText(ctx, '！', nxPx+36, nyPx-8-qBob*2, '#ffd85a', 15, 'center', true);
           ctx.restore();
-        } else if (npc.kind === 'banter' && Math.floor(time / 400) % 2 === 0) {
-          ren.drawText(ctx, '谈', nxPx + 16, nyPx - 14, '#ffd85a', 10, 'center', true);
         }
         if (TSG.UIHitbox && selfTW.mode === 'explore') {
-          TSG.UIHitbox.register('town_npc_' + npcIdx, nxPx - 2, nyPx - 10, 36, 42, function () {
+          TSG.UIHitbox.register('town_npc_' + npcIdx, nxPx - 2, nyPx - 10, 36, 42, npc._onTap ||= function () {
             if (selfTW.mode === 'explore') {
               if (npc.x < selfTW.px) selfTW.dir = 'left';
               else if (npc.x > selfTW.px) selfTW.dir = 'right';
@@ -1588,13 +1734,13 @@
             }
           });
         }
-      });
+      }
 
       // 排队行军绘制
       var t = this.moving ? Math.min(1, this.moveProgress) : 0;
       var lwx = (this.moving ? this.fromX + (this.toX - this.fromX) * t : this.px) * T;
       var lwy = (this.moving ? this.fromY + (this.toY - this.fromY) * t : this.py) * T;
-      for (var pi = this.state.party.length - 1; pi >= 1; pi--) {
+      for (var pi = Math.min(5,this.state.party.length) - 1; pi >= 1; pi--) {
         var fol = this.state.party[pi];
         var tp = (TSG.Journey && TSG.Journey.spread(this,pi)) || this.trail[pi - 1];
         if (!tp) continue;
@@ -1625,8 +1771,13 @@
 
       // 顶部提示（Task 13.7 · 简洁标题与基础信息）
       ren.drawBox(ctx, 12, 8, W - 24, 38);
+      if (this.arrivalUntil>Date.now() && this.mode==='explore') {
+        ctx.save();ctx.globalAlpha=Math.min(1,(this.arrivalUntil-Date.now())/450);
+        ren.drawBox(ctx,W/2-130,68,260,58,'#D9AF65');
+        ren.drawText(ctx,this.town.name.split('').join('  '),W/2,82,'#ffe5aa',25,'center',true);ctx.restore();
+      }
       ren.drawText(ctx, '【' + this.town.name + '】', 28, 18, C.gold, 14, 'left', true);
-      if(this.lodging&&this.state.chapterIdx>=this.lodging.chapter&&!this.state.party.concat(this.state.reserves||[]).some(g=>g.id===this.lodging.id)&&!TSG.isSpeakerDeceased?.(TSG.GENERALS[this.lodging.id].name,this.state))
+      if(this.lodging&&this.state.chapterIdx>=this.lodging.chapter&&!(this.state.party.some(g=>g.id===this.lodging.id)||this.state.reserves?.some(g=>g.id===this.lodging.id))&&!TSG.isSpeakerDeceased?.(TSG.GENERALS[this.lodging.id].name,this.state))
         ren.drawText(ctx,'城东北 · '+this.lodging.name+'可访贤',W/2,18,C.gold,13,'center');
       ren.drawText(ctx, '金:' + this.state.gold + '  [X]菜单', W - 28, 18, '#E6DEC8', 13, 'right');
 
@@ -1660,17 +1811,18 @@
         var line = this.dialogQueue[0];
         var speakerGen = resolveNpcPortrait(line.portraitId || line.speaker, this.town, this.state);
         ren.drawBox(ctx, 20, H - 154, W - 40, 134);
+        ren.drawGoldFrame(ctx,20,H-154,W-40,134);
         var textX = 44;
-        var maxW = W - 108;
+        var maxW = W - textX - 44;
         if (speakerGen && ren.drawPortrait) {
-          ren.drawPortrait(ctx, 38, H - 134, 92, speakerGen);
+          if(!townFace(ctx,line.speaker,speakerGen,38,H-134,92))ren.drawPortrait(ctx, 38, H - 134, 92, speakerGen);
           textX = 148;
-          maxW = W - 208;
+          maxW = W - textX - 44;
         }
         var headerLabel = line.roleLabel ? (line.speaker + ' · ' + line.roleLabel) : line.speaker;
         ren.drawText(ctx, '【' + headerLabel + '】', textX, H - 136, C.gold, 16, 'left', true);
-        ren.drawWrappedText(ctx, line.text, textX, H - 102, maxW, 25, C.text, 17, false);
-        ren.drawText(ctx, '▼', W - 52, H - 48, C.gold, 15);
+        ren.drawWrappedText(ctx, line.text.slice(0,this.talkLetters), textX, H - 111, maxW, 25, C.text, 17, false);
+        ren.drawText(ctx, '▼', W - 40, H - 50, C.gold, 15);
       }
     },
   };

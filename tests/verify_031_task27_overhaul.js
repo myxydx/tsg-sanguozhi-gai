@@ -91,7 +91,7 @@ for (const [tid, exp] of Object.entries(expectedRosters)) {
   }
 }
 
-// Guan Yu & Zhang Fei activeChapterSpan lock in Ch6+ (even on fantasy route)
+// IF permits deployment before age 70 unless an explicit death has occurred.
 const ch7Fantasy = T.Save.normalize({
   chapterIdx: 7,
   campaignRoute: 'fantasy',
@@ -99,9 +99,12 @@ const ch7Fantasy = T.Save.normalize({
   reserves: [T.createGeneral('weiyan', 24)],
   townOwners: {},
 });
-assert(!ch7Fantasy.party.some((g) => g.id === 'guanyu' || g.id === 'zhangfei'), 'Guan/Zhang must be blocked from Ch6+ northern expedition party');
-assert.strictEqual(T.OfficerAge.canDeploy('guanyu', ch7Fantasy).ok, false);
-assert.strictEqual(T.OfficerAge.canDeploy('zhangfei', ch7Fantasy).ok, false);
+for(const id of ['guanyu','zhangfei']){
+  assert(ch7Fantasy.party.some(g=>g.id===id));
+  assert(T.OfficerAge.canDeploy(id,ch7Fantasy).ok);
+}
+ch7Fantasy.storyState.flags.dead_guan_yu=true;
+assert(!T.OfficerAge.canDeploy('guanyu',ch7Fantasy).ok);
 assert.strictEqual(T.OfficerAge.canDeploy('guanyu', { chapterIdx: 3 }).ok, true);
 
 // hiddenLoyalty & unrecruitable
@@ -226,7 +229,7 @@ const idxHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const mainSrc = fs.readFileSync(path.join(ROOT, 'src/scenes/main.js'), 'utf8');
 assert(mainSrc.includes("this.scene = 'routeSelect'"), 'main.js must wire routeSelect scene');
 assert(mainSrc.includes('TSG.WuzhangSurvival.applyOutcome'), 'main.js must call WuzhangSurvival.applyOutcome');
-assert(mainSrc.includes('TSG.OfficerAge.reconcileActiveSpan'), 'main.js must call OfficerAge.reconcileActiveSpan');
+assert(mainSrc.includes('TSG.CampaignRoute?.reconcile'), 'main.js must reconcile deaths');
 const twSrc = fs.readFileSync(path.join(ROOT, 'src/scenes/town_walk.js'), 'utf8');
 assert(twSrc.includes('TSG.tryTriggerHeroStoryForTown'), 'town_walk.js must weave Five Tigers stories into campaign towns');
 const worldSrc = fs.readFileSync(path.join(ROOT, 'src/scenes/world.js'), 'utf8');

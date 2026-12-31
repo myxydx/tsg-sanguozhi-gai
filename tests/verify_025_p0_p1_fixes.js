@@ -125,6 +125,8 @@ test('P0-2: Town main menu exposes hidden general recruit without restoring affa
   const st = T.Save.normalize({ party: [T.createGeneral('liubei', 5)], reserves: [], townOwners: { zhuojun: 'shu' }, gold: 1000 });
   T.TownScene.state = st;
   T.TownScene.town = T.TOWNS.zhuojun;
+  assert.ok(!T.TownScene.getMainMenuEntries().some(e=>e.key==='recruitHidden'));
+  st.chapterIdx=3;
   const entries = T.TownScene.getMainMenuEntries();
   assert.ok(entries.some(e => e.key === 'recruitHidden'), 'Zhuojun must expose Zhao Yun recruit entry');
   assert.ok(!entries.some(e => /城池内政/.test(typeof e.label === 'string' ? e.label : e.label.label)));

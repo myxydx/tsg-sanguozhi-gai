@@ -198,7 +198,7 @@ async function main() {
   } finally {
     await new Promise((r) => server.close(r));
   }
-  assert.strictEqual(http200Count, 141, '12 bg + 85 portraits + 8 archetypes + 36 battle_2f = 141 assets must all return HTTP 200');
+  assert.strictEqual(http200Count, 340, '12 bg + 284 portraits + 8 archetypes + 36 battle_2f = 340 assets must all return HTTP 200');
 
   // ═══════════════════════════════════════════════════════════════
   // CHECK 2 & 3 & 4: preload order, shared cache, canonical/legacy keys, zero silent fallback
@@ -225,7 +225,7 @@ async function main() {
   assert.strictEqual(liubei2fReqs.length, 1, 'Shared cache must prevent duplicate liubei_2f.png downloads');
 
   const audit = envHttp.TSG.Assets.getPortraitAudit();
-  assert.strictEqual(audit.readyCount, 85);
+  assert.strictEqual(audit.readyCount, 284);
   assert.strictEqual(audit.battle2f.total, 36);
   assert.strictEqual(audit.battle2f.readyCount, 36);
   assert.strictEqual(audit.battle2f.fallbackIds.length, 0);
@@ -283,7 +283,7 @@ async function main() {
 
   console.log(JSON.stringify({
     result: 'TASK 006 SUITE PASS',
-    subpath_http_200_core6: `pass (${http200Count}/141 HTTP 200 under ${SUBPATH}/)`,
+    subpath_http_200_core6: `pass (${http200Count}/340 HTTP 200 under ${SUBPATH}/)`,
     draw_battle_key_match: 'pass (canonical+legacy -> *_2f.png sx=0/48)',
     draw_portrait_key_match: 'pass (canonical+legacy -> perler_jpg + dungeon resolveSpeaker)',
     zero_silent_fallback_core6: 'pass (6/6 battle2f + 19/19 portraits shared cache, 0 dupes)',

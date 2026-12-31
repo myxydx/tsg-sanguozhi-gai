@@ -97,7 +97,7 @@
       ['+5级', '+5lv'],
       ['满血满SP', 'heal'],
       ['下一章', 'jump +1'],
-      ['解锁驿站', 'flag fastTravelUnlocked true'],
+      ['解锁驿站', 'flag debugTravel true'],
       ['帮助', 'help'],
     ];
     buttons.forEach(function (pair) {
@@ -225,8 +225,11 @@
           });
           if (typeof TSG.syncPartyToTeamLevel === 'function') TSG.syncPartyToTeamLevel(st);
           (st.party || []).forEach(function (g) { if (g) { g.soldiers = g.maxSoldiers; g.wounded = false; } });
-          if (TSG.Roster && TSG.Roster.markStatus && TSG.RosterCatalog && TSG.RosterCatalog.getAllEntries) {
-            TSG.RosterCatalog.getAllEntries().forEach(function (e) { if (e && e.id) TSG.Roster.markStatus(st, e.id, 'met'); });
+          if (TSG.Roster && TSG.Roster.markStatus) {
+            var allR = (TSG.RosterCatalog && typeof TSG.RosterCatalog.getAll === 'function')
+              ? TSG.RosterCatalog.getAll()
+              : (typeof TSG.Roster.getAllEntries === 'function' ? TSG.Roster.getAllEntries() : []);
+            allR.forEach(function (e) { if (e && e.id) TSG.Roster.markStatus(st, e.id, 'met'); });
           }
           if (TSG.StoryState && TSG.StoryState.normalize) {
             var ssU = TSG.StoryState.normalize(st.storyState);
@@ -349,7 +352,7 @@
         }
       } else if (cmd === 'recruit') {
         if (!st) res = { ok: false, msg: '请先开始或读取存档' };
-        else if (!arg1 || !TSG.GENERALS || !TSG.GENERALS[arg1]) {
+        else if (!arg1 || !TSG.GENERALS || !TSG.GENERALS[arg1] && !TSG.EXTRA_BATTLE_TEMPLATES?.[arg1]) {
           res = { ok: false, msg: '未找到武将ID：' + (arg1 || '') };
         } else {
           var exists = (st.party || []).concat(st.reserves || []).some(function (g) { return g && g.id === arg1; });

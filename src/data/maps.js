@@ -47,8 +47,8 @@
       const tpl = (TSG.GENERALS && TSG.GENERALS[source]) || (TSG.EXTRA_BATTLE_TEMPLATES && TSG.EXTRA_BATTLE_TEMPLATES[source]) || TSG.GENERALS.jingbing;
       let count=TSG.calcMaxSoldiers(tpl.baseSoldiers,tpl.soldierGrowth,seat.lv);
       if(town.id==='hulao' && i>0){
-        const cavalry=TSG.GENERALS.xiliang;
-        count=Math.round(TSG.calcMaxSoldiers(cavalry.baseSoldiers,cavalry.soldierGrowth,seat.lv)*3/4);
+        // 陷阵营与并州、西凉各保留本部兵额。
+        count=Math.round(unit.maxSoldiers*[1,.93,.88,1,.94][i]);
       }
       unit.soldiers=unit.maxSoldiers=count;
       return unit;
@@ -92,7 +92,7 @@
         { speaker: '邓茂', text: '哟？瞧这三人穿得跟赶集似的，竟也敢摸到爷爷的清风寨来！怎么，想用草鞋砸死我？' },
         { speaker: '程远志', text: '少废话！大贤良师说过，凡阻拦「黄天」者皆是腐汉走狗！今儿个拿你们三颗人头去广宗邀功！' },
         { speaker: '张飞', text: '嘿嘿，大哥二哥，他们居然先动嘴皮子。待俺一嗓子吼碎这破木栅！' },
-        { speaker: '关羽', text: '不可轻敌。对方人多且依寨列阵，若只顾蛮冲反易折损。大哥，请指示集火目标！' },
+        { speaker: '关羽', text: '《孙子》云：“避实而击虚。”贼众倚寨而守，左翼却薄。兄长，先从那里入手。' },
         { speaker: '刘备', text: '嗯……我们兵力不如对方，不能只靠「总攻」硬拼。先集中火力击破弱敌，若有人负伤就立刻用赤心计或丹药！' },
       ],
       postDialog: [
@@ -113,22 +113,27 @@
       desc: '张角起事据点，藏有「黄天残卷」。',
       rumor: '广宗往南只有黄河上的「汜水关」与「官渡」两座渡口，皆有重兵把守！',
       preDialog: [
-        { speaker: '张角', text: '贫道昔年采药济世、符水疗饥，原不过想替冀州饿殍讨一口活路。可督邮索贿、十常侍卖爵，这腐汉苍天何时垂怜过黎民？' },
-        { speaker: '刘备', text: '张角，幽燕旱荒与苛政之苦，备亦亲历。然以谣谚惑众、驱流民赴死，纵焚尽州郡，活下来的百姓难道就能得安宁？' },
-        { speaker: '张角', text: '（袖袍骤鼓，挥动太平黄幡）……中郎将卢植围广宗久攻不下，皆因士卒同心！传令火箭营预备齐射，旧汉既亡，新天当立！' },
-        { speaker: '简雍', text: '不好，他已把饥民怨气与精锐道众编成严阵！此人兵力折半后必改结「严整阵」固守，城关风燥利于火计，主公当先剪除张宝、张梁双翼！' },
-        { speaker: '关羽', text: '救世若轻启兵戈，慈悲亦成灾劫。玄德兄，云长请破此黄幡，还广宗百姓一口清明之气。' },
+        {speaker:'张角',text:'那年我背着药囊走了七个村。到第八个村，锅里煮的是榆树皮，仓门上贴着官府的封条。刘备，换你来，揭不揭？'},
+        {speaker:'刘备',text:'揭。还得借秤来，当着全村的人分。'},
+        {speaker:'张角',text:'好！明日县吏来拿你，乡亲们抄起锄头护你。你叫他们放下，还是跟你走？'},
+        {speaker:'刘备',text:'我随县吏去。谁揭的封条，谁领罪。'},
+        {speaker:'张角',text:'我也去过。等我出狱，作保的里正已经死了。他儿子就站在这面旗下。'},
+        {speaker:'刘备',text:'……是备把这事想轻了。可昨夜东门有人背着老母想出城，你的人为何拦他？'},
+        {speaker:'张角',text:'围城三月，走一个便少一个守垛口的。若开了门，城里几万口人，谁来保？'},
+        {speaker:'刘备',text:'当年县吏也说，开仓便误了军粮。先生，你救下的人，几时成了你账上的兵额？'},
+        {speaker:'张角',text:'……程远志，开东门，送老弱出去。余下愿守这座城的，随我上墙！'},
+        {speaker:'刘备',text:'云长，给他们让出一条路。谁敢向出城的人放箭，军法从事。'},
       ],
       postDialog: [
-        { speaker: '张角', text: '（符幡折断，咳血望天）……原来……这把野火终究烧不到公卿朱门……只苦了随我起事的冀州饥民……刘玄德，谨防洛阳董卓……' },
-        { speaker: '简雍', text: '主公且看他掌中这半卷《太平要术》残页，朱砂批注间记着各地郡县粮道与兵力虚实——争雄天下者，失民心者必先败。' },
-        { speaker: '张飞', text: '呸！管它什么太平口号，逼着穷苦乡亲当炮灰的营寨，俺老张见一座砸一座！' },
-        { speaker: '刘备', text: '（默收残卷，久久望着满地降卒）……若张角初起时亦曾怀怜悯之心，他日我等执戟握权，又该如何自省，方不至误入歧途？' },
-        { speaker: '关羽', text: '既知惶恐，便不会失心。先开仓安抚广宗流民、收拢降卒，再南渡黄河，破汜水与官渡之锁！' },
+        {speaker:'张角',text:'玄德，东门外……还有人等粥么？'},
+        {speaker:'刘备',text:'有。你我两军的人，都在一口锅边。'},
+        {speaker:'张角',text:'我起初想要的，也就这么一口锅。往后若是你守着仓门，别忘了今日的话。'},
+        {speaker:'刘备',text:'宪和，取两本簿子来。一本记军粮，一本交给乡老。每日开仓，两边对数。'},
+        {speaker:'关羽',text:'《孟子》有言，民为贵，社稷次之，君为轻。今日之约，羽亦为证。'},
       ],
       garrison: [
         { id: 'zhangjiao', lv: 4 }, { id: 'zhangbao', lv: 3 }, { id: 'zhangliang', lv: 3 },
-        { id: 'huangjin', lv: 2 }, { id: 'huangjin', lv: 2 },
+        { id: 'chengyuanzhi', lv: 4 }, { id: 'dengmao', lv: 4 },
       ],
     },
 
@@ -146,7 +151,7 @@
       postDialog: [
         { speaker: '华雄', text: '可恶……竟接连破我西凉铁骑阵势……终究敌不过你的青龙刀吗……' },
         { speaker: '张飞', text: '痛快！二哥那一刀真是绝了，连酒都没凉透呢！' },
-        { speaker: '关羽', text: '莫要大意。华雄尚且如此骁悍——镇守虎牢关的吕布，只怕更加棘手。' },
+        { speaker: '关羽', text: '且往东南陈留驿站补给。待粮车备好，随车西行，直抵虎牢关外。' },
         { speaker: '刘备', text: '全军先过桥去陈留驿站休整，整顿兵甲后再攻虎牢关。下一战，才是真正的硬仗。' },
       ],
       garrison: [
@@ -187,9 +192,9 @@
     // ===== 区域3：中原腹地（x = 138..372, y = 114..192） =====
     chenliu_v: {
       id: 'chenliu_v', name: '陈留驿站', x: 222, y: 138, type: 'village', defaultOwner: 'shu',
-      tier: 2, tax: 140, freeInn: true, recLv: 7,
-      desc: '中原官道上的义军驿站，提供免费休整与二阶商店。',
-      rumor: '中原东边的徐州城藏有绝世战铠传闻，西边则是天险虎牢关——不破虎牢，休想踏入洛阳一步！',
+      tier: 1, tax: 140, freeInn: true, recLv: 7,
+      desc: '中原官道上的义军驿站，提供免费休整与行军补给。',
+      rumor: '西行的粮车正要出发，随车可到虎牢关外。',
       hiddenGeneral: null, hiddenCost: 0,
       preDialog: [], postDialog: [], garrison: [],
     },
@@ -245,7 +250,7 @@
       postDialog: [
         { speaker: '诸葛亮', text: '（轻摇羽扇，缓步出庐）久候了，刘使君。自桃园至新野，使君从未弃百姓于不顾——亮愿倾毕生所学，助使君逆天改命。' },
         { speaker: '刘备', text: '得先生相助，如鱼得水！只是天下争霸之局，究竟该如何破冰？' },
-        { speaker: '诸葛亮', text: '亮观时势，三分之局已成雏形。今曹魏势大、江东据险，唯有先取荆益根基，再图北定中原……' },
+        { speaker: '诸葛亮', text: '亮观时势，三分之局已成雏形。今曹操势大、江东据险，唯有先取荆益根基，再图北定中原……' },
         { speaker: '系统', text: '绝世军师「诸葛亮」携天书残页正式加入队伍！' },
       ],
       garrison: [
@@ -259,7 +264,7 @@
       rumor: '许昌城防深厚，建议备足大赤心丹与凝神丹、稳住阵脚后再行决战！',
       hiddenGeneral: 'guojia', hiddenCost: 420,
       preDialog: [
-        { speaker: '司马昭', text: '（指节轻叩魏晋禅代密诏，冷笑）刘玄德，五十载烽烟下来，天下人心早已倦了！史书说分久必合，合必归晋——你执着于汉祚虚名，徒苦百姓耳！' },
+        { speaker: '司马昭', text: '（指节轻叩魏晋禅代密诏，冷笑）蜀军将士，连年烽烟下来，天下人心早已倦了！史书说分久必合，合必归晋——你执着于汉祚虚名，徒苦百姓耳！' },
         { speaker: '姜维', text: '（长剑震鸣）司马昭！你口称止戈，却纵权臣专擅、挟兵权钳制百官！伯约宁可冒「玩众黩旅」之讥，亦不许公义蒙尘！' },
         { speaker: '诸葛亮', text: '伯约莫为闲言动怒。法统从不在哪一家姓氏，而在公道与苍生。邓艾、钟会分守左右，须先拆双翼，防司马昭折半转「锋矢」反扑。' },
         { speaker: '司马昭', text: '好个伶牙俐齿的麒麟儿！既然尔等不识大势，今日就在许昌王都，以魏晋精锐送旧汉彻底归土！' },
@@ -331,8 +336,8 @@
       desc: '西京古都，司马氏已改旗易帜囤积禁卫。',
       rumor: '关中北侧古道旁有秦汉古匣，传闻藏有「龙鳞圣铠」与「孙子兵法」！下城后可东出函谷直取许昌。',
       preDialog: [
-        { speaker: '邓艾', text: '蜀军竟真能突破五丈原……可惜晋军精锐尽出，长安高城绝非野战可比！' },
-        { speaker: '钟会', text: '姜维，你本是凉州俊杰，何必陪着一个垂老的旧梦耗尽一生？降了我大晋，关中兵权分你一半！' },
+        { speaker: '邓艾', text: '蜀军竟真能突破五丈原……可惜守军精锐尽出，长安高城绝非野战可比！' },
+        { speaker: '钟会', text: '姜维，你本是凉州俊杰，何必陪着一个垂老的旧梦耗尽一生？归顺朝廷，关中兵权分你一半！' },
         { speaker: '姜维', text: '（长剑斜指西京城楼，目光澄明）伯约幼读圣贤书，只知「受人之托，忠人之事」。丞相与陛下信我如手足，我岂会为一己富贵背弃初心！' },
         { speaker: '诸葛亮', text: '（轻叹一声，羽扇指向城墙暗门）邓士载善出奇兵，诸位须防其侧翼偷袭——伯约，今日西京便交给你领前锋！' },
       ],
@@ -376,7 +381,7 @@
         { speaker: '夏侯渊', text: '（指尖拂过铁索寒环，冷笑）北军虽舍鞍马而仗舟楫，却已铁索连舟稳如平地！诸葛亮，你还有甚奇策敢犯江心水寨？' },
         { speaker: '夏侯惇', text: '少跟他嚼舌根！曹公携十余万众南下，今日便教孙刘联军明白，螳臂当车是何下场！' },
         { speaker: '诸葛亮', text: '（羽扇轻指江雾）北军疾疫暗生而连船成锁，正犯兵家大忌。此战兼得江水地利，若已破北岸暗道松其铁锚，水计一发便可令其严整阵脚尽松！' },
-        { speaker: '关羽', text: '火烈风猛，往船如箭——诚然快意。然夏侯兄弟皆曹魏股肱，阵稳心齐，切不可因一时顺风轻敌冒进。' },
+        { speaker: '关羽', text: '火烈风猛，往船如箭——诚然快意。然夏侯兄弟皆曹公股肱，阵稳心齐，切不可因一时顺风轻敌冒进。' },
         { speaker: '刘备', text: '（默望滔滔江面）……兵犹火也，不戢自焚。此战不为夸耀奇谋，唯愿早定乾坤、少伤北地士卒性命！全军登舟，进击！' },
       ],
       postDialog: [
@@ -471,8 +476,8 @@
       hiddenGeneral: 'weiyan', hiddenCost: 380,
       preDialog: [
         { speaker: '张任', text: '（立于大城少城之前，神色如霜）老臣寒门出身，蒙益州厚遇，只知「终不复事二主」！刘使君虽有仁名，然军临城下，休怪张任以死相拒！' },
-        { speaker: '刘备', text: '（默望两江七桥烟雨，语带愧色）备与刘季玉同为汉室宗亲，今日入川实非私图。然北有曹魏压境、西蜀政令渐弛，若不早定巴蜀，天府危矣！' },
-        { speaker: '诸葛亮', text: '《华阳国志》赞巴蜀「地称天府，原曰华阳」。然张任列「方圆」坚阵固守，宜以破甲兼城关火计徐图，切忌纵兵惊扰城内父老。' },
+        { speaker: '刘备', text: '（默望两江七桥烟雨，语带愧色）备与刘季玉同为汉室宗亲，今日入川实非私图。然北有曹军压境、西蜀政令渐弛，若不早定巴蜀，天府危矣！' },
+        { speaker: '诸葛亮', text: '巴蜀沃野千里，实为天府之土。然张任列「方圆」坚阵固守，宜以破甲兼城关火计徐图，切忌纵兵惊扰城内父老。' },
         { speaker: '张任', text: '若天命果在使君之仁，便先踏过益州烈士这一道关！全军死守，寸步不退！' },
         { speaker: '关羽', text: '此人忠节不贰，堪比古之烈士。三军记牢：胜负归于阵前，入城秋毫无犯！' },
       ],
@@ -554,6 +559,22 @@
         { id: 'guohuai', lv: 24 }, { id: 'sunli', lv: 24 },
       ],
     },
+  };
+
+  // 后三城可以任意次序挑战，战报不预判结局或下一座目标城。
+  TSG.LATE_SIEGE_REPORTS = {
+    changan: [
+      {speaker:'旁白',text:'渭桥上的火把一支接一支亮了起来。老卒捧起一把城头的土，久久没有开口。'},
+      {speaker:'军吏',text:'城中粮仓已封存清点，先拨一批米给城外流民吧。'}
+    ],
+    xuchang: [
+      {speaker:'旁白',text:'许昌城门大开，百姓从窄巷中探出头来。最后一辆粮车也过了吊桥。'},
+      {speaker:'军吏',text:'各营已奉令撤出民宅，伤兵都安置在驿馆了。'}
+    ],
+    jianye: [
+      {speaker:'旁白',text:'江上战鼓渐歇，石头城下，几只渔船试探着划出了芦苇荡。'},
+      {speaker:'渡卒',text:'渡口的铁索拆了。明日一早，我去接对岸的乡亲回家。'}
+    ]
   };
 
   // 野外宝箱与隐藏神兵（28处，覆盖全6格装备与六大区域）
@@ -1110,6 +1131,41 @@
     return ch === '.' || ch === 'T' || ch === '=' || ch === 'B' || ch === 'C' || ch === 'G' || ch === 'V' || ch === 'D';
   };
 
+  // 首章以太行山和南岸河道为界。只改当前画面和通行判定，保留原始大地图数据。
+  TSG.openingRegion = function (state) {
+    return state?.chapterIdx===0 && !state.debugUnlockAll && !state.debugTravel && !state.branchSnapshot;
+  };
+  TSG.outsideOpening = function(x,y){
+    return x < 208+Math.round(3*Math.cos(y/8)) || y>88+Math.round(2*Math.sin(x/8));
+  };
+  // 用于当前行军、地图渲染与官驿；保留旧档原始地形。
+  TSG.campaignBorder=function(x,y,s){
+    if(!s||s.debugUnlockAll||s.debugTravel||s.branchSnapshot)return '';
+    const ch=s.chapterIdx, own=s.townOwners||{};
+    if(ch===1||ch===2&&own.luoyang!=='shu'){
+      if(y>146+Math.round(2*Math.sin(x/8)))return '~';
+      if(y>88&&x>240+Math.round(2*Math.sin(y/7)))return '~';
+      if(y<=110&&x<170)return '^';
+      if(ch===1){
+        if(x<132 || (x<145&&y!==138))return '^';
+        if(own.sishui!=='shu'&&y>108)return '~';
+      }else if(x<98)return '^';
+    }
+    if(ch===2&&own.luoyang==='shu'&&(y>158||x<98))return '^';
+    if(ch>=1&&ch<4&&y>211)return '~';
+    const tile=TSG.getTile(x,y);
+    if('CGV'.includes(tile)){
+      const t=TSG.getTownAt(x,y);
+      if(t&&own[t.id]!=='shu'&&TSG.CHAPTERS?.findIndex(c=>c.targets.includes(t.id))>ch)return '^';
+      if(t&&({yecheng_v:3,wancheng_v:3,longzhong_v:3,chaisang_v:4,xiangyang_v:4,baidi_v:5}[t.id]||0)>ch)return '^';
+    }
+    return '';
+  };
+  TSG.worldTile = function(x,y,state){
+    if(TSG.openingRegion(state)&&TSG.outsideOpening(x,y))return x<212?'^':'~';
+    return TSG.campaignBorder(x,y,state)||TSG.getTile(x,y);
+  };
+
   TSG.getTile = function (x, y) {
     if (y < 0 || y >= TSG.MAP_HEIGHT || x < 0 || x >= TSG.MAP_WIDTH) return '^';
     return TSG.WORLD_MAP[y][x];
@@ -1237,10 +1293,10 @@
     for (var i = 0; i < TSG.REGION_TRANSITIONS.length; i++) {
       var rt = TSG.REGION_TRANSITIONS[i];
       if (Math.hypot(x - rt.from.x, y - rt.from.y) <= (rt.radius || 3)) {
-        return { transition: rt, direction: 'forward', unlocked: ch >= (rt.requireChapter || 0) };
+        return { transition: rt, direction: 'forward', unlocked: !!state?.debugUnlockAll || ch >= (rt.requireChapter || 0) };
       }
       if (Math.hypot(x - rt.to.x, y - rt.to.y) <= (rt.radius || 3)) {
-        return { transition: rt, direction: 'backward', unlocked: ch >= (rt.requireChapter || 0) };
+        return { transition: rt, direction: 'backward', unlocked: !!state?.debugUnlockAll || ch >= (rt.requireChapter || 0) };
       }
     }
     return null;
@@ -1248,17 +1304,17 @@
 
   // TASK-26.3 · 步行速度曲线（前期略慢、随章节推进 / 良马 / 通驿逐步提速）
   TSG.getWalkStepDuration = function (state, scope) {
-    var base = scope === 'town' ? 0.155 : 0.175;
+    var base = scope === 'town' ? 0.169 : 0.19;
     if (!state) return base;
     var ch = Math.max(0, Math.min(9, state.chapterIdx || 0));
     var dur = base - ch * 0.006;
     var hasFineMount = Array.isArray(state.party) && state.party.some(function (g) {
       var m = g && g.equip && g.equip.mount;
-      return m === 'chitu' || m === 'dilu' || m === 'jueying' || m === 'zaohongma' || m === 'liema';
+      return m === 'chitu' || m === 'dilu' || m === 'jueying' || m === 'feidian';
     });
-    if (hasFineMount) dur -= 0.022;
+    if (hasFineMount) dur -= state.party.some(g=>g.equip?.mount==='chitu')?.034:.026;
     if (TSG.isFastTravelUnlocked && TSG.isFastTravelUnlocked(state)) dur -= 0.012;
-    return Math.max(0.095, Math.min(0.18, Number(dur.toFixed(4))));
+    return Math.max(0.095, Math.min(0.19, Number(dur.toFixed(4))));
   };
 
   // TASK-34.1 · 重要 Boss 战敌人与核心权臣/君主严禁进入野外遇敌池黑名单
@@ -1305,9 +1361,9 @@
       var rule = this.getRule(gid);
       if (!rule) return false;
       var ch = typeof state.chapterIdx === 'number' ? state.chapterIdx : 0;
-      if (ch < (rule.afterChapter || 1)) return false;
+      if (ch < Math.max(3,rule.afterChapter || 1)) return false;
       if (rule.requiredTown && state.townOwners && state.townOwners[rule.requiredTown] !== 'shu') return false;
-      if (state.retired && state.retired[gid]) return false;
+      if (TSG.CampaignRoute?.retired(state,gid) || state.retired?.[gid]) return false;
       var flags = (state.storyState && state.storyState.flags) || state.storyFlags || {};
       if (flags['dead_' + gid] || flags['retired_' + gid]) return false;
       var def = TSG.GENERALS && TSG.GENERALS[gid];

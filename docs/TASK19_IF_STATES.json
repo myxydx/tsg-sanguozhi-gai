@@ -159,7 +159,7 @@
         "huang_hao_influence": 85,
         "supply_reserve_ratio": 0.13,
         "civilians_saved": false,
-        "jiang_wei_alive_check": false,
+        "jiang_wei_alive_check": true,
         "liao_hua_alive": false,
         "zhang_yi_alive": false
       }

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "sunquan",
+    "armorMain": "#A43832",
+    "armorTrim": "#DEAA56",
+    "headColor": "#452D32",
+    "weapon": "blade",
+    "capeColor": "#452D32",
+    "accentFX": "#DEAA56",
+    "plumeColor": "#DEAA56"
+  },
+  {
+    "id": "fazheng",
+    "armorMain": "#34645B",
+    "armorTrim": "#DAD2A1",
+    "headColor": "#242B37",
+    "weapon": "fan",
+    "capeColor": "#242B37",
+    "accentFX": "#DAD2A1",
+    "headType": "scholar_hat"
+  },
+  {
+    "id": "zhugejin",
+    "armorMain": "#783942",
+    "armorTrim": "#E2BD86",
+    "headColor": "#24334B",
+    "weapon": "fan",
+    "capeColor": "#24334B",
+    "accentFX": "#E2BD86",
+    "headType": "scholar_hat"
+  },
+  {
+    "id": "sunqian",
+    "armorMain": "#426453",
+    "armorTrim": "#D7BE88",
+    "headColor": "#564432",
+    "weapon": "fan",
+    "capeColor": "#564432",
+    "accentFX": "#D7BE88",
+    "headType": "scholar_hat"
+  },
+  {
+    "id": "mifang",
+    "armorMain": "#616F42",
+    "armorTrim": "#DAC99F",
+    "headColor": "#393D32",
+    "weapon": "blade",
+    "capeColor": "#393D32",
+    "accentFX": "#DAC99F",
+    "plumeColor": "#DAC99F"
+  },
+  {
+    "id": "huangyueying",
+    "armorMain": "#C68443",
+    "armorTrim": "#FFF1AF",
+    "headColor": "#322536",
+    "weapon": "fan",
+    "capeColor": "#322536",
+    "accentFX": "#FFF1AF",
+    "headType": "scholar_hat"
+  },
+  {
+    "id": "feiyi",
+    "armorMain": "#487E76",
+    "armorTrim": "#B2DBB2",
+    "headColor": "#272534",
+    "weapon": "fan",
+    "capeColor": "#272534",
+    "accentFX": "#B2DBB2",
+    "headType": "scholar_hat"
+  },
+  {
+    "id": "dengzhi",
+    "armorMain": "#665A78",
+    "armorTrim": "#D4CCB5",
+    "headColor": "#342F45",
+    "weapon": "blade",
+    "capeColor": "#342F45",
+    "accentFX": "#D4CCB5",
+    "plumeColor": "#D4CCB5"
+  }
+]

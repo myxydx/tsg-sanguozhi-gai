@@ -430,11 +430,19 @@
     "pendingIdx": -1,
     "nextMoraleBonus": 0
   },
+  "visitedSteles": {},
+  "seenMemorials": {},
+  "officerMerits": {},
+  "errandQuests": {},
+  "trainingTownId": "",
   "mapVersion": 2,
   "playerX": 324,
   "playerY": 31,
   "prologueCompleted": true,
   "villageQuestsDone": {},
   "retiredGenerals": {},
+  "seenPovStories": {},
+  "seenAllstarDialogues": {},
+  "seenTriggerDialogues": {},
   "strategistId": "liubei"
 }

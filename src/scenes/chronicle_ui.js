@@ -19,7 +19,8 @@
     reset: function () {
       this.tab = 'chronicle';
       this.verdictIdx = 0;
-      this.dispatchIdx = 0;
+      this.recordIdx = this.manualIdx = this.filmIdx = 0;
+      this.replay=null;
       this.rosterIdx = 0;
       this.rosterTierFilter = 'ALL';
       this.rosterFactionFilter = 'ALL';
@@ -44,16 +45,17 @@
         }
         return lines;
       };
-      const pages = [], note = wrap(entry.historianNote, 29);
-      const size = note.length ? Math.floor((336 - 150 - 46 - note.length * 19) / 21) : 7;
+      const pages = [], note = wrap(entry.historianNote, 32);
+      const size = Math.max(2, note.length ? Math.floor((336 - 144 - 44 - note.length * 18) / 18) : 9);
       function paginate(title, text, hist) {
-        const lines = wrap(text, 29);
+        const lines = wrap(text || '', 33);
         while (lines.length) pages.push({ title, hist, lines: lines.splice(0, size), note: note.length ? note : null });
       }
       paginate(entry.isFieldNote ? '阵营风物志' : ['chengyuanzhi', 'dengmao'].includes(entry.id) ? '人物小传 · 故事演绎' : '生平小传', entry.bioLong, false);
       const q = TSG.ROSTER_HIST_QUOTES?.[entry.id];
       if (q?.histQuote) paginate('史料摘编 · ' + q.source, q.histQuote, true);
       else if (entry.histQuote) paginate('史料摘编 · ' + (entry.source || '三国志'), entry.histQuote, true);
+      if (!pages.length) pages.push({ title: '生平小传', hist: false, lines: ['史册略载其名。'], note: null });
       return this.pages=pages;
     },
 
@@ -67,7 +69,7 @@
       const pages=this.lifePages(entry),p=pages[this.lifePage];
       if (ren.drawFittedText) ren.drawFittedText(ctx, p.title, x + 18, y + 122, w - 184, '#e8c57b', 14, true);
       else ren.drawText(ctx, p.title, x + 18, y + 122, '#e8c57b', 14, 'left', true);
-      p.lines.forEach((line,i)=>ren.drawText(ctx,line,x+18,y+150+i*21,'#f1e8d8',14));
+      p.lines.forEach((line,i)=>ren.drawText(ctx,line,x+18,y+146+i*18,'#f1e8d8',13));
       if(p.note){
         const top=y+h-16-p.note.length*19-26;
         ctx.fillStyle='#372c1b';ctx.fillRect(x+14,top,w-28,y+h-12-top);
@@ -239,7 +241,93 @@
       TSG.Renderer.drawText(ctx, '官', sealX + 19, sealY + 19, '#E6DEC8', 13, 'center', true);
     },
 
+    // 只读原剧本。回放不走事件触发器、战斗交接或当前年代的角色生死过滤。
+    films(state){
+      const ss=state.storyState||{}, done=new Set(ss.completedEvents||[]), rows=[];
+      if (TSG.Save?.endingVolumes?.()===3) {
+        const volumes=TSG.StoryFlow.applyCrossRunEndingRecord(null,{end_hist_done:true,end_if_done:true});
+        const meta=TSG.StoryFlow.getNextEligibleEvents(volumes,TSG.ACT4_EVENTS).find(e=>e.basis==='meta');
+        if(meta)done.add(meta.id);
+      }
+      const seen=new Set();
+      for(const {data} of TSG.StoryFlow.getAllActs()){
+        for(const event of data.events){
+          if(!done.has(event.id))continue;
+          if(event.id==='A1_E02_REC_GUAN_ZHANG' && ss.flags?.played_cutscene_EV_02)continue;
+          const lines=TSG.Game.storyIllustratedLines(event,event.dialogue);
+          if(lines.length)rows.push({title:event.title,lines});
+          for(const line of lines)if(line.storyBg)seen.add(line.storyBg);
+        }
+      }
+      for(const scene of TSG.CutscenePlayer.getScenes()){
+        if(!ss.flags?.['played_cutscene_'+scene.id])continue;
+        const lines=TSG.Game.storyIllustratedLines(scene,scene.beats);
+        if(lines.length)rows.push({title:scene.title||'往事',lines});
+        for(const line of lines)if(line.storyBg)seen.add(line.storyBg);
+      }
+      for(const n of TSG.SUB_BOSSES||[]){
+        if(!n.oneTimeFlag||!ss.flags?.[n.oneTimeFlag])continue;
+        for(const beat of [n.prelude,n.midBattleCue,n.postBattleBeats]){
+          const key=TSG.EventStage?.campaignArt?.(n,beat);
+          const art=key&&TSG.CutsceneIllust.getForEvent(key);
+          if(!art||!beat.lines?.length)continue;
+          const lines=beat.lines.map(([speaker,text])=>({speaker,text,storyBg:art.id}));
+          rows.push({title:n.name+' · '+art.title,lines});
+          seen.add(art.id);
+        }
+      }
+      for(const entry of state.chronicle?.entries||[]){
+        const art=TSG.CutsceneIllust.getForEvent(entry.townId);
+        if(!art||seen.has(art.id))continue;
+        seen.add(art.id);
+        rows.push({title:art.title,lines:[{speaker:'史官',text:entry.honestText||entry.text||entry.title||art.title,storyBg:art.id}]});
+      }
+      return rows;
+    },
+    startFilm(row){
+      if(row)this.replay={lines:row.lines,index:0,count:0,time:0,shot:0,title:row.title};
+    },
+    updateFilm(dt){
+      const r=this.replay;
+      if(!r)return;
+      r.time+=dt;r.shot+=dt;
+      r.count=TSG.readLetters(r.count,dt,r.lines[r.index].text);
+    },
+    stepFilm(action){
+      const r=this.replay;
+      if(!r)return;
+      if(action==='cancel'||action==='chronicle'){this.replay=null;return;}
+      const line=r.lines[r.index];
+      if(action==='confirm'&&r.count<line.text.length){r.count=line.text.length;return;}
+      if(!['confirm','left','right'].includes(action))return;
+      r.index=Math.max(0,r.index+(action==='left'?-1:1));
+      if(r.index>=r.lines.length){this.replay=null;return;}
+      if(line.storyBg!==r.lines[r.index].storyBg)r.shot=0;
+      r.time=r.count=0;
+    },
+    drawFilm(ctx,W,H,ren){
+      const r=this.replay,line=r.lines[r.index];
+      ctx.save();
+      ctx.fillStyle='#241c17';ctx.fillRect(0,0,W,H);
+      if(line.storyBg)TSG.Staging.draw(ctx,ren,W,H,line.storyBg,r.shot);
+      const gen=TSG.Assets?.resolveSpeaker?.(line.portraitId||line.speaker);
+      ren.dialogueFrame(ctx,20,H-164,W-40,144,line.speaker,gen?108:0);
+      if(gen)TSG.Staging.portrait(ctx,ren,gen,38,H-142,98,line.text,r.time);
+      const x=gen?158:46;
+      ren.drawWrappedText(ctx,line.text.slice(0,r.count),x,H-128,W-x-44,25,'#fff2d6',17);
+      ctx.fillStyle='#16100de6';ctx.fillRect(20,H-210,W-40,42);
+      ren.drawText(ctx,r.title+'   '+(r.index+1)+' / '+r.lines.length,40,H-199,'#efce8b',16,'left',true);
+      TSG.UIHitbox?.register('film_read',0,0,W,H,()=>this.stepFilm('confirm'));
+      ['上句','下句','收卷'].forEach((label,i)=>{
+        const x=W-300+92*i;
+        ren.drawText(ctx,label,x+44,H-199,'#ffe8b9',16,'center',true);
+        TSG.UIHitbox?.register('film_'+i,x,H-212,88,46,()=>this.stepFilm(['left','right','cancel'][i]));
+      });
+      ctx.restore();
+    },
+
     render: function (ctx, W, H, ren, state) {
+      if(this.replay)return this.drawFilm(ctx,W,H,ren);
       if (!TSG.Chronicle || !state) return;
       var ch = TSG.Chronicle.ensure(state);
       var ep = TSG.Chronicle.getEpithet(state);
@@ -257,7 +345,7 @@
         TSG.UIHitbox.register('chronicle_panel', bx, by, bw, bh, function () {});
         if (TSG.UIHitbox.setWheel) {
           TSG.UIHitbox.setWheel(function (dy) {
-            if (self.tab === 'roster' || self.tab === 'dispatches' || self.tab === 'achievements' || self.tab === 'sideStories') {
+            if (self.tab === 'manual' || self.tab === 'roster' || self.tab === 'chronicle' || self.tab === 'achievements' || self.tab === 'sideStories') {
               self.handleKey(dy > 0 ? 'down' : 'up', state);
             }
           });
@@ -265,56 +353,15 @@
       }
 
       this.drawBambooSkin(ctx, bx, by, bw, bh);
-      ren.drawText(ctx, '季 汉 本 纪 · 史 官 竹 简', W / 2, by + 16, '#C8A252', 23, 'center', true);
+      ren.drawText(ctx, '季 漢 史 錄', W / 2, by + 16, '#C8A252', 23, 'center', true);
       var dispatches = this.getDispatchesList(state);
       var rosterEntries = this.getFilteredRosterEntries(state);
       var rosterCatalogTotal = (TSG.RosterCatalog && TSG.RosterCatalog.getStats)
         ? TSG.RosterCatalog.getStats().total
         : rosterEntries.length;
       var rosterCounts = (TSG.Roster && TSG.Roster.getCounts) ? TSG.Roster.getCounts(state) : { seen: rosterEntries.length, total: rosterCatalogTotal };
-      ren.drawText(ctx, '密信 ' + dispatches.length + '  |  将录 ' + rosterCounts.seen + '/' + rosterCounts.total, W / 2, by + 48, '#E6DEC8', 13, 'center', false);
-      // #16 · [兵法要略] 四卡片图文微百科入口（不改动顶部页签结构）
-      var manBtnX = bx + bw - 108, manBtnY = by + 40, manBtnW = 86, manBtnH = 24;
-      ctx.fillStyle = this.activeManual ? '#79291c' : '#16120e';
-      ctx.fillRect(manBtnX, manBtnY, manBtnW, manBtnH);
-      ctx.strokeStyle = this.activeManual ? '#FFD85A' : '#8C6D32';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(manBtnX + 0.5, manBtnY + 0.5, manBtnW - 1, manBtnH - 1);
-      ren.drawText(ctx, this.activeManual ? '关闭要略' : '兵法要略', manBtnX + manBtnW / 2, manBtnY + 5, this.activeManual ? '#FFD85A' : '#E6DEC8', 11, 'center', true);
-      if (TSG.UIHitbox) {
-        TSG.UIHitbox.register('chronicle_manual_btn', manBtnX, manBtnY, manBtnW, manBtnH, function () {
-          self.activeManual = !self.activeManual;
-        });
-      }
-      if (this.activeManual) {
-        var mCards = [
-          { t: '一、兵种克制三角', lines: ['步兵克弓兵 · 弓兵克骑兵 · 骑兵克步兵', '克制命中伤害 ×1.20，被克 ×0.85；水师江河作战有额外地利。'] },
-          { t: '二、五人阵法与站位', lines: ['满 5 人方可结阵，按队伍等级依次开放鹤翼/鱼鳞/锋矢/八卦。', '1 号位为大将；八卦阵为诸葛亮任军师专属。'] },
-          { t: '三、天时地利与破甲', lines: ['顺风增火计、暴雨增水计、山地增落石、大雾降双方物理命中。', '破甲矢与破甲技可削减目标防御，持续回合取较长值。'] },
-          { t: '四、哀兵骄兵与残兵', lines: ['连胜积骄（满 90 触发骄兵易受暴击），战败转哀兵得反攻加成。', '兵力过低时攻势显著衰减，及时休整或使用替身/军粮稳阵。'] },
-        ];
-        ctx.fillStyle = 'rgba(11, 14, 20, 0.94)';
-        ctx.fillRect(bx + 20, by + 72, bw - 40, bh - 112);
-        ctx.strokeStyle = '#C8A252';
-        ctx.strokeRect(bx + 20.5, by + 72.5, bw - 41, bh - 113);
-        var cwM = Math.floor((bw - 84) / 2), chM = 160;
-        for (var mci = 0; mci < mCards.length; mci++) {
-          var colM = mci % 2, rowM = Math.floor(mci / 2);
-          var mcx = bx + 34 + colM * (cwM + 16), mcy = by + 90 + rowM * (chM + 16);
-          ctx.fillStyle = 'rgba(26, 22, 18, 0.92)';
-          ctx.fillRect(mcx, mcy, cwM, chM);
-          ctx.strokeStyle = '#8C6D32';
-          ctx.strokeRect(mcx + 0.5, mcy + 0.5, cwM - 1, chM - 1);
-          ren.drawText(ctx, mCards[mci].t, mcx + 14, mcy + 14, '#D8B36A', 14, 'left', true);
-          ren.drawText(ctx, mCards[mci].lines[0], mcx + 14, mcy + 52, '#E6DEC8', 12, 'left', false, cwM - 28);
-          ren.drawText(ctx, mCards[mci].lines[1], mcx + 14, mcy + 86, '#B8B09A', 12, 'left', false, cwM - 28);
-        }
-        ren.drawText(ctx, '点击右上角 [关闭要略] 返回史册', W / 2, by + bh - 30, '#B8B09A', 12, 'center');
-        return;
-      }
-
-      // 顶部页签：[本纪] / [密信] / [将录] / [外传] / [战功]（1226-Debug Item 20：已移除「史传」）
-      if (this.tab === 'story') this.tab = 'chronicle';
+      ren.drawText(ctx,'汉  ·  '+(TSG.OfficerAge?.getYear(state)||184)+' 年     第 '+((state.chapterIdx||0)+1)+' 卷',W/2,by+47,'#ddc797',13,'center');
+      if (this.tab === 'story' || this.tab === 'dispatches') this.tab = 'chronicle';
       var achsAll = TSG.ALL_HONOURS || [];
       var achUlkMap = (state && state.unlockedAchievements) || {};
       var achUnlockedCnt = achsAll.filter(function (a) { return a && achUlkMap[a.id]; }).length;
@@ -323,13 +370,14 @@
       var sideUnlockedCount = povUnlocked.length + starUnlocked.length;
       var sideTotalCount = ((TSG.POV_STORIES && TSG.POV_STORIES.length) || 0) + ((TSG.ALLSTAR_DIALOGUES && TSG.ALLSTAR_DIALOGUES.length) || 0);
       var tabs = [
-        { id: 'chronicle', label: '［本纪］实录' },
-        { id: 'dispatches', label: '［密信］(' + dispatches.length + ')' },
+        { id: 'chronicle', label: '本纪 · 密信' },
         { id: 'roster', label: '［将录］' + rosterCounts.seen + '/' + rosterCounts.total },
         { id: 'achievements', label: '［战功］' + achUnlockedCnt + '/' + achsAll.length },
+        { id: 'manual', label: '兵法要略' },
         { id: 'sideStories', label: '［外传］' + sideUnlockedCount + '/' + sideTotalCount },
+        ...(TSG.CutscenePlayer&&TSG.CutsceneIllust?[{ id: 'films', label: '往事回放' }]:[]),
       ];
-      var tw = 148, tGap = 8;
+      var tw = 122, tGap = 8;
       var tStartX = Math.floor(W / 2 - (tw * tabs.length + tGap * (tabs.length - 1)) / 2);
       for (var ti = 0; ti < tabs.length; ti++) {
         var tx = tStartX + ti * (tw + tGap), ty = by + 72, th = 26;
@@ -357,183 +405,67 @@
         }
       }
 
-      if (this.tab === 'chronicle') {
-        var list = ch.entries || [];
-        var notes = TSG.HIST_NOTES || {};
-        var epiCount = (state && state.storyState && Array.isArray(state.storyState.epitaph_gallery)) ? state.storyState.epitaph_gallery.length : 0;
-        var routeLbl = (state && state.campaignRoute === 'fantasy') ? '［幻想线］' : '［正史线］';
-        var ifM = (state && state.storyState && state.storyState.if_metrics) || {};
-        var ifHintTxt = routeLbl + ' 挽歌 ' + epiCount + ' 卷';
-        var courtV = typeof ifM.court_stability === 'number' ? ifM.court_stability : 0;
-        var hhV = typeof ifM.huanghao_influence === 'number' ? ifM.huanghao_influence : 0;
-        var supV = typeof ifM.supply_reserve_ratio === 'number' ? Math.round(ifM.supply_reserve_ratio * 100) : 0;
-        var civV = typeof ifM.civilian_protection === 'number' ? ifM.civilian_protection : 0;
-        ifHintTxt += '  |  朝局:' + courtV + ' 黄皓:' + hhV + ' 粮储:' + supV + '% 护民:' + civV;
-        ren.drawText(ctx, ifHintTxt, bx + 28, by + 28, '#B8B09A', 11, 'left', false);
-        var eraNow = (typeof TSG.getChapterEraSummary === 'function') ? TSG.getChapterEraSummary(state.chapterIdx || 0) : null;
-        var eraOffsetY = 0;
-        if (eraNow) {
-          ctx.fillStyle = 'rgba(200, 162, 82, 0.10)';
-          ctx.fillRect(bx + 26, by + 106, bw - 52, 34);
-          ctx.strokeStyle = 'rgba(140, 109, 50, 0.45)';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(bx + 26.5, by + 106.5, bw - 53, 33);
-          var eraCh = state.chapterIdx || 0;
-          var eraRoles = '';
-          if (typeof TSG.getEraTitle === 'function') {
-            var lbT = TSG.getEraTitle('liubei', eraCh);
-            var zgT = TSG.getEraTitle('zhugeliang', eraCh);
-            var ccT = TSG.getEraTitle('caocao', eraCh);
-            var roleParts = [];
-            if (eraCh <= 6 && lbT) roleParts.push('刘备·' + lbT);
-            else if (zgT) roleParts.push('诸葛亮·' + zgT);
-            if (eraCh <= 6 && ccT) roleParts.push('曹操·' + ccT);
-            else {
-              var smT = TSG.getEraTitle('simayi', eraCh);
-              if (smT) roleParts.push('司马懿·' + smT);
-            }
-            if (roleParts.length) eraRoles = '  [' + roleParts.join(' / ') + ']';
-          }
-          ren.drawText(ctx, '【当前史期】' + eraNow.eraSpan + ' · ' + eraNow.keyEvent + eraRoles, bx + 38, by + 116, '#C8A252', 12, 'left', false);
-          eraOffsetY = 36;
+      if(this.tab==='films'){
+        const rows=this.films(state);
+        const idx=this.filmIdx=Math.min(this.filmIdx||0,Math.max(0,rows.length-1));
+        if(!rows.length)ren.drawText(ctx,'完成剧情后，可在此重温往事。',W/2,308,'#e6cf99',19,'center');
+        const first=Math.max(0,Math.min(idx-3,rows.length-7));
+        for(let i=first;i<Math.min(first+7,rows.length);i++){
+          const y=by+122+(i-first)*49;
+          ctx.fillStyle=i===idx?'#82321e':'#211c16';ctx.fillRect(bx+28,y,bw-56,44);
+          ren.drawFittedText(ctx,rows[i].title,bx+46,y+12,bw-256,'#f3d9a1',17,true);
+          ren.drawText(ctx,rows[i].lines.length+' 句   ·   重温  »',bx+bw-52,y+13,'#e9d7b4',15,'right');
+          TSG.UIHitbox?.register('film_row_'+i,bx+28,y,bw-56,44,()=>{this.filmIdx=i;this.startFilm(rows[i]);});
         }
-        if (list.length === 0) {
-          ren.drawText(ctx, '竹简未落墨——攻克重镇后，史官将执笔呈简候裁。', W / 2, by + 240 + Math.floor(eraOffsetY * 0.5), '#B8B09A', 15, 'center');
-        } else {
-          var recent = list.slice(-4);
-          var ey = by + 114 + eraOffsetY;
-          for (var i = recent.length - 1; i >= 0; i--) {
-            var e = recent[i];
-            var realIdx = list.length - recent.length + i;
-            var isPend = (ch.pendingIdx === realIdx);
-            var cardH = eraOffsetY > 0 ? 64 : 74;
-            ctx.fillStyle = isPend ? 'rgba(200, 162, 82, 0.14)' : 'rgba(230, 222, 200, 0.05)';
-            ctx.fillRect(bx + 26, ey, bw - 52, cardH);
-            var badge = isPend ? '［待批］' : (e.verdict === 'spin' ? '［润色］' : '［直书］');
-            var badgeCol = isPend ? '#C8A252' : (e.verdict === 'spin' ? '#B83B2A' : '#5A8F7B');
-            ren.drawText(ctx, badge + ' ' + e.title, bx + 38, ey + 6, badgeCol, 13, 'left', true);
-
-            // [史注] 角标按钮
-            var noteObj = (e.townId && notes[e.townId]) ? notes[e.townId] : null;
-            if (noteObj) {
-              var nbx = bx + bw - 102, nby = ey + 5, nbw = 64, nbh = 20;
-              ctx.fillStyle = 'rgba(200, 162, 82, 0.2)';
-              ctx.fillRect(nbx, nby, nbw, nbh);
-              ctx.strokeStyle = '#C8A252';
-              ctx.lineWidth = 1;
-              ctx.strokeRect(nbx + 0.5, nby + 0.5, nbw - 1, nbh - 1);
-              ren.drawText(ctx, '[史注]', nbx + nbw / 2, nby + 3, '#C8A252', 12, 'center', true);
-              if (TSG.UIHitbox) {
-                (function (nRef) {
-                  TSG.UIHitbox.register('chronicle_note_' + nRef.id, nbx, nby, nbw, nbh, function () {
-                    self.activeNote = nRef;
-                  });
-                })(noteObj);
-              }
-            }
-
-            var bodyText = e.verdict === 'spin' ? e.spinText : e.honestText;
-            ren.drawWrappedText(ctx, bodyText, bx + 38, ey + 26, bw - 82, 16, '#E6DEC8', 12, false);
-            if (e.verdict === 'spin' && e.barbText && cardH >= 60) {
-              ren.drawText(ctx, e.barbText, bx + 38, ey + 48, '#C8A252', 11, 'left', false);
-            }
-            ey += (eraOffsetY > 0 ? 70 : 81);
-          }
+        ren.drawText(ctx,'↑ ↓ 选篇    确认重温    ← → 切卷',W/2,by+bh-48,'#ead8ab',15,'center');
+        for(const [x,label,action] of [[bx+44,'上一则','up'],[bx+bw-150,'下一则','down']]){
+          ren.drawText(ctx,label,x+54,by+bh-48,'#f3d9a1',16,'center',true);
+          TSG.UIHitbox?.register('film_'+action,x,by+bh-64,108,48,()=>this.handleKey(action,state));
         }
-
-        // 支线解锁的额外 [史注] 入口条
-        var branchNotes = ((state.completedBranches) || []).map(function (bid) { return notes[bid]; }).filter(Boolean);
-        if (branchNotes.length > 0) {
-          var bny = by + bh - 118;
-          ren.drawText(ctx, '支线史注：', bx + 32, bny + 3, '#8C6D32', 12, 'left', true);
-          var bnX = bx + 102;
-          branchNotes.slice(0, 4).forEach(function (bn) {
-            var lbl = '[' + bn.title.slice(0, 6) + ']';
-            var wBtn = 104;
-            ctx.fillStyle = 'rgba(90, 143, 123, 0.16)';
-            ctx.fillRect(bnX, bny, wBtn, 22);
-            ctx.strokeStyle = '#5A8F7B';
-            ctx.strokeRect(bnX + 0.5, bny + 0.5, wBtn - 1, 21);
-            ren.drawText(ctx, lbl, bnX + wBtn / 2, bny + 4, '#E6DEC8', 12, 'center', false);
-            if (TSG.UIHitbox) {
-              TSG.UIHitbox.register('chronicle_bnote_' + bn.id, bnX, bny, wBtn, 22, function () {
-                self.activeNote = bn;
-              });
-            }
-            bnX += wBtn + 8;
-          });
+      }else if(this.tab==='chronicle' || this.tab==='manual'){
+        const manual=this.tab==='manual';
+        const rows=manual ? [
+          ['行军','兵种相克','步兵克弓兵，弓兵克骑兵，骑兵克步兵。先看敌阵的兵种标记，再选择目标。'],
+          ['军令','整队与布阵','首位领军。满五人可在战斗中变阵，消耗策力。新阵型随队伍等级开放。'],
+          ['阵书','阵型解锁',TSG.FORMATION_ORDER.map(id=>TSG.FORMATIONS[id]).filter(Boolean).map(f=>f.name+' · '+(f.lakeBook?'湖中兵书':f.unlockLv+'级')+(f.requireStrategist?'（指定军师）':'')).join('　')],
+          ['谋略','天时地利','雨天宜水攻，山地宜落石。先破甲再集火，兵力不足时先稳住阵脚。'],
+          ['军需','山洞探查','每洞五箱。二层截断粮道，三层削弱守将。击败洞内守军，与此洞相连的据点守军初始兵力减少四分之一。'],
+          ['士气','连战与休整','连胜会积累骄气。败后重整旗鼓可以利用哀兵之势反攻。']
+        ] : (ch.entries||[]).slice().reverse().map(e=>[e.year||'军记',e.title||e.townName||'行军记',e.honestText||e.text||e.desc||'',e.townId])
+          .concat(dispatches.map(d=>['密信',d.title,d.text]));
+        const key=manual?'manualIdx':'recordIdx';
+        const idx=this[key]=Math.min(this[key]||0,Math.max(0,rows.length-1));
+        const first=Math.max(0,Math.min(idx-4,rows.length-9)), x=bx+28,y=by+118;
+        const left=252,px=x+left,pw=bw-left-56;
+        ctx.fillStyle='#ece0bd';ctx.fillRect(px,y,pw,358);
+        ctx.strokeStyle='#93653b';ctx.strokeRect(px+6.5,y+6.5,pw-13,345);
+        for(let i=0;i<9&&first+i<rows.length;i++){
+          const j=i+first,ry=y+i*40,r=rows[j];
+          ctx.fillStyle=j===idx?'#862f20':'#201b15';ctx.fillRect(x,ry,left-10,37);
+          ren.drawText(ctx,r[0],x+9,ry+11,'#dbb574',13,'left',true,62);
+          ren.drawFittedText(ctx,r[1],x+76,ry+10,left-98,j===idx?'#fff0c8':'#e3d5af',14,true);
+          TSG.UIHitbox?.register('annal_'+j,x,ry,left-10,37,()=>{self[key]=j;});
         }
-
-        if (ch.pendingIdx >= 0) {
-          var vby = by + bh - 76;
-          var vbw = Math.floor((bw - 96) / 2);
-          var vOpts = [
-            { label: '得失都记下，不必替我遮掩。', sub: '直书得失' },
-            { label: '先把捷报传给将士们。', sub: '润色捷报' },
-          ];
-          for (var vi = 0; vi < 2; vi++) {
-            var vbx = bx + 38 + vi * (vbw + 20);
-            var sel = vi === this.verdictIdx;
-            ctx.fillStyle = sel ? 'rgba(200, 162, 82, 0.24)' : 'rgba(14, 13, 12, 0.9)';
-            ctx.fillRect(vbx, vby, vbw, 44);
-            ctx.strokeStyle = sel ? '#C8A252' : '#8C6D32';
-            ctx.lineWidth = sel ? 2 : 1;
-            ctx.strokeRect(vbx + 0.5, vby + 0.5, vbw - 1, 43);
-            ren.drawText(ctx, (sel ? '▶ ' : '') + vOpts[vi].label, vbx + vbw / 2, vby + 8, sel ? '#C8A252' : '#E6DEC8', 13, 'center', sel);
-            ren.drawText(ctx, vOpts[vi].sub, vbx + vbw / 2, vby + 26, '#B8B09A', 12, 'center', false);
-            if (TSG.UIHitbox) {
-              (function (idxV) {
-                TSG.UIHitbox.register('chronicle_verdict_' + idxV, vbx, vby, vbw, 44, function () {
-                  var res = TSG.Chronicle.applyVerdict(state, idxV === 0 ? 'honest' : 'spin');
-                  if (TSG.Game && TSG.Game.toast) TSG.Game.toast(res.msg);
-                  if (TSG.Audio) TSG.Audio.playSFX('ui_seal');
-                  if (TSG.Save) TSG.Save.save('auto', state);
-                }, function () {
-                  self.verdictIdx = idxV;
-                });
-              })(vi);
-            }
-          }
-          ren.drawText(ctx, '←/→ 选择   Enter / 点击 落笔   H / Esc 收卷', W / 2, by + bh - 24, '#B8B09A', 12, 'center');
-        } else {
-          ren.drawText(ctx, '←/→ 切换页签   点击 [史注] 查正史   H / Esc 收卷', W / 2, by + bh - 34, '#B8B09A', 12, 'center');
+        const r=rows[idx]||['卷首','笔墨初开','随军前行，攻城战报与所得密信将依次收入此卷。'];
+        ren.drawText(ctx,r[0],px+29,y+29,'#963821',15,'left',true);
+        ren.drawFittedText(ctx,r[1],px+28,y+62,pw-56,'#372717',22,true);
+        ctx.fillStyle='#ad8750';ctx.fillRect(px+28,y+102,pw-56,1);
+        const usedBodyLines = ren.drawWrappedText(ctx,r[2],px+28,y+124,pw-56,24,'#362719',15);
+        const histComment = (!manual && r[3] && typeof TSG.getHistorianCommentForTown === 'function')
+          ? TSG.getHistorianCommentForTown(r[3], state) : null;
+        if (histComment) {
+          const hcY = Math.min(y + 258, y + 124 + Math.max(1, usedBodyLines) * 24 + 14);
+          ctx.fillStyle = 'rgba(140, 109, 50, 0.14)';
+          ctx.fillRect(px + 24, hcY - 6, pw - 48, Math.max(44, y + 300 - hcY));
+          ren.drawText(ctx, '史官评 · '+histComment.title, px + 30, hcY, '#8b2f1d', 13, 'left', true);
+          ren.drawWrappedText(ctx, histComment.comment, px + 30, hcY + 19, pw - 60, 19, '#4a3520', 13);
         }
-      } else if (this.tab === 'dispatches') {
-        // [密信] 页签
-        if (dispatches.length === 0) {
-          ren.drawText(ctx, '尚未缴获敌军密信——攻克重镇或完成支线后收入竹简。', W / 2, by + 250, '#B8B09A', 15, 'center');
-        } else {
-          if (this.dispatchIdx >= dispatches.length) this.dispatchIdx = 0;
-          var listW = 248;
-          var dispWin = 9;
-          var dispStart = Math.max(0, Math.min(Math.max(0, dispatches.length - dispWin), this.dispatchIdx - 4));
-          for (var di = dispStart; di < Math.min(dispatches.length, dispStart + dispWin); di++) {
-            var dp = dispatches[di];
-            var dy = by + 118 + (di - dispStart) * 36;
-            var dSel = di === this.dispatchIdx;
-            ctx.fillStyle = dSel ? 'rgba(200, 162, 82, 0.22)' : 'rgba(230, 222, 200, 0.04)';
-            ctx.fillRect(bx + 24, dy, listW, 30);
-            ctx.strokeStyle = dSel ? '#C8A252' : 'rgba(140, 109, 50, 0.35)';
-            ctx.strokeRect(bx + 24.5, dy + 0.5, listW - 1, 29);
-            ren.drawText(ctx, (dSel ? '▶ ' : '') + dp.title.slice(0, 14), bx + 32, dy + 8, dSel ? '#C8A252' : '#E6DEC8', 12, 'left', dSel);
-            if (TSG.UIHitbox) {
-              (function (dIdx) {
-                TSG.UIHitbox.register('chronicle_disp_' + dIdx, bx + 24, dy, listW, 30, function () {
-                  self.dispatchIdx = dIdx;
-                });
-              })(di);
-            }
-          }
-          var curD = dispatches[this.dispatchIdx];
-          var rx = bx + 286, ry = by + 118, rw = bw - 310, rh = bh - 220;
-          ctx.fillStyle = 'rgba(14, 13, 12, 0.85)';
-          ctx.fillRect(rx, ry, rw, rh);
-          ctx.strokeStyle = '#8C6D32';
-          ctx.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1);
-          ren.drawText(ctx, curD.title, rx + 18, ry + 16, '#C8A252', 15, 'left', true);
-          ren.drawWrappedText(ctx, curD.text, rx + 18, ry + 52, rw - 36, 26, '#E6DEC8', 14, false);
+        const note=TSG.HIST_NOTES?.[r[3]];
+        if(note){
+          ren.drawText(ctx,'阅史注',px+pw-68,y+318,'#94391d',15,'center',true);
+          TSG.UIHitbox?.register('annal_note',px+pw-118,y+300,106,44,()=>{self.activeNote=note;});
         }
-        ren.drawText(ctx, '↑/↓ 选信   ←/→ 切页签   H / Esc 收卷', W / 2, by + bh - 34, '#B8B09A', 12, 'center');
+        ren.drawText(ctx,'← → 换卷     ↑ ↓ 选篇     '+(rows.length?idx+1:0)+' / '+rows.length+'     H 收卷',W/2,by+bh-42,'#e1c999',14,'center');
       } else if (this.tab === 'roster') {
         // TASK-26.2 · [将录] 仅按国别/势力筛选（移除 UI 上 L1-L4 层级标签，底层 roleTier 保留兼容旧测试）
         var facPills = [
@@ -613,9 +545,10 @@
             ctx.strokeStyle = rSel ? '#C8A252' : 'rgba(140, 109, 50, 0.35)';
             ctx.strokeRect(bx + 24.5, ryRow + 0.5, rListW - 1, 28);
             ren.drawText(ctx, facGlyph, bx + 30, ryRow + 7, facMeta.color || '#C8A252', 11, 'left', true);
-            var rowLabel = (rSel ? '▶ ' : '') + '[' + facMeta.name + '] ' + re.name + (inPartyNow ? '·阵' : '');
-            ren.drawText(ctx, rowLabel, bx + 44, ryRow + 7, rSel ? '#C8A252' : (inPartyNow ? '#9ae6b4' : '#E6DEC8'), 12, 'left', rSel);
-            if (rBadge) {
+            const zi=(re.courtesy||'').match(/^字([^ ·，]+)/)?.[1];
+            var rowLabel=(rSel?'▶ ':'')+re.name+(zi?'·'+zi:'');
+            ren.drawText(ctx, rowLabel, bx + 44, ryRow + 7, rSel ? '#C8A252' : (inPartyNow ? '#9ae6b4' : '#E6DEC8'), 12, 'left', rSel,rListW-68);
+            if (rBadge && rBadge.key!=='recruited') {
               ren.drawText(ctx, rBadge.label, bx + 24 + rListW - 8, ryRow + 8, rBadge.color, 10, 'right', false);
             }
             if (TSG.UIHitbox) {
@@ -633,19 +566,25 @@
           ctx.fillStyle = 'rgba(14, 13, 12, 0.85)';
           ctx.fillRect(rdx, rdy, rdw, rdh);
           ctx.strokeStyle = '#8C6D32';
-          ctx.strokeRect(rdx + 0.5, rdy + 0.5, rdw - 1, rdh - 1);
+          ren.drawGoldFrame?.(ctx,rdx,rdy,rdw,rdh);
           var curFac = (TSG.FACTION_META && TSG.FACTION_META[curR.faction]) || { name: '群雄', color: '#8f9db5' };
           var hasHdReady = !!(TSG.Assets && ((TSG.Assets.MANIFEST && TSG.Assets.MANIFEST.portraits && TSG.Assets.MANIFEST.portraits[curR.id]) || (TSG.Assets.getPortrait && TSG.Assets.getPortrait(curR.id))));
           var pTypeTag = hasHdReady ? '专属肖像' : (isCurL1 ? '像素头像' : ('原型·' + (archLabelMap[curR.archetype] || '群像')));
           if (ren.drawPortrait) ren.drawPortrait(ctx, rdx + 18, rdy + 18, 80, curR, { breathAmp: 0 });
           var curEraT = (typeof TSG.getEraTitle === 'function') ? TSG.getEraTitle(curR.id, state ? (state.chapterIdx || 0) : 0) : '';
-          var nameDisplay = (curEraT && curEraT !== curR.name) ? (curR.name + ' · ' + curEraT) : curR.name;
-          ren.drawText(ctx, nameDisplay, rdx + 114, rdy + 18, '#C8A252', 20, 'left', true);
-          var statusTagStr = curBadge ? ('［' + curBadge.label + '］ · ') : '';
+          const ziName=(curR.courtesy||'').match(/^字([^ ·，]+)/)?.[1];
+          var nameDisplay=curR.name+(ziName?'·'+ziName:'');
+          if (ren.drawFittedText) {
+            ren.drawFittedText(ctx, nameDisplay, rdx + 114, rdy + 18, Math.max(140, rdw - 296), '#C8A252', 19, true);
+          } else {
+            ren.drawText(ctx, nameDisplay, rdx + 114, rdy + 18, '#C8A252', 19, 'left', true);
+          }
+          var statusTagStr = curBadge && curBadge.key!=='recruited' ? ('［' + curBadge.label + '］ · ') : '';
           var lifeInfo = (TSG.OfficerAge && TSG.OfficerAge.getLifeStatus) ? TSG.OfficerAge.getLifeStatus(curR.id, state) : null;
           var ageTagStr = lifeInfo ? (' · ' + lifeInfo.label) : '';
-          ren.drawText(ctx, statusTagStr + curFac.name + ageTagStr + ' · ' + pTypeTag, rdx + rdw - 18, rdy + 22, (lifeInfo && lifeInfo.status === 'retired') ? '#A89F8D' : (curBadge ? curBadge.color : (isCurL1 ? '#5A8F7B' : '#A89F8D')), 11, 'right', false);
-          if (curR.courtesy) ren.drawText(ctx, curR.courtesy, rdx + 114, rdy + 48, '#E6DEC8', 12, 'left', false);
+          var rightTagTxt = statusTagStr + curFac.name + ageTagStr + ' · ' + pTypeTag;
+          ren.drawText(ctx, rightTagTxt, rdx + rdw - 18, rdy + 22, (lifeInfo && lifeInfo.status === 'retired') ? '#A89F8D' : (curBadge ? curBadge.color : (isCurL1 ? '#5A8F7B' : '#A89F8D')), 11, 'right', false, 168);
+          if (curR.courtesy) ren.drawText(ctx, curEraT&&curEraT!==curR.name?curEraT:curR.courtesy.replace(/^字[^ ·，]+[ ·]*/,''), rdx + 114, rdy + 48, '#E6DEC8', 12, 'left', false);
           if (isCurL1) {
             var ttMeta = (TSG.TROOP_TYPES && TSG.TROOP_TYPES[curR.troopType]) || { name: '步兵' };
             var wtMeta = (TSG.WEAPON_TYPES && TSG.WEAPON_TYPES[curR.weaponType]) || { name: '兵器' };
@@ -709,7 +648,7 @@
           }
           }
         }
-        ren.drawText(ctx, '↑↓ 浏览　确认翻页　点击层级/势力筛选   ←/→ 切页签   H / Esc 收卷   已收录 ' + rosterCounts.seen + '/' + rosterCatalogTotal, W / 2, by + bh - 34, '#B8B09A', 12, 'center');
+        ren.drawText(ctx, '↑↓ 浏览　确认翻页　点击势力筛选   ←/→ 切页签   H / Esc 收卷   已收录 ' + rosterCounts.seen + '/' + rosterCatalogTotal, W / 2, by + bh - 34, '#B8B09A', 12, 'center');
       } else if (this.tab === 'sideStories') {
         var allSideItems = povUnlocked.map(function (p) {
           return { kind: 'POV', cat: 'pov', id: p.id, title: '[' + p.code + '] ' + p.title, subtitle: p.year || '', beats: p.beats || [] };
@@ -784,19 +723,15 @@
           for (var bi = 0; bi < curSide.beats.length && lineY < ry + rh - 24; bi++) {
             var bt = curSide.beats[bi];
             var spTxt = '【' + bt.speaker + '】' + bt.text;
-            var chunks = spTxt.match(/.{1,30}/gu) || [spTxt];
-            for (var cj = 0; cj < chunks.length && lineY < ry + rh - 18; cj++) {
-              ren.drawText(ctx, chunks[cj], rx + 16, lineY, cj === 0 ? '#E6DEC8' : '#C8C0AE', 12, 'left', false);
-              lineY += 18;
-            }
-            lineY += 4;
+            var usedLines = ren.drawWrappedText ? ren.drawWrappedText(ctx, spTxt, rx + 16, lineY, rw - 32, 18, '#E6DEC8', 12, false) : 1;
+            lineY += Math.max(1, usedLines) * 18 + 6;
           }
         }
         ren.drawText(ctx, '↑/↓ 切换篇目   PgUp/PgDn·滚轮快翻   ←/→ 切页签   已收录 ' + sideUnlockedCount + '/' + sideTotalCount + '   H / Esc 收卷', W / 2, by + bh - 34, '#B8B09A', 12, 'center');
       } else if (this.tab === 'achievements') {
         var achStats = (state && state.stats) || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0 };
         var achUlk = (state && state.unlockedAchievements) || {};
-        var achsAllList = (TSG.ACHIEVEMENTS && TSG.ACHIEVEMENTS.length >= 30) ? TSG.ACHIEVEMENTS : (TSG.ALL_HONOURS || TSG.ACHIEVEMENTS || []);
+        var achsAllList = TSG.ALL_HONOURS || TSG.ACHIEVEMENTS || [];
         var achTotalUnlocked = achsAllList.filter(function (a) { return !!achUlk[a.id]; }).length;
         var activeCat = this.achCatFilter || 'all';
         var achs = activeCat === 'all'
@@ -852,27 +787,12 @@
           ctx.strokeStyle = aOk ? '#C8A252' : '#4A4338';
           ctx.lineWidth = 1;
           ctx.strokeRect(ax + 0.5, ay + 0.5, achColW - 1, 41);
-          ren.drawText(ctx, (aOk ? '★ ' : '○ ') + aItem.name + (aOk ? ' [已达成]' : ' [未达成]'), ax + 10, ay + 6, aOk ? '#C8A252' : '#9E9688', 12, 'left', aOk);
-          ren.drawText(ctx, aItem.desc || '', ax + 24, ay + 24, aOk ? '#E6DEC8' : '#736C60', 11, 'left', false);
+          ren.drawText(ctx, (aOk ? '★ ' : '○ ') + aItem.name + (aOk ? ' [已达成]' : ' [未达成]'), ax + 10, ay + 6, aOk ? '#C8A252' : '#9E9688', 12, 'left', aOk, achColW - 20);
+          ren.drawText(ctx, aItem.desc || '', ax + 24, ay + 24, aOk ? '#E6DEC8' : '#736C60', 11, 'left', false, achColW - 32);
         }
         ren.drawText(ctx, 'LB/RB 或 ←/→ 切页签   ↑/↓/滚轮 翻页 (' + (this.achScroll + 1) + '/' + (achMaxScroll + 1) + ')   B/H/Esc 收卷', W / 2, by + bh - 34, '#B8B09A', 12, 'center');
       }
 
-      // 1226-Debug Item 33 · [本纪] 哀兵/骄兵循环图入口按钮（移至右上角避免与底栏裁定按钮重叠）
-      if (this.tab === 'chronicle' && !this.activeNote && !this.activeHubrisDiagram) {
-        var hbx = bx + bw - 190, hby = by + 22, hbw = 160, hbh = 26;
-        ctx.fillStyle = 'rgba(200, 162, 82, 0.16)';
-        ctx.fillRect(hbx, hby, hbw, hbh);
-        ctx.strokeStyle = '#C8A252';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(hbx + 0.5, hby + 0.5, hbw - 1, hbh - 1);
-        ren.drawText(ctx, '哀兵/骄兵循环图', hbx + hbw / 2, hby + 6, '#C8A252', 12, 'center', true);
-        if (TSG.UIHitbox) {
-          TSG.UIHitbox.register('chronicle_hubris_btn', hbx, hby, hbw, hbh, function () {
-            self.activeHubrisDiagram = true;
-          });
-        }
-      }
       if (this.activeHubrisDiagram && ren.drawHubrisCycleDiagram) {
         ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
         ctx.fillRect(0, 0, W, H);
@@ -911,7 +831,9 @@
     },
 
     handleKey: function (action, state) {
-      var tabOrder = TSG.POVStories ? ['chronicle', 'dispatches', 'roster', 'achievements', 'sideStories'] : ['chronicle', 'dispatches', 'roster', 'achievements'];
+      if(this.replay){this.stepFilm(action);return true;}
+      var tabOrder = TSG.POVStories ? ['chronicle', 'roster', 'achievements', 'manual', 'sideStories'] : ['chronicle', 'roster', 'achievements', 'manual'];
+      if(TSG.CutscenePlayer&&TSG.CutsceneIllust)tabOrder.push('films');
       if (this.tab === 'story') this.tab = 'chronicle';
       if (action === 'tabPrev' || action === 'tabNext') {
         this.activeNote = null;
@@ -941,21 +863,8 @@
         if (TSG.Game && TSG.Game.toggleChronicle) TSG.Game.toggleChronicle();
         return true;
       }
-      var ch = (TSG.Chronicle && state) ? TSG.Chronicle.ensure(state) : null;
-      if (this.tab === 'chronicle' && ch && ch.pendingIdx >= 0) {
-        if (action === 'left' || action === 'right') {
-          this.verdictIdx = (this.verdictIdx + 1) % 2;
-          if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
-          return true;
-        }
-        if (action === 'confirm') {
-          var res = TSG.Chronicle.applyVerdict(state, this.verdictIdx === 0 ? 'honest' : 'spin');
-          if (TSG.Game && TSG.Game.toast) TSG.Game.toast(res.msg);
-          if (TSG.Audio) TSG.Audio.playSFX('ui_seal');
-          if (TSG.Save) TSG.Save.save('auto', state);
-          return true;
-        }
-      } else if (action === 'left' || action === 'right') {
+
+      if (action === 'left' || action === 'right') {
         var tIdx = tabOrder.indexOf(this.tab);
         if (tIdx < 0) tIdx = 0;
         var step = action === 'left' ? -1 : 1;
@@ -963,12 +872,19 @@
         if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
         return true;
       }
-      if (this.tab === 'dispatches') {
-        var list = this.getDispatchesList(state);
-        if (list.length > 0) {
-          if (action === 'up') { this.dispatchIdx = (this.dispatchIdx - 1 + list.length) % list.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
-          else if (action === 'down') { this.dispatchIdx = (this.dispatchIdx + 1) % list.length; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
-        }
+      if(this.tab==='films'){
+        const rows=this.films(state);
+        if(rows.length&&(action==='up'||action==='down'))this.filmIdx=((this.filmIdx||0)+(action==='up'?-1:1)+rows.length)%rows.length;
+        if(action==='confirm')this.startFilm(rows[this.filmIdx||0]);
+        return true;
+      }
+      var ch = (TSG.Chronicle && state) ? TSG.Chronicle.ensure(state) : null;
+      if(this.tab==='chronicle'||this.tab==='manual'){
+        const manual=this.tab==='manual',key=manual?'manualIdx':'recordIdx';
+        const count=manual?6:(ch.entries.length+this.getDispatchesList(state).length);
+        if(count && (action==='up'||action==='down'))this[key]=((this[key]||0)+(action==='up'?-1:1)+count)%count;
+        if(!manual&&action==='confirm')this.activeNote=TSG.HIST_NOTES?.[ch.entries[ch.entries.length-1-(this[key]||0)]?.townId]||null;
+        return true;
       } else if (this.tab === 'roster') {
         var rEntries = this.getFilteredRosterEntries(state);
         if (rEntries.length > 0) {
@@ -984,8 +900,14 @@
           }
         }
       } else if (this.tab === 'sideStories') {
-        var sCount = ((TSG.POVStories && TSG.POVStories.getUnlockedList) ? TSG.POVStories.getUnlockedList(state).length : 0)
-          + ((TSG.AllstarDialogues && TSG.AllstarDialogues.getUnlockedList) ? TSG.AllstarDialogues.getUnlockedList(state).length : 0);
+        var povU = (TSG.POVStories && TSG.POVStories.getUnlockedList) ? TSG.POVStories.getUnlockedList(state) : [];
+        var starU = (TSG.AllstarDialogues && TSG.AllstarDialogues.getUnlockedList) ? TSG.AllstarDialogues.getUnlockedList(state) : [];
+        var allS = povU.map(function (p) { return { cat: 'pov' }; }).concat(starU.map(function (d) {
+          var gl = d.groupLabel || '群星';
+          return { cat: gl.indexOf('季汉') >= 0 ? 'shu' : (gl.indexOf('曹魏') >= 0 ? 'wei' : (gl.indexOf('江东') >= 0 ? 'wu' : 'qun')) };
+        }));
+        var curSC = this.sideCatFilter || 'all';
+        var sCount = curSC === 'all' ? allS.length : allS.filter(function (it) { return it.cat === curSC; }).length;
         if (sCount > 0) {
           if (action === 'up') {
             this.sideIdx = ((this.sideIdx || 0) - 1 + sCount) % sCount;
@@ -993,16 +915,31 @@
           } else if (action === 'down') {
             this.sideIdx = ((this.sideIdx || 0) + 1) % sCount;
             if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
+          } else if (action === 'pageUp') {
+            this.sideIdx = ((this.sideIdx || 0) - 9 + sCount) % sCount;
+            if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
+          } else if (action === 'pageDown') {
+            this.sideIdx = ((this.sideIdx || 0) + 9) % sCount;
+            if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
           }
         }
       } else if (this.tab === 'achievements') {
-        var achTotalRows = Math.ceil(((TSG.ALL_HONOURS || []).length) / 2);
-        var achMax = Math.max(0, achTotalRows - 7);
+        var achsAllH = TSG.ALL_HONOURS || TSG.ACHIEVEMENTS || [];
+        var curAC = this.achCatFilter || 'all';
+        var achsFilt = curAC === 'all' ? achsAllH : achsAllH.filter(function (a) { return (a.category || 'campaign') === curAC; });
+        var achTotalRows = Math.ceil(achsFilt.length / 2);
+        var achMax = Math.max(0, achTotalRows - 6);
         if (action === 'up') {
           this.achScroll = Math.max(0, (this.achScroll || 0) - 1);
           if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
         } else if (action === 'down') {
           this.achScroll = Math.min(achMax, (this.achScroll || 0) + 1);
+          if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
+        } else if (action === 'pageUp') {
+          this.achScroll = Math.max(0, (this.achScroll || 0) - 6);
+          if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
+        } else if (action === 'pageDown') {
+          this.achScroll = Math.min(achMax, (this.achScroll || 0) + 6);
           if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
         }
       }

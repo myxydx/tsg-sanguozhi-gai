@@ -328,17 +328,21 @@ function main() {
   // 201 城池群像全覆盖（未见者优先，重复入城可覆盖 201/201）
   const covState = TSG.Save.normalize({ party: [TSG.createGeneral('liubei', 10)], reserves: [], townOwners: {}, rosterSeen: {}, townVisitCounts: {} });
   const visitedIds = new Set();
-  for (const tid of Object.keys(TSG.TOWNS)) {
-    for (let rep = 0; rep < 15; rep++) {
-      TSG.TownWalkScene.enter(covState, TSG.TOWNS[tid], false);
-      const locals = TSG.TownWalkScene.npcs.filter((n) => n.kind === 'roster_local');
-      if (!locals.length) break;
-      let added = 0;
-      for (const n of locals) {
-        if (!visitedIds.has(n.rosterId)) { visitedIds.add(n.rosterId); added++; }
-        TSG.Roster.markSeen(covState, n.rosterId);
+  // 按章访问，部分名士后期会从街面迁入访贤建筑。
+  for (covState.chapterIdx = 0; covState.chapterIdx < TSG.CHAPTERS.length; covState.chapterIdx++) {
+    for (const tid of Object.keys(TSG.TOWNS)) {
+      for (let rep = 0; rep < 15; rep++) {
+        TSG.TownWalkScene.enter(covState, TSG.TOWNS[tid], false);
+        const locals = TSG.TownWalkScene.npcs.filter((n) => n.kind === 'roster_local');
+        if (!locals.length) break;
+        let added = 0;
+        for (const n of locals) {
+          assert.ok(TSG.TownRosterNPCs.getById(n.rosterId).minChapter <= covState.chapterIdx);
+          if (!visitedIds.has(n.rosterId)) { visitedIds.add(n.rosterId); added++; }
+          TSG.Roster.markSeen(covState, n.rosterId);
+        }
+        if (added === 0 && rep > 0) break;
       }
-      if (added === 0 && rep > 0) break;
     }
   }
   assert.strictEqual(visitedIds.size, 201, `Expected 201/201 town roster NPC coverage, got ${visitedIds.size}`);
@@ -349,7 +353,7 @@ function main() {
   assert.ok(rivalAudit.campaignLiveCount >= 18);
   assert.ok(rivalAudit.reserveCount >= 2);
 
-  // ── --apply 正式入库校验（141 项正式视觉资产，TSG_ASSET_VERSION=1.0.16） ──
+  // ── --apply 正式入库校验（340 项正式视觉资产，TSG_ASSET_VERSION=1.0.16） ──
   const appliedPath = path.join(ROOT, 'tests', 'reports', 'promote_preview_applied.json');
   assert.ok(fs.existsSync(appliedPath), 'promote_preview_applied.json must exist');
   const applied = JSON.parse(fs.readFileSync(appliedPath, 'utf8'));
@@ -360,7 +364,7 @@ function main() {
   assert.strictEqual(applied.versionBump, '1.0.16');
   assert.strictEqual(TSG.Assets.getAssetVersion(), '1.1.0');
   const cSum = TSG.Assets.getCatalogSummary();
-  assert.strictEqual(cSum.portraits.ready, 85);
+  assert.strictEqual(cSum.portraits.ready, 284);
   assert.strictEqual(cSum.archetypes.ready, 8);
   assert.strictEqual(cSum.battle.ready, 36);
   assert.strictEqual(cSum.bg.ready, 12);
@@ -378,7 +382,7 @@ function main() {
       liveVisualCount++;
     }
   }
-  assert.strictEqual(liveVisualCount, 141, `Expected 141 live visual assets, got ${liveVisualCount}`);
+  assert.strictEqual(liveVisualCount, 340, `Expected 340 live visual assets, got ${liveVisualCount}`);
 
   // 红线：零 fetch( / 零 getImageData(
   const scanFiles = [...walkFiles(path.join(ROOT, 'src')), ...walkFiles(path.join(ROOT, 'preview'))]

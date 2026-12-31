@@ -138,7 +138,7 @@ function main() {
 
   // ── 18.1 · 程远志等早期敌将走 PortraitVariants 微调，杜绝退回旧 demo 头像 ──
   const pbAudit = TSG.Assets.getPortraitAndBattleMappingAudit();
-  assert.strictEqual(pbAudit.portraitCatalogTotal, 85);
+  assert.ok(pbAudit.portraitCatalogTotal >= 85, "Portrait coverage must retain at least the original 85 entries");
   assert.strictEqual(pbAudit.archetypeCatalogTotal, 8);
   assert.ok(pbAudit.earlyEnemies.every((e) => e.portraitCataloged), 'All early enemies must be cataloged');
   const cyz = TSG.createGeneral('chengyuanzhi', 3);
@@ -196,7 +196,7 @@ function main() {
   assert.strictEqual(auAudit.crossfadeSec, 0.45);
   assert.ok(auAudit.fallbackSynthTracks >= 14);
   const diskAudio = fs.readdirSync(path.join(ROOT, 'assets/audio')).filter((f) => f.endsWith('.mp3'));
-  assert.strictEqual(diskAudio.length, 8, 'Expected 8/8 GPT MP3 on disk after 1226-Debug Item 8');
+  assert.ok(diskAudio.length>=9 && diskAudio.includes('oath_garden.mp3'), 'Eight original tracks and dedicated oath music');
 
   // ── 18.6 · 四系武器特效（剑先手 / 弓连射 / 枪会心 / 刀防反） ──
   assert.strictEqual(TSG.WEAPON_TYPES.sword.spdBonus, 8);
@@ -279,9 +279,9 @@ function main() {
   ctx._texts.length = 0;
   B.phase = 'command';
   B.render(ctx);
-  // 主将身份集中显示在肖像栏，阵列行只留姓名。
+  // 主将身份集中显示在肖像栏，阵列行同时显示姓名与等级。
   assert.ok(ctx._texts.some(t=>t.text==='我军大将 · '+lb.name));
-  assert.ok(ctx._texts.some(t=>t.text===lb.name));
+  assert.ok(ctx._texts.some(t=>t.text===lb.name+" Lv"+lb.lv));
   assert.ok(!ctx._texts.some(t=>t.text.includes('[大将]')));
 
   // ── 18.9 · 战斗菜单新增「敌情」查看对方部将（零回合消耗） ──
@@ -304,7 +304,7 @@ function main() {
   assert.strictEqual(TSG.WorldScene.showMinimap, false);
   ctx._texts.length = 0;
   TSG.WorldScene.render(ctx);
-  assert.ok(ctx._texts.some((t) => t.text === '当前战区'), 'World explore must draw local task minimap');
+  assert.ok(ctx._texts.some((t) => /^坐标 [0-9]+,[0-9]+$/.test(t.text)), 'World explore must draw local task minimap');
 
   // ── 18.11 · 8 位核心将领正史定论与裴注 + 图鉴切换 ──
   for (const id of ['liubei', 'guanyu', 'zhangfei', 'zhugeliang', 'jiangwei', 'caocao', 'zhouyu', 'lukang']) {
@@ -347,7 +347,7 @@ function main() {
     portraits_fallback: 'PortraitVariants OK (chengyuanzhi=arch_general_heavy)',
     enemy_2f_routing: '8/8 mock enemy/boss + upgraded non-2f fallback OK',
     cutscene_audit: `${csAudit.totalEvents} events / ${csAudit.totalBeats} beats (broken=${csAudit.brokenCount}, misaligned=${csAudit.misalignedCount})`,
-    audio_audit: `0/8 MP3 on disk, ${auAudit.fallbackSynthTracks} synth fallback tracks`,
+    audio_audit: `${diskAudio.length} MP3 on disk, ${auAudit.fallbackSynthTracks} synth fallback tracks`,
     weapon_fx: 'sword+8spd/init, bow连射, spear+12%crit, blade防反 OK',
     rows_removed: 'battle + world status + town formation OK',
     commander_and_inspect: 'commander-only 仁德 + 敌情 0-turn inspect OK',

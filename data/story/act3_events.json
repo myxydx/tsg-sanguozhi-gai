@@ -500,6 +500,9 @@
       "requires_flags": [
         "jiang_wei_ready"
       ],
+      "forbids_flags": [
+        "zhuge_survived"
+      ],
       "sets_flags": [
         "dead_zhuge_liang",
         "epitaph_zhuge_liang_unlocked",

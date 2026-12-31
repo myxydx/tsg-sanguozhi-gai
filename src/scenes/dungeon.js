@@ -6,7 +6,7 @@
   var T = TSG.CONFIG.TILE;
 
   TSG.DungeonScene = {
-    TORCH_RADIUS: 3.75,
+    TORCH_RADIUS: 6,
     WALL_TORCH_RADIUS: 2.4,
     state: null,
     dungeon: null,
@@ -65,8 +65,10 @@
       this.dungeon = dungeon;
       this.gateFlash = null;
       this.floor = 1;
-      // 1226-Debug Item 12 · 移除山洞 Roguelike 要素（固定单层布局，保留战争迷雾与宝箱持久化）
-      this.maxFloors = 1;
+      this.maxFloors = TSG.DUNGEON_MAX_FLOORS;
+      this.switches = {};
+      this.runMap = TSG.caveFloor(dungeon,1).map;
+      this.floorChests = dungeon.chests;
       this.floorChoiceIdx = 0;
       this.px = dungeon.spawn.x;
       this.py = dungeon.spawn.y;
@@ -87,8 +89,8 @@
       this.isRepeatRun = !!(gameState.clearedDungeons && gameState.clearedDungeons[dungeon.id]);
       this.switchOn = false;
       this.syncDungeonFog();
-      this.revealTorchAround(this.px, this.py, 3.5);
-      this.runMap = dungeon.map.slice();
+      this.revealTorchAround(this.px, this.py, 6);
+
       this.snapCamera();
       this.trail = [];
       for (var i = 1; i <= 4; i++) {
@@ -103,9 +105,36 @@
       }
     },
 
+    changeFloor: function (n) {
+      const back = n < this.floor;
+      this.switches[this.floor] = this.switchOn;
+      this.gateFlash = null;
+      const data = TSG.caveFloor(this.dungeon,n);
+      this.floor = n;
+      this.runMap = data.map;
+      this.floorChests = data.chests;
+      this.switchOn = !!this.switches[n];
+      this.openedRunChests = {};
+      const y = back ? data.map.findIndex(r=>r.includes('D')) : data.spawn.y;
+      this.px = this.fromX = this.toX = back ? data.map[y].indexOf('D') : data.spawn.x;
+      this.py = this.fromY = this.toY = y;
+      this.trail = Array.from({length:4},()=>({x:this.px,y,prevX:this.px,prevY:y,dir:'up'}));
+      this.syncDungeonFog();
+      this.revealTorchAround(this.px,y,5);
+      this.snapCamera();
+      const depth = this.state.caveDepth ||= {};
+      const id = this.dungeon.id;
+      if (n > (depth[id] || 1) && !this.state.clearedDungeons?.[id]) {
+        depth[id] = n;
+        const town = TSG.TOWNS[this.dungeon.linkedTown];
+        const attr = {str:'武力',int:'智力',spd:'速度'}[this.dungeon.penalty];
+        this.playDialog([{speaker:n===2?'截断粮道':this.dungeon.sabotage,
+          text:town.name+'守军初始兵力降低'+(n===2?'10%。':'20%，敌方主将'+attr+'降低10%。')+'击败最深处的守将，初始兵力降幅提升至25%。'}]);
+      }
+    },
+
     descendNextFloor: function () {
-      // 1226-Debug Item 12 · 已移除多层肉鸽递进，保留空实现避免旧调用报错
-      return false;
+      if (this.floor < this.maxFloors) this.changeFloor(this.floor+1);
     },
 
     onBossCleared: function (result) {
@@ -120,6 +149,7 @@
         var firstGold = 240 + (dg.recLv || 2) * 30;
         TSG.changeGold(this.state, firstGold, '探险');
         if (TSG.checkAchievements) TSG.checkAchievements(this.state);
+        if (TSG.Save && TSG.Save.save) TSG.Save.save('auto', this.state);
         this.playDialog(dg.clearDialog || [{ speaker: '系统', text: '迷宫守卫已被击破！获得黄金 ' + firstGold + '。' }]);
       } else {
         this.playDialog([{ speaker: '地宫探索', text: '守卫已击退，可继续搜寻尚未开启的宝箱或经出口返回大地图。' }]);
@@ -189,7 +219,7 @@
           var tk = tx + ',' + ty;
           if (!this._exploredSet[tk]) {
             this._exploredSet[tk] = true;
-            arr.push(tk);
+            if (arr.length < rows * cols) arr.push(tk);
           }
         }
       }
@@ -287,7 +317,7 @@
         // 云游行商赠礼/交易
         var mLore = this.pickLore('merchant', '');
         var mPre = mLore ? (mLore + ' ') : '';
-        if (this.state.gold >= 90) {
+        if (this.state.gold >= 90 && ((this.state.items && this.state.items.chixindan) || 0) < 10) {
           TSG.changeGold(this.state, -90, '探险');
           this.state.items.chixindan = (this.state.items.chixindan || 0) + 2;
           this.state.items.zhifudan = (this.state.items.zhifudan || 0) + 1;
@@ -304,7 +334,8 @@
         this.playDialog([{ speaker: '奇遇·暗影伏兵', text: aLore }], function () {
           var pool = self.dungeon.encounterPool[Math.floor(Math.random() * self.dungeon.encounterPool.length)];
           var lvBoost = 2 * ((self.floor || 1) - 1);
-          var avgLv = Math.min(TSG.CONFIG.MAX_LEVEL || 50, Math.max(self.dungeon.lvRange[0], Math.min(self.dungeon.lvRange[1] + 2, self.state.party[0].lv)) + lvBoost);
+          var baseTeamLvD = TSG.getTeamLevel ? TSG.getTeamLevel(self.state) : (self.state.party[0]?.lv || 4);
+          var avgLv = Math.min(TSG.CONFIG.MAX_LEVEL || 50, Math.max(self.dungeon.lvRange[0], Math.min(self.dungeon.lvRange[1] + 2, baseTeamLvD)) + lvBoost);
           var enemies = pool.map(function (id) { return TSG.createGeneral(id, avgLv); });
           TSG.Game.startBattle(enemies, {
             isSiege: false,
@@ -328,7 +359,10 @@
       var ch = this.getTile(nx, ny);
       if (!this.isWalkable(ch)) {
         if (ch === 'L' && !this.switchOn) {
-          this.playDialog([{ speaker: '提示', text: '铁闸门紧紧锁着！先找到迷宫里的石板机关 [S] 才能开启。' }]);
+          var moveGateHint = (this.dungeon && this.dungeon.id === 'jiange_pass')
+            ? '铁闸门紧锁！退回南侧岔口向东行至哨台，踩下刻有「机」字的石板 即可开启。'
+            : '铁闸门紧紧锁着！先找到迷宫里的刻有「机」字的石板 才能开启。';
+          this.playDialog([{ speaker: '提示', text: moveGateHint }]);
         }
         return false;
       }
@@ -393,7 +427,9 @@
       var ch = this.getTile(tx, ty);
       if (ch !== 'T') return false;
       var key = tx + ',' + ty;
-      var chest = this.dungeon && this.dungeon.chests && this.dungeon.chests[key];
+      var chest = this.dungeon && this.floorChests && this.floorChests[key];
+      if(chest && TSG.ITEMS[chest.itemId]?.type==='book' && !(this.state.chapterIdx>=5))
+        chest={...chest,itemId:'tiedoumou'};
       if (!chest) return false;
       this.state.openedDungeonChests = this.state.openedDungeonChests || {};
       if (!this.state.openedDungeonChests[chest.id]) {
@@ -402,6 +438,7 @@
         this.state.stats = this.state.stats || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0, maxForge: 0 };
         this.state.stats.treasuresFound = (this.state.stats.treasuresFound || 0) + 1;
         var got = [];
+        if (!this.state.chapterIdx) chest={...chest,gold:Math.floor((chest.gold||0)*.35)};
         if (chest.gold) { TSG.changeGold(this.state, chest.gold, '探险'); got.push('黄金 ' + chest.gold); }
         if (chest.itemId && TSG.ITEMS[chest.itemId]) {
           this.state.gearBag = this.state.gearBag || [];
@@ -428,19 +465,31 @@
         if (ch === 'T' && this.openChestAt(tx, ty)) return true;
         if (ch === 'S' && !this.switchOn) {
           this.switchOn = true;
+          this.revealTorchAround(this.px, this.py, 7.0);
+          if (this.state && Array.isArray(this.state.party)) {
+            this.state.party.forEach(function (g) {
+              if (g && g.soldiers > 0) {
+                g.soldiers = Math.min(g.maxSoldiers, g.soldiers + Math.ceil(g.maxSoldiers * 0.15));
+              }
+            });
+          }
           if (TSG.Journey) TSG.Journey.switchHint(this);
           if (TSG.Audio) TSG.Audio.playSFX('forge');
-          this.playDialog([{ speaker: '机关', text: '咔嚓——！远处的铁闸门缓缓升起了！现在可以前往祭坛深处。' }]);
+          this.playDialog([{ speaker: '石闸火盆', text: '咔嚓——！石闸应声而开，壁上火盆次第燃亮！暗渠退水、雾气尽散，全军休整恢复 15% 兵力，可直赴祭坛深处。' }]);
           return true;
         }
         if (ch === 'L' && !this.switchOn) {
           var gateHint = (this.dungeon && this.dungeon.id === 'jiange_pass')
-            ? '铁闸门紧锁！退回南侧岔口向东行至哨台，踩下石板机关 [S] 即可开启。'
-            : '铁闸门紧紧锁着！先找到迷宫里的石板机关 [S] 才能开启。';
+            ? '铁闸门紧锁！退回南侧岔口向东行至哨台，踩下刻有「机」字的石板 即可开启。'
+            : '铁闸门紧紧锁着！先找到迷宫里的刻有「机」字的石板 才能开启。';
           this.playDialog([{ speaker: '提示', text: gateHint }]);
           return true;
         }
         if (ch === 'E' && i === 0) {
+          if (this.floor > 1) {
+            this.changeFloor(this.floor - 1);
+            return true;
+          }
           this.clearRunState();
           if (TSG.Audio) TSG.Audio.playSFX('enterTown');
           TSG.Game.exitDungeon();
@@ -460,7 +509,9 @@
       var key = this.px + ',' + this.py;
 
       // 出口返回大地图（祝福与诅咒带出山洞，不清空 state.caveEffects）
+      if (ch === 'D') return this.descendNextFloor();
       if (ch === 'E') {
+        if (this.floor > 1) return this.changeFloor(this.floor-1);
         this.clearRunState();
         if (TSG.Audio) TSG.Audio.playSFX('enterTown');
         TSG.Game.exitDungeon();
@@ -493,12 +544,12 @@
       if (ch === 'B' && !this.bossDefeatedThisRun) {
         var self = this;
         var curFloor = this.floor || 1;
-        var dlg = (this.isRepeatRun || curFloor > 1)
+        var dlg = this.isRepeatRun
           ? [{ speaker: '地宫守卫', text: curFloor > 1 ? ('竟能踏入第 ' + curFloor + ' 层深渊？接招吧！') : '又来挑战本窟守军了吗？且看尔等本事！' }]
           : (this.dungeon.bossDialog || [{ speaker: '守坛敌将', text: '擅闯禁地者，受死！' }]);
         this.playDialog(dlg, function () {
           var avgLv = Math.round(self.state.party.reduce(function (s, g) { return s + g.lv; }, 0) / Math.max(1, self.state.party.length));
-          var lvBoost = 2 * (curFloor - 1);
+          var lvBoost = curFloor - 1;
           var foes = self.dungeon.boss.map(function (e) {
             var baseLv = self.isRepeatRun ? Math.min(self.dungeon.recLv + 5, Math.max(e.lv, avgLv)) : e.lv;
             var lv = Math.min(TSG.CONFIG.MAX_LEVEL || 50, baseLv + lvBoost);
@@ -518,13 +569,15 @@
       }
 
       // 迷宫随机遇敌（自动读取 state.caveEffects）
-      if (this.stepsSinceBattle >= 9 && Math.random() < 0.14) {
+      if (this.stepsSinceBattle >= 14 && Math.random() < 0.065) {
         this.stepsSinceBattle = 0;
         var pool = this.dungeon.encounterPool[Math.floor(Math.random() * this.dungeon.encounterPool.length)];
         var minLv = this.dungeon.lvRange[0], maxLv = this.dungeon.lvRange[1];
         var avg = Math.round(this.state.party.reduce(function (s, g) { return s + g.lv; }, 0) / Math.max(1, this.state.party.length));
         var floorBoost = 2 * ((this.floor || 1) - 1);
-        var enemies = pool.map(function (id) {
+        const count=1+Math.floor(Math.random()*Math.min(4,2+(this.floor||1)));
+        var enemies = Array.from({length:count},function (_,i) {
+          var id=pool[i%pool.length];
           var baseLv = minLv + Math.floor(Math.random() * (maxLv - minLv + 1));
           var lv = TSG.DungeonScene.isRepeatRun ? Math.min(maxLv + 4, Math.max(baseLv, avg - 1)) : baseLv;
           return TSG.createGeneral(id, Math.min(TSG.CONFIG.MAX_LEVEL || 50, lv + floorBoost));
@@ -570,7 +623,59 @@
       else if (heldKeys.right) this.tryMove(1, 0, 'right');
     },
 
+    menuChoices(){
+      if(this.mode==='medicine')return this.medicines().map(i=>i.name+' ×'+this.state.items[i.id]).concat('返回');
+      if(this.mode==='patient')return this.state.party.map(g=>g.name+'   '+g.soldiers+' / '+g.maxSoldiers).concat('返回');
+      return ['继续探索','编队与军师','装备换装','使用药品','全军恢复  ·  4 策','离开山洞'];
+    },
+    medicines(){
+      return Object.values(TSG.ITEMS).filter(i=>i.effect==='heal' && this.state.items?.[i.id]>0);
+    },
+    openMenu(mode='menu',idx=0){
+      this.mode=mode;this.menuIdx=idx;this.menuNotice='';
+      TSG.Audio?.playSFX('cursor');
+    },
+    handleMenu(action){
+      const len=this.menuChoices().length;
+      if(['up','down','left','right'].includes(action)){
+        const step=action==='up'||action==='left'?-1:1;
+        this.menuIdx=(this.menuIdx+step+len)%len;this.menuNotice='';
+        TSG.Audio?.playSFX('cursor');return;
+      }
+      const i=this.menuIdx,s=this.state;
+      if(action==='cancel'||(action==='confirm'&&this.mode!=='menu'&&i===len-1)){
+        if(this.mode==='patient')return this.openMenu('medicine');
+        if(this.mode==='medicine')return this.openMenu('menu',3);
+        return this.openMenu('explore');
+      }
+      if(action!=='confirm')return;
+      if(this.mode==='medicine'){
+        this.medicine=this.medicines()[i];return this.openMenu('patient');
+      }
+      if(this.mode==='patient'){
+        const g=s.party[i],item=this.medicine;
+        if(!g.soldiers||g.soldiers>=g.maxSoldiers){this.menuNotice='请选择受伤且仍能出战的武将';return;}
+        if(!s.items[item.id])return this.openMenu('medicine');
+        const amount=Math.min(item.power,g.maxSoldiers-g.soldiers);
+        g.soldiers+=amount;s.items[item.id]--;
+        this.openMenu('menu',3);this.menuNotice=g.name+'恢复 '+amount+' 兵力';TSG.Audio?.playSFX('heal');return;
+      }
+      if(i===0)return this.openMenu('explore');
+      if(i===1)return TSG.Camp?.arrange();
+      if(i===2){this.equipUI={focus:'gen',genIdx:0,slotIdx:0,bagIdx:0};this.mode='equip';return;}
+      if(i===3){if(!this.medicines().length){this.menuNotice='无补兵药。招魂丹在战斗中使用，也可回宿屋。';return;}return this.openMenu('medicine');}
+      if(i===4){
+        if(s.sp<4){this.menuNotice='策力不足';return;}
+        const wounded=s.party.filter(g=>g.soldiers>0&&g.soldiers<g.maxSoldiers);
+        if(!wounded.length){this.menuNotice='可出战将士兵力已满';return;}
+        s.sp-=4;for(const g of wounded)g.soldiers=Math.min(g.maxSoldiers,g.soldiers+450);
+        this.menuNotice='已施赤心计，每队最多恢复 450 兵力';TSG.Audio?.playSFX('heal');return;
+      }
+      this.exitIdx=0;this.mode='exitConfirm';
+    },
     handleKey: function (action) {
+      if(this.mode==='equip')return TSG.FieldGear.handle(this,action);
+      if(['menu','medicine','patient'].includes(this.mode))return this.handleMenu(action);
       if (this.mode === 'dialog') {
         if (action === 'confirm' || action === 'cancel') {
           TSG.Audio.playSFX('cursor');
@@ -605,9 +710,7 @@
       if (action === 'confirm') {
         this.interact();
       } else if (action === 'cancel') {
-        this.exitIdx = 0;
-        this.mode = 'exitConfirm';
-        if (TSG.Audio) TSG.Audio.playSFX('cursor');
+        this.openMenu();
       }
     },
 
@@ -637,6 +740,19 @@
       const still = this.state.journey?.still;
       var torchFlick = still ? 0 : Math.floor(time / 240) % 2;
 
+      function stone(x,y,sx,sy,wall){
+        const edge=wall&&map[y+1]?.[x]!=='#';
+        ctx.fillStyle=wall?'#3e3631':'#b29365';ctx.fillRect(sx,sy,T,T);
+        for(let i=0;i<4;i++){
+          const d=(x*7+y*11+i*3)%9;
+          if(!wall){ctx.fillStyle=i%2?'#c4a677':'#987950';ctx.fillRect(sx+d*3,sy+i*8+2,4,2);continue}
+          ctx.fillStyle=['#57483f','#645449','#51453d'][d%3];
+          ctx.fillRect(sx,sy+i*8,T,7);
+          ctx.fillStyle='#796552';ctx.fillRect(sx+d,sy+i*8,18,2);
+          ctx.fillStyle='#382f29';ctx.fillRect(sx+d*3,sy+i*8+2,2,6);
+        }
+        if(edge){ctx.fillStyle='#291f1e';ctx.fillRect(sx,sy+26,T,6)}
+      }
       // 正式山洞地图渲染：与大地图一致的 FC 岩土色板与清晰瓦片逻辑（零紫黑糊雾/零肉鸽霓虹格）
       for (var y = startRow; y <= endRow; y++) {
         for (var x = startCol; x <= endCol; x++) {
@@ -650,45 +766,22 @@
           var isMem = !isLit && this.isDungeonTileExplored(x, y);
 
           if (!isLit && !isMem) {
-            ctx.fillStyle = '#12100E';
-            ctx.fillRect(sx, sy, T, T);
+            // 未到达的区域仅显示山形与走向，保留机关、宝箱与守将的探索空间。
+            stone(x,y,sx,sy,ch==='#');
+            ctx.fillStyle='rgba(23,20,18,0.64)';
+            ctx.fillRect(sx,sy,T,T);
             continue;
           }
 
           if (ch === '#') {
-            // 与大地图山岩一致的暖灰褐 FC 岩壁瓦片
-            ctx.fillStyle = '#4B4237';
-            ctx.fillRect(sx, sy, T, T);
-            ctx.fillStyle = '#6E6151';
-            ctx.fillRect(sx + 1, sy + 1, T - 2, 10);
-            ctx.fillStyle = '#857764';
-            ctx.fillRect(sx + 2, sy + 2, T - 4, 3);
-            ctx.fillStyle = '#2E2821';
-            ctx.fillRect(sx, sy + T - 4, T, 4);
-            var seam = (x * 7 + y * 13) % 12;
-            ctx.fillStyle = '#3A3229';
-            ctx.fillRect(sx + 4 + seam, sy + 13, 2, 12);
+            stone(x,y,sx,sy,true);
           } else {
-            // 夯土石板洞道地面（对齐大地图道路/城砖质感）
-            ctx.fillStyle = (x + y) % 2 === 0 ? '#3E372E' : '#443C32';
-            ctx.fillRect(sx, sy, T, T);
-            if ((x * 11 + y * 17) % 7 === 0) {
-              ctx.fillStyle = '#564C40';
-              ctx.fillRect(sx + 6, sy + 8, 4, 3);
-              ctx.fillRect(sx + 20, sy + 21, 3, 2);
-            }
-            if (ch === 'E') {
-              ctx.fillStyle = '#5A8F7B';
-              ctx.fillRect(sx + 4, sy + 5, T - 8, T - 10);
-              ctx.strokeStyle = '#C8A252';
-              ctx.strokeRect(sx + 4.5, sy + 5.5, T - 9, T - 11);
-              ren.drawText(ctx, '出', sx + 16, sy + 9, '#FFF8E6', 12, 'center', true);
+            stone(x,y,sx,sy,false);
+            if (ch === 'E' || ch === 'D') {
+              ren.drawMark(ctx,ch==='D'?'down':this.floor>1?'up':'exit',sx,sy);
+              if(ch!=='D')ren.drawText(ctx,this.floor>1?'回上一层':'离开山洞',sx+16,sy+4,'#fff2b5',12,'center',true);
             } else if (ch === 'S') {
-              ctx.fillStyle = this.switchOn ? '#5A8F7B' : '#C8A252';
-              ctx.fillRect(sx + 6, sy + 6, T - 12, T - 12);
-              ctx.strokeStyle = '#2B251E';
-              ctx.strokeRect(sx + 6.5, sy + 6.5, T - 13, T - 13);
-              ren.drawText(ctx, this.switchOn ? '开' : '机', sx + 16, sy + 9, '#141210', 12, 'center', true);
+              ren.drawMark(ctx,this.switchOn?'on':'switch',sx,sy);
             } else if (ch === 'L') {
               if (!this.switchOn) {
                 ctx.fillStyle = '#5C574F';
@@ -706,7 +799,7 @@
               ctx.fillStyle = '#FFF5D6';
               ctx.fillRect(sx + 14, sy + 9, 4, 6);
             } else if (isLit && ch === 'T') {
-              var chObj = this.dungeon.chests && this.dungeon.chests[key];
+              var chObj = this.floorChests && this.floorChests[key];
               var permOpen = chObj && this.state.openedDungeonChests && this.state.openedDungeonChests[chObj.id];
               var opened = !!permOpen;
               ren.drawTreasure(ctx, sx, sy, { hidden: false }, opened, time, dist);
@@ -724,6 +817,12 @@
           }
 
           if (TSG.Journey) TSG.Journey.wall(this, ctx, ch, x, y, sx, sy);
+          // 岩洞火把暖橘光晕渲染（消费 computeTileLight 算出的 warmGlow）
+          if (isLit && light && light.warmGlow > 0.04) {
+            var pulseGlow = 0.88 + 0.12 * Math.sin(time / 240 + x * 0.7 + y * 0.5);
+            ctx.fillStyle = 'rgba(244, 174, 82, ' + Math.min(0.24, light.warmGlow * 0.22 * pulseGlow).toFixed(3) + ')';
+            ctx.fillRect(sx, sy, T, T);
+          }
           // 清晰克制的探索阴影（已探索但超出火把视野仅柔和压暗，保持地貌与大地图同等锐利）
           if (!isLit && isMem) {
             ctx.fillStyle = 'rgba(14, 12, 10, 0.42)';
@@ -738,7 +837,7 @@
       // 排队行军绘制（与大地图完全一致的四向队列跟随）
       var lwx = curPx * T;
       var lwy = curPy * T;
-      for (var pi = this.state.party.length - 1; pi >= 1; pi--) {
+      for (var pi = Math.min(5,this.state.party.length) - 1; pi >= 1; pi--) {
         var fol = this.state.party[pi];
         var tp = this.trail[pi - 1];
         if (!tp) continue;
@@ -758,8 +857,8 @@
       ctx.fillStyle = '#B83B2A';
       ctx.fillRect(14, 14, 4, 23);
       var stD = this.state.party.find(function (g) { return g.id === TSG.DungeonScene.state.strategistId; }) || this.state.party[0];
-      var dgGoal = this.bossDefeatedThisRun ? '已破守将 · 可寻宝箱/出洞' : (this.switchOn ? '闸门已开 · 击破守将' : '寻石板机关 [机] 开铁闸');
-      ren.drawFittedText(ctx, this.dungeon.name + ' · Lv.' + (this.dungeon.recLv || 1), 22, 18, 192, C.gold, 12, true);
+      var dgGoal = this.bossDefeatedThisRun ? '已破守将 · 可寻宝箱/出洞' : (this.switchOn ? this.floor<3?'闸门已开 · 寻下层石阶':'闸门已开 · 击破守将' : '寻石板机关 [机] 开铁闸');
+      ren.drawFittedText(ctx, this.dungeon.name + ' · ' + this.floor + '/3层 · 箱' + Object.values(this.floorChests).filter(c=>this.state.openedDungeonChests?.[c.id]).length + '/' + Object.keys(this.floorChests).length, 22, 18, 192, C.gold, 12, true);
       ren.drawText(ctx, '目标', 228, 18, '#9DC9AF', 12, 'left', true);
       ren.drawFittedText(ctx, dgGoal, 258, 17, 204, '#FFDF92', 13, true);
       ren.drawFittedText(ctx, '金 ' + (this.state.gold || 0), 476, 18, 76, C.gold, 12);
@@ -768,23 +867,46 @@
       var dgEncColor = dgEncRatio >= 0.75 ? '#B83B2A' : (dgEncRatio >= 0.45 ? '#C8A252' : '#5A8F7B');
       ren.drawText(ctx, '敌情', 666, 18, '#A89F8D', 11, 'left', false);
       ren.drawBar(ctx, 694, 19, 64, 8, dgEncRatio, dgEncColor, '#0E0D0C', { cells: 8 });
-      ren.drawText(ctx, '[X]出洞', W - 18, 17, C.dim, 12, 'right');
+      ren.drawText(ctx, '[X] 菜单', W - 18, 17, C.dim, 12, 'right');
       var selfDg = this;
       if (this.mode === 'explore' && TSG.UIHitbox && TSG.UIHitbox.register) {
         TSG.UIHitbox.register('dungeon_exit_btn', W - 86, 4, 82, 34, function () {
-          selfDg.exitIdx = 0;
-          selfDg.mode = 'exitConfirm';
-          if (TSG.Audio) TSG.Audio.playSFX('cursor');
+          selfDg.openMenu();
         });
       }
 
+      if(this.mode==='equip'){TSG.FieldGear.draw(this,ctx,W,H);return;}
+      if(['menu','medicine','patient'].includes(this.mode)){
+        ctx.fillStyle='rgba(7,10,12,.6)';ctx.fillRect(0,0,W,H);
+        const items=this.menuChoices(),title={menu:'洞中整备',medicine:'选择药品',patient:'选择武将'}[this.mode];
+        ren.drawBox(ctx,164,104,632,420);
+        ren.drawGoldFrame(ctx,164,104,632,420);
+        ren.drawText(ctx,title,198,132,C.gold,24,'left',true);
+        ren.drawText(ctx,this.dungeon.name+'  ·  第 '+this.floor+' 层',754,138,C.text,16,'right');
+        ren.drawMenu(ctx,194,182,270,248,items,this.menuIdx,{
+          lineH:37,size:16,hitboxPrefix:'cave_action',
+          onItemHover:i=>{this.menuIdx=i;},
+          onItemClick:i=>{this.menuIdx=i;this.handleKey('confirm');}
+        });
+        this.state.party.forEach((g,i)=>{
+          const y=184+48*i;
+          ren.drawPortrait(ctx,490,y,40,g);
+          ren.drawText(ctx,g.name,542,y+3,C.text,15,'left',true);
+          ren.drawText(ctx,g.soldiers+' / '+g.maxSoldiers,760,y+3,C.text,14,'right');
+          ren.drawBar(ctx,542,y+26,218,7,g.soldiers/g.maxSoldiers,'#69B495','#332B24');
+        });
+        ren.drawText(ctx,this.menuNotice||(this.mode==='medicine'?'招魂丹限战斗，或回宿屋复苏':'策力 '+this.state.sp+'   ·   金 '+this.state.gold),198,467,C.gold,16);
+        ren.drawText(ctx,'返回 [X]',750,467,C.text,15,'right');
+        TSG.UIHitbox?.register('cave_back',650,446,120,54,()=>this.handleKey('cancel'));
+        return;
+      }
       if (this.mode === 'exitConfirm') {
         ren.drawBox(ctx, Math.floor(W / 2 - 150), Math.floor(H / 2 - 72), 300, 144, C.gold);
         ren.drawGoldFrame(ctx,W/2-150,H/2-72,300,144);
         ren.drawText(ctx, '离开地宫？', W / 2, Math.floor(H / 2 - 50), C.gold, 18, 'center', true);
         ren.drawText(ctx, '离开将重置本窟机关进度', W / 2, Math.floor(H / 2 - 22), C.dim, 12, 'center');
         if (TSG.Journey) ren.drawText(ctx,TSG.Journey.boxes(this),W/2,H/2-4,C.text,12,'center');
-        var exOpts = ['继续探索', '确认离开'];
+        var exOpts = ['继续探索', '退出至大地图'];
         for (var ei = 0; ei < 2; ei++) {
           var exSel = (this.exitIdx || 0) === ei;
           var exBx = W/2-122+ei*128, exBy = H/2+14, exBw = 116, exBh = 33;
@@ -810,9 +932,9 @@
         var line = this.dialogQueue[0];
         var sg = (TSG.Assets && TSG.Assets.resolveSpeaker) ? TSG.Assets.resolveSpeaker(line.portraitId || line.speaker) : null;
         ren.dialogueFrame(ctx,20,H-150,W-40,130,line.speaker,sg?88:0);
-        var tx = 44, mw = W - 108;
-        if (sg && ren.drawPortrait) { ren.drawPortrait(ctx, 38, H - 130, 88, sg); tx = 146; mw = W - 208; }
-        ren.drawWrappedText(ctx,line.text,tx,H-120,mw,24,C.text,16,false);
+        var tx = 44;
+        if (sg && ren.drawPortrait) { ren.drawPortrait(ctx, 38, H - 130, 88, sg); tx = 146; }
+        ren.drawWrappedText(ctx,line.text,tx,H-120,W-tx-44,24,C.text,17,false);
         ren.pageArrow(ctx,W-52,H-46);
       }
     },

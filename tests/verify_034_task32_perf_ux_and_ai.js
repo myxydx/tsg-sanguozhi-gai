@@ -3,7 +3,7 @@
  * [TASK-32] 验收测试：
  * 1. 分阶段预加载（preloadAll 首屏仅加载标题/Ch0/Ch1，warmupForChapter 提前 1 章预热）
  * 2. exploredDungeon 行位图 bmp: 压缩/解压往返 + 旧版数组与 rle: 100% 兼容
- * 3. 读档 4 栏位摘要含游戏时长 + [正史]/[幻想] 徽标 + 主力 3 人迷你头像
+ * 3. 读档 4 栏位摘要含游戏时长 + [史诗]/[IF] 徽标 + 主力 3 人迷你头像
  * 4. 进城防打断确认条（立即查看 / 稍后在军帐查看 -> 挂军帐传令官 NPC）
  * 5. 战斗 F / Tab 变速热键映射与 TSG.SETTINGS.battleSpeed 同步
  * 6. 敌方 AI 节奏约束（单回合群疗上限 1 次、高阶计策 2 回合冷却）
@@ -96,7 +96,7 @@ assert.deepStrictEqual(Array.from(compatArr.exploredDungeon.d3), ['5,6', '8,9'])
 // 3. 读档 4 栏位摘要（时长 + 徽标 + 3人迷你头像）
 T.Save.invalidateSlots();
 const card1 = T.Save.slotCard(1);
-assert.ok(card1.label.includes('[幻想]'), 'slotCard must show [幻想] route badge');
+assert.ok(card1.label.includes('[IF]'), 'slotCard must show [IF] route badge');
 assert.ok(card1.detail.includes('1时11分'), 'slotCard must show formatted play duration');
 assert.deepStrictEqual(Array.from(card1.leadIds), ['liubei', 'guanyu', 'zhangfei'], 'slotCard must include top 3 leadIds');
 

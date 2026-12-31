@@ -296,7 +296,7 @@ test('9. 1x/2x battle action impact fires EXACTLY ONCE (20 repeats, zero double-
   }
 });
 
-test('10. 7 new enemy 2-frame sprites (80x40 RGBA) wired, sliced cleanly, and fallback routed', () => {
+test('10. 7 new enemy 2-frame sprites (80x40 / 96x48 RGBA) wired, sliced cleanly, and fallback routed', () => {
   const names = [
     'chengyuanzhi_2f', 'dengmao_2f', 'enemy_general_2f',
     'guanbing_2f', 'huangjin_2f', 'huangjin_archer_2f', 'shanzei_2f',
@@ -308,8 +308,9 @@ test('10. 7 new enemy 2-frame sprites (80x40 RGBA) wired, sliced cleanly, and fa
     const rel = eb[k];
     assert.strictEqual(rel, 'assets/battle/' + k + '.png');
     const buf = fs.readFileSync(path.join(ROOT, rel));
-    assert.strictEqual(buf.readUInt32BE(16), 80, `${k} width must be 80`);
-    assert.strictEqual(buf.readUInt32BE(20), 40, `${k} height must be 40`);
+    const size = k === 'enemy_general_2f' ? 48 : 40;
+    assert.strictEqual(buf.readUInt32BE(16), size * 2, k);
+    assert.strictEqual(buf.readUInt32BE(20), size, k);
     assert.strictEqual(buf[25], 6, `${k} must be RGBA (colorType 6)`);
   }
 

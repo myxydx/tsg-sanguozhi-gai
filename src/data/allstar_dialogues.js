@@ -47,7 +47,7 @@
       group: 'shu',
       groupLabel: '季汉群星',
       title: '诸葛亮 ↔ 李严 · 托孤双臣裂痕',
-      minChapter: 6,
+      minChapter: 7,
       maxChapter: 7,
       townIds: ['baidi_v', 'chengdu', 'hanzhong'],
       forbidFlags: ['dead_zhuge_liang'],
@@ -67,7 +67,7 @@
       maxChapter: 5,
       townIds: ['jiangxia', 'jingzhou', 'xiangyang_v'],
       forbidFlags: ['dead_zhao_yun'],
-      unlockIds: ['zhaoyun', 'chendao'],
+      unlockIds: ['zhaoyun', 'chen_dao'],
       beats: [
         { speaker: '陈到', text: '子龙，主公将中军白毦交予我等，每次恶战皆居阵眼，半步不可退。' },
         { speaker: '赵云', portraitId: 'zhaoyun', text: '叔至沉稳，有你守住中军旗号，我在前阵冲杀才无后顾之忧。' },
@@ -99,7 +99,7 @@
       maxChapter: 8,
       townIds: ['chengdu', 'hanzhong', 'qishan'],
       forbidFlags: ['dead_jiang_wei'],
-      unlockIds: ['jiangwei', 'zhangyi', 'liaohua'],
+      unlockIds: ['jiangwei', 'zhangyi_bo', 'liaohua'],
       beats: [
         { speaker: '廖化', text: '伯约，当年关公走麦城时我曾千里求援。如今老夫年逾七旬，蜀中再经不起大败了。' },
         { speaker: '张翼', text: '智不出敌而力少于寇，用之无厌，何以能存？百姓苦于转运久矣！' },
@@ -149,7 +149,7 @@
       maxChapter: 5,
       townIds: ['xuzhou', 'chaisang_v', 'jiangxia'],
       forbidFlags: [],
-      unlockIds: ['zhangliao', 'yuejin', 'lidian'],
+      unlockIds: ['zhangliao', 'lejin', 'lidian'],
       beats: [
         { speaker: '李典', text: '张文远，我与你素有旧怨，但今日孙权十万大军压境合肥，国事为重，绝不私斗。' },
         { speaker: '张辽', portraitId: 'zhangliao', text: '曼成深明大义！乐文谦守城，你我率八百死士出城逆击，先折孙权锐气！' },
@@ -194,7 +194,7 @@
       groupLabel: '曹魏群星',
       title: '司马懿 ↔ 郭淮 · 深沟高垒',
       minChapter: 7,
-      maxChapter: 8,
+      maxChapter: 7,
       townIds: ['qishan', 'wuzhang', 'changan'],
       forbidFlags: [],
       unlockIds: ['simayi', 'guohuai'],
@@ -347,7 +347,7 @@
       maxChapter: 4,
       townIds: ['xiangyang_v', 'xinye', 'jingzhou'],
       forbidFlags: [],
-      unlockIds: ['liubiao', 'kuaiyue'],
+      unlockIds: ['liubiao'], // 蒯越为剧情 NPC，没有图鉴条目。
       beats: [
         { speaker: '蒯越', text: '明公，如今曹操与袁绍相持官渡，正是挥师北袭许都的千载良机！' },
         { speaker: '刘表', text: '异度，荆州百姓安居十余载，学宫兴盛、衣冠南渡，何苦兴兵动众打破这份太平？' },
@@ -439,24 +439,37 @@
           if (hasFlag(state, dlg.forbidFlags[i])) return { ok: false, reason: 'forbidden_flag_' + dlg.forbidFlags[i] };
         }
       }
+      if (dlg.beats.some(b=>TSG.isSpeakerDeceased?.(b.speaker,state))) return {ok:false, reason:'speaker_unavailable'};
       return { ok: true };
     },
 
-    triggerForTown: function (state, townId) {
+    peekForTown: function (state, townId) {
       if (!state || !townId) return null;
-      state.seenAllstarDialogues = state.seenAllstarDialogues || {};
       for (var i = 0; i < DIALOGUES.length; i++) {
         var dlg = DIALOGUES[i];
         var chk = this.canTrigger(state, dlg, { townId: townId });
-        if (chk.ok) {
-          state.seenAllstarDialogues[dlg.id] = true;
-          if (Array.isArray(dlg.unlockIds) && TSG.Roster && TSG.Roster.markSeen) {
-            dlg.unlockIds.forEach(function (rid) { TSG.Roster.markSeen(state, rid); });
-          }
-          return dlg;
-        }
+        if (chk.ok) return dlg;
       }
       return null;
+    },
+
+    markSeen: function (state, dlgOrId) {
+      if (!state || !dlgOrId) return;
+      var dlg = typeof dlgOrId === 'string'
+        ? DIALOGUES.find(function (d) { return d.id === dlgOrId; })
+        : dlgOrId;
+      if (!dlg) return;
+      state.seenAllstarDialogues = state.seenAllstarDialogues || {};
+      state.seenAllstarDialogues[dlg.id] = true;
+      if (Array.isArray(dlg.unlockIds) && TSG.Roster && TSG.Roster.markSeen) {
+        dlg.unlockIds.forEach(function (rid) { TSG.Roster.markSeen(state, rid); });
+      }
+    },
+
+    triggerForTown: function (state, townId) {
+      var dlg = this.peekForTown(state, townId);
+      if (dlg) this.markSeen(state, dlg);
+      return dlg;
     },
   };
 })();

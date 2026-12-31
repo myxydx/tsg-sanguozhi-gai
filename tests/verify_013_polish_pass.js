@@ -149,6 +149,7 @@ function makeEnv() {
     'src/engine/steam_bridge.js',
     'src/engine/audio.js',
     'src/engine/save.js',
+    'src/engine/town_guests.js',
     'src/engine/assets.js',
     'src/engine/portrait_variants.js',
     'src/engine/sprites.js',

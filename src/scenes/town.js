@@ -28,6 +28,7 @@
     enter: function (gameState, town, fromWalk) {
       this.state = gameState;
       this.town = town;
+      this.lastPurchase=null;
       this.fromWalk = !!fromWalk;
       this.mode = 'menu';
       this.idx = 0;
@@ -69,10 +70,11 @@
       // P0-2: 不恢复「城池内政」前提下，开放己方城隐藏名将招募与外传支线入口
       if (this.town && this.state && this.state.townOwners && this.state.townOwners[this.town.id] === (this.state.factionId || 'shu')) {
         var hid = this.town.hiddenGeneral;
-        if (hid && TSG.GENERALS && TSG.GENERALS[hid]) {
+        if (this.state.chapterIdx>=3 && hid && TSG.GENERALS && TSG.GENERALS[hid]) {
           var ownedH = this.getAllGenerals().some(function (g) { return g.id === hid; }) ||
             (this.state.recruitedHidden && this.state.recruitedHidden[hid]);
-          if (!ownedH) {
+          var retiredH = !!(TSG.CampaignRoute && TSG.CampaignRoute.retired && TSG.CampaignRoute.retired(this.state, hid));
+          if (!ownedH && !retiredH) {
             entries.push({ key: 'recruitHidden', label: '招贤纳士 (' + (this.town.hiddenCost || 300) + 'G)' });
           }
         }
@@ -95,6 +97,10 @@
     },
 
     recruitHiddenGeneralNow: function () {
+      if ((this.state.chapterIdx||0)<3) {
+        this.say('第四章起可寻访在野名将。此前请随军情结识同伴。','menu');
+        return;
+      }
       var hid = this.town && this.town.hiddenGeneral;
       if (!hid || !TSG.GENERALS || !TSG.GENERALS[hid]) {
         this.say('本城暂无隐居名将的消息。', 'menu');
@@ -105,7 +111,11 @@
         return;
       }
       var already = this.getAllGenerals().some(function (g) { return g.id === hid; });
-      if (TSG.CampaignRoute?.retired(this.state,hid) || already || (this.state.recruitedHidden && this.state.recruitedHidden[hid])) {
+      if (TSG.CampaignRoute?.retired(this.state, hid)) {
+        this.say('故人已逝，空余遗风，难以再访。', 'menu');
+        return;
+      }
+      if (already || (this.state.recruitedHidden && this.state.recruitedHidden[hid])) {
         this.say('本城名将已归入帐下，不必再访。', 'menu');
         return;
       }
@@ -115,14 +125,14 @@
         this.say('探得「' + tplN + '」隐居于此，需礼金 ' + costH + ' 金相聘。', 'menu');
         return;
       }
-      TSG.changeGold(this.state, -costH, '住宿');
+      TSG.changeGold(this.state, -costH, '招贤');
       this.state.recruitedHidden = this.state.recruitedHidden || {};
       this.state.recruitedHidden[hid] = true;
       var lv = TSG.getTeamLevel ? TSG.getTeamLevel(this.state) : Math.max(4, this.state.party[0].lv);
       var ng = TSG.createGeneral(hid, lv);
       if(TSG.Journey)TSG.Journey.meet(this.state,hid,'寻访入队');
       if (TSG.recalcGeneral) TSG.recalcGeneral(ng, this.state);
-      if (this.state.party.length < TSG.CONFIG.MAX_PARTY) {
+      if (this.state.party.length < TSG.CONFIG.MAX_MARCH) {
         this.state.party.push(ng);
         if (TSG.Roster && TSG.Roster.markStatus) TSG.Roster.markStatus(this.state, ng.id, 'recruited');
         if (TSG.Audio) TSG.Audio.playSFX('recruit');
@@ -244,9 +254,9 @@
               if (cost > 0 && this.state.gold < cost) {
                 this.say('黄金不足！宿屋休整需要 ' + cost + ' 金。');
               } else {
-                TSG.changeGold(this.state, -cost, '招募');
+                if (cost > 0) TSG.changeGold(this.state, -cost, '城务');
                 this.state.party.forEach(function (g) { g.soldiers = g.maxSoldiers; g.wounded = false; });
-                (this.state.reserves || []).forEach(function (g) { if (g) g.wounded = false; });
+                (this.state.reserves || []).forEach(function (g) { if (g) { g.soldiers = g.maxSoldiers; g.wounded = false; } });
                 this.state.sp = TSG.getMaxSP(this.getStrategist(), this.state);
                 var cleansed = TSG.cleanseCaveDebuffs ? TSG.cleanseCaveDebuffs(this.state) : 0;
                 TSG.Audio.playSFX(cleansed > 0 ? 'purify' : 'heal');
@@ -257,9 +267,9 @@
             }
           } else if (picked.key === 'shop') {
             this.mode = 'shop';
+            this.shopConfirmIdx=-1;
             this.subIdx = 0;
           } else if (picked.key === 'equip') {
-            if (TSG.Camp && TSG.Camp.arrange) { TSG.Camp.arrange(); return; }
             this.mode = 'equip';
             this.equipUI = { focus: 'gen', genIdx: 0, slotIdx: 0, bagIdx: 0 };
           } else if (picked.key === 'rumor') {
@@ -319,8 +329,9 @@
         } else if (ui.focus === 'slot') {
           if (action === 'up') { ui.slotIdx = (ui.slotIdx - 1 + slots.length) % slots.length; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
           else if (action === 'down') { ui.slotIdx = (ui.slotIdx + 1) % slots.length; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
-          else if (action === 'confirm' || action === 'right') { ui.focus = 'bag'; ui.bagIdx = 0; ui.errorMsg = ''; TSG.Audio.playSFX('confirm'); }
-          else if (action === 'cancel' || action === 'left') { ui.focus = 'gen'; ui.errorMsg = ''; TSG.Audio.playSFX('cancel'); }
+          else if (action === 'left'||action === 'right') { ui.slotIdx=(ui.slotIdx+3)%6; ui.errorMsg=''; TSG.Audio.playSFX('cursor'); }
+          else if (action === 'confirm') { ui.focus = 'bag'; ui.bagIdx = 0; ui.errorMsg = ''; TSG.Audio.playSFX('confirm'); }
+          else if (action === 'cancel') { ui.focus = 'gen'; ui.errorMsg = ''; TSG.Audio.playSFX('cancel'); }
         } else if (ui.focus === 'bag') {
           var bLen = matching.length + 1;
           if (action === 'up') { ui.bagIdx = (ui.bagIdx - 1 + bLen) % bLen; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
@@ -356,8 +367,11 @@
 
       if(this.mode==='skillTree'){this.mode='menu';return}
       if (this.mode === 'shop') {
-        var list = TSG.SHOPS[this.town.tier] || TSG.SHOPS[1];
+        var list = (TSG.SHOPS[this.town.tier] || TSG.SHOPS[1]).filter(id=>this.state.chapterIdx>=5||TSG.ITEMS[id]?.type!=='book');
         var totalOpt = list.length + 1;
+        if(action==='left'&&this.subIdx===0){
+          this.mode='sellGear';this.subIdx=0;this.shopConfirmIdx=-1;return;
+        }
         if (action === 'left' || action === 'right') {
           const pages = Math.ceil(totalOpt / shopPageSize);
           if (pages > 1) {
@@ -381,7 +395,7 @@
           }
           var itemId = list[this.subIdx];
           var item = TSG.ITEMS[itemId];
-          if(TSG.Camp){TSG.Camp.purchase(this,item);return;}
+          if (TSG.Camp && item.type==='consumable') { TSG.Camp.purchase(this, item); return; }
           if (this.state.gold < item.price) {
             this.shopConfirmIdx = -1;
             this.say('黄金不足！需要 ' + item.price + ' 金。', 'shop');
@@ -403,7 +417,8 @@
           } else {
             this.state.gearBag = this.state.gearBag || [];
             this.state.gearBag.push({ id: itemId, plus: 0 });
-            this.say('购得「' + item.name + '」并存入军械库！可在「装备换装」中给任意武将穿戴。', 'shop');
+            this.lastPurchase=itemId;
+            TSG.Game?.toast?.('已购入「'+item.name+'」 · X → 装备换装 · '+(this.state.party.filter(u=>TSG.canUnitEquipItem(u,item).ok).map(g=>g.name).join('、')||'当前无人可用'));
           }
         }
         return;
@@ -425,7 +440,8 @@
           TSG.changeGold(this.state, sellVal, '售出');
           if (this.subIdx >= bag2.length) this.subIdx = Math.max(0, bag2.length - 1);
           TSG.Audio.playSFX('buy');
-          this.say('售出「' + (sItem ? sItem.name : ent.id) + '」，获得 ' + sellVal + ' 金。', bag2.length > 0 ? 'sellGear' : 'shop');
+          TSG.Game.toast('售出「'+(sItem?.name||ent.id)+'」　+'+sellVal+' 金');
+          if(!bag2.length){this.mode='shop';this.subIdx=0;}
         }
         return;
       }
@@ -494,6 +510,7 @@
               this.state.reserves.push(moved);
               if (this.state.strategistId === moved.id) {
                 this.state.strategistId = this.state.party[0].id;
+                if (TSG.getMaxSP) this.state.sp = Math.min(this.state.sp, TSG.getMaxSP(this.state.party[0], this.state));
               }
               var formResetMsg = '';
               if (this.state.party.length < (TSG.FORMATION_MIN_PARTY || 5) && this.state.formation && this.state.formation !== 'san') {
@@ -528,7 +545,10 @@
               var inG = this.state.reserves[rIdx];
               this.state.party[this.swapIdx] = inG;
               this.state.reserves[rIdx] = outG;
-              if (this.state.strategistId === outG.id) this.state.strategistId = inG.id;
+              if (this.state.strategistId === outG.id) {
+                this.state.strategistId = inG.id;
+                if (TSG.getMaxSP) this.state.sp = Math.min(this.state.sp, TSG.getMaxSP(inG, this.state));
+              }
               if (this.state.governors && inG && inG.id) {
                 Object.keys(this.state.governors).forEach(function (tid) {
                   if (self.state.governors[tid] === inG.id) delete self.state.governors[tid];
@@ -539,8 +559,8 @@
               this.say(inG.name + ' 已替换 ' + outG.name + ' 出阵！', 'formation');
               return;
             }
-            if (this.state.party.length >= TSG.CONFIG.MAX_PARTY) {
-              this.say('出阵队伍已满 5 人，请先选中出阵武将换位或调离！', 'formation');
+            if (this.state.party.length >= TSG.CONFIG.MAX_MARCH) {
+              this.say('随军已满 7 人，请先让一名武将待命。', 'formation');
               return;
             }
             var joined = this.state.reserves.splice(rIdx, 1)[0];
@@ -610,7 +630,7 @@
         }
         var ownedTowns = Object.keys(TSG.TOWNS || {}).filter(function (tid) {
           var tw = TSG.TOWNS[tid];
-          return ((self.state.townOwners && self.state.townOwners[tid]) || tw.defaultOwner) === self.state.factionId && TSG.isFastTravelUnlocked(self.state,tid);
+          return ((self.state.debugUnlockAll || self.state.debugTravel) || ((self.state.townOwners && self.state.townOwners[tid]) || tw.defaultOwner) === self.state.factionId) && TSG.isFastTravelUnlocked(self.state,tid);
         }).map(function (tid) { return TSG.TOWNS[tid]; });
         if (ownedTowns.length === 0) { this.mode = 'menu'; return; }
         if (action === 'up') { this.subIdx = (this.subIdx - 1 + ownedTowns.length) % ownedTowns.length; TSG.Audio.playSFX('cursor'); }
@@ -706,17 +726,17 @@
 
       // 右侧面板
       if (this.mode === 'shop') {
-        var list = TSG.SHOPS[this.town.tier] || TSG.SHOPS[1];
+        var list = (TSG.SHOPS[this.town.tier] || TSG.SHOPS[1]).filter(id=>this.state.chapterIdx>=5||TSG.ITEMS[id]?.type!=='book');
         // 页内悬停不移动商品，确保点击和预览指向同一件。
         const count=shopPageSize,page=Math.floor(this.subIdx/count);
         var pg=page*count;
         const visible=list.slice(pg,pg+count).map(id=>TSG.ITEMS[id]);
-        var sItems=visible.map(it=>({label:it.name+'  ['+(TSG.SLOT_NAMES[it.type]||'消耗')+']',price:it.price+' 金'}));
+        var sItems=visible.map(it=>({label:it.name+(it.id===this.lastPurchase?' 已购×1':'')+'  ['+(TSG.SLOT_NAMES[it.type]||'消耗')+']',price:it.price+' 金'}));
         if(sItems.length<count)sItems.push('[出售军械库装备]');
         ren.drawMenu(ctx, rightX, 114, rightW, rightH, sItems, this.subIdx - pg, {
           gearItems:visible,lacquer:true,
           lineH:29,size:15,hitboxPrefix:'town_shop',
-          onItemHover: function (i) { self.subIdx = pg + i; },
+          onItemHover: function (i) { if(self.subIdx!==pg+i)self.shopConfirmIdx=-1; self.subIdx = pg + i; },
           onItemClick: function (i) {
             var idx = pg + i;
             if (self.subIdx === idx) self.handleKey('confirm');
@@ -729,7 +749,7 @@
         });
         const pages=Math.ceil((list.length+1)/count),foot=114+rightH-45;
         ctx.fillStyle='#72562d';ctx.fillRect(rightX+16,foot,rightW-32,1);
-        ren.drawText(ctx,(page+1)+' / '+pages+' 页　滚轮 / ↑↓ 选购 · 末项出售军械',rightX+rightW/2,foot+13,'#e2c486',13,'center');
+        ren.drawText(ctx,(page+1)+' / '+pages+' 页 · 末项出售库藏',rightX+rightW/2,foot+13,'#e2c486',13,'center');
         if(pages>1)for(const dir of ['left','right']){
           const left=dir==='left',ax=left?rightX+16:rightX+rightW-110;
           ctx.fillStyle='#382818';ctx.fillRect(ax,foot+5,94,30);
@@ -744,11 +764,15 @@
           if (curWm) {
             this.drawWeaponBadgeLine(ctx, ren, cur, 290, botY + 20);
           }
-          ren.drawText(ctx, cur.desc, 36, botY + 50, C.text, 16);
+          const able=this.state.party.filter(u=>TSG.canUnitEquipItem(u,cur).ok);
+          const same=able.filter(u=>u.equip?.[cur.type]===cur.id);
+          const owned=same.length+(this.state.gearBag||[]).filter(e=>e.id===cur.id).length;
+          const status=cur.type==='consumable'?'确认选择数量':('现有×'+owned+'　'+(same.length?same.map(u=>u.name).join('、')+'已装备 · 提升0　':'')+(able.length?'可用 '+able.map(u=>u.name).join('、'):'当前无人可用'));
+          ren.drawFittedText(ctx,cur.desc+'　'+status,36,botY+50,W-230,C.text,14,false);
           var readyBuy = this.shopConfirmIdx === this.subIdx;
           ren.drawText(
             ctx,
-            readyBuy ? ('▶ 再次按确认或点击即可直接购入「' + cur.name + '」（' + cur.price + ' 金）') : '连按两次确认快捷购买 · 行囊可批量购买/锁定 | 右键/X 返回',
+            readyBuy ? ('▶ 再次按确认或点击即可直接购入「' + cur.name + '」（' + cur.price + ' 金）') : '装备按两次确认购入 · 药品可选数量 · X 返回',
             36, botY + 80, readyBuy ? C.gold : C.dim, 13, 'left', readyBuy
           );
         } else {
@@ -759,13 +783,20 @@
         ctx.strokeStyle = C.gold;
         ctx.lineWidth = 1;
         ctx.strokeRect(W - 155.5, botY + 20.5, 119, 33);
-        ren.drawText(ctx, cur ? '确认购买' : '进入出售', W - 96, botY + 29, C.gold, 13, 'center', true);
+        ren.drawText(ctx, cur ? (cur.type==='consumable'?'选择数量':readyBuy?'确认购买':'确认预选') : '进入出售', W - 96, botY + 29, C.gold, 13, 'center', true);
         ctx.fillStyle = '#0E0D0C';
         ctx.fillRect(W - 156, botY + 62, 120, 30);
         ctx.strokeStyle = C.boxInner;
         ctx.strokeRect(W - 155.5, botY + 62.5, 119, 29);
         ren.drawText(ctx, '返回', W - 96, botY + 70, C.text, 12, 'center', false);
         if (TSG.UIHitbox) {
+          if(cur && cur.type!=='consumable' && TSG.Camp?.purchase){
+            ren.drawText(ctx,'[ 试穿 ]',W-230,botY+70,C.gold,14,'center',true);
+            TSG.UIHitbox.register('shop_fit',W-285,botY+62,110,30,()=>{
+              self.shopConfirmIdx=-1;
+              TSG.Camp.purchase(self,cur);
+            });
+          }
           TSG.UIHitbox.register('shop_buy', W - 156, botY + 20, 120, 34, function () { self.handleKey('confirm'); });
           TSG.UIHitbox.register('shop_back', W - 156, botY + 62, 120, 30, function () { self.handleKey('cancel'); });
         }
@@ -788,7 +819,7 @@
           },
         });
         ren.drawBox(ctx, 16, botY, W - 32, botH);
-        ren.drawText(ctx, 'Enter/双击 出售选中装备 | 右键/X 返回商店', 36, botY + 40, C.gold, 16, 'left', true);
+        ren.drawText(ctx, '确认售出一件 · ↑↓ 选择 · X 返回商店', 36, botY + 40, C.gold, 16, 'left', true);
         if (bList.length) {
           ctx.fillStyle = '#181511';
           ctx.fillRect(W - 156, botY + 34, 120, 36);
@@ -843,9 +874,7 @@
           TSG.UIHitbox.register('form_quick_form', W - 288, botY + 14, 122, 30, function () { self.handleKey('quickForm'); });
         }
         var curFmT = TSG.getEffectiveFormation ? TSG.getEffectiveFormation(this.state) : (TSG.FORMATIONS[this.state.formation] || TSG.FORMATIONS.san);
-        if (ren.drawFormationDiagram) {
-          ren.drawFormationDiagram(ctx, W - 434, botY + 12, 134, botH - 22, curFmT.id);
-        }
+
         var curStT = this.getStrategist();
         var stSkillsT = (curStT && TSG.SKILL_ORDER)
           ? TSG.SKILL_ORDER.map(function (id) { return TSG.SKILLS[id]; }).filter(function (sk) {
@@ -854,7 +883,7 @@
           : '';
         var curRole = (curF && TSG.getGeneralRole) ? TSG.getGeneralRole(curF) : null;
         var curPass = (curF && TSG.getGeneralPassive) ? TSG.getGeneralPassive(curF.id) : null;
-        var syns = TSG.getActiveSynergies ? TSG.getActiveSynergies(this.state.party) : [];
+        var syns = TSG.getActiveSynergies ? TSG.getActiveSynergies(this.state.party.slice(0,5)) : [];
         if (this.swapIdx !== null && this.state.party[this.swapIdx]) {
           ren.drawText(ctx, '换位模式：已选【' + this.state.party[this.swapIdx].name + '】→ 选另一人Enter互换 / 再按Enter调出 / X取消', 34, botY + 14, C.gold, 13, 'left', true);
         } else {
@@ -913,7 +942,7 @@
       } else if (this.mode === 'fastTravel') {
         var ftTowns = Object.keys(TSG.TOWNS || {}).filter(function (tid) {
           var tw = TSG.TOWNS[tid];
-          return ((self.state.townOwners && self.state.townOwners[tid]) || tw.defaultOwner) === self.state.factionId && TSG.isFastTravelUnlocked(self.state,tid);
+          return ((self.state.debugUnlockAll || self.state.debugTravel) || ((self.state.townOwners && self.state.townOwners[tid]) || tw.defaultOwner) === self.state.factionId) && TSG.isFastTravelUnlocked(self.state,tid);
         }).map(function (tid) { return TSG.TOWNS[tid]; });
         var ftPage = 10;
         var ftPgStart = Math.max(0, Math.min(Math.max(0, ftTowns.length - ftPage), this.subIdx - 4));
@@ -947,11 +976,11 @@
         // 队伍概况面板
         ren.drawBox(ctx, rightX, 114, rightW, rightH);
         ren.drawText(ctx, '当前出阵队伍', rightX + 26, 134, C.gold, 18, 'left', true);
-        var activeSynsTown = TSG.getActiveSynergies ? TSG.getActiveSynergies(this.state.party) : [];
+        var activeSynsTown = TSG.getActiveSynergies ? TSG.getActiveSynergies(this.state.party.slice(0,5)) : [];
         if (activeSynsTown.length > 0) {
           ren.drawText(ctx, '羁绊: ' + activeSynsTown.map(function (s) { return s.name; }).join(' · '), rightX + rightW - 26, 136, '#fbbf24', 12, 'right', true);
         }
-        this.state.party.forEach(function (g, i) {
+        this.state.party.slice(0,5).forEach(function (g, i) {
           var gy = 172 + i * 62;
           var isSt = g.id === self.state.strategistId;
           var wItem = g.weapon ? TSG.ITEMS[g.weapon] : null;
@@ -975,7 +1004,7 @@
             TSG.UIHitbox.register('town_msg_dismiss', 0, 0, W, H, function () { self.handleKey('confirm'); });
           }
         } else {
-          ren.drawText(ctx, this.town.name + '太守：「欢迎主公回城休整，若有需要随时吩咐。」', 36, botY + 38, '#dbe4ff', 16);
+          ren.drawText(ctx, mainEntries[this.idx]?.key==='trainingCamp'?'每克敌城，候补将士随军练兵。原址 '+(TSG.TOWNS[this.state.trainingTownId]?.name||'未设')+' → '+this.town.name+'（替换旧址）':'回街上进「宿」休整，进「商」购置军需。', 36, botY + 38, '#dbe4ff', 16);
         }
       }
       if (this.mode === 'equip') {
@@ -987,31 +1016,8 @@
           onBagHover: function (i) { self.equipUI.bagIdx = i; self.equipUI.focus = 'bag'; },
           onBagClick: function (i) { self.equipUI.bagIdx = i; self.equipUI.focus = 'bag'; self.handleKey('confirm'); },
         });
-        var eqUi = this.equipUI;
-        var eqGen = this.state.party[eqUi.genIdx] || this.state.party[0];
-        var eqSlot = (TSG.EQUIP_SLOTS || [])[eqUi.slotIdx] || 'weapon';
-        var eqShowItem = null;
-        if (eqSlot === 'weapon') {
-          if (eqUi.focus === 'bag') {
-            var eqMatch = (this.state.gearBag || []).map(function (entry) {
-              return TSG.ITEMS[entry.id];
-            }).filter(function (it) { return it && it.type === 'weapon'; });
-            if (eqMatch[eqUi.bagIdx]) eqShowItem = eqMatch[eqUi.bagIdx];
-          }
-          if (!eqShowItem && eqGen && eqGen.equip && eqGen.equip.weapon) {
-            eqShowItem = TSG.ITEMS[eqGen.equip.weapon];
-          }
-          if (eqShowItem && this.getWeaponMeta(eqShowItem)) {
-            ctx.fillStyle = 'rgba(11, 14, 32, 0.85)';
-            ctx.fillRect(66, 386, W - 132, 32);
-            ctx.strokeStyle = this.getWeaponMeta(eqShowItem).color || C.gold;
-            ctx.lineWidth = 1;
-            ctx.strokeRect(66.5, 386.5, W - 133, 31);
-            ren.drawText(ctx, eqShowItem.name, 82, 394, C.gold, 13, 'left', true);
-            this.drawWeaponBadgeLine(ctx, ren, eqShowItem, 210, 394);
-          }
-        }
       }
+      // 六格换装信息已统一收口至 renderer.drawEquipScreen，移除旧冷蓝叠层横幅
     },
   };
 })();

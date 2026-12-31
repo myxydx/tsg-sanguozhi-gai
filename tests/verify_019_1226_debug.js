@@ -290,7 +290,7 @@ function main() {
   const dg = TSG.DUNGEONS.qingfeng_cave || TSG.DUNGEONS[Object.keys(TSG.DUNGEONS)[0]];
   const dState = TSG.Save.normalize({ party: [TSG.createGeneral('liubei', 5)], reserves: [], townOwners: {}, items: {} });
   TSG.DungeonScene.enter(dState, dg);
-  assert.strictEqual(TSG.DungeonScene.maxFloors, 1, 'Dungeon must be fixed single-floor (no multi-floor rogue loop)');
+  assert.strictEqual(TSG.DungeonScene.maxFloors, 3, 'Dungeon must have three fixed floors');
   const flatMap = TSG.DungeonScene.runMap.join('');
   assert.ok(!flatMap.includes('R') && !flatMap.includes('M'), 'Fixed dungeon map must not spawn R/M rogue nodes');
   assert.ok(dState.exploredDungeon && Object.keys(dState.exploredDungeon).length > 0, 'Fog of war must persist exploredDungeon tiles');
@@ -303,7 +303,9 @@ function main() {
     TSG.DungeonScene.isRepeatRun = true;
     assert.strictEqual(TSG.DungeonScene.openChestAt(cx, cy), false, 'Opened chest must NOT refill on re-enter');
   }
-  assert.strictEqual(TSG.DungeonScene.descendNextFloor(), false, 'descendNextFloor must be disabled');
+  TSG.DungeonScene.descendNextFloor();
+  assert.strictEqual(TSG.DungeonScene.floor, 2);
+  assert.strictEqual(dState.caveDepth[dg.id], 2);
 
   console.log('verify_019_1226_debug PASS ' + JSON.stringify({
     menu_cleanup: 'world 7 items + town 8 items + ChronicleUI 5 tabs (战功)',
@@ -314,7 +316,7 @@ function main() {
     town_talk_npc: 'adjacent + hitbox click dialog OK',
     gpt_audio: '8/8 MP3 on disk + HD volume/mute OK',
     enemy_spec: `${szSpec.sheetWidth}x${szSpec.sheetHeight} -> ${szSpec.renderSize}px (anchorY=${szSpec.anchorY})`,
-    dungeon_trim: 'fixed 1-floor, no R/M/perkPick/floorChoice, Fog+Chests intact',
+    dungeon_trim: 'fixed 3-floor, no R/M/perkPick/floorChoice, Fog+Chests intact',
   }));
 }
 

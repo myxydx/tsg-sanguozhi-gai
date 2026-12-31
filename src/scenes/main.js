@@ -75,7 +75,8 @@
         return '左键点选/对话  右键返回  滚轮翻页  [H] 史册';
       }
       if (sc === 'battle') return '[方向键/WASD] 选择  [Enter/Z] 确认  [Esc/X] 撤回  [R] 重复  [L] 战报  [V] 变速';
-      return '[方向键/WASD] 移动  [Enter/Z] 确认  [Esc/X] 取消  [T] 驿站  [H] 史册  [O] 设置';
+      const walking=(sc==='town'?TSG.TownWalkScene:TSG.WorldScene)?.mode==='explore';
+      return '[方向键/WASD] 移动  [Enter/Z] 确认  [Esc/X] '+(walking?'菜单':'返回')+'  [T] 驿站  [H] 史册  [O] 设置';
     },
 
     syncInputHints: function () {
@@ -223,6 +224,7 @@
     },
 
     init: function () {
+      if (this._loopStarted) return;
       this._bootStartMs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
       this._installGlobalErrorGuards();
       this.canvas = document.getElementById('gameCanvas');
@@ -243,6 +245,7 @@
       if (TSG.Touch && TSG.Touch.init) TSG.Touch.init(this.canvas);
       this.applyLoadedSettings();
       if (TSG.Audio && TSG.Audio.playBGM) TSG.Audio.playBGM('title');
+      this._loopStarted = true;
       this.bindInputs();
       this.bindUIButtons();
       this.syncTopBarButtons();
@@ -268,7 +271,7 @@
         var dt = Math.max(0, Math.min(0.05, (curNow - self.lastTime) / 1000));
         self.lastTime = curNow;
         try {
-          if(!document.hidden&&self.state&&!['title','loadMenu'].includes(self.scene))TSG.Save?.tickClock?.(self.state,dt);
+          if(!document.hidden&&self.state&&self.scene !== 'title' && self.scene !== 'loadMenu')TSG.Save?.tickClock?.(self.state,dt);
           self.update(dt);
         } catch (eu) {
           self._lastRuntimeError = String((eu && eu.message) || eu);
@@ -285,6 +288,7 @@
               self._statusScene = self.scene;
             }
             self._statusTick = ((self._statusTick || 0) + 1) % 6;
+            if(self._renderFault){self._renderFault=false;self.hideFallbackEntry();}
             if (!self._firstPaintDone) {
               self._firstPaintDone = true;
               var tFp = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
@@ -293,7 +297,9 @@
             }
           }
         } catch (er) {
-          self._lastRuntimeError = String((er && er.message) || er);
+          self._lastRuntimeError = String(er?.stack || er);
+          if(!self._renderFault)console.error('[TSG]',self.scene,er);
+          self._renderFault=true;
           self.showFallbackEntry('渲染异常，点击下方按钮继续');
         }
         requestAnimationFrame(loop);
@@ -384,13 +390,12 @@
       var el = document.querySelector('.screen-wrap') || this.canvas;
       var isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
       try {
-        if (!isFs) {
-          if (el.requestFullscreen) el.requestFullscreen();
-          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-        } else {
-          if (document.exitFullscreen) document.exitFullscreen();
-          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-        }
+        var target = isFs ? document : el;
+        var toggle = isFs ? (document.exitFullscreen || document.webkitExitFullscreen)
+          : (el.requestFullscreen || el.webkitRequestFullscreen);
+        if (!toggle) return this.toast('当前环境不支持全屏切换');
+        var result = toggle.call(target);
+        result?.catch?.(() => this.toast('全屏切换被拒绝，请检查浏览器权限'));
       } catch (e) {
         this.toast('当前环境不支持全屏切换');
       }
@@ -399,7 +404,8 @@
     toggleSettings: function () {
       if (this.settingsOpen) this.settingsOpen = false;
       else {
-        this.chronicleOpen = false;
+        if (this.chronicleOpen) this.toggleChronicle();
+        this.resetHeldKeys?.();
         this.settingsOpen = true;
       }
       if (this.settingsOpen) {
@@ -417,6 +423,7 @@
       }
       if (this.chronicleOpen) {
         this.chronicleOpen = false;
+        if(TSG.ChronicleUI)TSG.ChronicleUI.replay=null;
         if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('cancel');
         if (TSG.Audio && this._preChronicleBgm && this._preChronicleBgm !== 'chronicle') {
           var prevB = this._preChronicleBgm;
@@ -425,6 +432,7 @@
         }
       } else {
         this.settingsOpen = false;
+        this.resetHeldKeys?.();
         this.chronicleOpen = true;
         this.chronicleIdx = 0;
         if (TSG.Chronicle) TSG.Chronicle.ensure(this.state);
@@ -440,7 +448,9 @@
 
     saveSettingsNow: function () {
       if (TSG.Save && TSG.Save.saveSettings && TSG.SETTINGS) {
-        TSG.Save.saveSettings(TSG.SETTINGS);
+        var failed = TSG.Save.saveSettings(TSG.SETTINGS) === false;
+        if (failed && !this._settingsFailed) this.toast('设置未能保存，仅本次生效');
+        this._settingsFailed = failed;
       }
       this.syncTopBarButtons();
     },
@@ -450,34 +460,56 @@
       var data = '';
       try {
         data = TSG.Save.exportAllJSON();
+        var backup = JSON.parse(data);
+        var damaged = Object.keys(backup.unreadable || {});
+        var notice = damaged.length ? '（异常栏位 ' + damaged.join('、') + ' 仅保留原文）' : '';
+        if (!damaged.length && !Object.keys(backup.saves || {}).length) {
+          this.toast('暂无存档可导出，请先保存进度');
+          return { ok:false, method:'none', bytes:0 };
+        }
+        var bytes = typeof TextEncoder === 'function' ? new TextEncoder().encode(data).length :
+          encodeURIComponent(data).replace(/%[0-9A-F]{2}/g, '_').length;
       } catch (eRead) {
-        this.toast('导出存档失败');
+        this.toast('导出存档失败：' + eRead.message);
         return { ok: false, method: 'none', bytes: 0 };
       }
       try {
         if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL && typeof document !== 'undefined' && document.createElement) {
           var blob = new Blob([data], { type: 'application/json;charset=utf-8' });
           var url = URL.createObjectURL(blob);
-          var a = document.createElement('a');
-          a.href = url;
-          a.download = 'tsg_saves_backup.json';
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-          this.toast('已导出存档备份 tsg_saves_backup.json');
-          return { ok: true, method: 'download', bytes: data.length, data: data };
+          try {
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'tsg_saves_backup.json';
+            document.body.appendChild(a);
+            try { a.click(); } finally { document.body.removeChild(a); }
+          } finally {
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          }
+          this.toast('已导出存档备份 tsg_saves_backup.json' + notice);
+          return { ok: true, method: 'download', bytes: bytes, data: data };
         }
       } catch (eDl) {}
       try {
-        if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-          navigator.clipboard.writeText(data);
-          this.toast('已复制存档备份 JSON 至剪贴板');
-          return { ok: true, method: 'clipboard', bytes: data.length, data: data };
+        if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+          var copy = navigator.clipboard.writeText(data);
+          var result = { ok: true, method: 'clipboard', bytes: bytes, data: data };
+          var copied = () => this.toast('已复制存档备份 JSON 至剪贴板' + notice);
+          if (copy?.then) {
+            result.completion = Promise.resolve(copy).then(() => {
+              copied();
+              return true;
+            }, () => {
+              result.ok = false;
+              this.toast('复制失败，请允许剪贴板访问后重试');
+              return false;
+            });
+          } else copied();
+          return result;
         }
       } catch (eClip) {}
       this.toast('当前环境暂不支持文件下载或剪贴板');
-      return { ok: false, method: 'fallback', bytes: data.length, data: data };
+      return { ok: false, method: 'fallback', bytes: bytes, data: data };
     },
 
     importSavesFromText: function (rawText) {
@@ -580,6 +612,7 @@
     },
 
     transitionTo: function (fn, type, duration) {
+      this.resetHeldKeys?.();
       this.padKeys = {};
       if (this.heldKeys) {
         this.heldKeys.up = false; this.heldKeys.down = false;
@@ -644,14 +677,23 @@
         more.textContent = expanded ? '收起' : '更多';
         resetPad();
       };
+      var padContacts = {};
       function resetPad() {
+        padContacts = {};
         game.padKeys = {};
       }
       resetPad();
       window.addEventListener('blur',resetPad);
       window.addEventListener('resize',resetPad);
-      window.addEventListener('pointerup',resetPad);
-      window.addEventListener('pointercancel',resetPad);
+      function release(event) {
+        var action = padContacts[event.pointerId];
+        delete padContacts[event.pointerId];
+        if (action && !Object.values(padContacts).includes(action)) delete game.padKeys[action];
+      }
+      window.addEventListener('pointerup',release);
+      window.addEventListener('pointercancel',release);
+      window.addEventListener('pagehide',resetPad);
+      document.addEventListener('visibilitychange',resetPad);
       keys.querySelectorAll('button').forEach(function (button) {
         var action = button.dataset.action;
         function press() {
@@ -660,23 +702,25 @@
           game.handleKey(action);
         }
         button.addEventListener('pointerdown',function (event) {
+          if (event.button > 0) return;
           event.preventDefault();
+          padContacts[event.pointerId] = action;
           try { if (button.setPointerCapture && event.pointerId !== undefined) button.setPointerCapture(event.pointerId); } catch (_) {}
           if (action in game.heldKeys) game.padKeys[action] = true;
           press();
         });
-        function release() { delete game.padKeys[action]; }
         ['lostpointercapture','pointercancel','pointerup'].forEach(function (e) { button.addEventListener(e,release); });
-        button.onclick = function (event) { if (!event.detail) press(); };
+        button.onclick = function (event) { if (!event.detail || !window.PointerEvent) press(); };
       });
     },
 
     updateFieldStatus: function () {
+      if(this.canvas?.dataset && this.canvas.dataset.scene!==this.scene)this.canvas.dataset.scene=this.scene;
       if (!this.statusNode) return;
       var s = this.state, msg = this.scene;
       if (this.settingsOpen) msg = '系统设置 · ' + ['难度','指令','倍速','音乐','音效','音源','全屏','导出','导入','返回'][this.settingsIdx];
       else if (this.chronicleOpen) msg = '季汉本纪';
-      else if (this.scene === 'title') msg = '吞食天地 · ' + this.getTitleMenuItems()[this.titleIdx];
+      else if (this.scene === 'title') msg = '三国孔明传·北伐版 · ' + this.getTitleMenuItems()[this.titleIdx];
       else if (this.scene === 'loadMenu') msg = TSG.Save.slotLabel(['auto',1,2,3][this.loadIdx]);
       else if (s && this.scene === 'world') {
         var targets = TSG.getFieldTargets(s);
@@ -686,7 +730,7 @@
       } else if (this.scene === 'town') msg = TSG.TownWalkScene.town.name;
       else if (this.scene === 'dungeon') msg = TSG.DungeonScene.dungeon.name;
       else if (this.scene === 'battle') msg = '战斗 · 第' + TSG.Battle.turnNum + '回合';
-      else msg = ({chapterCard:'章节序幕',victory:'战役胜利',prologueBrief:'序章'})[this.scene] || '吞食天地';
+      else msg = ({chapterCard:'章节序幕',victory:'战役胜利',prologueBrief:'序章'})[this.scene] || '三国孔明传·北伐版';
       if (TSG.Save.autoFailed) msg = '自动存档失败 · 设置中导出备份';
       if (this.statusNode.textContent !== msg) this.statusNode.textContent = msg;
     },
@@ -750,7 +794,10 @@
           TSG.Audio.unlock();
           if (TSG.Audio.toggleSFX) {
             var sm = TSG.Audio.toggleSFX();
-            if (TSG.SETTINGS) TSG.SETTINGS.sfxMuted = sm;
+            if (TSG.SETTINGS) {
+              TSG.SETTINGS.sfxMuted = sm;
+              if (TSG.Audio.getSFXVolume) TSG.SETTINGS.sfxVol = TSG.Audio.getSFXVolume();
+            }
             self.saveSettingsNow();
             self.toast(sm ? '已关闭音效' : '已开启音效');
           }
@@ -771,7 +818,7 @@
             return;
           }
           // P0-9: 拦截全员 0 兵死档快速保存
-          var totalHp = (self.state.party || []).reduce(function (acc, g) { return acc + (g && g.soldiers > 0 ? g.soldiers : 0); }, 0);
+          var totalHp = ((self._prologueBackup||self.state).party || []).reduce(function (acc, g) { return acc + (g && g.soldiers > 0 ? g.soldiers : 0); }, 0);
           if (totalHp <= 0) {
             self.toast('全军兵力耗尽，不可在阵亡状态存档');
             return;
@@ -814,27 +861,31 @@
         importInput.addEventListener('change', function (ev) {
           var file = ev.target.files && ev.target.files[0];
           if (!file) return;
-          var reader = new FileReader();
-          reader.onload = function () {
-            if (!TSG.Save || !TSG.Save.importAllJSON) return;
-            var res = TSG.Save.importAllJSON(String(reader.result || ''));
-            if (res && res.ok) {
-              self.applyLoadedSettings({ fromImport: true });
-              self.syncTopBarButtons();
-              var msg = '成功导入 ' + res.count + ' 个存档栏位！';
-              if (res.warning) msg += '（' + res.warning + '）';
-              self.toast(msg);
-            } else {
-              self.toast('导入失败：' + ((res && res.error) || '格式无效'));
-            }
-          };
-          reader.readAsText(file, 'utf-8');
+          if (self._importReader) self._importReader.abort();
+          try {
+            var reader = self._importReader = new FileReader();
+            reader.onload = function () {
+              if (self._importReader !== reader) return;
+              self._importReader = null;
+              self.importSavesFromText(reader.result);
+            };
+            reader.onerror = function () {
+              if (self._importReader !== reader) return;
+              self._importReader = null;
+              self.toast('无法读取备份，请检查文件权限');
+            };
+            reader.readAsText(file, 'utf-8');
+          } catch (error) {
+            self._importReader = null;
+            self.toast('读取备份失败，请重新选择文件');
+          }
         });
       }
       document.addEventListener('fullscreenchange', function () { self.applyCanvasScaling(); self.syncTopBarButtons(); });
       document.addEventListener('webkitfullscreenchange', function () { self.applyCanvasScaling(); self.syncTopBarButtons(); });
       if (typeof window !== 'undefined' && window.addEventListener) {
         window.addEventListener('resize', function () { self.applyCanvasScaling(); });
+        window.visualViewport?.addEventListener?.('resize', function () { self.applyCanvasScaling(); });
       }
     },
 
@@ -844,7 +895,7 @@
       if (K.DOWN.indexOf(code) >= 0) return 'down';
       if (K.LEFT.indexOf(code) >= 0) return 'left';
       if (K.RIGHT.indexOf(code) >= 0) return 'right';
-      if (K.CONFIRM.indexOf(code) >= 0) return 'confirm';
+      if (code === 'NumpadEnter' || K.CONFIRM.indexOf(code) >= 0) return 'confirm';
       if (K.CANCEL.indexOf(code) >= 0) return 'cancel';
       if (K.MUTE.indexOf(code) >= 0) return 'mute';
       if (K.MINIMAP && K.MINIMAP.indexOf(code) >= 0) return 'minimap';
@@ -864,30 +915,43 @@
 
     bindInputs: function () {
       var self = this;
+      var pressedCodes = new Map();
       function resetKeys() {
+        pressedCodes.clear();
         Object.keys(self.heldKeys).forEach(function (key) { self.heldKeys[key] = false; });
       }
+      self.resetHeldKeys = resetKeys;
       window.addEventListener('blur',resetKeys);
       function refreshSlots() { if (TSG.Save) TSG.Save.invalidateSlots(); }
       window.addEventListener('focus',refreshSlots);
       window.addEventListener('storage',refreshSlots);
-      document.addEventListener('visibilitychange',function () {
-        if (document.hidden) {
+      function syncVisibility(hidden) {
+        if (hidden) {
+          TSG.Touch?.resetInputs?.();
+          self.stageHeld = null;
           resetKeys(); self.padKeys = {};
           if (TSG.Audio && TSG.Audio.pauseForBackground) TSG.Audio.pauseForBackground();
         } else {
           refreshSlots();
           if (TSG.Audio && TSG.Audio.resumeFromBackground) TSG.Audio.resumeFromBackground();
         }
+      }
+      document.addEventListener('visibilitychange', function () { syncVisibility(document.hidden); });
+      window.addEventListener('pagehide', function () { syncVisibility(true); });
+      window.addEventListener('pageshow', function (event) {
+        if (event.persisted && !document.hidden) syncVisibility(false);
       });
       // 1226-Debug Item 32 · 调试控制台开关（` 或 F9）；打开时拦截画布输入避免误触
       window.addEventListener('keydown', function (e) {
         if (e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
         if (e.target && (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable)) return;
         if (e.target && e.target.tagName === 'BUTTON' && /^(Space|Enter|NumpadEnter)$/.test(e.code)) return;
-        if (e.repeat && /^(KeyV|KeyF|Tab|KeyM|Backquote|F9)$/.test(e.code)) return;
+        if (e.repeat && /^(Backquote|F9)$/.test(e.code)) return;
         if ((e.code === 'Backquote' || e.code === 'F9') && TSG.DebugConsole && typeof TSG.DebugConsole.toggle === 'function') {
           e.preventDefault();
+          resetKeys();
+          self.padKeys = {};
+          TSG.Touch?.resetInputs?.();
           TSG.DebugConsole.toggle();
           return;
         }
@@ -897,12 +961,12 @@
         var action = self.mapKeyAction(e.code);
         if (!action) return;
         if (e.target && e.target.tagName === 'BUTTON' && self.canvas && self.canvas.focus) self.canvas.focus();
-        if (self.stageHeld === e.code) return;
+        if (self.stageHeld === e.code) { e.preventDefault(); return; }
         if (TSG.EventStage?.current) {
           e.preventDefault();
           if (!e.repeat && (action === 'confirm' || action === 'cancel')) {
             self.stageHeld = e.code;
-            TSG.EventStage.skip();
+            TSG.EventStage.skip(action==='confirm');
           }
           return;
         }
@@ -912,6 +976,8 @@
         if (self.scene === 'title' && TSG.Audio && TSG.Audio.bgmName !== 'title' && TSG.Audio.playBGM) {
           TSG.Audio.playBGM('title');
         }
+        var directional = ['up','down','left','right'].includes(action);
+        if (e.repeat && !directional) return;
         if (action === 'mute') {
           var m = TSG.Audio.toggleMute();
           var btn = document.getElementById('btnMute');
@@ -937,11 +1003,15 @@
           return;
         }
         if (action === 'up' || action === 'down' || action === 'left' || action === 'right') {
-          self.heldKeys[action] = true;
+          if (!self.settingsOpen && !self.chronicleOpen && !self.transition && (!e.repeat || pressedCodes.has(e.code))) {
+            pressedCodes.set(e.code, action);
+            self.heldKeys[action] = true;
+          }
         }
-        if (e.repeat && (action === 'confirm' || action === 'cancel')) return;
+        if (e.repeat && self.settingsOpen && directional && (action === 'left' || action === 'right') &&
+            self.settingsIdx !== 3 && self.settingsIdx !== 4) return;
         if (e.repeat && self.scene === 'town' && TSG.TownWalkScene && (TSG.TownWalkScene.lake || TSG.TownWalkScene.workshop)) return;
-        if (e.repeat && self.scene === 'world' && TSG.WorldScene.mode === 'explore') return;
+        if (e.repeat && !self.settingsOpen && !self.chronicleOpen && self.scene === 'world' && TSG.WorldScene.mode === 'explore') return;
         self.handleKey(action);
       });
 
@@ -950,7 +1020,8 @@
         if(self.stageHeld===e.code)self.stageHeld=null;
         var action = self.mapKeyAction(e.code);
         if (action === 'up' || action === 'down' || action === 'left' || action === 'right') {
-          self.heldKeys[action] = false;
+          pressedCodes.delete(e.code);
+          self.heldKeys[action] = Array.from(pressedCodes.values()).includes(action);
         }
       });
 
@@ -965,8 +1036,8 @@
             TSG.Audio.unlock();
             var pt = self.canvasEventToLogical(e);
             if (!pt) return;
-            if(TSG.EventStage?.skip())return;
-            if (!self.transition && !self.settingsOpen && TSG.UIHitbox && TSG.UIHitbox.handleClick(pt.x, pt.y)) {
+            if(TSG.EventStage?.tap?.(pt.x,pt.y))return;
+            if (!self.transition && !self.settingsOpen && !self.chronicleOpen && TSG.UIHitbox && TSG.UIHitbox.handleClick(pt.x, pt.y)) {
               return;
             }
             self.handleCanvasClick(pt.x, pt.y);
@@ -992,6 +1063,7 @@
           }
         });
         this.canvas.addEventListener('wheel', function (e) {
+          if (e.ctrlKey || e.metaKey || !e.deltaY) return;
           if (!self.transition && !self.settingsOpen && TSG.UIHitbox && TSG.UIHitbox.handleWheel(e.deltaY)) {
             e.preventDefault();
           }
@@ -1011,10 +1083,10 @@
       var drawH = rect.height;
       var offsetX = 0;
       var offsetY = 0;
-      if (boxRatio > targetRatio + 0.001) {
+      if (boxRatio > targetRatio) {
         drawW = rect.height * targetRatio;
         offsetX = (rect.width - drawW) * 0.5;
-      } else if (boxRatio < targetRatio - 0.001) {
+      } else if (boxRatio < targetRatio) {
         drawH = rect.width / targetRatio;
         offsetY = (rect.height - drawH) * 0.5;
       }
@@ -1035,14 +1107,15 @@
     canvasEventToLogical: function (e) {
       var m = this.getCanvasMetrics();
       if (!m || !e) return null;
-      return {
-        x: (e.clientX - m.rect.left - m.offsetX) * m.scaleX,
-        y: (e.clientY - m.rect.top - m.offsetY) * m.scaleY,
-      };
+      // clientX/Y and rect are CSS pixels. DPR applies only to the backing store.
+      var x = (e.clientX - m.rect.left - m.offsetX) * m.scaleX;
+      var y = (e.clientY - m.rect.top - m.offsetY) * m.scaleY;
+      return x >= 0 && x <= m.logicalW && y >= 0 && y <= m.logicalH ? { x: x, y: y } : null;
     },
 
     handleCanvasClick: function (cx, cy) {
-      if(TSG.EventStage?.skip())return;
+      if (this.currentMemorial()) return this.handleKey('confirm');
+      if(TSG.EventStage?.tap?.(cx,cy))return;
       if (this.transition) return;
       if (this.chronicleOpen && this.state && TSG.Chronicle) {
         if (TSG.ChronicleUI && TSG.UIHitbox && TSG.UIHitbox.handleClick && TSG.UIHitbox.handleClick(cx, cy)) {
@@ -1061,7 +1134,13 @@
         var startY = boxY + 60, rowH = 42;
         if (cx >= boxX + 20 && cx <= boxX + boxW - 20 && cy >= startY && cy < startY + rowH * 10) {
           var row = Math.floor((cy - startY) / rowH);
+          if ((cy - startY) % rowH >= rowH - 6) return;
           this.settingsIdx = row;
+          if ((row === 3 || row === 4) && cx >= boxX + 210 && cx <= boxX + 386) {
+            var level = Math.max(0, Math.min(10, Math.floor((cx - boxX - 216) / 17) + 1));
+            this.adjustSetting(row, 0, level / 10);
+            return;
+          }
           if (row === 0 || row === 3 || row === 4 || row === 5) {
             this.adjustSetting(row, cx < boxX + boxW - 86 ? -1 : 1);
           } else {
@@ -1072,6 +1151,10 @@
         }
         return;
       }
+
+      if (this.storyEpitaphQueue?.length) return this.dismissStoryEpitaph();
+      if (TSG.CutscenePlayer?.isActive?.()) return TSG.CutscenePlayer.handleClick();
+      if (this.banterQueue?.length) return this.advanceBanterOverlay();
 
       if (this.scene === 'title') {
         var titleItems = this.getTitleMenuItems();
@@ -1174,21 +1257,6 @@
         return;
       }
 
-      if (this.storyEpitaphQueue && this.storyEpitaphQueue.length > 0) {
-        this.dismissStoryEpitaph();
-        return;
-      }
-
-      if (TSG.CutscenePlayer && TSG.CutscenePlayer.isActive && TSG.CutscenePlayer.isActive()) {
-        TSG.CutscenePlayer.handleClick();
-        return;
-      }
-
-      if (this.banterQueue && this.banterQueue.length > 0) {
-        this.advanceBanterOverlay();
-        return;
-      }
-
       if (this.scene === 'strategicChoice' && this.choiceInfo) {
         var Wc = TSG.CONFIG.WIDTH;
         for (var ci = 0; ci < 2; ci++) {
@@ -1211,7 +1279,7 @@
       }
     },
 
-    adjustSetting: function (idx, dir) {
+    adjustSetting: function (idx, dir, volume) {
       if (!TSG.SETTINGS) TSG.SETTINGS = { bgmVol: 0.7, sfxVol: 0.8, sfxMuted: false, audioMode: 'hd', battleSpeed: 1, difficulty: 'normal', commandMode: 'manual' };
       var s = TSG.SETTINGS;
       if (idx === 0) {
@@ -1233,13 +1301,14 @@
         if (TSG.Audio) TSG.Audio.playSFX('ui_scroll');
       } else if (idx === 3) {
         var curV = (TSG.Audio && TSG.Audio.getBGMVolume) ? TSG.Audio.getBGMVolume() : (typeof s.bgmVol === 'number' ? s.bgmVol : 0.7);
-        var nextV = Math.round(Math.max(0, Math.min(1, curV + dir * 0.1)) * 10) / 10;
+        var nextV = volume ?? Math.round(Math.max(0, Math.min(1, curV + dir * 0.1)) * 10) / 10;
         s.bgmVol = nextV;
         if (TSG.Audio && TSG.Audio.setBGMVolume) TSG.Audio.setBGMVolume(nextV);
         this.saveSettingsNow();
       } else if (idx === 4) {
         var curSV = (TSG.Audio && TSG.Audio.getSFXVolume) ? TSG.Audio.getSFXVolume() : (typeof s.sfxVol === 'number' ? s.sfxVol : 0.8);
-        var nextSV = Math.round(Math.max(0, Math.min(1, curSV + dir * 0.1)) * 10) / 10;
+        if (TSG.Audio?.sfxMuted) curSV = 0;
+        var nextSV = volume ?? Math.round(Math.max(0, Math.min(1, curSV + dir * 0.1)) * 10) / 10;
         s.sfxVol = nextSV;
         s.sfxMuted = (nextSV === 0);
         if (TSG.Audio && TSG.Audio.setSFXVolume) TSG.Audio.setSFXVolume(nextSV);
@@ -1266,6 +1335,7 @@
 
     handleSettingsKey: function (action) {
       var totalRows = 10;
+      if (this.settingsIdx >= 6 && (action === 'left' || action === 'right')) return;
       if (action === 'up') { this.settingsIdx = (this.settingsIdx + totalRows - 1) % totalRows; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
       else if (action === 'down') { this.settingsIdx = (this.settingsIdx + 1) % totalRows; if (TSG.Audio) TSG.Audio.playSFX('ui_scroll'); }
       else if (action === 'left') this.adjustSetting(this.settingsIdx, -1);
@@ -1274,11 +1344,41 @@
       else if (action === 'cancel') { this.settingsOpen = false; if (TSG.Audio) TSG.Audio.playSFX('cancel'); }
     },
 
+    currentMemorial: function () {
+      if (this.transition || this.stageHeld || this.settingsOpen || this.chronicleOpen || this.storyEpitaphQueue?.length || this.banterQueue?.length ||
+          TSG.EventStage?.current || TSG.CutscenePlayer?.active || TSG.Camp?.active() ||
+          !['world','town','victory'].includes(this.scene)) return null;
+      const s = this.state;
+      return s?.memorials?.[s.pendingMemorials?.[0]];
+    },
+
+    drawMemorial: function (ctx, r) {
+      const ren = R();
+      ctx.fillStyle = '#100f10';
+      ctx.fillRect(0,0,960,640);
+      ren.drawBox(ctx,86,70,788,500,'#998259');
+      ren.drawText(ctx,'追 思  ·  '+r.name,480,110,'#E9D6AC',28,'center',true);
+      ren.drawPortrait(ctx,136,184,144,TSG.GENERALS[r.id] || r,{breathAmp:0});
+      const age = r.age ? '   享年'+(r.estimated?'约':'')+r.age+'岁' : '';
+      ren.drawText(ctx,r.year+'年'+(r.month?r.month+'月':'')+'   '+r.reason+age,320,196,'#EEE4CE',19,'left',true);
+      ren.drawText(ctx,'等级 '+r.lv+'    ·    随军获胜 '+(r.battles||0)+' 场    ·    '+TSG.OfficerAge.getRouteLabel(this.state),320,244,'#C8B891',16);
+      ren.drawText(ctx,'史 评',320,304,'#E2C278',18,'left',true);
+      ren.drawWrappedText(ctx,r.review,136,358,686,25,'#E0D8C6',16,false);
+      ren.drawText(ctx,'确认 / 点击继续    ·    尚有 '+(this.state.pendingMemorials.length-1)+' 人',480,524,'#B9A682',14,'center');
+    },
+
     handleKey: function (action) {
+      if (this.currentMemorial()) {
+        if (action==='confirm' || action==='cancel') {
+          this.state.pendingMemorials.shift();
+          if (!this.state.branchSnapshot && this.scene!=='victory') TSG.Save?.save('auto',this.state);
+        }
+        return;
+      }
       if (TSG.Camp && TSG.Camp.active()) return;
       if (this.stageHeld) return;
       if (TSG.EventStage?.current) {
-        if (action === 'confirm' || action === 'cancel') TSG.EventStage.skip();
+        if (action === 'confirm' || action === 'cancel') TSG.EventStage.skip(action==='confirm');
         return;
       }
       if (this.transition) return;
@@ -1308,7 +1408,7 @@
       }
 
       if (this.storyEpitaphQueue && this.storyEpitaphQueue.length > 0) {
-        if (action === 'confirm' || action === 'cancel' || action) {
+        if (action === 'confirm' || action === 'cancel') {
           this.dismissStoryEpitaph();
         }
         return;
@@ -1321,7 +1421,7 @@
 
       if (this.banterQueue && this.banterQueue.length > 0) {
         if (action === 'confirm' || action === 'cancel') {
-          this.advanceBanterOverlay();
+          this.advanceBanterOverlay(action==='cancel');
         }
         return;
       }
@@ -1449,13 +1549,20 @@
       }
 
       if (this.scene === 'prologueBrief') {
+        if(this.skipPending){
+          this.skipPending=false;
+          if(action==='cancel')this.skipPrologueBrief();
+          return;
+        }
         if (action === 'confirm' || action === 'right') {
           this.advancePrologueBrief();
-        } else if (action === 'left' && this.prologueIdx > 0) {
-          this.prologueIdx--;
+        } else if(this._prologueCanRetry&&action==='repeat'){
+          this._prologueCanRetry=false;TSG.PrologueCh0.phaseIdx=1;this._launchPrologueBattle(TSG.PrologueCh0.getCurrentPhase());
+        } else if (action === 'left' && TSG.PrologueCh0.beatIdx>0) {
+          TSG.PrologueCh0.beatIdx--;this.prologueLetters=0;
           if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('ui_scroll');
         } else if (action === 'cancel') {
-          this.skipPrologueBrief();
+          this.skipPending=true;
         }
         return;
       }
@@ -1477,10 +1584,9 @@
       } else if (this.scene === 'battle') {
         TSG.Battle.handleKey(action);
       } else if (this.scene === 'victory') {
-        var baseSlides = (Array.isArray(TSG.EPILOGUE_SLIDES) && TSG.EPILOGUE_SLIDES.length > 0) ? TSG.EPILOGUE_SLIDES : [];
-        var hSumKey = this.getHappyEndingSummary ? this.getHappyEndingSummary(this.state) : { isIf: false };
-        var activeSlides = hSumKey.isIf ? baseSlides : [];
+        var activeSlides = this.getActiveEpilogueSlides ? this.getActiveEpilogueSlides(this.state) : [];
         var totalSlides = activeSlides.length + (TSG.ChronicleUI ? 1 : 0) + 1;
+        if(action==='right'){this.epilogueIdx=totalSlides-1;return;}
         if (action === 'confirm') {
           if (totalSlides > 0 && this.epilogueIdx < totalSlides - 1) {
             this.epilogueIdx++;
@@ -1505,8 +1611,10 @@
     },
 
     showPrologueBrief: function () {
+      this.prologueShotTime=0;
       if (TSG.PrologueCh0) {
         TSG.PrologueCh0.reset();
+        this.prologueLetters=0;this._prologueCanRetry=false;
         this.scene = 'prologueBrief';
         var ph0 = TSG.PrologueCh0.getCurrentPhase();
         if (TSG.Audio && TSG.Audio.playBGM) {
@@ -1531,6 +1639,10 @@
         this._launchPrologueBattle(ph);
         return;
       }
+      const size=TSG.PrologueCh0.getCurrentBeat()?.text?.length||0;
+      if(this.prologueLetters<size){this.prologueLetters=size;return;}
+      this._prologueCanRetry=false;
+      this.prologueLetters=0;
       var beats = Array.isArray(ph.beats) ? ph.beats : [];
       if (TSG.PrologueCh0.beatIdx + 1 < beats.length) {
         TSG.PrologueCh0.beatIdx++;
@@ -1560,12 +1672,9 @@
 
     _launchPrologueBattle: function (ph) {
       if (!this.state || !TSG.PrologueCh0) return;
-      this._prologueBackup = {
-        party: this.state.party,
-        reserves: this.state.reserves,
-        strategistId: this.state.strategistId,
-        sp: this.state.sp,
-      };
+      // 序章战消耗的药品、临时将领及战功只在本场有效。
+      this._prologueBackup=this.state;
+      this.state=JSON.parse(JSON.stringify(this.state));
       var tmpParty = TSG.PrologueCh0.buildTempParty();
       this.state.party = tmpParty;
       this.state.reserves = [];
@@ -1584,10 +1693,7 @@
 
     _restorePrologueParty: function () {
       if (this._prologueBackup && this.state) {
-        this.state.party = this._prologueBackup.party;
-        this.state.reserves = this._prologueBackup.reserves;
-        this.state.strategistId = this._prologueBackup.strategistId;
-        this.state.sp = this._prologueBackup.sp;
+        this.state=this._prologueBackup;
         this._prologueBackup = null;
       }
     },
@@ -1660,6 +1766,7 @@
     },
 
     startNewGame: function (opts) {
+      this.resetSessionEffects();
       opts = opts || {};
       var fac = TSG.PROTAGONIST;
       var startTown = TSG.TOWNS[fac.startTown];
@@ -1745,6 +1852,7 @@
         const f=st.storyState.flags;
         if(!f.ending_reached||!!f.ev_11_done===!!f.ev_12_done)return;
         f.postgame_complete=true;
+        TSG.Save?.endingVolumes?.(f);
         this.scene='victory';
         this.epilogueIdx=0;
         TSG.checkAchievements?.(st);
@@ -1799,16 +1907,7 @@
           this.state.storyState = ssFt.toPlain();
         }
       }
-      // TASK-27.1 & 26.2 闭环：章回推进时实时结算 70 岁归隐与 Ch6+ 关张出阵锁
-      if (advanced && TSG.OfficerAge) {
-        var retList = TSG.OfficerAge.checkRetirements ? TSG.OfficerAge.checkRetirements(this.state) : [];
-        var spanMoved = TSG.OfficerAge.reconcileActiveSpan ? TSG.OfficerAge.reconcileActiveSpan(this.state) : [];
-        if (retList && retList.length > 0 && this.toast) {
-          this.toast(retList.map(function (r) { return r.name + '年届' + r.age + '岁归隐山林'; }).join('；'));
-        } else if (spanMoved && spanMoved.length > 0 && this.toast) {
-          this.toast('关羽/张飞已转入镇守二线，不编入北伐出阵队列');
-        }
-      }
+      if (advanced) TSG.CampaignRoute?.reconcile(this.state);
 
       var owned = Object.keys(TSG.TOWNS).filter(function (k) {
         return TSG.Game.state.townOwners[k] === 'shu';
@@ -1819,6 +1918,7 @@
         this.state.chapterIdx = TSG.CHAPTERS.length - 1;
         this.scene = 'victory';
         if(this.state.storyState?.flags?.ending_reached)TSG.Save?.markCleared?.();
+        TSG.Save?.endingVolumes?.(this.state.storyState?.flags);
         this.epilogueIdx = 0;
         if (TSG.JinConquestWu && TSG.JinConquestWu.unlock) {
           TSG.JinConquestWu.unlock(this.state);
@@ -1843,20 +1943,61 @@
       TSG.Audio?.playBGM(isIf?'ending_if':'epilogue');
     },
 
-    loadState: function (loadedState) {
-      var self = this;
-      // P0-9: 快读前强制清理残留战斗/过场/弹窗遮罩
-      if (TSG.Battle) TSG.Battle.active = false;
+    resetSessionEffects: function () {
+      // 离开旧进度时丢弃队列与回调，避免触发旧战斗结算或过场。
+      if (TSG.Battle) {
+        var battle = TSG.Battle;
+        battle.active = false;
+        battle.state = battle.onFinish = battle.actionAnim = battle.fx = null;
+        battle.flashUnit = battle.lungeUnit = battle.lastPressure = battle.cutin = null;
+        battle.preludeMeta = battle.openDialogueMeta = null;
+        battle.pendingAction = battle.frontPhase = battle.subBoss = null;
+        for (var key of ['enemies', 'roundQueue', 'msgQueue', 'pendingRecruits', 'uiRects',
+          'manualOrders', 'lastRoundOrders', 'preludeQueue', 'openDialogueQueue', 'floatingTexts']) {
+          battle[key] = [];
+        }
+      }
       if (TSG.CutscenePlayer) {
         TSG.CutscenePlayer.active = false;
         TSG.CutscenePlayer.currentScene = null;
+        TSG.CutscenePlayer.stateRef = TSG.CutscenePlayer.onComplete = TSG.CutscenePlayer.onBattleHandoff = null;
       }
+      TSG.EventStage?.skip?.();
+      this._prologueBackup=null;
+      if(TSG.PrologueCh0)TSG.PrologueCh0.active=false;
+      if (TSG.Camp && TSG.Camp.active && TSG.Camp.active()) {
+        try { document.getElementById('camp')?.close?.(); } catch (e) {}
+      }
+      if (TSG.Director && typeof TSG.Director.reset === 'function') TSG.Director.reset();
+      if (TSG.Audio) {
+        TSG.Audio._resumeSeconds = {};
+        TSG.Audio._resumeSteps = {};
+      }
+      this.transition = null;
       this.banterQueue = null;
       this.storyEpitaphQueue = [];
       this.choiceInfo = null;
       this.settingsOpen = false;
       this.chronicleOpen = false;
+      this.stageHeld = this.afterBanter = this.afterStoryEpitaph = this._epitaphPrevBgm = null;
+      this.interludeInfo = this.interludeAfterFn = null;
+      this.chapterCardInfo = null;
+      this._exitingChapterCard = this._prologueCanRetry = false;
+      if (TSG.WorldScene) {
+        var world = TSG.WorldScene;
+        world.state = world.pendingTown = world.pendingCrush = world.statusSwapIdx = null;
+        world.afterMsg = world.afterDialog = world.aftermath = null;
+        world.dialogQueue = [];
+        world.stepsSinceBattle = 0;
+      }
+    },
+
+    loadState: function (loadedState) {
+      var self = this;
+      if (!loadedState) return;
+      this.resetSessionEffects();
       this.state = loadedState;
+      TSG.StoryFlow?.relieveGarrison?.(loadedState);
       if (this.state) {
         if (!this.state.seenBondBanters) this.state.seenBondBanters = {};
         if (!this.state.choices) this.state.choices = {};
@@ -1869,6 +2010,7 @@
       }
       this.transitionTo(function () {
         if(self.state.storyState?.flags?.ending_reached&&Object.keys(TSG.TOWNS).every(id=>self.state.townOwners[id]==='shu')){
+          TSG.Save?.endingVolumes?.(self.state.storyState?.flags);
           self.scene='victory';self.epilogueIdx=0;self.playEndingMusic();return;
         }
         self.scene = 'world';
@@ -1878,7 +2020,7 @@
     },
 
     getTitleMenuItems: function () {
-      var items = ['开始征战（黄巾之乱）', '读取存档', '系统设置'];
+      var items = ['开始征战', '读取存档', '系统设置'];
       if (TSG.JinConquestWu && TSG.JinConquestWu.isUnlocked(this.state)) {
         items.push('太康元年·晋军伐吴');
       }
@@ -1886,6 +2028,7 @@
     },
 
     goTitle: function () {
+      this.resetSessionEffects();
       this.scene = 'title';
       this.titleIdx = 0;
       if (TSG.Audio) TSG.Audio.playBGM('title');
@@ -1893,6 +2036,7 @@
 
     // 魏吴幕间剧
     syncInterludePortraits: function () {
+      this.interludeTime=this.interludeLetters=0;
       var info = this.interludeInfo;
       if (!info || !Array.isArray(info.lines)) return;
       var line = info.lines[this.interludeIdx];
@@ -1918,7 +2062,8 @@
       }
       var found = null;
       for (var i = startAt || 0; i < list.length; i++) {
-        if (list[i] && list[i].afterChapterIdx === clearedChapterIdx) {
+        if (list[i] && list[i].afterChapterIdx === clearedChapterIdx &&
+            !this.state?.storyState?.flags?.['played_interlude_'+list[i].id]) {
           found = list[i];
           break;
         }
@@ -1929,7 +2074,10 @@
       }
       var self = this;
       var enter = function () {
-        self.interludeInfo = found;
+        self.interludeInfo = {...found,lines:found.lines.map(line=>
+          TSG.isSpeakerDeceased?.(line.speaker,self.state)
+            ? {speaker:'旁白',text:line.speaker+'昔言：“'+line.text+'”',side:line.side}
+            : line)};
         self.interludeIdx = 0;
         self.interludeAfterFn = function () {
           self.checkAndPlayInterlude(clearedChapterIdx,afterFn,i+1);
@@ -1949,6 +2097,8 @@
       var info = this.interludeInfo;
       if (!info || !Array.isArray(info.lines)) { this.finishInterlude(); return; }
       if (TSG.Audio) TSG.Audio.playSFX('cursor');
+      const size=info.lines[this.interludeIdx]?.text?.length||0;
+      if(this.interludeLetters<size){this.interludeLetters=size;return;}
       if (this.interludeIdx < info.lines.length - 1) {
         this.interludeIdx++;
         this.syncInterludePortraits();
@@ -1958,6 +2108,10 @@
     },
 
     finishInterlude: function () {
+      if (this.interludeInfo?.id && this.state?.storyState?.flags) {
+        this.state.storyState.flags['played_interlude_'+this.interludeInfo.id]=true;
+        TSG.Save?.save?.('auto',this.state);
+      }
       var cb = this.interludeAfterFn;
       this.interludeInfo = null;
       this.interludeIdx = 0;
@@ -2044,6 +2198,7 @@
         if (afterFn) afterFn();
         return false;
       }
+      this.epitaphTime=0;
       this.storyEpitaphQueue = list.slice();
       this.afterStoryEpitaph = afterFn || null;
       this._epitaphPrevBgm = (TSG.Audio && TSG.Audio.bgmName) ? TSG.Audio.bgmName : 'world';
@@ -2056,6 +2211,7 @@
 
     dismissStoryEpitaph: function () {
       if (!this.storyEpitaphQueue || this.storyEpitaphQueue.length === 0) return;
+      this.epitaphTime=0;
       this.storyEpitaphQueue.shift();
       if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('cursor');
       if (this.storyEpitaphQueue.length === 0) {
@@ -2081,10 +2237,10 @@
       }
       if (TSG.Audio && TSG.Audio.playBGM) {
         var evtIdM = hit && hit.event && hit.event.id;
-        if (evtIdM === 'A1_E10_THREE_VISITS_LONGZHONG' || evtIdM === 'A1_E10') TSG.Audio.playBGM('longzhong');
+        if (evtIdM === 'A1_E08_THREE_VISITS_LONGZHONG') TSG.Audio.playBGM('longzhong');
         else if (evtIdM === 'A1_E02_REC_GUAN_ZHANG') TSG.Audio.playBGM('oath_peach');
       }
-      if(!ctxObj.choiceKey)TSG.EventStage?.story(this.state,hit.event.id);
+      var actZhMap = { ACT_1: '第一幕', ACT_2: '第二幕', ACT_3: '第三幕', ACT_4: '第四幕' };
       var evChoice = (typeof TSG.StoryFlow.getEventChoices === 'function')
         ? TSG.StoryFlow.getEventChoices(hit.event.id)
         : null;
@@ -2111,26 +2267,6 @@
         if (afterFn) afterFn();
         return false;
       }
-      // P1-13: 同步落实 StoryFlow res.recruits 到队伍/替补
-      if (Array.isArray(res.recruits) && res.recruits.length > 0 && TSG.GENERALS && TSG.createGeneral) {
-        var curLvRec = TSG.getTeamLevel ? TSG.getTeamLevel(this.state) : ((this.state.party && this.state.party[0]) ? this.state.party[0].lv : 1);
-        var selfRec = this;
-        res.recruits.forEach(function (rid) {
-          if(rid==='ma_chao')rid='machao';
-          if (!rid || !TSG.GENERALS[rid]) return;
-          var poolAll = (selfRec.state.party || []).concat(selfRec.state.reserves || []);
-          if (poolAll.some(function (u) { return u && u.id === rid; })) return;
-          var ngRec = TSG.createGeneral(rid, curLvRec);
-          if (TSG.recalcGeneral) TSG.recalcGeneral(ngRec, selfRec.state);
-          if ((selfRec.state.party || []).length < ((TSG.CONFIG && TSG.CONFIG.MAX_PARTY) || 5)) {
-            selfRec.state.party.push(ngRec);
-          } else {
-            selfRec.state.reserves = selfRec.state.reserves || [];
-            selfRec.state.reserves.push(ngRec);
-          }
-          if (TSG.Roster && TSG.Roster.markStatus) TSG.Roster.markStatus(selfRec.state, rid, 'recruited');
-        });
-      }
       var self = this;
       var finishEpitaph = function () {
         if (res.epitaph_cards && res.epitaph_cards.length > 0) {
@@ -2141,11 +2277,13 @@
           afterFn();
         }
       };
-      var lines = Array.isArray(res.dialogue) ? res.dialogue.filter(function (l) { return l && l.text; }) : [];
+      var lines = this.storyIllustratedLines(hit.event, res.dialogue);
       if (lines.length > 0) {
-        var title = hit.actId + ' · ' + (hit.event.title || hit.event.id);
+        var actLabel = actZhMap[hit.actId] || (hit.event.year_ce ? (hit.event.year_ce + '年') : '史传');
+        var title = actLabel + ' · ' + (hit.event.title || hit.event.id);
         this.playBanterOverlay(title, lines, finishEpitaph);
       } else {
+        if (!ctxObj.choiceKey) TSG.EventStage?.story(this.state, hit.event.id);
         finishEpitaph();
       }
       return true;
@@ -2210,6 +2348,15 @@
       return true;
     },
 
+    storyIllustratedLines: function (event, lines) {
+      if (!Array.isArray(lines)) return [];
+      return lines.map(function (line, index) {
+        if (!line || !line.text) return null;
+        var cg = TSG.CutsceneIllust?.getForEvent(event.id, index);
+        return cg ? Object.assign({}, line, { storyBg: cg.id }) : line;
+      }).filter(Boolean);
+    },
+
     playBanterOverlay: function (title, lines, afterFn) {
       if (!lines || lines.length === 0) {
         if (afterFn) afterFn();
@@ -2220,16 +2367,24 @@
         : lines.slice();
       if(!safeLines.length){afterFn?.();return}
       this.banterTitle = title || '';
+      this.banterLetters=0;
+      this.banterTime=this.banterShotTime=0;
       this.banterQueue = safeLines;
       this.afterBanter = afterFn || null;
       if (TSG.Audio) TSG.Audio.playSFX('confirm');
     },
 
-    advanceBanterOverlay: function () {
+    advanceBanterOverlay: function (skip=false) {
       if(TSG.Camp)TSG.Camp.read();
       if (!this.banterQueue || this.banterQueue.length === 0) return;
       if (TSG.Audio) TSG.Audio.playSFX('cursor');
-      this.banterQueue.shift();
+      const size=this.banterQueue[0].text?.length||0;
+      if(!skip&&this.banterLetters<size){this.banterLetters=size;return;}
+      this.banterLetters=0;
+      this.banterTime=0;
+      const previous=this.banterQueue.shift();
+      if(skip)this.banterQueue.length=0;
+      if(previous.storyBg!==this.banterQueue[0]?.storyBg)this.banterShotTime=0;
       if (this.banterQueue.length === 0) {
         var cb = this.afterBanter;
         this.banterQueue = null;
@@ -2278,7 +2433,8 @@
         var prevScene = info.prevScene || 'world';
         var hitEv = info.hit;
         var afterEvFn = info.afterFn || null;
-        var evTitle = hitEv.actId + ' · ' + (hitEv.event.title || hitEv.event.id);
+        var actZhMapEv = { ACT_1: '第一幕', ACT_2: '第二幕', ACT_3: '第三幕', ACT_4: '第四幕' };
+        var evTitle = (actZhMapEv[hitEv.actId] || (hitEv.event.year_ce ? (hitEv.event.year_ce + '年') : '史传')) + ' · ' + (hitEv.event.title || hitEv.event.id);
         this.choiceInfo = null;
         this.scene = prevScene;
         if (TSG.Audio) TSG.Audio.playSFX('ui_seal');
@@ -2299,13 +2455,14 @@
             afterEvFn();
           }
         };
+        var illustratedLines = this.storyIllustratedLines(hitEv.event, evRes.dialogue);
         if(hitEv.event.id==='A4_E04_JIange_YINPING_MIANZHU'&&this.state.storyState.flags.won_mianzhu){
           // 守城对白已在绵竹开战时演出，战报后承接成都军情和原版挽歌。
-          evRes.dialogue=evRes.dialogue.slice(-1);
+          illustratedLines=illustratedLines.slice(-1);
         }
         var combinedLines = []
           .concat(Array.isArray(opt.aftermathLines) ? opt.aftermathLines : [])
-          .concat(Array.isArray(evRes.dialogue) ? evRes.dialogue.filter(function (l) { return l && l.text; }) : []);
+          .concat(illustratedLines);
         if (combinedLines.length > 0) {
           this.playBanterOverlay(evTitle, combinedLines, finishEvEpitaph);
         } else {
@@ -2351,7 +2508,37 @@
         self.startBattle(enemies, battleOpts);
       };
       if(TSG.Camp)aftermath.forEach(l=>TSG.Camp.record?.(l));
-      launch();
+      if (aftermath.length > 0 && typeof this.playBanterOverlay === 'function') {
+        this.playBanterOverlay(title || '军议既定', aftermath, launch);
+      } else {
+        launch();
+      }
+    },
+
+    getActiveEpilogueSlides: function (state) {
+      var st = state || this.state;
+      var happySummary = this.getHappyEndingSummary ? this.getHappyEndingSummary(st) : { isIf: false };
+      var flags = (st && st.storyState && st.storyState.flags) ? st.storyState.flags : {};
+      if (!happySummary.isIf) {
+        return [
+          { speaker: '旁白', title: '蜀汉忠烈 · 剑阁霜雪', text: '炎兴元年冬，邓艾偷渡阴平，绵竹战罢，姜维闻诏罢兵。四十三载季汉星火，终留青史铮铮铁骨。' },
+          { speaker: '旁白', title: '西陵江色 · 羊陆之风', text: '数载之后，荆襄江畔羊祜与陆抗各守其土，信使往来不废大义，乱世烟尘渐归沉静。' },
+          { speaker: '旁白', title: '太康一统 · 百年烟波', text: '自中平黄巾起兵至太康元年王濬楼船下益州，九十六载三分风云，终归江海一统。' },
+        ];
+      }
+      var base = (Array.isArray(TSG.EPILOGUE_SLIDES) && TSG.EPILOGUE_SLIDES.length > 0) ? TSG.EPILOGUE_SLIDES : [];
+      return base.map(function (sl) {
+        var idKey = sl.portraitId || sl.speakerId || TSG.Assets?.resolveSpeaker(sl.speaker)?.id;
+        if (TSG.isSpeakerDeceased?.(sl.speaker, st) || (idKey && TSG.CampaignRoute?.retired(st,idKey))) {
+          var extraEp = TSG.EXTRA_EPITAPHS && TSG.EXTRA_EPITAPHS[idKey];
+          return Object.assign({}, sl, {
+            speaker: '旁白', portraitId: null, speakerId: null,
+            title: (sl.title || sl.speaker) + ' · 青史追思',
+            text: (extraEp && (extraEp.text || extraEp.epitaph)) || ('兴复大业终成，后人于' + (sl.speaker || '故将') + '祠前祭酒告慰：昔日宏愿，今日已酬。'),
+          });
+        }
+        return sl;
+      });
     },
 
     // 1226-Debug Item 28 · 战败回城锚点（优先返回最近访问的友方城池，其次最近友方城，最后桃园村）
@@ -2376,7 +2563,7 @@
       return best || TSG.TOWNS[startId];
     },
 
-    enterTown: function (town) {
+    enterTown: function (town, storyChecked) {
       if (this.state && town && town.id) {
         var fac = this.state.factionId || 'shu';
         var own = (this.state.townOwners && this.state.townOwners[town.id]) || town.defaultOwner;
@@ -2392,6 +2579,10 @@
         if (TSG.TownWalkScene) TSG.TownWalkScene.enter(self.state, town, false);
         else TSG.TownScene.enter(self.state, town, false);
         self.checkAndPlayBondBanter(function () {
+          if (storyChecked) {
+            if (TSG.Audio) TSG.Audio.playBGM('town');
+            return;
+          }
           self.checkAndTriggerStoryFlow({ trigger: 'enterTown', townId: town.id }, function () {
             if (TSG.Audio) TSG.Audio.playBGM('town');
           });
@@ -2418,7 +2609,7 @@
         self.scene = 'world';
         // 虎牢关上下是山。出城停在关口，让下一步自由选择东西，确认可重新入关。
         const s=self.state,gate=TSG.TOWNS.hulao;
-        const atPass=gate&&s.playerX===gate.x&&s.playerY===gate.y&&s.townOwners?.hulao===(s.factionId||'shu');
+        const atPass=gate&&(TSG.TownWalkScene?.town?.id==='hulao'||s.playerX===gate.x&&s.playerY===gate.y)&&s.townOwners?.hulao===(s.factionId||'shu');
         const safePos=atPass?gate:self.findSafeTownTile({x:s.playerX,y:s.playerY});
         self.state.playerX = safePos.x;
         self.state.playerY = safePos.y;
@@ -2459,7 +2650,7 @@
         if (this.toast) this.toast(ftStatus.reason);
         return false;
       }
-      if (this.state.townOwners[townId] !== this.state.factionId) return false;
+      if (!(this.state.debugUnlockAll || this.state.debugTravel) && this.state.townOwners[townId] !== this.state.factionId) return false;
       var t = TSG.TOWNS[townId];
       var cands = [
         [t.x, t.y + 1],
@@ -2468,11 +2659,12 @@
         [t.x + 1, t.y],
         [t.x, t.y],
       ];
+      if(t.id==='hulao')cands.unshift([t.x,t.y]);
       var destX = t.x;
       var destY = t.y;
       for (var i = 0; i < cands.length; i++) {
         var cx = cands[i][0], cy = cands[i][1];
-        if (TSG.isWalkableTile && TSG.isWalkableTile(TSG.getTile(cx, cy))) {
+        if (TSG.isWalkableTile && TSG.isWalkableTile(TSG.worldTile(cx,cy,this.state))) {
           destX = cx;
           destY = cy;
           break;
@@ -2548,7 +2740,8 @@
         if (result.won && result.postgameId === 'jin_conquest_wu_280' && TSG.JinConquestWu) {
           epLines = TSG.JinConquestWu.epilogueLines;
           epTitle = TSG.JinConquestWu.title;
-        } else if (result.postgameId && TSG.HERO_SHORT_STORIES && TSG.HERO_SHORT_STORIES[result.postgameId]) {
+        } else if (result.won && result.postgameId && TSG.HERO_SHORT_STORIES && TSG.HERO_SHORT_STORIES[result.postgameId]) {
+          if (retScene === 'town') TSG.completeHeroStory(this.state,TSG.HERO_SHORT_STORIES[result.postgameId]);
           epLines = TSG.HERO_SHORT_STORIES[result.postgameId].outroLines;
           epTitle = TSG.HERO_SHORT_STORIES[result.postgameId].title;
         }
@@ -2593,6 +2786,8 @@
           } else {
             this._prologueCanRetry = false;
           }
+          this.prologueLetters=0;
+          this.prologueShotTime=0;
           TSG.PrologueCh0.phaseIdx = 2; // 聚众起义
           TSG.PrologueCh0.beatIdx = 0;
           TSG.PrologueCh0.active = true;
@@ -2618,7 +2813,7 @@
       }
       if (result.won) {
         // 迷宫祭坛精英战胜利（交由 DungeonScene 处理 1~3 层递进选择 / 首通削弱 / 重探奖励）
-        if (result.dungeonId && TSG.DUNGEONS && TSG.DUNGEONS[result.dungeonId]) {
+        if (result.isSiege && result.dungeonId && TSG.DUNGEONS && TSG.DUNGEONS[result.dungeonId]) {
           var dg = TSG.DUNGEONS[result.dungeonId];
           this.scene = 'dungeon';
           if (TSG.DungeonScene && TSG.DungeonScene.onBossCleared) {
@@ -2645,15 +2840,23 @@
             return;
           }
           this.state.lastFailedSiege = null;
-          TSG.EventStage?.after(this.state, result.townId);
-          // TASK-27.3 闭环：攻克五丈原后实机结算丞相生还判据
+          // TASK-27.3 闭环：先结算五丈原丞相生还判据，若生还则跳过熄灯哀乐镜头
+          var wzSurvivedNow = false;
           if (result.townId === 'wuzhang' && TSG.WuzhangSurvival && typeof TSG.WuzhangSurvival.applyOutcome === 'function') {
             var wzOut = TSG.WuzhangSurvival.applyOutcome(this.state);
-            if (wzOut && wzOut.survived && typeof this.playBanterOverlay === 'function') {
-              this.playBanterOverlay('五丈原 · 丞相安康', TSG.WuzhangSurvival.SURVIVAL_LINES, null);
+            if (wzOut && wzOut.survived) {
+              wzSurvivedNow = true;
+              if (this.state.storyState && this.state.storyState.flags) {
+                this.state.storyState.flags.act3_cleared = true;
+              }
+
             }
           }
+          if (!wzSurvivedNow) {
+            TSG.EventStage?.after(this.state, result.townId);
+          }
           this.state.townOwners[result.townId] = 'shu';
+          TSG.CampaignRoute?.reconcile(this.state);
           this.state.lastTownId = result.townId;
           var town = TSG.TOWNS[result.townId];
           var bonus = town.bonusGold || 350;
@@ -2665,14 +2868,15 @@
           if (town.storyJoin) {
             var sj = town.storyJoin;
             var allIds = this.state.party.concat(this.state.reserves || []).map(function (g) { return g.id; });
-            if (allIds.indexOf(sj.id) < 0 && TSG.GENERALS[sj.id]) {
+            if (allIds.indexOf(sj.id) < 0 && TSG.GENERALS[sj.id] && !TSG.CampaignRoute?.retired(this.state,sj.id)) {
               if(TSG.Journey)TSG.Journey.meet(this.state,sj.id,'归附于'+town.name);
-              var newG = TSG.createGeneral(sj.id, sj.lv || Math.max(2, this.state.party[0].lv));
+              var newG = TSG.createGeneral(sj.id, TSG.getTeamLevel(this.state));
               if (this.state.party.length < TSG.CONFIG.MAX_PARTY) {
                 this.state.party.push(newG);
               } else {
                 this.state.reserves.push(newG);
               }
+              newG.exp=this.state.teamExp||0; TSG.recalcGeneral(newG,this.state); newG.soldiers=newG.maxSoldiers;
               if (TSG.Roster && TSG.Roster.markStatus) TSG.Roster.markStatus(this.state, sj.id, 'recruited');
               if (TSG.Audio) TSG.Audio.playSFX('recruit');
             }
@@ -2697,10 +2901,10 @@
               mvpName: (TSG.Battle && TSG.Battle.getBattleMVP) ? TSG.Battle.getBattleMVP() : '',
               formationName: formObjC ? formObjC.name : '散开阵',
               hpPct: Math.round((totalCurHpC / totalMaxHpC) * 100),
-              underdogActive: !!(TSG.Buffs && TSG.Buffs.has && TSG.Buffs.has(this.state, 'aibing_bisheng')),
+              underdogActive: !!(result.underdogActive || (TSG.Buffs && TSG.Buffs.has && TSG.Buffs.has(this.state, 'aibing_bisheng'))),
               won: true,
             });
-            this.toast('史官已记「' + town.name + '之役」，按 [H] 批阅竹简');
+            this.toast('史官已记「' + town.name + '之役」，按 [H] 查看本纪');
           }
           this.finishSiegeVictory(town, bonus);
           return;
@@ -2738,14 +2942,14 @@
         this.state.playerY = safeHome.y;
         const siege=result.isSiege&&result.townId;
         const repeat=siege&&this.state.lastFailedSiege===siege;
-        const lostGold=Math.ceil(this.state.gold*(repeat?0.10:0.25));
+        const lostGold=Math.ceil(this.state.gold*(repeat?0.05:0.10));
         if(siege)this.state.lastFailedSiege=siege;
         TSG.changeGold(this.state,-lostGold,'败退');
         this.state.party.forEach(function (g) {
-          g.soldiers = Math.max(1, Math.floor(g.maxSoldiers * 0.5));
+          g.soldiers = Math.max(1, Math.floor(g.maxSoldiers * 0.8));
         });
         var st = this.state.party.find(function (g) { return g.id === TSG.Game.state.strategistId; }) || this.state.party[0];
-        this.state.sp = Math.floor(TSG.getMaxSP(st) * 0.5);
+        this.state.sp = Math.floor(TSG.getMaxSP(st, this.state) * 0.8);
         this.scene = 'world';
         TSG.WorldScene.enter(this.state);
         this.syncWorldBGM();
@@ -2753,10 +2957,10 @@
         var debriefLines = (TSG.DEFEAT_ADVICE && (TSG.DEFEAT_ADVICE[debriefKey] || TSG.DEFEAT_ADVICE.default)) || null;
         if (debriefLines && TSG.sanitizeDialogLines) debriefLines = TSG.sanitizeDialogLines(debriefLines, this.state);
         if (debriefLines && debriefLines.length > 0 && TSG.WorldScene.playDialog) {
-          var notice = [{ speaker: '军报', text: '退守「' + home.name + '」重整兵马（损失'+lostGold+'金，恢复50%兵力）。' }];
+          var notice = [{ speaker: '军报', text: '退守「' + home.name + '」重整兵马（损失'+lostGold+'金，恢复80%兵力及策力）。' }];
           TSG.WorldScene.playDialog(notice.concat(debriefLines));
         } else {
-          TSG.WorldScene.say('退守「' + home.name + '」重整兵马（损失'+lostGold+'金，恢复50%兵力）。');
+          TSG.WorldScene.say('退守「' + home.name + '」重整兵马（损失'+lostGold+'金，恢复80%兵力及策力）。');
         }
       }
     },
@@ -2786,6 +2990,21 @@
         if (outcome === 'victory') {
           return;
         }
+        // 末三城可任选顺序。章节暂缓推进时，仅在下一章目标尚未攻克时播放对应幕间。
+        if (pending && !self.state.storyState.flags.postgame_complete) {
+          var cleared = TSG.CHAPTERS.findIndex(function (ch) {
+            return ch.targets.includes(town.id) && ch.targets.every(id => self.state.townOwners[id] === 'shu');
+          });
+          var next = TSG.CHAPTERS[cleared + 1];
+          if (cleared >= prevChIdx && next && next.targets.some(id => self.state.townOwners[id] !== 'shu')) {
+            self.checkAndPlayInterlude(cleared, function () {
+              self.scene = 'world';
+              self.syncWorldBGM();
+              self.toast('攻克【' + town.name + '】！缴获军资 ' + bonus + ' 金！');
+            });
+            return;
+          }
+        }
         var newChIdx = self.state.chapterIdx || 0;
         if (newChIdx > prevChIdx) {
           var nextCh = TSG.CHAPTERS[newChIdx];
@@ -2810,7 +3029,7 @@
             // 同一城池可承载多个前后相依的事件。每次等待对白、抉择和挽歌全部结束。
             var through = {
               chibi: 'A1_E10', jingzhou: 'A2_E03', chengdu: 'A2_E05',
-              hanzhong: TSG.Front?'A2_E09':'A2_E10', qishan: 'A3_E04', wuzhang: 'A3_E05',
+              hanzhong: TSG.Front?'A2_E09':'A2_E10', qishan: 'A3_E04', wuzhang: 'A4_E01',
               changan: 'A4_E02', xuchang: 'A4_E04', jianye: 'A4_E06',
             }[town.id];
             var finish = function () {
@@ -2840,9 +3059,9 @@
       };
       if (town.postDialog && town.postDialog.length > 0) {
         if (TSG.Audio) TSG.Audio.playBGM('council');
-        TSG.WorldScene.playDialog(TSG.siegeDialog(town,TSG.Battle.enemies,'postDialog'), function () {
+        TSG.WorldScene.playDialog(TSG.siegeDialog(town,TSG.Battle.enemies,'postDialog',self.state), function () {
           runBanterThenAfter();
-        });
+        },town.id);
       } else {
         runBanterThenAfter();
       }
@@ -2850,8 +3069,10 @@
 
     update: function (dt) {
       if(TSG.DebugConsole?.isOpen())return;
+      if(this.currentMemorial()){TSG.Gamepad?.poll(dt);return;}
       if(TSG.Camp?.active()){TSG.Gamepad?.poll(dt);return;}
       if (this.transition) {
+        var pending = this.transition;
         this.transition.progress += dt / (this.transition.duration || 0.36);
         if (!this.transition.switched && this.transition.progress >= 0.5) {
           this.transition.switched = true;
@@ -2859,25 +3080,31 @@
             try { this.transition.fn(); } catch (et1) { this._lastRuntimeError = String((et1 && et1.message) || et1); }
           }
         }
+        if (pending !== this.transition) return;
         var timedOut = this.transition.startedAt && (Date.now() - this.transition.startedAt > 1800);
         if (this.transition.progress >= 1 || timedOut) {
           if (!this.transition.switched && this.transition.fn) {
             this.transition.switched = true;
             try { this.transition.fn(); } catch (et2) { this._lastRuntimeError = String((et2 && et2.message) || et2); }
           }
-          this.transition = null;
+          if (pending === this.transition) this.transition = null;
         }
         return;
       }
       if (TSG.Gamepad && TSG.Gamepad.poll) TSG.Gamepad.poll(dt);
+      if (this.transition || this.currentMemorial() || TSG.Camp?.active()) return;
       if(TSG.EventStage?.update(dt))return;
-      if (this.settingsOpen) return;
-      if (this.storyEpitaphQueue && this.storyEpitaphQueue.length > 0) return;
+      if(this.chronicleOpen)TSG.ChronicleUI?.updateFilm?.(dt);
+      if (this.settingsOpen || this.chronicleOpen) return;
+      if (this.storyEpitaphQueue?.length){this.epitaphTime=(this.epitaphTime||0)+dt;return;}
       if (TSG.CutscenePlayer && TSG.CutscenePlayer.isActive && TSG.CutscenePlayer.isActive()) {
         TSG.CutscenePlayer.update(dt);
         return;
       }
-      if (this.banterQueue && this.banterQueue.length > 0) return;
+      if (this.banterQueue?.length){
+        this.banterTime=(this.banterTime||0)+dt;
+        this.banterShotTime=(this.banterShotTime||0)+dt;
+        this.banterLetters=TSG.readLetters(this.banterLetters||0,dt,this.banterQueue[0].text||'');return;}
       var moveKeys = {
         up: !!this.heldKeys.up,
         down: !!this.heldKeys.down,
@@ -2904,7 +3131,13 @@
       if (this.scene === 'world') {
         TSG.WorldScene.update(dt, moveKeys);
       } else if (this.scene === 'prologueBrief') {
-        // 静态史期导语页，渲染在 render() 中执行
+        const text=TSG.PrologueCh0?.getCurrentBeat()?.text||'';
+        this.prologueShotTime=(this.prologueShotTime||0)+dt;
+        this.prologueLetters=TSG.readLetters(this.prologueLetters||0,dt,text);
+      } else if(this.scene==='interlude'&&this.interludeInfo){
+        const line=this.interludeInfo.lines[this.interludeIdx];
+        this.interludeTime=(this.interludeTime||0)+dt;
+        this.interludeLetters=TSG.readLetters(this.interludeLetters||0,dt,line?.text);
       } else if (this.scene === 'chapterCard' && this.chapterCardInfo) {
         this.chapterCardInfo.elapsed = (this.chapterCardInfo.elapsed || 0) + dt;
         if (this.chapterCardInfo.elapsed >= 3.6) {
@@ -2931,9 +3164,17 @@
         if (TSG.UIHitbox && TSG.UIHitbox.beginFrame) TSG.UIHitbox.beginFrame();
         ctx.imageSmoothingEnabled = false;
         if(this.scene!=='victory')this.lastScrollPage=null;
+        const memorial=this.currentMemorial();
+        if(memorial) return this.drawMemorial(ctx,memorial);
 
       if (this.scene === 'title') {
-        if (ren.drawTitleBackdrop) {
+        if (!this.titleArt && TSG.Assets && TSG.Assets._started && typeof Image !== 'undefined') {
+          this.titleArt = new Image();
+          this.titleArt.src = 'assets/bg/ji_han.png';
+        }
+        if (this.titleArt?.naturalWidth) {
+          ctx.drawImage(this.titleArt,0,0,W,H);
+        } else if (ren.drawTitleBackdrop) {
           ren.drawTitleBackdrop(ctx, W, H, Date.now());
         } else {
           var g = ctx.createLinearGradient(0, 0, 0, H);
@@ -2951,91 +3192,52 @@
           }
         }
 
-        // 两侧渐隐的墨底横匾，印章与副题共用中轴。
         ctx.save();
         const center = W / 2;
-        const ink = ctx.createLinearGradient(center-320,0,center+320,0);
-        for (const [pos,alpha] of [[0,0],[.24,.74],[.76,.74],[1,0]]) {
-          ink.addColorStop(pos,'rgba(14,13,12,'+alpha+')');
-        }
-        ctx.fillStyle = ink;
-        ctx.fillRect(center-320,110,640,164);
-        ctx.font = 'bold 72px LiSu, STKaiti, KaiTi, "SimSun", serif';
+        ctx.font = '72px HanTitle, LiSu, STKaiti, KaiTi, serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#130F09';
-        ctx.fillText('吞 食 天 地',center+2,179);
+        ctx.fillText('三国孔明传',center+2,179);
         ctx.fillStyle = '#E9C777';
-        ctx.fillText('吞 食 天 地',center,176);
+        ctx.fillText('三国孔明传',center,176);
         ctx.fillStyle = '#C8A252';
         for (const dx of [-177,85]) ctx.fillRect(center+dx,240,92,1);
         ctx.fillStyle = '#B83B2A';
-        ctx.fillRect(center+184,148,32,55);
+        ctx.fillRect(center+208,148,32,55);
         ctx.strokeStyle = '#F9D9A6';
         ctx.lineWidth = 1;
-        ctx.strokeRect(center+186.5,150.5,27,50);
+        ctx.strokeRect(center+210.5,150.5,27,50);
         ctx.restore();
-        ren.drawText(ctx,'季',center+200,155,'#FFF0CC',18,'center',true);
-        ren.drawText(ctx,'漢',center+200,177,'#FFF0CC',18,'center',true);
-        ren.drawText(ctx,'三 国 志 改',center,228,'#E6DEC8',22,'center',true);
+        ren.drawText(ctx,'季',center+224,155,'#FFF0CC',18,'center',true);
+        ren.drawText(ctx,'漢',center+224,177,'#FFF0CC',18,'center',true);
+        ren.drawText(ctx,'北 伐 版',center,228,'#E6DEC8',22,'center',true);
 
         var titleItems = this.getTitleMenuItems();
         var titleMenuY = titleItems.length >= 5 ? 286 : 324;
         var titleMenuH = 20 + titleItems.length * 44;
+        var selfTitle = this;
         ren.drawMenu(ctx, W / 2 - 160, titleMenuY, 320, titleMenuH, titleItems, this.titleIdx, {
           lineH: 44, size: 19, lacquer: true,
+          hitboxPrefix: 'title_menu',
+          onItemHover: function (idx) { selfTitle.titleIdx = idx; },
+          onItemClick: function (idx) { selfTitle.titleIdx = idx; selfTitle.handleKey('confirm'); },
         });
         for (var tiB = 3; tiB < titleItems.length; tiB++) {
           ren.drawText(ctx, '✦', W / 2 + 132, titleMenuY + 12 + tiB * 44, '#c9a94e', 15, 'center', true);
         }
-        ren.drawText(ctx, (this.lastInputSource === 'touch' || (TSG.Touch && TSG.Touch.enabled)) ? '点选开始 · 顶栏设置 · 横屏视野更佳' : '↑↓ 选择   Enter / Z 确认   O 设置   M 静音', W / 2, Math.min(H - 22, titleMenuY + titleMenuH + 18), '#E6DEC8', 14, 'center');
       } else if (this.scene === 'routeSelect') {
         ctx.fillStyle = '#14100D';
         ctx.fillRect(0, 0, W, H);
-        ren.drawText(ctx, '武 将 寿 命 设 定', W / 2, 42, '#EFE4CA', 26, 'center', true);
-        ren.drawText(ctx, '此处仅决定武将年寿与历史退场规则；天下终局与统一线将在游玩中依条件自然达成', W / 2, 74, '#B9A682', 13, 'center');
-
-        // 武将寿命分歧示意图（仅展示武将寿命差异，不预选终局统一线）
-        var dX = 86, dY = 98, dW = W - 172, dH = 114;
-        ren.drawBox(ctx, dX, dY, dW, dH);
-        var midY = dY + 58;
-        var histY = dY + 32, ifY = dY + 84;
-        var nodes = [
-          { x: dX + 68,  y: midY, label: '184 桃园' },
-          { x: dX + 190, y: midY, label: '208 赤壁' },
-          { x: dX + 318, y: midY, label: '219 汉中' },
-          { x: dX + 448, y: midY, label: '史实大限节点' },
-        ];
-        ctx.fillStyle = '#8E6D3B';
-        ctx.fillRect(nodes[0].x, midY - 1, nodes[3].x - nodes[0].x, 2);
-        var hCol = this.routeSelectIdx === 0 ? '#7EC4A8' : '#5E5346';
-        var fCol = this.routeSelectIdx === 1 ? '#E2B66A' : '#5E5346';
-        ctx.fillStyle = hCol;
-        ctx.fillRect(nodes[3].x, histY, 2, midY - histY);
-        ctx.fillRect(nodes[3].x, histY, 260, 2);
-        ctx.fillStyle = fCol;
-        ctx.fillRect(nodes[3].x, midY, 2, ifY - midY);
-        ctx.fillRect(nodes[3].x, ifY, 260, 2);
-        for (var ni = 0; ni < nodes.length; ni++) {
-          var nd = nodes[ni];
-          ctx.fillStyle = ni === 3 ? '#F0D58C' : '#D8CEB8';
-          ctx.fillRect(nd.x - 4, nd.y - 4, 8, 8);
-          ren.drawText(ctx, nd.label, nd.x, nd.y + 12, '#CFC7B4', 11, 'center', ni === 3);
+        if(this.titleArt?.naturalWidth) {
+          ctx.drawImage(this.titleArt,0,0,W,H);
+          ctx.fillStyle='rgba(9,18,18,.72)';ctx.fillRect(0,0,W,H);
         }
-        ctx.fillStyle = hCol;
-        ctx.fillRect(nodes[3].x + 128, histY - 4, 8, 8);
-        ctx.fillRect(nodes[3].x + 256, histY - 4, 8, 8);
-        ren.drawText(ctx, '按史退场', nodes[3].x + 132, histY - 18, hCol, 11, 'center', this.routeSelectIdx === 0);
-        ren.drawText(ctx, '70 岁归隐 · 新老更替', nodes[3].x + 260, histY - 18, hCol, 11, 'center', this.routeSelectIdx === 0);
-        ctx.fillStyle = fCol;
-        ctx.fillRect(nodes[3].x + 128, ifY - 4, 8, 8);
-        ctx.fillRect(nodes[3].x + 256, ifY - 4, 8, 8);
-        ren.drawText(ctx, '放宽大限', nodes[3].x + 132, ifY + 10, fCol, 11, 'center', this.routeSelectIdx === 1);
-        ren.drawText(ctx, '78 岁归隐 · 老将续战', nodes[3].x + 260, ifY + 10, fCol, 11, 'center', this.routeSelectIdx === 1);
-
+        ren.drawText(ctx, '武 将 寿 命 规 则', W / 2, 104, '#EFE4CA', 30, 'center', true);
+        ren.drawText(ctx, '仅影响武将退场时间，战斗难度另行设置', W / 2, 160, '#B9A682', 16, 'center');
         var rCards = [
-          { x: 86,  y: 228, w: 380, h: 242, title: '正史寿命 · 依年退场', tag: '史实代际更替', lines: ['严格遵循《三国志》武将生卒年', '名将届龄按史退场，70 岁归隐山林', '后期由姜维等新一代接棒出征', '终局与统一线仍由局内条件判定'] },
-          { x: 494, y: 228, w: 380, h: 242, title: '延寿模式 · 跨越遗憾', tag: '仅放宽武将寿命', lines: ['放宽非正常横死，归隐延缓至 78 岁', '核心名将可跨越史实大限继续出战', '不预设结局，统一线需在游戏中达成条件', '适合希望老将并肩作战到底的玩家'] },
+          { x:86, y:228, w:380, h:242, title:'史诗线', tag:'依史纪年', lines:['武将按生卒年月度过一生。','仅知卒年时，按年份结算。','卒年未详者随剧情而定。'] },
+          { x:494, y:228, w:380, h:242, title:'IF线', tag:'延年同行', lines:['武将可随军至七十岁。','剧情中注定的离世仍会发生。','生年未详者按估算年龄计算。'] }
         ];
         for (var rci = 0; rci < rCards.length; rci++) {
           var rc = rCards[rci];
@@ -3055,9 +3257,9 @@
         var items = ['auto', 1, 2, 3].map(function (s) {
           return TSG.Save.slotCard ? TSG.Save.slotCard(s) : (function () {
             var sum = TSG.Save.getSummary(s);
-            var lbl = s === 'auto' ? '自动档' : ('栏位 ' + s);
-            var rTag = sum ? (sum.campaignRoute === 'fantasy' ? '[幻想] ' : '[正史] ') : '';
-            return sum ? (lbl + '：' + rTag + '第' + sum.chapterNum + '章·' + sum.chapterYear + ' ' + sum.chapterTitle + '  (' + sum.owned + '/' + sum.totalTowns + '城  ' + sum.gold + 'G)') : (lbl + '：暂无存档');
+            var lbl = s === 'auto' ? '自动档 '+(sum?.savedAt||'') : ('手动 ' + s);
+            var rTag = sum ? (sum.campaignRoute === 'fantasy' ? '[IF] ' : '[史诗] ') : '';
+            return sum ? (lbl + '：' + rTag + '第' + sum.chapterNum + '章·' + sum.chapterYear + ' ' + sum.chapterTitle + '  ' + sum.gold + '金') : (lbl + '：暂无存档');
           })();
         });
         ren.drawMenu(ctx,130,178,W-260,232,items,this.loadIdx,{lacquer:true,lineH:48,size:16});
@@ -3164,11 +3366,16 @@
         });
         ren.drawText(ctx, '↑/↓ 选择方略   Enter / Z / 点击 决断出师', W / 2, H - 96, C.dim, 14, 'center');
       } else if (this.scene === 'victory') {
-        var epSlides = (Array.isArray(TSG.EPILOGUE_SLIDES) && TSG.EPILOGUE_SLIDES.length > 0) ? TSG.EPILOGUE_SLIDES : [];
+        var epSlides = this.getActiveEpilogueSlides ? this.getActiveEpilogueSlides(this.state) : ((Array.isArray(TSG.EPILOGUE_SLIDES) && TSG.EPILOGUE_SLIDES.length > 0) ? TSG.EPILOGUE_SLIDES : []);
         var happySummary = this.getHappyEndingSummary ? this.getHappyEndingSummary(this.state) : { isIf: false };
-        var showEpSlides = happySummary.isIf ? epSlides : [];
+        var showEpSlides = epSlides;
         var happyIdx = showEpSlides.length + (TSG.ChronicleUI ? 1 : 0);
         var totalEp = happyIdx + 1;
+        const scrollKey=(happySummary.isIf?'if':'hist')+this.epilogueIdx;
+        if(this.lastScrollPage!==scrollKey){
+          this.lastScrollPage=scrollKey;this.scrollStarted=Date.now();
+        }
+        const pageTime=this.state?.journey?.still?10:(Date.now()-this.scrollStarted)/1000;
         if (this.epilogueIdx >= happyIdx) {
           this.renderHappyEnding(ctx, W, H, ren);
         } else if (TSG.ChronicleUI && this.epilogueIdx >= showEpSlides.length) {
@@ -3178,18 +3385,23 @@
           ctx.fillStyle = '#161411';
           ctx.fillRect(0, 0, W, H);
           if (TSG.ChronicleUI.drawBambooSkin) TSG.ChronicleUI.drawBambooSkin(ctx, 56, 36, W - 112, H - 72);
-          ren.drawText(ctx, '《季 汉 列 传》 · 兴汉主力五将', W / 2, 58, '#C8A252', 26, 'center', true);
-          ren.drawText(ctx, '尾声画卷  ' + (this.epilogueIdx + 1) + ' / ' + totalEp, W - 96, 66, '#8C6D32', 12, 'right');
-          var rowY = 108;
+          ren.drawText(ctx, happySummary.isIf ? '《季 汉 列 传》 · 兴汉功臣五将' : '《季 汉 列 传》 · 季汉忠烈五将', W / 2, 58, '#C8A252', 26, 'center', true);
+          ren.drawText(ctx, '尾声画卷  ' + (this.epilogueIdx + 1) + ' / ' + totalEp, W - 148, 66, '#d6bb88', 14, 'right');
+          var rowY = 100;
           top5Ep.forEach(function (g, gi) {
-            ctx.fillStyle = 'rgba(200, 162, 82, 0.08)';
+            ctx.save();
+            const reveal=Math.min(1,Math.max(0,(pageTime-gi*.11)*3));
+            ctx.globalAlpha=.35+.65*reveal;
+            ctx.translate(0,10*(1-reveal));
+            ctx.fillStyle = gi%2?'#201c15':'#2b2419';
             ctx.fillRect(88, rowY, W - 176, 72);
             ctx.strokeStyle = 'rgba(140, 109, 50, 0.45)';
             ctx.strokeRect(88.5, rowY + 0.5, W - 177, 71);
             ren.drawText(ctx, (gi + 1) + '. ' + g.name + '（Lv' + g.lv + '）', 104, rowY + 8, '#C8A252', 15, 'left', true);
-            ren.drawText(ctx, '出阵 ' + g.battles + ' · 斩将 ' + g.kills + ' · 输出 ' + g.dmgDealt, W - 104, rowY + 9, '#5A8F7B', 12, 'right', false);
+            ren.drawText(ctx, '出阵 ' + g.battles + ' · 斩将 ' + g.kills + ' · 输出 ' + g.dmgDealt, W - 104, rowY + 9, '#98d5bd', 14, 'right', false);
             ren.drawWrappedText(ctx, g.bio, 104, rowY + 32, W - 208, 18, '#E6DEC8', 13, false);
-            rowY += 82;
+            ctx.restore();
+            rowY += 78;
           });
           // [保存《季汉本纪》战史长卷] 按钮
           var btnW = 300, btnH = 38, btnX = Math.round(W / 2 - btnW / 2), btnY = H - 108;
@@ -3216,7 +3428,12 @@
           vg.addColorStop(1, '#2d1b24');
           ctx.fillStyle = vg;
           ctx.fillRect(0, 0, W, H);
-          ren.drawBox(ctx, 76, 76, W - 152, H - 152, C.gold);
+          const sequence=happySummary.isIf
+            ? ['oath','bianshui','hulao','changban','chushibiao','A4_E05B_ENDING_IF_CHANGAN','EV_12']
+            : ['jiange','xiling','taikang'];
+          const art=TSG.CutsceneIllust.getForEvent(sequence[sIdx]||'peace');
+          TSG.Staging.draw(ctx,ren,W,H,art.id,pageTime,.35,false);
+          ctx.fillStyle='#100e13b8';ctx.fillRect(76,76,W-152,H-152);
           ren.drawGoldFrame(ctx,76,76,W-152,H-152);
           ren.drawText(ctx, '尾声画卷  ' + (sIdx + 1) + ' / ' + totalEp, W - 108, 102, C.dim, 13, 'right');
           const scrollTitle=slide.title||'黄巾至归晋 · 天下一统';
@@ -3242,7 +3459,7 @@
           var textW = W - 256;
           var textY = 258;
           if (epGen && ren.drawPortrait) {
-            ren.drawPortrait(ctx, 126, 248, 96, epGen, { breathAmp: 0 });
+            TSG.Staging.portrait(ctx,ren,epGen,126,248,96,slide.text,pageTime);
             ren.drawText(ctx, '【' + epGen.name + '】', 174, 360, C.gold, 15, 'center', true);
             textX = 256;
             textW = W - 384;
@@ -3251,7 +3468,9 @@
             ren.drawText(ctx, '【' + slide.speaker + '】', textX, 232, C.gold, 17, 'left', true);
             textY = 266;
           }
+          ctx.save();ctx.globalAlpha=.25+.75*Math.min(1,pageTime*1.7);
           ren.drawWrappedText(ctx, slide.text || '', textX, textY, textW, 30, '#eef2ff', 18, false);
+          ctx.restore();
 
           if (isLast) {
             if(TSG.Camp)ren.drawText(ctx,'[J] 故人近况与未尽之事', W/2,466,C.text,14,'center');
@@ -3269,13 +3488,10 @@
           ren.drawText(ctx, '攻克全部 ' + Object.keys(TSG.TOWNS).length + ' 座重镇   |   麾下武将: ' + (this.state.party.length + this.state.reserves.length) + ' 名   |   结余黄金: ' + this.state.gold, W / 2, 340, '#9ae6b4', 17, 'center');
           ren.drawText(ctx, '按 Enter / Z 返回标题画面', W / 2, 442, C.dim, 16, 'center');
         }
-        const scrollKey=(happySummary.isIf?'if':'hist')+this.epilogueIdx;
-        if(this.lastScrollPage!==scrollKey){
-          this.lastScrollPage=scrollKey;this.scrollStarted=Date.now();
-        }
-        const veil=1-(Date.now()-this.scrollStarted)/620;
-        if(veil>0&&!this.state?.journey?.still){
-          ctx.fillStyle='rgba(14,13,12,'+(.86*veil)+')';ctx.fillRect(0,0,W,H);
+        if(this.epilogueIdx<happyIdx){
+          ctx.fillStyle='#16100cdd';ctx.fillRect(W-160,8,148,40);
+          ren.drawText(ctx,'直至终卷  →',W-86,18,'#edce8b',16,'center',true);
+          TSG.UIHitbox?.register('ending_skip',W-160,8,148,40,()=>{this.epilogueIdx=happyIdx;});
         }
       } else if (this.scene === 'interlude' && this.interludeInfo) {
         var il = this.interludeInfo;
@@ -3285,31 +3501,41 @@
           rightId: this.interludeRightId,
           activeSide: ilLine.side || 'left',
           speaker: ilLine.speaker || '',
-          text: ilLine.text || '',
+          text: (ilLine.text||'').slice(0,this.interludeLetters),
+          fullLine: ilLine.text,
+          beatTime: this.interludeTime,
           faction: il.faction || 'wei',
           title: il.title || '',
           subtitle: il.subtitle || '',
-          hint: 'Enter / 点击 继续   ·   X / ESC 跳过幕间 (' + (this.interludeIdx + 1) + '/' + il.lines.length + ')',
-          time: Date.now(),
+          hint: '确认 / 点击 继续   ·   取消 跳过幕间',
+          time: this.state?.journey?.still?0:Date.now(),
+        });
+        ren.drawText(ctx,'跳过幕间 »',W-98,18,'#f2d699',15,'center',true);
+        TSG.UIHitbox?.register('interlude_skip',W-164,4,132,46,()=>{
+          if(this.interludeInfo===il)this.finishInterlude();
         });
       } else if (this.scene === 'modernEgg' && TSG.MODERN_GIFT_EGG) {
         this.renderModernEgg(ctx, W, H, ren);
       }
 
       if (TSG.CutscenePlayer && TSG.CutscenePlayer.isActive && TSG.CutscenePlayer.isActive()) {
+        TSG.UIHitbox?.beginFrame?.();
         TSG.CutscenePlayer.render(ctx, W, H, ren);
       }else if (this.banterQueue && this.banterQueue.length > 0) {
+        TSG.UIHitbox?.beginFrame?.();
         this.renderBanterOverlay(ctx, W, H, ren);
       }
 
       if (this.storyEpitaphQueue && this.storyEpitaphQueue.length > 0 && TSG.StoryFlow && TSG.StoryFlow.renderEpitaphCard) {
-        TSG.StoryFlow.renderEpitaphCard(ctx, W, H, this.storyEpitaphQueue[0]);
+        TSG.UIHitbox?.beginFrame?.();
+        TSG.StoryFlow.renderEpitaphCard(ctx, W, H, this.storyEpitaphQueue[0],{elapsed:this.epitaphTime});
       }
 
       if (this.settingsOpen) {
         this.renderSettingsOverlay(ctx, W, H, ren);
       }
       if (this.chronicleOpen && this.state) {
+        TSG.UIHitbox?.beginFrame?.();
         this.renderChronicleOverlay(ctx, W, H, ren);
       }
       if (this.transition && ren.drawTransition) {
@@ -3332,6 +3558,10 @@
         ctx.restore();
       }
       if(!this.transition)TSG.EventStage?.draw(ctx,ren,W,H);
+      if(!this.transition&&(TSG.EventStage?.current||TSG.CutscenePlayer?.isActive?.())){
+        ctx.fillStyle='#211911';ctx.fillRect(14,12,76,26);
+        ren.drawText(ctx,'剧情中',52,17,'#ffdf92',14,'center',true);
+      }
       } finally {
         this._inRender = false;
       }
@@ -3358,11 +3588,13 @@
       };
     },
 
-    // Task 13.9 / 16.5 · 温暖克制的 FC Happy Ending 收尾画面（优先使用 ending_shuhan 背景，缺图静默回退）
+    // 两线最终画面共用承平图，缺图回退到原背景。
     renderHappyEnding: function (ctx, W, H, ren) {
       var info = this.getHappyEndingSummary(this.state);
       var now = this.state?.journey?.still?0:Date.now();
-      var usedEndingBg = !!(TSG.Assets && TSG.Assets.drawRetroBackground && TSG.Assets.drawRetroBackground(ctx, 'ending_shuhan', 0, 0, W, H, { scrimAlpha: 0.30 }));
+      var peace = TSG.CutsceneIllust?.getForEvent('peace');
+      var usedEndingBg = (peace && TSG.Staging.draw(ctx,ren,W,H,peace.id,Math.max(0,now-(this.scrollStarted||now))/1000,.30,false)) ||
+        TSG.Assets?.drawRetroBackground?.(ctx, 'ending_shuhan', 0, 0, W, H, { scrimAlpha: 0.30 });
       if (!usedEndingBg) {
         // 分层平涂暖黄昏/黎明像素天空（克制无闪烁）
         ctx.fillStyle = '#2B2220';
@@ -3398,7 +3630,12 @@
 
       const accent=info.isIf?'#f1c976':'#accdc8';
       ctx.fillStyle=info.isIf?'#68210840':'#12273977';ctx.fillRect(0,0,W,H);
-      ren.drawBox(ctx, 76, 66, W - 152, H - 132, '#C8A252');
+      if (usedEndingBg) {
+        ctx.fillStyle='rgba(12, 10, 14, 0.58)';
+        ctx.fillRect(76, 66, W - 152, H - 132);
+      } else {
+        ren.drawBox(ctx, 76, 66, W - 152, H - 132, '#C8A252');
+      }
       ren.drawGoldFrame(ctx,76,66,W-152,H-132);
       ctx.fillStyle=accent;ctx.fillRect(W/2-156,145,312,1);
       ren.drawText(ctx,info.title,W/2,94,accent,Math.min(40,Math.floor((W-212)/info.title.length)),'center',true);
@@ -3557,40 +3794,46 @@
     },
 
     renderPrologueBrief: function (ctx, W, H, ren) {
+      if(!TSG.PrologueCh0?.active){ctx.fillStyle='#0b0a09';ctx.fillRect(0,0,W,H);return;}
       var selfP = this;
       var ph = (TSG.PrologueCh0 && TSG.PrologueCh0.getCurrentPhase) ? TSG.PrologueCh0.getCurrentPhase() : null;
       var beat = (TSG.PrologueCh0 && TSG.PrologueCh0.getCurrentBeat) ? TSG.PrologueCh0.getCurrentBeat() : null;
+      const reading=beat&&this.prologueLetters<beat.text?.length;
+      if(reading)beat={...beat,text:beat.text.slice(0,this.prologueLetters)};
       var isDark = !!(ph && ph.darkScreen);
+      const isUprising=ph?.id==='uprising_oath';
 
       ctx.save();
       ctx.fillStyle = '#0B0A09';
       ctx.fillRect(0, 0, W, H);
-      // 背景图 + 像素剪影暗化层（复用现有背景资源，零 fetch/getImageData）
-      var bgImg = (TSG.Assets && TSG.Assets.getBG && ph && ph.bgKey) ? TSG.Assets.getBG(ph.bgKey) : null;
-      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-        ctx.save();
-        ctx.imageSmoothingEnabled = false;
-        ctx.globalAlpha = isDark ? 0.24 : 0.42;
-        ctx.drawImage(bgImg, 0, 0, W, H);
-        ctx.restore();
+      if(!isDark && typeof Image!=='undefined'){
+        if(!this.juluArt){this.juluArt=new Image();this.juluArt.src='assets/bg/julu.png';}
+        const img=this.juluArt;
+        const uprising=isUprising && TSG.Staging?.draw(ctx,ren,W,H,'cutscene_uprising',this.prologueShotTime||0,.18,false);
+        if(!uprising && img.naturalWidth){
+          const half=img.naturalHeight/2;
+          ctx.drawImage(img,0,ph?.id==='uprising_oath'?half+4:0,img.naturalWidth,half-4,0,0,W,H);
+        }
+        if(uprising||img.naturalWidth){
+          const fade=ctx.createLinearGradient(0,0,0,H);
+          fade.addColorStop(0,'#0a0806eb');fade.addColorStop(.25,'#140a0738');
+          fade.addColorStop(.57,'#150b0514');fade.addColorStop(1,'#0a0705f8');
+          ctx.fillStyle=fade;ctx.fillRect(0,0,W,H);
+        }
       }
-      ctx.fillStyle = isDark ? 'rgba(8, 8, 10, 0.72)' : 'rgba(14, 13, 12, 0.56)';
-      ctx.fillRect(0, 0, W, H);
-
-      ctx.strokeStyle = '#8C6D32';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(48.5, 40.5, W - 97, H - 81);
-      ctx.strokeStyle = 'rgba(200, 162, 82, 0.30)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(58.5, 50.5, W - 117, H - 101);
+      ren.drawGoldFrame(ctx,48,40,W-96,H-80);
 
       // 顶部章节标、阶段进度条与跳过按钮
       var phList = (TSG.PROLOGUE_CH0 && TSG.PROLOGUE_CH0.phases) || [];
       var curPhIdx = (TSG.PrologueCh0 && typeof TSG.PrologueCh0.phaseIdx === 'number') ? TSG.PrologueCh0.phaseIdx : 0;
-      var curBeatIdx = (TSG.PrologueCh0 && typeof TSG.PrologueCh0.beatIdx === 'number') ? TSG.PrologueCh0.beatIdx : 0;
-      var totalBeats = (ph && Array.isArray(ph.beats)) ? ph.beats.length : 1;
+      // 巨鹿起义的张角在左上方，题签移到天空留白处。
+      ctx.save();
+      if(isUprising){
+        ctx.translate(310,0);
+        ctx.fillStyle='#150e0bcc';ctx.fillRect(70,58,203,69);
+      }
       ren.drawText(ctx, (TSG.PROLOGUE_CH0 && TSG.PROLOGUE_CH0.title) || '第 0 章 · 太平道起事', 84, 68, '#C8A252', 16, 'left', true);
-      ren.drawText(ctx, ((ph && ph.label) || '序幕') + '  (' + (curPhIdx + 1) + '/' + Math.max(1, phList.length) + ' · 幕 ' + (curBeatIdx + 1) + '/' + Math.max(1, totalBeats) + ')', 84, 94, '#5A8F7B', 13, 'left', true);
+      ren.drawText(ctx,ph?.label||'序幕',84,94,'#9EC9AB',15,'left',true);
       for (var piDot = 0; piDot < phList.length; piDot++) {
         var dotX = 84 + piDot * 44;
         var dotY = 116;
@@ -3599,12 +3842,13 @@
       }
       var bannerTxt = (beat && beat.banner) || (ph && ph.id === 'uprising_oath' ? '【苍天已死 · 黄天当立】冀州三十六方同日举事' : '');
       if (bannerTxt) {
-        ctx.fillStyle = (ph && ph.id === 'uprising_oath') ? 'rgba(200, 146, 48, 0.18)' : 'rgba(90, 143, 123, 0.14)';
-        ctx.fillRect(60, 126, W - 120, 36);
-        ctx.strokeStyle = (ph && ph.id === 'uprising_oath') ? 'rgba(242, 201, 107, 0.45)' : 'rgba(90, 143, 123, 0.35)';
-        ctx.strokeRect(60.5, 126.5, W - 121, 35);
-        ren.drawText(ctx, bannerTxt, W / 2, 136, (ph && ph.id === 'uprising_oath') ? '#F2C96B' : '#9DC9AF', 14, 'center', true);
+        const ribbon=Math.min(W-148,Math.max(202,bannerTxt.length*16+36));
+        ctx.fillStyle='#211509ce';
+        ctx.fillRect(82,130,ribbon,32);
+        ctx.fillStyle='#ca9848';ctx.fillRect(82,130,3,32);
+        ren.drawText(ctx,bannerTxt,98,138,'#ffe3aa',14,'left',true,ribbon-25);
       }
+      ctx.restore();
       if (this._prologueFlash && this._prologueFlash > 0) {
         ctx.fillStyle = 'rgba(242, 201, 107, ' + Math.min(0.45, this._prologueFlash) + ')';
         ctx.fillRect(0, 0, W, H);
@@ -3616,10 +3860,10 @@
       ctx.strokeStyle = '#C8A252';
       ctx.lineWidth = 1;
       ctx.strokeRect(skX + 0.5, skY + 0.5, skW - 1, skH - 1);
-      ren.drawText(ctx, '跳过序章 [Esc]', skX + skW / 2, skY + 9, '#E6DEC8', 13, 'center', false);
+      ren.drawText(ctx, this.skipPending?'确认跳过 [Esc]':'跳过序章 [Esc]', skX + skW / 2, skY + 9, '#E6DEC8', 13, 'center', false);
       if (TSG.UIHitbox) {
         TSG.UIHitbox.register('prologue_skip', skX, skY, skW, skH, function () {
-          selfP.skipPrologueBrief();
+          selfP.handleKey('cancel');
         });
       }
 
@@ -3627,21 +3871,32 @@
         // 黑屏大势旁白模式
         ren.drawText(ctx, (TSG.PROLOGUE_CH0 && TSG.PROLOGUE_CH0.year) || '中平元年 · 184年春', W / 2, 180, '#C8A252', 26, 'center', true);
         var darkText = (beat && beat.text) || '';
-        var chunks = darkText.match(/.{1,24}/gu) || [darkText];
-        for (var ci = 0; ci < chunks.length; ci++) {
-          ren.drawText(ctx, chunks[ci], W / 2, 260 + ci * 42, '#E6DEC8', 21, 'center', false);
+        const whole=TSG.PrologueCh0.getCurrentBeat()?.text||'';
+        const cited=['董卓','曹操','袁绍','孙坚','刘备','张飞'].filter(name=>whole.includes(name));
+        if(whole.includes('大丈夫'))cited.push('张飞');
+        cited.forEach((name,i)=>{
+          const g=TSG.Assets.resolveSpeaker(name);
+          if(g)TSG.Staging.portrait(ctx,ren,g,W/2-64+(i-(cited.length-1)/2)*158,232,128,whole,this.prologueShotTime);
+        });
+        const chunks=ren.wrapPlainText(ctx,whole,W-230,21,false);
+        let left=darkText.length;
+        for(const [i,part] of chunks.entries()){
+          const width=part.length*21;
+          ren.drawText(ctx,part.slice(0,Math.max(0,left)),Math.round((W-width)/2),(cited.length?401:271)+i*36,'#E6DEC8',21,'left',false);
+          left-=part.length;
         }
       } else {
         // 三兄弟像素剪影/立绘展示（说话者上浮高亮+名牌）+ 底部对话框
         var castIds = (TSG.PROLOGUE_CH0 && TSG.PROLOGUE_CH0.partyIds) || ['zhangjiao', 'zhangbao', 'zhangliang'];
-        var castTitles = { zhangjiao: '天公 · 张角', zhangbao: '地公 · 张宝', zhangliang: '人公 · 张梁' };
+        var castTitles = { zhangjiao: '天公将军 · 张角', zhangbao: '地公将军 · 张宝', zhangliang: '人公将军 · 张梁' };
         for (var pi = 0; pi < castIds.length; pi++) {
           var cid = castIds[pi];
           var isSpeaking = !!(beat && beat.portraitId === cid);
-          var px = Math.round(W / 2 + (pi - 1) * 184 - 56);
-          var py = isSpeaking ? 178 : 190;
+          if(isUprising&&!isSpeaking)continue;
+          var px = isUprising ? 96 : 96 + pi * 137;
+          var py = isSpeaking ? 270 : 284;
           ctx.save();
-          ctx.globalAlpha = (!beat || !beat.portraitId || isSpeaking) ? 1.0 : 0.48;
+          ctx.globalAlpha = (!beat || !beat.portraitId || isSpeaking) ? 1.0 : 0.75;
           if (ren.drawPortrait) {
             ren.drawPortrait(ctx, px, py, 112, (TSG.GENERALS && TSG.GENERALS[cid]) || { id: cid }, { breathAmp: isSpeaking ? 1.5 : 0 });
           }
@@ -3659,22 +3914,20 @@
         ctx.fillRect(bx, by, bw, bh);
         ctx.strokeStyle = '#C8A252';
         ctx.lineWidth = 2;
-        ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+        ren.drawGoldFrame(ctx,bx,by,bw,bh);
         var spk = (beat && beat.speaker) || '旁白';
         ren.drawText(ctx, spk, bx + 22, by + 16, spk === '旁白' ? '#A89F8D' : '#C8A252', 16, 'left', true);
         var lineTxt = (beat && beat.text) || '';
-        var wrapped = lineTxt.match(/.{1,34}/gu) || [lineTxt];
-        for (var wi = 0; wi < wrapped.length; wi++) {
-          ren.drawText(ctx, wrapped[wi], bx + 22, by + 48 + wi * 28, '#E6DEC8', 17, 'left', false);
-        }
+        ren.drawWrappedText(ctx,lineTxt,bx+22,by+44,bw-44,26,'#F4EAD3',20,false);
       }
 
-      ren.drawText(ctx, '点击 / Enter 继续', W / 2, H - 62, '#A89F8D', 13, 'center', false);
+      ren.drawText(ctx, this.skipPending?'再按 Esc 跳过整段 · Enter 继续阅读':this._prologueCanRetry?'R 重新出战 · Enter 继续':'← 回看　·　Enter '+(reading?'补全':'下一句')+'　·　Esc 跳过整段', W / 2, H - 68, '#A89F8D', 13, 'center', false);
       ctx.restore();
     },
 
     renderBanterOverlay: function (ctx, W, H, ren) {
       var line = this.banterQueue[0];
+      if(line?.text)line={...line,text:line.text.slice(0,this.banterLetters)};
       if (!line) return;
       ctx.save();
       if (this.banterOathTheme) {
@@ -3704,6 +3957,7 @@
           ren.drawText(ctx, gNm, ox + 56, oy + 124, '#E6DEC8', 15, 'center', true);
         }
       } else {
+        if (line.storyBg) TSG.Staging.draw(ctx,ren,W,H,line.storyBg,this.banterShotTime,.18);
         ctx.fillStyle = 'rgba(4, 6, 16, 0.35)';
         ctx.fillRect(0, H - 178, W, 178);
       }
@@ -3733,14 +3987,29 @@
       }
       ren.dialogueFrame(ctx,20,H-160,W-40,142,line.speaker,spGen?102:0);
       var textX = 44;
-      var maxW = W - 108;
+      var maxW = W - textX - 44;
       if (spGen && ren.drawPortrait) {
-        ren.drawPortrait(ctx,38,H-140,102,spGen,{breathAmp:0});
+        TSG.Staging.portrait(ctx,ren,spGen,38,H-140,102,this.banterQueue[0].text,this.banterTime);
         textX = 156;
-        maxW = W - 216;
+        maxW = W - textX - 44;
       }
       // 1226-Debug Item 30 · 隐藏出戏的「剧情事件/ACT_x」右上角标，直接进入对话
-      ren.drawWrappedText(ctx,line.text,textX,H-128,maxW,25,C.text,16,false);
+      ren.drawWrappedText(ctx,line.text,textX,H-128,maxW,25,C.text,17,false);
+      // 轻量「跳过本段」胶囊按钮（防多周目连点疲劳）
+      if (this.banterQueue?.length) {
+        var bSkW = 112, bSkH = 42, bSkX = W - 142, bSkY = H - 210;
+        ctx.fillStyle = 'rgba(20, 16, 12, 0.78)';
+        ctx.fillRect(bSkX, bSkY, bSkW, bSkH);
+        ctx.strokeStyle = '#8C6D32';
+        ctx.strokeRect(bSkX + 0.5, bSkY + 0.5, bSkW - 1, bSkH - 1);
+        ren.drawText(ctx, '跳过本段 ⏭', bSkX + bSkW / 2, bSkY + 12, '#E6DEC8', 15, 'center', false);
+        if (TSG.UIHitbox) {
+          var selfBnt = this;
+          TSG.UIHitbox.register('banter_skip_all', bSkX, bSkY, bSkW, bSkH, function () {
+            selfBnt.advanceBanterOverlay(true);
+          });
+        }
+      }
       ren.pageArrow(ctx,W-52,H-48);
       ctx.restore();
     },
@@ -3759,16 +4028,16 @@
       var bgmPct = Math.round(((TSG.Audio && TSG.Audio.getBGMVolume) ? TSG.Audio.getBGMVolume() : (typeof s.bgmVol === 'number' ? s.bgmVol : 0.7)) * 100);
       var sfxPct = (TSG.Audio && TSG.Audio.sfxMuted) ? 0 : Math.round(((TSG.Audio && TSG.Audio.getSFXVolume) ? TSG.Audio.getSFXVolume() : (typeof s.sfxVol === 'number' ? s.sfxVol : 0.8)) * 100);
       var aMode = (TSG.Audio && TSG.Audio.getAudioMode) ? TSG.Audio.getAudioMode() : (s.audioMode || 'hd');
-      var aModeLabel = aMode === 'synth' ? '复古合成 (8-bit)' : '高清原声 (Lyria)';
+      var aModeLabel = aMode === 'synth' ? '复古合成 (8-bit)' : '高清原声 (HD)';
       var isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
 
       var rows = [
         { label: '游戏难度', value: '◀  ' + diffMeta.name + '  ▶', desc: diffMeta.desc || '' },
         { label: '战斗指令', value: s.commandMode === 'squad' ? '全军快捷' : '逐将下令', desc: '逐将可分别攻击/防御/计策/道具' },
         { label: '战斗速度', value: (TSG.CONFIG.BATTLE_SPEED || 1) + 'x', desc: '快捷键 V' },
-        { label: 'BGM 音量', value: '◀  ' + bgmPct + '%  ▶', desc: '10% 步进调节（持久化至本地偏好）' },
-        { label: '音效音量', value: '◀  ' + sfxPct + '%  ▶', desc: '10% 步进调节，0% 即静音' },
-        { label: '音源模式', value: '◀  ' + aModeLabel + '  ▶', desc: '缺失 MP3 时自动静默回退复古合成器' },
+        { label: 'BGM 音量', value: '◀  ' + bgmPct + '%  ▶', desc: '点击音量条定位，或用左右键调节 10%' },
+        { label: '音效音量', value: '◀  ' + sfxPct + '%  ▶', desc: '点击音量条定位，0% 即静音' },
+        { label: '音源模式', value: '◀  ' + aModeLabel + '  ▶', desc: '缺失高清音轨时自动静默回退复古合成器' },
         { label: '全屏模式', value: isFs ? '退出全屏' : '进入全屏', desc: '切换浏览器全屏显示' },
         { label: '导出存档', value: 'JSON 备份', desc: '下载 tsg_saves_backup.json' },
         { label: '导入存档', value: '读取备份文件', desc: '覆盖并恢复存档栏位与设置' },
@@ -3777,10 +4046,21 @@
 
       var startY = boxY + 60;
       var rowH = 42;
+      var selfSet = this;
       for (var i = 0; i < rows.length; i++) {
         var r = rows[i];
         var ry = startY + i * rowH;
         var sel = i === this.settingsIdx;
+        if (TSG.UIHitbox) {
+          (function (rowIdx) {
+            TSG.UIHitbox.register('settings_row_' + rowIdx, boxX + 20, ry, boxW - 40, rowH - 6, function () {
+              selfSet.settingsIdx = rowIdx;
+              selfSet.adjustSetting(rowIdx, 1);
+            }, function () {
+              selfSet.settingsIdx = rowIdx;
+            });
+          })(i);
+        }
         ctx.fillStyle='#28221a';ctx.fillRect(boxX+20,ry,boxW-40,rowH-6);
         ctx.fillStyle=sel?'#b83b2a':'#675335';ctx.fillRect(boxX+20,ry,4,rowH-6);
         if (sel) {
@@ -3820,7 +4100,7 @@
       ctx.fillStyle = 'rgba(4, 6, 14, 0.78)';
       ctx.fillRect(0, 0, W, H);
       var bx = 104, by = 62, bw = W - 208, bh = 516;
-      ren.drawBox(ctx, bx, by, bw, bh, { borderColor: '#c9a94e', fill: 'rgba(20, 18, 16, 0.96)' });
+      ren.drawBox(ctx, bx, by, bw, bh, '#c9a94e');
       ren.drawText(ctx, '季 汉 本 纪 · 史 官 竹 简', W / 2, by + 18, '#ffd85a', 24, 'center', true);
       ren.drawText(ctx, '军报存卷', W / 2, by + 54, '#e6cf9c', 15, 'center', true);
       ren.drawText(ctx, ep.desc, W / 2, by + 79, '#b8b09a', 13, 'center');

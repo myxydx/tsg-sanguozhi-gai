@@ -21,8 +21,8 @@ for(const e of entries){
   }
   for(const p of pages){
     assert.equal((p.note||[]).join(''),e.historianNote||'');
-    assert(p.lines.every(l=>l.length<=29));
-    assert(150+p.lines.length*21 <= (p.note?336-42-p.note.length*19:336));
+    assert(p.lines.every(l=>l.length<=33));
+    assert(146+p.lines.length*18 <= (p.note?336-42-p.note.length*19:336));
     ui.turnLife(e,1);
   }
   assert.equal(ui.lifePage,0);

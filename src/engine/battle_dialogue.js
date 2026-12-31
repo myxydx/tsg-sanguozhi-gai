@@ -43,9 +43,9 @@
 
     startOpenDialogue: function (battle, beats, meta) {
       if (!Array.isArray(beats) || beats.length === 0) return false;
-      var inBranch = !!(TSG.Branch && TSG.Branch.active);
+      var inBranch = !!(TSG.Branch && typeof TSG.Branch.isActive === 'function' && TSG.Branch.isActive());
       var srcBeats = (!battle.subBoss && !inBranch && TSG.sanitizeDialogLines && battle.state)
-        ? TSG.sanitizeDialogLines(beats, battle.state)
+        ? TSG.sanitizeDialogLines(beats, battle.state, battle.enemies)
         : beats;
       battle.openDialogueQueue = srcBeats.map(function (b) {
         return {

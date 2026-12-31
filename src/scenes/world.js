@@ -4,7 +4,18 @@
   var R = function () { return TSG.Renderer; };
   var C = TSG.CONFIG.COLORS;
   var T = TSG.CONFIG.TILE;
-  TSG.siegeDialog = function(town,enemies,phase) {
+  TSG.siegeDialog = function(town,enemies,phase,state) {
+    if (phase==='postDialog' && state && TSG.WuzhangSurvival) {
+      const survived=state.storyState?.flags?.zhuge_survived;
+      if (town.id==='wuzhang') return survived ? TSG.WuzhangSurvival.SURVIVAL_LINES.slice() : town.postDialog.slice(0,2);
+      if (town.id==='changan' && survived && !TSG.WuzhangSurvival.CHANGAN_SURVIVED_LINES.some(
+        line=>TSG.isSpeakerDeceased?.(line.speaker,state))) return TSG.WuzhangSurvival.CHANGAN_SURVIVED_LINES.slice();
+    }
+    if (state && TSG.LATE_SIEGE_REPORTS?.[town.id]) {
+      if (phase==='postDialog') return TSG.LATE_SIEGE_REPORTS[town.id].slice();
+      const lines=town[phase].filter(line=>!TSG.isSpeakerDeceased(line.speaker,state));
+      town={...town,[phase]:lines.length?lines:[{speaker:'军吏',text:'各营已就位，请下令攻城！'}]};
+    }
     const present=id=>enemies.some(e=>e.id===id);
     const absent=town.garrison.filter(g=>!present(g.id)).map(g=>TSG.GENERALS[g.id].name);
     const beats=town[phase] || [];
@@ -35,6 +46,87 @@
     hanzhong:'赵云或黄忠可助破阵。入关前备好补兵药与复活道具。',
     xuchang:'史诗守军每三回合优先攻击军师，请提前防御或掩护。',
     jianye:'司马炎偶数回合减物伤。三十回合后，双方物伤逐步提高。'
+  };
+
+  // 大地图和洞内共用同一套换装操作，焦点和返回位置由各自场景保存。
+  TSG.FieldGear = {
+    handle(scene,action){
+      if (scene.mode === 'equip') {
+        var ui = scene.equipUI;
+        var slots = TSG.EQUIP_SLOTS;
+        var party = scene.state.party;
+        var gen = party[ui.genIdx] || party[0];
+        TSG.syncLegacyEquipFields(gen);
+        var curSlot = slots[ui.slotIdx];
+        var bag = scene.state.gearBag = scene.state.gearBag || [];
+        var matching = bag.map(function (entry, idx) {
+          return { entry: entry, idx: idx, item: TSG.ITEMS[entry.id] };
+        }).filter(function (x) { return x.item && x.item.type === curSlot; });
+
+        if (ui.focus === 'gen') {
+          if (action === 'up') { ui.genIdx = (ui.genIdx - 1 + party.length) % party.length; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
+          else if (action === 'down') { ui.genIdx = (ui.genIdx + 1) % party.length; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
+          else if (action === 'confirm' || action === 'right') { ui.focus = 'slot'; ui.errorMsg = ''; TSG.Audio.playSFX('confirm'); }
+          else if (action === 'cancel') { scene.mode = 'menu'; TSG.Audio.playSFX('cancel'); }
+        } else if (ui.focus === 'slot') {
+          if (action === 'up') { ui.slotIdx = (ui.slotIdx - 1 + slots.length) % slots.length; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
+          else if (action === 'down') { ui.slotIdx = (ui.slotIdx + 1) % slots.length; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
+          else if (action === 'left'||action === 'right') { ui.slotIdx=(ui.slotIdx+3)%6; ui.errorMsg=''; TSG.Audio.playSFX('cursor'); }
+          else if (action === 'confirm') { ui.focus = 'bag'; ui.bagIdx = 0; ui.errorMsg = ''; TSG.Audio.playSFX('confirm'); }
+          else if (action === 'cancel') { ui.focus = 'gen'; ui.errorMsg = ''; TSG.Audio.playSFX('cancel'); }
+        } else if (ui.focus === 'bag') {
+          var bLen = matching.length + 1;
+          if (action === 'up') { ui.bagIdx = (ui.bagIdx - 1 + bLen) % bLen; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
+          else if (action === 'down') { ui.bagIdx = (ui.bagIdx + 1) % bLen; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
+          else if (action === 'cancel' || action === 'left') { ui.focus = 'slot'; ui.errorMsg = ''; TSG.Audio.playSFX('cancel'); }
+          else if (action === 'confirm') {
+            var oldId = gen.equip[curSlot];
+            if (ui.bagIdx < matching.length) {
+              var picked = matching[ui.bagIdx];
+              var eqCheck = TSG.canUnitEquipItem ? TSG.canUnitEquipItem(gen, picked.item) : { ok: true };
+              if (!eqCheck.ok) {
+                ui.errorMsg = eqCheck.reason;
+                TSG.Audio.playSFX('cancel');
+                return;
+              }
+              ui.errorMsg = '';
+              bag.splice(picked.idx, 1);
+              TSG.replaceGear(scene.state,gen,curSlot,picked.entry);
+              TSG.Audio.playSFX('buy');
+            } else if (oldId) {
+              TSG.replaceGear(scene.state,gen,curSlot,null);
+              TSG.Audio.playSFX('cancel');
+            }
+            ui.focus = 'slot';
+            ui.bagIdx = 0;
+          }
+        }
+        return;
+      }
+
+
+    },
+    draw(scene,ctx,W,H){
+      const ren=TSG.Renderer;
+        const selfWe=scene;
+        ren.drawEquipScreen(ctx, 44, 52, W - 88, H - 104, scene.state, scene.equipUI, {
+          onGenHover: function (i) { selfWe.equipUI.focus = 'gen'; selfWe.equipUI.genIdx = i; },
+          onGenClick: function (i) { selfWe.equipUI.focus = 'gen'; selfWe.equipUI.genIdx = i; selfWe.handleKey('confirm'); },
+          onSlotHover: function (i) { selfWe.equipUI.focus = 'slot'; selfWe.equipUI.slotIdx = i; },
+          onSlotClick: function (i) { selfWe.equipUI.focus = 'slot'; selfWe.equipUI.slotIdx = i; selfWe.handleKey('confirm'); },
+          onBagHover: function (i) { selfWe.equipUI.focus = 'bag'; selfWe.equipUI.bagIdx = i; },
+          onBagClick: function (i) { selfWe.equipUI.focus = 'bag'; selfWe.equipUI.bagIdx = i; selfWe.handleKey('confirm'); },
+        });
+        if (TSG.UIHitbox && TSG.UIHitbox.register) {
+          ctx.fillStyle = '#0E0D0C';
+          ctx.fillRect(W - 146, 58, 86, 26);
+          ctx.strokeStyle = C.boxInner;
+          ctx.strokeRect(W - 145.5, 58.5, 85, 25);
+          ren.drawText(ctx, '返回 [X]', W - 103, 65, C.text, 12, 'center', false);
+          TSG.UIHitbox.register('world_equip_back', W - 146, 58, 86, 26, function () { selfWe.handleKey('cancel'); });
+        }
+
+    }
   };
 
   TSG.WorldScene = {
@@ -85,7 +177,21 @@
       if (TSG.Assets && typeof TSG.Assets.warmupForChapter === 'function' && gameState) {
         TSG.Assets.warmupForChapter(gameState.chapterIdx || 0);
       }
+      if(TSG.openingRegion(gameState)&&TSG.outsideOpening(gameState.playerX,gameState.playerY)){
+        const home=TSG.TOWNS.taoyuan;
+        gameState.playerX=home.x;gameState.playerY=home.y+1;
+        TSG.Game?.toast?.('首章行军范围已调整，队伍已回到桃园村外。');
+      }
+      if(gameState.chapterIdx>0&&TSG.campaignBorder?.(gameState.playerX,gameState.playerY,gameState)){
+        const id=['luoyang','hulao','sishui','guangzong'].find(k=>gameState.townOwners?.[k]==='shu')||'taoyuan';
+        const home=TSG.TOWNS[id];gameState.playerX=home.x;gameState.playerY=home.y;
+        TSG.Game.toast('前线改道，队伍已回到'+home.name);
+      }
       this.state = gameState;
+      if(gameState.sealedMo && gameState.chapterIdx>=5){
+        (gameState.gearBag ||= []).push({id:'mojing',plus:0});delete gameState.sealedMo;
+        TSG.Game.toast('墨家封匣开启，获得宝物「墨经残卷」');
+      }
       this.crushRun = null;
       this.mode = 'explore';
       this.eraBriefExpanded = !!(gameState && !gameState.openingPlayed);
@@ -126,12 +232,13 @@
       this.mode = 'message';
     },
 
-    playDialog: function (lines, afterFn) {
+    playDialog: function (lines, afterFn, aftermath) {
+      this.aftermath=aftermath;this.letters=0;
       if (!lines || lines.length === 0) {
         if (afterFn) afterFn();
         return;
       }
-      var inBranch = !!(TSG.Branch && TSG.Branch.active);
+      var inBranch = !!(TSG.Branch && typeof TSG.Branch.isActive === 'function' && TSG.Branch.isActive());
       this.dialogQueue = (!inBranch && TSG.sanitizeDialogLines && this.state)
         ? TSG.sanitizeDialogLines(lines, this.state)
         : lines.slice();
@@ -140,9 +247,21 @@
       this.mode = 'dialog';
     },
 
+    nextFormation: function(){
+      const s=this.state,order=TSG.FORMATION_ORDER,start=order.indexOf(s.formation);
+      for(let i=1;i<=order.length;i++){
+        const f=TSG.FORMATIONS[order[(start+i)%order.length]];
+        if(f&&(!f.lakeBook||s.reedLake?.book)&&TSG.canUseFormation(s,f.id).ok)return f;
+      }
+      return TSG.FORMATIONS.san;
+    },
+    formationLabel:function(){
+      const f=this.nextFormation();
+      return this.state.party.length<5?'换阵需五将':'换'+f.name+' · '+TSG.formationCost(f)+'策';
+    },
     getStrategist: function () {
       var sid = this.state.strategistId;
-      return this.state.party.find(function (g) { return g.id === sid; }) || this.state.party[0];
+      return this.state.party.slice(0,5).find(function (g) { return g.id === sid; }) || this.state.party[0];
     },
 
     // 兼容旧存档与外部调用：大地图已取消战争迷雾，全部区域默认可见
@@ -163,7 +282,7 @@
       var res = [];
       Object.keys(TSG.TOWNS).forEach(function (tid) {
         var t = TSG.TOWNS[tid];
-        if ((owners[tid] || t.defaultOwner) === s.factionId && TSG.isFastTravelUnlocked(s,tid)) res.push(t);
+        if (((s.debugUnlockAll || s.debugTravel) || (owners[tid] || t.defaultOwner) === s.factionId) && TSG.isFastTravelUnlocked(s,tid)) res.push(t);
       });
       return res;
     },
@@ -192,6 +311,7 @@
       TSG.Game.startBattle(info.foes, {
         isSiege: false,
         bgType: info.wildBg || 'plain',
+        landmark: TSG.TOWNS.baidi_v && Math.abs(this.state.playerX-TSG.TOWNS.baidi_v.x)+Math.abs(this.state.playerY-TSG.TOWNS.baidi_v.y)<=10 ? 'baidi_v' : null,
         sceneSource: 'world',
         introText: '在' + info.zoneName + '遭遇敌军巡逻队！',
       });
@@ -216,6 +336,7 @@
       var diffObj = (TSG.DIFFICULTIES && TSG.DIFFICULTIES[this.state.difficulty || 'normal']) || { expMult: 1 };
       goldGain = Math.floor(goldGain * (1 + (bonus.goldPct || 0)) * (bMods.goldMult || 1) * 0.80);
       expGain = Math.floor(expGain * (bMods.expMult || 1) * (diffObj.expMult || 1) * 0.80);
+      if(!this.state.chapterIdx){expGain=Math.floor(expGain*.46);goldGain=Math.floor(goldGain*.24);}
       goldGain = TSG.fieldGold(this.state, goldGain);
       TSG.changeGold(this.state, goldGain, '碾压');
       this.state.stats = this.state.stats || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0 };
@@ -266,17 +387,61 @@
       }
     },
 
+    convoy: function(){
+      const s=this.state;
+      if(s.chapterIdx!==1||s.townOwners.sishui!=='shu'||s.townOwners.hulao==='shu')return null;
+      const near=t=>Math.abs(s.playerX-t.x)+Math.abs(s.playerY-t.y)<=2;
+      const t=TSG.TOWNS;
+      if(near(t.chenliu_v)&&s.visitedTowns?.chenliu_v)return {x:t.hulao.x+3,y:t.hulao.y,name:'虎牢关外'};
+      if(near(t.sishui))return {x:t.chenliu_v.x-1,y:t.chenliu_v.y,name:'陈留驿站'};
+      return null;
+    },
+    caveTrail: function () {
+      const state=this.state, x=state.playerX, y=state.playerY;
+      const key=[x,y,state.chapterIdx,state.debugUnlockAll,TSG.openingRegion(state)].join(',');
+      if(this._trailKey===key)return this._caveTrail;
+      this._trailKey=key;
+      this._caveTrail=[];
+      if(!Object.values(TSG.DUNGEONS||{}).some(d=>Math.abs(x-d.worldX)+Math.abs(y-d.worldY)<=22))return [];
+      const queue=[{x,y,n:0}], seen=new Set([x+','+y]);
+      for(let i=0;i<queue.length;i++){
+        const a=queue[i];
+        if(a.n>=22)continue;
+        for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]]){
+          const u=a.x+dx,v=a.y+dy,k=u+','+v;
+          if(seen.has(k))continue;
+          seen.add(k);
+          const tile=TSG.worldTile(u,v,state);
+          if(!TSG.isWalkableTile(tile)||TSG.Front?.northGate(state,u,v))continue;
+          const next={x:u,y:v,n:a.n+1,prev:a};
+          if(tile==='D'&&TSG.getDungeonAtWorld(u,v)){
+            for(let p=next;p.prev;p=p.prev)this._caveTrail.unshift(p);
+            return this._caveTrail;
+          }
+          if(!'CGV'.includes(tile))queue.push(next);
+        }
+      }
+      return [];
+    },
+
     tryMove: function (dx, dy, dirName) {
       if (this.mode !== 'explore' || this.moving) return false;
       this.dir = dirName;
       var nx = this.state.playerX + dx;
       var ny = this.state.playerY + dy;
-      var ch = TSG.getTile(nx, ny);
+      var ch = TSG.worldTile(nx,ny,this.state);
+      if(!TSG.isWalkableTile(ch))return false;
       if(TSG.Front?.northGate(this.state,nx,ny)){
         this.say('北道栈桥已断，暂缓西行。'+TSG.Front.hint(this.state));
         return false;
       }
-      if (!TSG.isWalkableTile(ch)) return false;
+      if (!TSG.isWalkableTile(ch)) {
+        if(TSG.campaignBorder?.(nx,ny,this.state)&&this.borderWarned!==this.state.chapterIdx){
+          this.borderWarned=this.state.chapterIdx;
+          TSG.Game.toast('前路尚未开放。'+TSG.Front.hint(this.state));
+        }
+        return false;
+      }
 
       // 更新队列目标与平滑插值起点
       this.prevX = this.state.playerX;
@@ -321,6 +486,9 @@
       if (!tr) return false;
       this.state.openedTreasures = this.state.openedTreasures || {};
       if (this.state.openedTreasures[tr.id]) return false;
+      if(TSG.ITEMS[tr.itemId]?.type==='book' && !(this.state.chapterIdx>=5)){
+        TSG.Game.toast('宝匣尚有封印，第六章起可开启');return true;
+      }
       this.state.openedTreasures[tr.id] = true;
       this.state.stats = this.state.stats || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0 };
       this.state.stats.treasuresFound = (this.state.stats.treasuresFound || 0) + 1;
@@ -340,7 +508,9 @@
           // 若队内有空槽位则直接装备，否则存入军械库
           var emptyG = this.state.party.find(function (g) {
             TSG.syncLegacyEquipFields(g);
-            return !g.equip[slot];
+            if (g.equip[slot]) return false;
+            if (TSG.canUnitEquipItem && !TSG.canUnitEquipItem(g, it).ok) return false;
+            return true;
           });
           if (emptyG) {
             emptyG.equip[slot] = tr.itemId;
@@ -412,12 +582,12 @@
         this.stepsSinceBattle = 0;
         if (owner === this.state.factionId) {
           TSG.Audio.playSFX('enterTown');
-          var enterTownNow = function () { TSG.Game.enterTown(town); };
+          var enterTownNow = function () { TSG.Game.enterTown(town, true); };
           // P0-6: triggerStoryFlowAtTown 内部无论是否命中事件都会调用 enterTownNow，避免双调用
           if (typeof this.triggerStoryFlowAtTown === 'function') {
             this.triggerStoryFlowAtTown(town.id, enterTownNow);
           } else {
-            enterTownNow();
+            TSG.Game.enterTown(town);
           }
         } else {
           var self = this;
@@ -426,10 +596,10 @@
           this.confirmIdx = 0;
           // 1226-Debug Item 26 · 战前对话内嵌进战斗开场（仅保留清风寨单骑警告）
           var rb = this.state.recruitedBrothers || {};
-          if (town.id === 'qingfeng' && (this.state.party || []).length < 3 && !rb.oathDone) {
-            this.playDialog([{ speaker: '刘备', text: '（单骑难破山寨……不妨先去桃园村结识张飞、涿郡寻访关羽，结义后再战也不迟！）' }], function () {
+          if (town.id === 'qingfeng' && !rb.oathDone && !this.state.storyState?.flags?.oath_completed) {
+            this.playDialog([{ speaker: '刘备', text: '兵力未齐，不妨先'+([!rb.zhangfei&&'去桃园村找张飞',!rb.guanyu&&'到涿郡寻关羽'].filter(Boolean).join('、')||'回桃园结义')+'，再战也不迟。' }], function () {
               self.mode = 'siegeConfirm';
-              self.confirmIdx = 0;
+              self.confirmIdx = TSG.Branch?.getAvailableForTown?.(self.state,town.id,true)?.length?2:1;
             });
           } else {
             this.mode = 'siegeConfirm';
@@ -466,7 +636,7 @@
           if (allyAvgLv - enemyAvgLv >= 8) {
             // #8 · 强弱碾压自动驱散（等级领先 ≥8 级免进战斗、不中断行军心流）
             var fleeGold = Math.max(8, Math.round(enemyAvgLv * 4));
-            this.state.gold = (this.state.gold || 0) + fleeGold;
+            TSG.changeGold(this.state, fleeGold, '驱散');
             if (TSG.Game && TSG.Game.toast) {
               TSG.Game.toast('敌众望风而逃！缴获散粮 +' + fleeGold + 'G');
             }
@@ -485,6 +655,7 @@
     },
 
     update: function (dt, heldKeys) {
+      if(this.mode==='dialog')this.letters=TSG.readLetters(this.letters,dt,this.dialogQueue[0]?.text||'');
       if (this.mode !== 'explore') return;
       if(!this.moving&&this.state.travelSteps && this.state.travelSteps%60===0 && this.state.autoSteps!==this.state.travelSteps &&
          !TSG.Game.transition&&!TSG.Battle.active&&!TSG.CutscenePlayer?.isActive()&&!this.state.branchSnapshot){
@@ -521,7 +692,11 @@
         if (action === 'confirm' || action === 'cancel') {
           TSG.Audio.playSFX('cursor');
           if(TSG.Camp)TSG.Camp.read();
+          const size=this.dialogQueue[0]?.text?.length||0;
+          if(action==='confirm'&&this.letters<size){this.letters=size;return;}
+          this.letters=0;
           this.dialogQueue.shift();
+          if(!this.dialogQueue.length)this.aftermath=null;
           if (this.dialogQueue.length === 0) {
             var dcb = this.afterDialog;
             this.afterDialog = null;
@@ -538,6 +713,7 @@
           : [];
         var preBr = preBrList[0] || null;
         var optCount = preBr ? 3 : 2;
+        if(action==='left')action='up';if(action==='right')action='down';
         if (this.confirmIdx >= optCount) this.confirmIdx = 0;
         if (action === 'up') {
           this.confirmIdx = (this.confirmIdx - 1 + optCount) % optCount;
@@ -545,30 +721,8 @@
         } else if (action === 'down') {
           this.confirmIdx = (this.confirmIdx + 1) % optCount;
           TSG.Audio.playSFX('cursor');
-        } else if (action === 'left' || action === 'right' || action === 'quickForm') {
-          var fGateQ = TSG.canUseFormation ? TSG.canUseFormation(this.state, 'heyi') : { ok: true };
-          if (!fGateQ.ok) {
-            this.state.formation = 'san';
-            if (TSG.Audio) TSG.Audio.playSFX('cancel');
-            if (TSG.Game && TSG.Game.toast) TSG.Game.toast(fGateQ.reason);
-            return;
-          }
-          var fOrd = TSG.FORMATION_ORDER || ['san'];
-          var avForms = fOrd.filter(function (fid) {
-            var f = TSG.FORMATIONS && TSG.FORMATIONS[fid];
-            if (!f) return false;
-            if (f.lakeBook && !(TSG.WorldScene.state.reedLake && TSG.WorldScene.state.reedLake.book)) return false;
-            var st = TSG.WorldScene.getStrategist();
-            if (f.requireStrategist && (!st || st.id !== f.requireStrategist)) return false;
-            var tLv = TSG.getTeamLevel ? TSG.getTeamLevel(TSG.WorldScene.state) : ((TSG.WorldScene.state.party[0] && TSG.WorldScene.state.party[0].lv) || 1);
-            return (!f.unlockLv || tLv >= f.unlockLv) && (!f.minInt || (st && TSG.getGeneralInt(st) >= f.minInt));
-          });
-          if (avForms.length > 0) {
-            var curFi = avForms.indexOf(this.state.formation);
-            var step = action === 'left' ? -1 : 1;
-            TSG.Game.toast(TSG.castFormation(this.state,TSG.FORMATIONS[avForms[(curFi+step+avForms.length)%avForms.length]]).reason);
-            TSG.Audio.playSFX('cursor');
-          }
+        } else if (action === 'quickForm') {
+          TSG.Game.toast(this.state.party.length<5?'需 5 人出战方可布阵':TSG.castFormation(this.state,this.nextFormation()).reason);
         } else if (action === 'cancel') {
           TSG.Audio.playSFX('cancel');
           this.moving = false;
@@ -604,7 +758,7 @@
               ? TSG.createSiegeEnemies(pt, this.state)
               : pt.garrison.map(function (entry) { return TSG.createGeneral(entry.id, entry.lv); });
             this.mode = 'explore';
-            var preBeats = TSG.siegeDialog(pt,enemies,'preDialog');
+            var preBeats = TSG.siegeDialog(pt,enemies,'preDialog',this.state);
             var launchSiege = function (handoffOpts) {
               var merged = Object.assign({
                 isSiege: true,
@@ -613,7 +767,7 @@
                 sceneSource: 'siege',
                 preDialogBeats: preBeats,
                 playPrelude: true,
-                introText: '攻打「' + pt.name + '」决战开始！（推荐 Lv.' + (pt.recLv || 1) + '）',
+                introText: pt.name+' · 两军列阵',
               }, handoffOpts || {});
               TSG.Game.startBattle(enemies, merged);
             };
@@ -697,6 +851,16 @@
           this.menuIdx = 0;
           TSG.Audio.playSFX('confirm');
         } else if (action === 'confirm') {
+          if(!this.moving&&this.tryOpenTreasureAt(this.state.playerX,this.state.playerY))return;
+          const ride=this.convoy();
+          if(ride&&!this.moving){
+            const s=this.state;
+            TSG.Game.transitionTo(()=>{
+              s.playerX=ride.x;s.playerY=ride.y;this.enter(s,true);
+              TSG.Game.toast('随粮车抵达'+ride.name+'，向左或向右入关进驿。');
+            },'fade',.3);
+            return;
+          }
           var px = this.state.playerX;
           var py = this.state.playerY;
           var fdx = this.dir === 'left' ? -1 : (this.dir === 'right' ? 1 : 0);
@@ -704,6 +868,7 @@
           if (this.tryOpenTreasureAt(px, py) || this.tryOpenTreasureAt(px + fdx, py + fdy)) {
             return;
           }
+          if(TSG.campaignBorder?.(px,py,this.state))return;
           var t = TSG.getTownAt(px, py);
           if (t) {
             var owner = this.state.townOwners[t.id] || t.defaultOwner;
@@ -731,6 +896,7 @@
                 return;
               }
               var dest = rtHit.direction === 'forward' ? rt.to : rt.from;
+              if(TSG.campaignBorder?.(dest.x,dest.y,this.state)){this.say('渡口暂未开放。');return;}
               this.state.playerX = dest.x;
               this.state.playerY = dest.y;
               if (TSG.Audio) TSG.Audio.playSFX('enterTown');
@@ -847,70 +1013,7 @@
         return;
       }
 
-      if (this.mode === 'equip') {
-        var ui = this.equipUI;
-        var slots = TSG.EQUIP_SLOTS;
-        var party = this.state.party;
-        var gen = party[ui.genIdx] || party[0];
-        TSG.syncLegacyEquipFields(gen);
-        var curSlot = slots[ui.slotIdx];
-        var bag = this.state.gearBag = this.state.gearBag || [];
-        var matching = bag.map(function (entry, idx) {
-          return { entry: entry, idx: idx, item: TSG.ITEMS[entry.id] };
-        }).filter(function (x) { return x.item && x.item.type === curSlot; });
-
-        if (ui.focus === 'gen') {
-          if (action === 'up') { ui.genIdx = (ui.genIdx - 1 + party.length) % party.length; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
-          else if (action === 'down') { ui.genIdx = (ui.genIdx + 1) % party.length; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
-          else if (action === 'confirm' || action === 'right') { ui.focus = 'slot'; ui.errorMsg = ''; TSG.Audio.playSFX('confirm'); }
-          else if (action === 'cancel') { this.mode = 'menu'; TSG.Audio.playSFX('cancel'); }
-        } else if (ui.focus === 'slot') {
-          if (action === 'up') { ui.slotIdx = (ui.slotIdx - 1 + slots.length) % slots.length; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
-          else if (action === 'down') { ui.slotIdx = (ui.slotIdx + 1) % slots.length; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
-          else if (action === 'confirm' || action === 'right') { ui.focus = 'bag'; ui.bagIdx = 0; ui.errorMsg = ''; TSG.Audio.playSFX('confirm'); }
-          else if (action === 'cancel' || action === 'left') { ui.focus = 'gen'; ui.errorMsg = ''; TSG.Audio.playSFX('cancel'); }
-        } else if (ui.focus === 'bag') {
-          var bLen = matching.length + 1;
-          if (action === 'up') { ui.bagIdx = (ui.bagIdx - 1 + bLen) % bLen; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
-          else if (action === 'down') { ui.bagIdx = (ui.bagIdx + 1) % bLen; ui.errorMsg = ''; TSG.Audio.playSFX('cursor'); }
-          else if (action === 'cancel' || action === 'left') { ui.focus = 'slot'; ui.errorMsg = ''; TSG.Audio.playSFX('cancel'); }
-          else if (action === 'confirm') {
-            var oldId = gen.equip[curSlot];
-            var oldPlus = gen.equipPlus[curSlot] || 0;
-            var locks = gen.gearLocks || (gen.gearLocks = {});
-            var oldGear = {id:oldId,plus:oldPlus};
-            if(locks[curSlot])oldGear.locked=true;
-            if (ui.bagIdx < matching.length) {
-              var picked = matching[ui.bagIdx];
-              var eqCheck = TSG.canUnitEquipItem ? TSG.canUnitEquipItem(gen, picked.item) : { ok: true };
-              if (!eqCheck.ok) {
-                ui.errorMsg = eqCheck.reason;
-                TSG.Audio.playSFX('cancel');
-                return;
-              }
-              ui.errorMsg = '';
-              bag.splice(picked.idx, 1);
-              if (oldId) bag.push(oldGear);
-              locks[curSlot]=!!picked.entry.locked;
-              gen.equip[curSlot] = picked.entry.id;
-              gen.equipPlus[curSlot] = picked.entry.plus || 0;
-              TSG.Audio.playSFX('buy');
-            } else if (oldId) {
-              ui.errorMsg = '';
-              bag.push(oldGear);
-              delete locks[curSlot];
-              gen.equip[curSlot] = null;
-              gen.equipPlus[curSlot] = 0;
-              TSG.Audio.playSFX('cancel');
-            }
-            TSG.syncLegacyEquipFields(gen);
-            TSG.recalcGeneral(gen, this.state);
-            ui.focus = 'slot';
-            ui.bagIdx = 0;
-          }
-        }
-        return;
-      }
+      if(this.mode==='equip')return TSG.FieldGear.handle(this,action);
 
       if (this.mode === 'menu') {
         var front = TSG.Game.optionalFront?.() || [];
@@ -927,6 +1030,12 @@
             this.mode = 'equip';
             this.equipUI = { focus: 'gen', genIdx: 0, slotIdx: 0, bagIdx: 0 };
           } else if (this.menuIdx === 2) {
+            var needHeal = (this.state.party || []).some(function (g) { return g && g.soldiers > 0 && g.soldiers < g.maxSoldiers; });
+            if (!needHeal) {
+              const fallen=this.state.party.filter(g=>g.soldiers<=0).map(g=>g.name);
+              this.say(fallen.length?'存活武将已满兵。'+fallen.join('、')+'需招魂或回宿屋。':'全军兵力已满，无需耗费策略点！');
+              return;
+            }
             if (this.state.sp < 4) {
               this.say('策略点不足（需要4点）！');
               return;
@@ -936,31 +1045,16 @@
               if (g.soldiers > 0) g.soldiers = Math.min(g.maxSoldiers, g.soldiers + 450);
             });
             TSG.Audio.playSFX('heal');
-            this.say('施展野外赤心计（-4SP），全军各恢复 450 兵力！');
+            this.say('赤心计消耗 4 策，每支存活部队最多恢复 450 兵力。');
           } else if (this.menuIdx === 3) {
-            if(TSG.Camp){TSG.Camp.arrange();return;}
-            var fGateM = TSG.canUseFormation ? TSG.canUseFormation(this.state, 'heyi') : { ok: true };
+            var fGateM = this.state.party.length<5 ? {ok:false,reason:'需 5 人出战方可布阵'} : {ok:true};
             if (!fGateM.ok) {
               this.state.formation = 'san';
               if (TSG.Audio) TSG.Audio.playSFX('cancel');
               this.say(fGateM.reason);
               return;
             }
-            var forms = TSG.FORMATION_ORDER.map(function (id) { return TSG.FORMATIONS[id]; });
-            var curIdx = forms.findIndex(function (f) { return f.id === TSG.WorldScene.state.formation; });
-            var st = this.getStrategist();
-            var tLvM = TSG.getTeamLevel ? TSG.getTeamLevel(this.state) : (st ? st.lv : 1);
-            var nextForm = forms[0];
-            for (var i = 1; i <= forms.length; i++) {
-              var cand = forms[(curIdx + i) % forms.length];
-              if (!cand) continue;
-              if (cand.lakeBook && !(this.state.reedLake && this.state.reedLake.book)) continue;
-              if (cand.requireStrategist && (!st || st.id !== cand.requireStrategist)) continue;
-              if ((cand.unlockLv || 1) <= tLvM && (cand.minInt || 0) <= (st ? TSG.getGeneralInt(st) : 0)) {
-                nextForm = cand;
-                break;
-              }
-            }
+            var nextForm=this.nextFormation();
             var cast=TSG.castFormation(this.state,nextForm);if(!cast.ok){TSG.Game.toast(cast.reason);return}
             this.say('切换阵型为「' + nextForm.name + '」：' + nextForm.desc);
           } else if (this.menuIdx === 4) {
@@ -970,10 +1064,10 @@
           } else if (this.menuIdx === 5) {
             this.mode = 'loadSlot';
             this.subIdx = 0;
-          } else if (this.menuIdx === 6) {
+          } else if (this.menuIdx === 6+front.length) {
             TSG.Game.goTitle();
-          } else if(front[this.menuIdx-7]){
-            const id=front[this.menuIdx-7];
+          } else if(front[this.menuIdx-6]){
+            const id=front[this.menuIdx-6];
             this.mode='explore';
             if(id==='finale'){TSG.Game.finishCampaign();return;}
             this.prevX=this.state.playerX;
@@ -1011,6 +1105,8 @@
       // agy #13 · 16×16 静态地形区块离屏缓存（零 getImageData；仅静态陆地瓦片入缓存，水面/城池/地宫/宝箱实时叠绘）
       var useChunkCache = (typeof document !== 'undefined' && typeof document.createElement === 'function' && ctx && typeof ctx.drawImage === 'function');
       var CHUNK = 16;
+      const opening=[TSG.openingRegion(this.state),this.state.chapterIdx,this.state.debugUnlockAll,this.state.debugTravel,this.state.townOwners.sishui,this.state.townOwners.luoyang].join('/');
+      if(this._openingRegion!==opening){this._openingRegion=opening;this._terrainChunks={};}
       if (useChunkCache) {
         if (!this._terrainChunks) this._terrainChunks = {};
         var cStartX = Math.floor(startCol / CHUNK);
@@ -1033,7 +1129,7 @@
                   for (var lx = 0; lx < CHUNK; lx++) {
                     var gx = cx * CHUNK + lx;
                     if (gx >= TSG.MAP_WIDTH) break;
-                    var gch = TSG.getTile(gx, gy);
+                    var gch = TSG.worldTile(gx,gy,this.state);
                     if (gch !== '~' && gch !== 'W' && gch !== 'C' && gch !== 'G' && gch !== 'V' && gch !== 'D') {
                       ren.drawTile(cctx, gch, lx * T, ly * T, 0, null, gx, gy, null);
                     }
@@ -1055,16 +1151,24 @@
 
       // 绘制大地图瓦片（平滑像素偏移）并收集据点/地宫文字标签以便置顶绘制
       var mapLabels = [];
+      const path=this.mode==='explore'?this.caveTrail():[], end=path[path.length-1];
       for (var my = startRow; my <= endRow; my++) {
         for (var mx = startCol; mx <= endCol; mx++) {
           var sx = mx * T - camPxX;
           var sy = my * T - camPxY;
-          var ch = TSG.getTile(mx, my);
+          var ch = TSG.worldTile(mx,my,this.state);
           var tw = (ch === 'C' || ch === 'G' || ch === 'V') ? TSG.getTownAt(mx, my) : null;
           var owner = tw ? (this.state.townOwners[tw.id] || tw.defaultOwner) : null;
           var isDynamicTile = (ch === '~' || ch === 'W' || ch === 'C' || ch === 'G' || ch === 'V' || ch === 'D');
           if (!useChunkCache || isDynamicTile) {
             ren.drawTile(ctx, ch, sx, sy, time, owner, mx, my, tw);
+          }
+          if(TSG.isWalkableTile(ch)&&TSG.Front?.northGate(this.state,mx,my)){
+            ctx.fillStyle='#312221';ctx.fillRect(sx,sy+9,T,13);
+            ctx.fillStyle='#cd9a52';
+            for(let i=0;i<4;i++)ctx.fillRect(sx+i*8,sy+10,5,10);
+            ctx.fillStyle='#9e3529';ctx.fillRect(sx+T/2-4,sy+6,8,20);
+            if((mx+my)%5===0)ren.drawText(ctx,'断桥',sx+T/2,sy-6,C.gold,12,'center',true);
           }
           if (tw) {
             mapLabels.push({
@@ -1079,7 +1183,7 @@
             var dgLabel = TSG.getDungeonAtWorld(mx, my);
             if (dgLabel) {
               mapLabels.push({
-                text: dgLabel.name,
+                text: dgLabel.name+(end?.x===mx&&end.y===my?' · '+path.length+'步':''),
                 cx: sx + T / 2,
                 y: sy + T + 1,
                 color: '#C8A252',
@@ -1160,11 +1264,11 @@
         }
       }
 
-      if(TSG.Front&&this.state.chapterIdx<6&&Math.abs(this.state.playerX-114)<18&&Math.abs(this.state.playerY-137)<12){
-        const x=114*T-camPxX,y=137*T-camPxY;
-        ctx.fillStyle='#593928';
-        ctx.fillRect(x,y+T/2-3,T,6);
-        ren.drawText(ctx,'断桥',x+T/2,y-4,C.gold,12,'center',true);
+      for(const p of path){
+        const x=p.x*T-camPxX+T/2-(p.x-p.prev.x)*T/2;
+        const y=p.y*T-camPxY+T/2-(p.y-p.prev.y)*T/2;
+        ctx.fillStyle='#674424';ctx.fillRect(x-3,y-2,6,5);
+        ctx.fillStyle=(p.n+Math.floor(time/260))%4?'#efbf68':'#fff3ae';ctx.fillRect(x-2,y-2,4,3);
       }
       for(const node of TSG.SUB_BOSSES||[]){
         const x=node.mapPos.x*T-camPxX,y=node.mapPos.y*T-camPxY;
@@ -1173,14 +1277,22 @@
         ctx.fillRect(x+3,y+2,T-6,T-4);
         ren.drawText(ctx,'战',x+T/2,y+T/2,C.gold,14,'center',true);
       }
-      // 若在桃园近郊，飘散柔和粉色花瓣
-      if (Math.abs(this.state.playerX - 324) <= 18 && Math.abs(this.state.playerY - 30) <= 16) {
-        ctx.fillStyle = 'rgba(249, 168, 212, 0.72)';
-        for (var ptI = 0; ptI < 8; ptI++) {
-          var ppx = ((ptI * 127 + Math.floor(time / 28)) % (W + 40)) - 20;
-          var ppy = ((ptI * 83 + Math.floor(time / 36)) % (H - 80)) + 48;
-          ctx.fillRect(ppx, ppy, 3, 2);
-        }
+      // 五大地域生态氛围微粒（桃园飞花 / 北疆细雪扬沙 / 荆楚江雾 / 巴蜀山岚 / 江东花絮）
+      var isTaoyuanNear = Math.abs(this.state.playerX - 324) <= 18 && Math.abs(this.state.playerY - 30) <= 16;
+      var regionKeyNow = (TSG.getRegionKey && typeof TSG.getRegionKey === 'function')
+        ? TSG.getRegionKey(this.state.playerX, this.state.playerY) : 'central';
+      var ambientColor = isTaoyuanNear ? 'rgba(249, 168, 212, 0.72)'
+        : regionKeyNow === 'north' ? 'rgba(226, 232, 240, 0.45)'
+        : regionKeyNow === 'jingchu' ? 'rgba(186, 218, 224, 0.32)'
+        : regionKeyNow === 'bashu' ? 'rgba(194, 224, 206, 0.32)'
+        : regionKeyNow === 'jiangdong' ? 'rgba(244, 210, 198, 0.44)'
+        : 'rgba(218, 198, 152, 0.28)';
+      var ambientCount = isTaoyuanNear ? 10 : 8;
+      ctx.fillStyle = ambientColor;
+      for (var ptI = 0; ptI < ambientCount; ptI++) {
+        var ppx = ((ptI * 127 + Math.floor(time / 30)) % (W + 40)) - 20;
+        var ppy = ((ptI * 83 + Math.floor(time / 38)) % (H - 90)) + 48;
+        ctx.fillRect(ppx, ppy, isTaoyuanNear ? 3 : 4, regionKeyNow === 'jingchu' || regionKeyNow === 'bashu' ? 2 : 3);
       }
 
       // 绘制经典吞食天地排队行军队列（按屏幕 Y 深度排序，防止前后穿模）
@@ -1188,7 +1300,7 @@
       var fCol = fac ? fac.color : C.shu;
       if (TSG.Journey) TSG.Journey.field(ctx,this,camPxX,camPxY,time);
       var drawActors = [];
-      for (var pi = this.state.party.length - 1; pi >= 1; pi--) {
+      for (var pi = Math.min(5,this.state.party.length) - 1; pi >= 1; pi--) {
         var follower = this.state.party[pi];
         var tPos = this.trail[pi - 1];
         if (!tPos) continue;
@@ -1263,6 +1375,12 @@
       ]);
       for (var sti = 0; sti < WORLD_STELES.length; sti++) {
         var stObj = WORLD_STELES[sti];
+        const key=stObj.id.slice(6),story=this.state.storyState?.flags||{};
+        if(key==='taoyuan'&&!this.state.recruitedBrothers?.oathDone&&!story.oath_completed)continue;
+        if(key==='longzhong'&&!this.state.party.concat(this.state.reserves||[]).some(u=>u.id==='zhugeliang')&&!this.state.memorials?.zhugeliang)continue;
+        if(key==='baidi'&&!story.a2_e10_baidi_entrust_done)continue;
+        if(key==='wuzhang'&&!story.dead_zhuge_liang&&!this.state.memorials?.zhugeliang)continue;
+        if((key==='hulao'||key==='chibi')&&this.state.townOwners?.[key]!=='shu')continue;
         var stx = stObj.x * T - camPxX;
         var sty = stObj.y * T - camPxY;
         if (stx > -T && sty > -T && stx < W && sty < H) {
@@ -1274,7 +1392,7 @@
           ctx.fillStyle = '#E6DEC8';
           ctx.fillRect(stx + 14, sty + 11, 4, 2);
           ctx.fillRect(stx + 14, sty + 15, 4, 2);
-          if (!stSeen && Math.abs(this.state.playerX - stObj.x) + Math.abs(this.state.playerY - stObj.y) <= 2) {
+          if (!stSeen && this.mode==='explore' && !TSG.Game?.chronicleOpen && !TSG.EventStage?.current && Math.abs(this.state.playerX - stObj.x) + Math.abs(this.state.playerY - stObj.y) <= 2) {
             this.state.visitedSteles = this.state.visitedSteles || {};
             this.state.visitedSteles[stObj.id] = true;
             if (TSG.Game && TSG.Game.toast && typeof document !== 'undefined') {
@@ -1312,6 +1430,13 @@
           }
         }
       }
+      const toRelay=this.state.chapterIdx===1&&this.state.townOwners.sishui==='shu'&&!this.state.visitedTowns?.chenliu_v&&this.state.townOwners.hulao!=='shu';
+      if(toRelay)compTarget=TSG.TOWNS.chenliu_v;
+      if(!this.state.chapterIdx){
+        const recruit=TSG.getFieldTargets(this.state)[0];
+        if(recruit==='taoyuan'||recruit==='zhuojun')compTarget=TSG.TOWNS[recruit];
+      }
+      if(TSG.Game.optionalFront?.().length)compTarget=null;
       if (compTarget && this.mode === 'explore') {
         var cdx = compTarget.x - this.state.playerX;
         var cdy = compTarget.y - this.state.playerY;
@@ -1354,15 +1479,21 @@
         var tw = TSG.TOWNS[tid];
         return tw.name + '(Lv' + (tw.recLv || 1) + ')';
       }).join('、') || '全达成';
-      var rbHud = this.state.recruitedBrothers;
-      if (rbHud && !rbHud.oathDone && (this.state.chapterIdx || 0) === 0) {
-        var missB = [];
-        if (!rbHud.zhangfei) missB.push('张飞(桃园)');
-        if (!rbHud.guanyu) missB.push('关羽(涿郡)');
-        if (missB.length > 0) targetNames = '结识' + missB.join('/');
-      }
-      if (TSG.Game.optionalFront?.().length) targetNames = TSG.Game.optionalFront().includes('finale') ? '行军菜单 · 终章或三城挑战' : '行军菜单 · 三城挑战';
       if (TSG.Front) targetNames = TSG.Front.hint(this.state);
+      if(toRelay)targetNames='东南 · 陈留驿站补给';
+      const ride=this.convoy();
+      const here=TSG.getTownAt(this.state.playerX,this.state.playerY);
+      const box=TSG.getTreasureAt?.(this.state.playerX,this.state.playerY);
+      if(!this.moving&&this.mode==='explore'){
+        const prompt=box&&!this.state.openedTreasures?.[box.id]&&!box.hidden?'确认 · 开箱':ride?'确认 · 随粮车赴'+ride.name:'';
+        if(prompt){
+          const width=prompt.length*14+16,x=Math.max(6,Math.min(W-width-6,px+16-width/2)),y=Math.max(52,py-29);
+          ctx.fillStyle='#221a13';ctx.fillRect(x,y,width,23);
+          ren.drawText(ctx,prompt,x+width/2,y+4,C.gold,13,'center',true);
+        }
+      }
+      if(here?.id==='hulao'&&this.state.townOwners.hulao==='shu')targetNames='确认入关 · 左右通行';
+
       ctx.fillStyle = 'rgba(200,162,82,.07)';
       for (let x = 18; x < W - 20; x += 12) ctx.fillRect(x, 37, 6, 2);
       ctx.fillStyle = '#8C6D32';
@@ -1400,7 +1531,7 @@
           brTexts.push('哀兵必胜');
         }
         if (brTexts.length > 0) {
-          var brStr = brTexts.join(' · ') + ' [循环]';
+          var brStr = brTexts.join(' · ');
           ren.drawText(ctx, brStr, W - 14, H - 24, '#E6DEC8', 12, 'right', true);
           if (TSG.UIHitbox && TSG.UIHitbox.register) {
             var selfHb = this;
@@ -1419,10 +1550,11 @@
       }
       if (this.mode === 'menu') {
         var selfWm = this;
-        var wMenuItems = ['编队 / 军师', '装备换装(6格)', '野外恢复(4SP)', '布阵 / 阵位', '快速存档', '读取存档', '返回标题'];
+        var wMenuItems = ['编队 / 军师', '装备换装(6格)', '恢复4策·各≤450 共+'+this.state.party.reduce((n,g)=>n+(g.soldiers>0?Math.min(450,g.maxSoldiers-g.soldiers):0),0), this.formationLabel(), '快速存档', '读取存档'];
         for (const id of TSG.Game.optionalFront?.() || []) {
           wMenuItems.push(id === 'finale' ? '终章 · 剑阁抉择' : '挑战 · ' + TSG.TOWNS[id].name);
         }
+        wMenuItems.push('返回标题');
         if (this.menuIdx >= wMenuItems.length) this.menuIdx = 0;
         ren.drawMenu(ctx, 20, 62, 236, 30 + 34*wMenuItems.length, wMenuItems, this.menuIdx, {
           lineH: 34, size: 15, hitboxPrefix: 'world_menu',
@@ -1431,30 +1563,15 @@
         });
         if (TSG.UIHitbox && TSG.UIHitbox.register) {
           ctx.fillStyle = '#0E0D0C';
-          ctx.fillRect(20, 336, 92, 28);
+          const closeY=100+wMenuItems.length*34;
+          ctx.fillRect(20, closeY, 92, 28);
           ctx.strokeStyle = C.boxInner;
-          ctx.strokeRect(20.5, 336.5, 91, 27);
-          ren.drawText(ctx, '返回 [X]', 66, 344, C.text, 12, 'center', false);
-          TSG.UIHitbox.register('world_menu_back', 20, 336, 92, 28, function () { selfWm.handleKey('cancel'); });
+          ctx.strokeRect(20.5, closeY+.5, 91, 27);
+          ren.drawText(ctx, '返回 [X]', 66, closeY+8, C.text, 12, 'center', false);
+          TSG.UIHitbox.register('world_menu_back', 20, closeY, 92, 28, function () { selfWm.handleKey('cancel'); });
         }
       } else if (this.mode === 'equip') {
-        var selfWe = this;
-        ren.drawEquipScreen(ctx, 44, 52, W - 88, H - 104, this.state, this.equipUI, {
-          onGenHover: function (i) { selfWe.equipUI.focus = 'gen'; selfWe.equipUI.genIdx = i; },
-          onGenClick: function (i) { selfWe.equipUI.focus = 'gen'; selfWe.equipUI.genIdx = i; selfWe.handleKey('confirm'); },
-          onSlotHover: function (i) { selfWe.equipUI.focus = 'slot'; selfWe.equipUI.slotIdx = i; },
-          onSlotClick: function (i) { selfWe.equipUI.focus = 'slot'; selfWe.equipUI.slotIdx = i; selfWe.handleKey('confirm'); },
-          onBagHover: function (i) { selfWe.equipUI.focus = 'bag'; selfWe.equipUI.bagIdx = i; },
-          onBagClick: function (i) { selfWe.equipUI.focus = 'bag'; selfWe.equipUI.bagIdx = i; selfWe.handleKey('confirm'); },
-        });
-        if (TSG.UIHitbox && TSG.UIHitbox.register) {
-          ctx.fillStyle = '#0E0D0C';
-          ctx.fillRect(W - 146, 58, 86, 26);
-          ctx.strokeStyle = C.boxInner;
-          ctx.strokeRect(W - 145.5, 58.5, 85, 25);
-          ren.drawText(ctx, '返回 [X]', W - 103, 65, C.text, 12, 'center', false);
-          TSG.UIHitbox.register('world_equip_back', W - 146, 58, 86, 26, function () { selfWe.handleKey('cancel'); });
-        }
+        TSG.FieldGear.draw(this,ctx,W,H);
       } else if (this.mode === 'hubrisCycle' && ren.drawHubrisCycleDiagram) {
         var selfHc = this;
         ren.drawHubrisCycleDiagram(ctx, 88, 76, W - 176, H - 152, this.state);
@@ -1473,14 +1590,14 @@
         var fmNeed5St = (this.state.party && this.state.party.length < (TSG.FORMATION_MIN_PARTY || 5)) ? '（需集齐5人成阵）' : '';
         var tLvShow = TSG.getTeamLevel ? TSG.getTeamLevel(this.state) : (this.state.party[0] ? this.state.party[0].lv : 1);
         ren.drawText(ctx, '队伍整备 · 队Lv.' + tLvShow + ' · 阵型：' + effFmSt.name + fmNeed5St + ' · 后备' + (this.state.reserves ? this.state.reserves.length : 0) + '人', W / 2, 70, C.gold, 17, 'center', true);
-        var wSyns = TSG.getActiveSynergies ? TSG.getActiveSynergies(this.state.party) : [];
+        var wSyns = TSG.getActiveSynergies ? TSG.getActiveSynergies(this.state.party.slice(0,5)) : [];
         var wSynLine = wSyns.length > 0
           ? ('激活羁绊：' + wSyns.map(function (s) { return '「' + s.name + '」' + s.desc; }).join('  ·  '))
           : '激活羁绊：暂无（↑↓选人，Enter交换位序，←→任命军师，[Q]换阵）';
         ren.drawText(ctx, wSynLine.length > 68 ? (wSynLine.slice(0, 68) + '…') : wSynLine, W / 2, 96, wSyns.length > 0 ? '#fbbf24' : '#9aa4c8', 12, 'center', wSyns.length > 0);
         this.state.party.forEach(function (g, i) {
           TSG.syncLegacyEquipFields(g);
-          var y = 122 + i * 76;
+          var y = 122 + i * (selfSt.state.party.length>5?59:76);
           var isSel = (selfSt.statusIdx === i);
           var isSwap = (selfSt.statusSwapIdx === i);
           if (isSel || isSwap) {
@@ -1523,15 +1640,13 @@
             }, function () { selfSt.statusIdx = i; });
           }
         });
-        if (ren.drawFormationDiagram) {
-          ren.drawFormationDiagram(ctx, 736, 122, 152, 138, effFmSt.id);
-        }
+
         // 底部快捷按钮：任命军师 / 切换阵型 / 哀兵骄兵循环图
         var bY = H - 84;
         var btns = [
           { id: 'st_strat', x: 84, w: 140, lbl: '→ 任命军师', fn: function () { selfSt.handleKey('right'); } },
           { id: 'st_form', x: 240, w: 140, lbl: '[Q] 切换阵型', fn: function () { selfSt.handleKey('quickForm'); } },
-          { id: 'st_hubris', x: 396, w: 180, lbl: '哀兵/骄兵循环图', fn: function () { selfSt.handleKey('cycleHubris'); } },
+          { id: 'st_hubris', x: 396, w: 180, lbl: '哀兵与骄兵', fn: function () { selfSt.handleKey('cycleHubris'); } },
         ];
         btns.forEach(function (bt) {
           ctx.fillStyle = '#181511';
@@ -1549,7 +1664,7 @@
           return TSG.Save.slotCard ? TSG.Save.slotCard(s) : (function () {
             var sum = TSG.Save.getSummary(s);
             var lbl = s === 'auto' ? '自动档' : ('栏位' + s);
-            var rTag = sum ? (sum.campaignRoute === 'fantasy' ? '[幻想] ' : '[正史] ') : '';
+            var rTag = sum ? (sum.campaignRoute === 'fantasy' ? '[IF] ' : '[史诗] ') : '';
             return sum ? (lbl + ': ' + rTag + '第' + sum.chapterNum + '章 ' + sum.chapterTitle + '  ' + sum.owned + '/' + sum.totalTowns + '城') : (lbl + ': 空');
           })();
         });
@@ -1568,21 +1683,25 @@
         }
       } else if (this.mode === 'dialog' && this.dialogQueue.length > 0) {
         var line = this.dialogQueue[0];
+        if(this.aftermath){
+          TSG.EventStage?.illustrate(ctx,this.aftermath,W,H);
+        }
+        line={...line,text:line.text.slice(0,this.letters)};
         var speakerGen = (TSG.Assets && TSG.Assets.resolveSpeaker) ? TSG.Assets.resolveSpeaker(line.portraitId || line.speaker) : null;
         ren.dialogueFrame(ctx,20,H-154,W-40,134,line.speaker,speakerGen?92:0);
         var textX = 44;
-        var maxW = W - 108;
+        var maxW = W - textX - 44;
         if (speakerGen && ren.drawPortrait) {
           ren.drawPortrait(ctx, 38, H - 134, 92, speakerGen);
           textX = 148;
-          maxW = W - 208;
+          maxW = W - textX - 44;
         }
         ren.drawWrappedText(ctx,line.text,textX,H-124,maxW,25,C.text,17,false);
         ren.pageArrow(ctx,W-52,H-48);
       } else if (this.mode === 'siegeConfirm' && this.pendingTown) {
         var pt = this.pendingTown;
-        var avgLv = Math.round(this.state.party.reduce(function (s, g) { return s + g.lv; }, 0) / Math.max(1, this.state.party.length));
-        var warn = avgLv < (pt.recLv || 1) ? ('均Lv.' + avgLv + ' 偏低') : ('均Lv.' + avgLv + ' 充足');
+        var avgLv = Math.round(this.state.party.slice(0,5).reduce(function (s, g) { return s + g.lv; }, 0) / Math.max(1, Math.min(5,this.state.party.length)));
+        var warn = avgLv < (pt.recLv || 1) ? ('均Lv.' + avgLv + ' 偏低') : ('均Lv.' + avgLv + ' 可试战');
         var relief = pt.id === 'guandu' && TSG.Front?.guandu(this.state);
         var rosterList = (typeof TSG.siegeRoster === 'function') ? TSG.siegeRoster(pt, this.state) : (pt.garrison || []);
         var garSummary = rosterList.map(function (ge, i) {
@@ -1599,7 +1718,7 @@
         var scPreBr = scPreList[0] || null;
         var scMenuH = scPreBr ? 182 : 146;
         var scMenuY = H - scMenuH - 20;
-        var scItems = ['挥师攻城（开始决战）', fmUnder5 ? '一键换阵（需5人成阵）' : ('一键换阵（' + curFmObj.name + '）')];
+        var scItems = ['攻城不可撤 · 请先补给', '[Q] '+this.formationLabel()];
         if (scPreBr) scItems.push('［支线］' + (scPreBr.entryLabel || scPreBr.title));
         scItems.push('暂且退兵（稍后再战）');
         var scHighlight = this.confirmIdx === 0 ? 0 : (scPreBr ? (this.confirmIdx === 1 ? 2 : 3) : 2);
@@ -1617,17 +1736,25 @@
         var casts=heals.length?Math.floor(this.state.sp/Math.min(...heals.map(k=>preview.getSkillCost(k)))):0;
         var report=TSG.Journey?.book(this.state).duels[pt.id];
         var retry=report?.result==='lost'&&report.turn;
-        const panelTop=H-194-(retry?24:0)-(scout?28:0);
+        const panelTop=H-206-(retry?24:0)-(scout?36:0);
         ren.drawBox(ctx,20,panelTop,W-360,H-20-panelTop);
         const ready = avgLv >= (pt.recLv || 1);
         const accent = ready ? '#92d9bb' : '#ffac79';
         const line = (label,y,color,size=13,bold=false) =>
           ren.drawText(ctx,label,40,y,color,size,'left',bold,W-400);
         ren.drawFittedText(ctx,'攻打 · '+pt.name,40,panelTop+13,W-660,'#ffe0a0',18,true);
-        ren.drawText(ctx,'推荐 Lv.'+(pt.recLv||1)+'    '+warn,W-360,panelTop+15,accent,16,'right',true,240);
+        ren.drawText(ctx,'参考（不限）Lv.'+(pt.recLv||1)+'    '+warn,W-360,panelTop+15,accent,16,'right',true,240);
         ctx.fillStyle='#705936';
         ctx.fillRect(40,panelTop+40,W-400,1);
-        if(scout) line('军情   '+scout,panelTop+49,'#ecd4a2',14,true);
+        if(scout) {
+          var stAdvisor = (this.state.party || []).find(function (g) { return g && g.id === TSG.WorldScene.state.strategistId; }) || (this.state.party && this.state.party[0]);
+          if (stAdvisor && ren.drawPortrait) {
+            ren.drawPortrait(ctx, 40, panelTop + 46, 36, stAdvisor, { breathAmp: 0 });
+            ren.drawWrappedText(ctx, (stAdvisor.name || '军师') + '建言：' + scout, 84, panelTop + 46, W - 446, 18, '#ecd4a2', 13, false);
+          } else {
+            ren.drawWrappedText(ctx, '军情：' + scout, 40, panelTop + 46, W - 400, 18, '#ecd4a2', 13, false);
+          }
+        }
         if(retry) line('上次第 '+report.turn+' 回合败退 · '+report.form+' · 首退 '+(report.first||'未记'),H-161,'#ffc79e');
         line(missing?'缺兵 '+missing:'兵力已满',H-136,missing?'#ffac79':'#92d9bb',14,true);
         ren.drawText(ctx,'招魂丹 '+(this.state.items?.zhaohundan||0)+' 份    策力 '+this.state.sp+'    '+(heals.length?'当前策力最多可施群疗 '+casts+' 次（按最低消耗）':'未习得群疗'),172,H-136,C.text,13,'left',false,W-532);
@@ -1700,7 +1827,7 @@
       } else if (this.mode === 'message') {
         ren.drawBox(ctx, 20, H - 134, W - 40, 114);
         ren.drawWrappedText(ctx, this.message, 46, H - 106, W - 110, 26, C.text, 17, true);
-        ren.drawText(ctx, '▼', W - 52, H - 48, C.gold, 16);
+        ren.drawText(ctx, '▼', W - 40, H - 50, C.gold, 16);
       }
     },
   };

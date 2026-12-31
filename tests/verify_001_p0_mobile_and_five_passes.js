@@ -186,9 +186,11 @@ function createBootEnv(vw, vh, dpr) {
   loadInto(ctx, 'src/config.js');
   loadInto(ctx, 'src/data/generals.js');
   loadInto(ctx, 'src/data/roster_ext.js');
+loadInto(ctx, 'src/data/roster_catalog_200.js');
   loadInto(ctx, 'src/data/story_assets.js');
   loadInto(ctx, 'src/engine/story_state.js');
   loadInto(ctx, 'src/data/five_passes_slice.js');
+  loadInto(ctx, 'src/engine/town_guests.js');
   loadInto(ctx, 'src/engine/assets.js');
   loadInto(ctx, 'src/engine/save.js');
   loadInto(ctx, 'src/engine/renderer.js');
@@ -277,7 +279,7 @@ assert.strictEqual(TSG.FivePassesSlice.WUCHAO_EVENT.playable, false);
 // 1d. Asset pairing & zero-404 manifest audit against actual disk
 const pairingAudit = TSG.Assets.getAssetPairingAudit();
 assert.strictEqual(pairingAudit.bgTotal, 12, 'All 12 backgrounds must be in MANIFEST');
-assert.strictEqual(pairingAudit.portraitManifestCount, 85, 'All 85 live portrait JPGs must be in MANIFEST');
+assert.strictEqual(pairingAudit.portraitManifestCount, 284, 'All 284 live portrait JPGs must be in MANIFEST');
 assert.strictEqual(pairingAudit.portraitPendingCount, 0, '0 pending portraits after --apply');
 assert.strictEqual(pairingAudit.orphanedPortraits.length, 0, `Orphaned portraits found: ${pairingAudit.orphanedPortraits}`);
 assert.strictEqual(pairingAudit.zero404ManifestDriven, true);

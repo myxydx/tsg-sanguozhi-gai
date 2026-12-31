@@ -24,8 +24,8 @@
     },
     A1_E05_HULAO_VANGUARD: {
       minChapter: 1, maxChapter: 2,
-      towns: ['sishui', 'hulao'],
-      requiresTownOwned: ['guangzong'],
+      towns: ['hulao'],
+      requiresTownOwned: ['guangzong','sishui'],
       forbidTowns: ['taoyuan', 'zhuojun', 'qingfeng', 'guangzong'],
     },
     A1_E06_FIVE_PASSES_SLICE: {
@@ -73,7 +73,7 @@
   var ACT1_TOWN_HINTS = {
     A1_E01_YELLOW_TURBAN_PROLOGUE: ['taoyuan', 'zhuojun'],
     A1_E02_REC_GUAN_ZHANG: ['taoyuan', 'zhuojun', 'qingfeng'],
-    A1_E05_HULAO_VANGUARD: ['sishui', 'hulao'],
+    A1_E05_HULAO_VANGUARD: ['hulao'],
     A1_E06_FIVE_PASSES_SLICE: ['luoyang', 'xuzhou'],
     A1_E08_THREE_VISITS_LONGZHONG: ['longzhong_v', 'xinye'],
     A1_E09_CHANGBAN_REC_ZHAO: ['jiangxia', 'chibi'],
@@ -89,7 +89,7 @@
     nanzhong: ['nanzhong', 'chengdu'],
     jieting: ['jieting', 'qishan'],
     chencang: ['chencang', 'changan', 'qishan', 'wuzhang'],
-    xiangping: ['xiangping', 'changan', 'xuchang', 'chengdu'],
+    xiangping: ['xiangping', 'wuzhang', 'changan', 'xuchang', 'chengdu'],
     dangu: ['dangu', 'changan', 'xuchang', 'chengdu'],
     tazhong: ['tazhong', 'changan', 'xuchang', 'chengdu'],
     mianzhu: ['mianzhu', 'chengdu', 'xuchang', 'changan'],
@@ -98,10 +98,20 @@
 
   function getEventTownCandidates(evt) {
     if (!evt) return [];
-    if (ACT1_TOWN_HINTS[evt.id]) return ACT1_TOWN_HINTS[evt.id];
+    var out = [];
+    var rule = getEventGateRule(evt.id);
+    if (rule && Array.isArray(rule.towns)) {
+      rule.towns.forEach(function (t) { if (out.indexOf(t) < 0) out.push(t); });
+    }
+    if (ACT1_TOWN_HINTS[evt.id]) {
+      ACT1_TOWN_HINTS[evt.id].forEach(function (t) { if (out.indexOf(t) < 0) out.push(t); });
+    }
     var cid = evt.city_id;
-    if (!cid) return [];
-    return CITY_ALIASES[cid] ? CITY_ALIASES[cid] : [cid];
+    if (cid) {
+      var list = CITY_ALIASES[cid] ? CITY_ALIASES[cid] : [cid];
+      list.forEach(function (t) { if (out.indexOf(t) < 0) out.push(t); });
+    }
+    return out;
   }
 
   function eventMatchesTown(evt, townId) {
@@ -394,6 +404,29 @@
     return ss;
   }
 
+  function applyRecruits(gameState, res) {
+    if (!Array.isArray(gameState.party)) return;
+    // P1-13: 同步落实 StoryFlow res.recruits 到队伍/替补
+    if (Array.isArray(res.recruits) && res.recruits.length > 0 && TSG.GENERALS && TSG.createGeneral) {
+      var curLvRec = TSG.getTeamLevel ? TSG.getTeamLevel(gameState) : ((gameState.party && gameState.party[0]) ? gameState.party[0].lv : 1);
+      res.recruits.forEach(function (rid) {
+        if (rid && !TSG.GENERALS[rid]) rid = rid.replace(/_/g, '');
+        if (!rid || !(TSG.GENERALS[rid] || TSG.EXTRA_BATTLE_TEMPLATES?.[rid]) || TSG.CampaignRoute?.retired(gameState,rid)) return;
+        var poolAll = (gameState.party || []).concat(gameState.reserves || []);
+        if (poolAll.some(function (u) { return u && u.id === rid; })) return;
+        var ngRec = TSG.createGeneral(rid, curLvRec);
+        if (TSG.recalcGeneral) TSG.recalcGeneral(ngRec, gameState);
+        if ((gameState.party || []).length < ((TSG.CONFIG && TSG.CONFIG.MAX_PARTY) || 5)) {
+          gameState.party.push(ngRec);
+        } else {
+          gameState.reserves = gameState.reserves || [];
+          gameState.reserves.push(ngRec);
+        }
+        if (TSG.Roster && TSG.Roster.markStatus) TSG.Roster.markStatus(gameState, rid, 'recruited');
+      });
+    }
+  }
+
   function meetsRequires(evt, ss) {
     var reqs = Array.isArray(evt.requires_flags) ? evt.requires_flags : [];
     for (var i = 0; i < reqs.length; i++) {
@@ -530,7 +563,6 @@
       var townId = opts.townId || null;
       if (!townId) return null;
       var ss = this.syncFromGameState(gameState);
-      var allActs = this.getAllActs();
       var activeActId = this.getActiveActId(ss);
       var activeAct = this.getActData(activeActId);
       var list = getEventsList(activeAct);
@@ -544,7 +576,9 @@
         var openBeats = this.getBeatsByStage(evt, 'on_battle_open');
         if (openBeats.length === 0) continue;
         var evtSeenKey = 'battle_open_seen_' + evt.id;
-        if (ss.hasFlag(evtSeenKey)) continue;
+        if (ss.hasFlag(evtSeenKey) || ss.hasFlag('played_event_' + evt.id) || ss.completedEvents?.includes(evt.id)) continue;
+        // 行军入口提供真实城防对白，不能用未解锁的同幕剧情替代。
+        if (opts.campaign && !this.validateEventTrigger(evt,gameState,{trigger:'battleOpen',townId}).ok) continue;
         if (meetsRequires(evt, ss)) {
           return {
             actId: activeActId,
@@ -555,6 +589,8 @@
           };
         }
         // P0-7: 仅允许同幕内回退（兼容跳关/首战测试），严禁跨幕串戏（如 ACT_2 樊城漏入 ACT_1 新野）
+        if (evt.basis === 'if_branch' || evt.basis === 'meta' ||
+            evt.forbids_flags?.some(function (key) { return ss.hasFlag(key); })) continue;
         if (!sameActFallback) {
           sameActFallback = {
             actId: activeActId,
@@ -676,6 +712,8 @@
       }
       if (!meetsRequires(evt, ss)) return { ok: false, reason: 'requires_flags_unmet' };
 
+      if (trigger==='enterTown' && townId && gameState?.townOwners?.[townId] &&
+          !hasTownOwned(gameState,townId)) return {ok:false,reason:'town_not_owned'};
       if(TSG.Front&&!TSG.Front.eventAllowed(gameState,evt.id))return {ok:false,reason:'campaign_gate'};
       var rule = getEventGateRule(evt.id);
       if (rule) {
@@ -744,7 +782,7 @@
         var a1List = getEventsList(a1Data);
         for (var fi = 0; fi < a1List.length; fi++) {
           if (a1List[fi] && a1List[fi].id === 'A1_E02_REC_GUAN_ZHANG') {
-            if (ss.hasFlag('played_event_A1_E02_REC_GUAN_ZHANG')) return null;
+            if (!this.validateEventTrigger(a1List[fi],gameState,ctx).ok) return null;
             return { actId: 'ACT_1', actData: a1Data, event: a1List[fi] };
           }
         }
@@ -793,9 +831,20 @@
       return null;
     },
 
+    relieveGarrison: function (state) {
+      const recruits=TSG.tazhongRelief?.(state);
+      if (!recruits?.length) return false;
+      applyRecruits(state,{recruits});
+      state.storyState.flags.tazhong_relief=true;
+      return true;
+    },
+
     executeLiveEvent: function (gameState, eventId, actData, opts) {
       var ss = this.syncFromGameState(gameState);
       var targetAct = actData || this.getActiveActData(ss);
+      if (ss.hasFlag('played_event_' + eventId) || ss.completedEvents?.includes(eventId)) {
+        return {ok:false,error:'already_completed: ' + eventId};
+      }
       var res = this.triggerEvent(eventId, ss, targetAct, Object.assign({}, opts || {}, { _gameState: gameState }));
       if (res.ok && gameState) {
         ss.setFlag('played_event_' + eventId, true);
@@ -806,7 +855,23 @@
           ss.setFlag('if_score_below_threshold',!alternate);
         }
         gameState.storyState = ss.toPlain();
+        const year = res.event.year_ce;
+        if (year && year >= (gameState.campaignYear || 0)) {
+          gameState.campaignYear = year;
+          gameState.campaignMonth = res.event.month_ce || null;
+        }
         TSG.CampaignRoute?.reconcile(gameState);
+        applyRecruits(gameState, res);
+        if (this.relieveGarrison(gameState)) {
+          res.dialogue.push({speaker:'旁白',text:'沓中换防，荆益步、弩、骑各部应调补入军中。'});
+        }
+        if (ss.hasFlag('battle_open_seen_' + eventId)) {
+          res.dialogue = res.dialogue.filter((line,i)=>res.event.dialogue_beats?.[i]?.stage !== 'on_battle_open');
+        }
+        // 死亡事件先结算再演出，保留原话作史录，避免把遗言分派给其他武将。
+        res.dialogue = res.dialogue.map(line=>TSG.isSpeakerDeceased?.(line.speaker,gameState)
+          ? {speaker:'旁白', text:'史载' + line.speaker + '之言：“' + line.text + '”'}
+          : {...line, storyCast:true});
         if (TSG.Save && typeof TSG.Save.save === 'function') {
           TSG.Save.save('auto', gameState);
         }
@@ -1236,6 +1301,14 @@
         }
       };
 
+      // 挽歌只在现场播放时起落，静态史录和布局巡检保持原样。
+      if(opts.elapsed!=null&&!isNarrow&&ren?.drawPortrait&&TSG.Staging){
+        const hero=TSG.Assets?.resolveSpeaker?.(card.name);
+        if(hero)TSG.Staging.portrait(ctx,ren,hero,boxX+32,boxY+36,86,'哀',opts.elapsed);
+        const p=TSG.Game?.state?.journey?.still?1:Math.min(1,opts.elapsed/.85);
+        ctx.fillStyle='#ae905e';ctx.fillRect(cx-100*p,boxY+29,200*p,1);
+        ctx.globalAlpha=.45+.55*p;
+      }
       var curY = boxY + (isNarrow ? 34 : 52);
       if (card.era) {
         drawT(card.era, cx, curY, '#c6a568', eraSize, 'center', true);

@@ -302,9 +302,11 @@
       switch (type) {
         case 'fire':
           drawFire(ctx, x, y, t, c);
+          for(let i=0;i<7;i++)rect(ctx,x-24+i*8,y-((t*80+13*i)%58),3,5,i%2?c.gold:c.red);
           break;
         case 'water':
           drawWater(ctx, x, y, t, c);
+          for(let i=0;i<9;i++)rect(ctx,x-38+8*i,y-16+round(9*Math.sin(i*.86-t*9)),7,2,c.ivory);
           break;
         case 'heal':
           drawHeal(ctx, x, y, t, c);
@@ -318,13 +320,134 @@
     }
   }
 
-  // 接口约定基于本任务说明，尚未在目标项目中运行验证。
+  // 适配 renderer.js / battle.js 的统一绘制入口（激活全套整数像素 VFX）
+  function draw(ctx, fx) {
+    if (!ctx || !fx) return;
+    var t = typeof fx.progress === 'number' ? fx.progress : (typeof fx.t === 'number' ? fx.t : 0.5);
+    t = clamp01(t);
+    var x = round(fx.x || 0);
+    var y = round(fx.y || 0);
+    var type = fx.type || 'slash';
+    var c = palette();
+    if (type === 'fire' || type === 'water' || type === 'heal' || type === 'formation') {
+      drawStrategyFX(ctx, type, x, y, t, fx);
+      return;
+    }
+    if(['rock','shield','mind','dark','thrust','slash','wind'].includes(type)){
+      const dir=fx.dir===-1?-1:1;
+      const wave=Math.sin(PI*t);
+      ctx.save();
+      try{
+        ctx.globalAlpha*=Math.min(1,(1-t)*4);
+        if(type==='rock'&&fx.timber){
+          for(let i=0;i<3;i++){
+            const u=clamp01((t-i*.11)*1.4),a=x-46+u*70-i*8,b=y-55+u*68+i*6;
+            rect(ctx,a,b,34,12,'#563526');rect(ctx,a+2,b+2,30,3,'#be7844');
+            rect(ctx,a+24,b+1,10,10,'#e7b775');rect(ctx,a+27,b+3,4,5,'#8e572e');
+            rect(ctx,a+24+round(u*8),b+2,2,3,c.ivory);
+          }
+        }else if(type==='rock'){
+          for(let i=0;i<5;i++){
+            const q=clamp01((t-.064*i)*1.9),a=x+(i-2)*13,b=y+12-round(87*(1-q*q));
+            if(q<1){
+              rect(ctx,a-6,b-5,13,13,'#493229');rect(ctx,a-4,b-8,10,13,'#a87950');
+              rect(ctx,a-4,b-8,8,3,'#f5cb84');rect(ctx,a-6,b-5,3,6,'#c69769');
+            }else for(const d of [-1,1])rect(ctx,a+d*20*wave,b-11*wave,4,3,c.gold);
+          }
+        }else if(type==='shield'){
+          for(const side of [-1,1])for(let i=0;i<22;i++){
+            const a=x+side*Math.min(23,i<5?i*5:23-(i>14?(i-14)*3:0))*wave;
+            rect(ctx,a,y-32+3*i,3,4,'#66e9e1');rect(ctx,a+side*3,y-32+3*i,2,3,c.water);
+          }
+          cross(ctx,x,y,10*wave,c.ivory);
+        }else if(type==='mind'||type==='wind'){
+          for(let i=0;i<38;i++){
+            const a=i*.32+t*TAU*1.5,r=18+11*wave;
+            rect(ctx,x+Math.cos(a)*r,y+Math.sin(a)*7-i-4+18*t,3,2,i%5===0?c.ivory:type==='wind'?'#81e8d1':'#c7a3ff');
+          }
+        }else if(type==='dark'){
+          for(let i=0;i<12;i++){
+            const a=i*TAU/12+t,r=44*(1-t);
+            line(ctx,x+Math.cos(a)*r,y+Math.sin(a)*r,x+Math.cos(a)*(r+18),y+Math.sin(a)*(r+18),i%2?'#c586f6':'#462454',3);
+          }
+        }else if(type==='thrust'){
+          const tip=x+dir*(70*t-32);
+          for(const d of [-1,1])line(ctx,tip-dir*37,y+d*5,tip,y,c.gold,2);
+          line(ctx,tip-dir*52,y,tip+dir*6,y,c.ivory,3);
+        }else{
+          const radius=fx.weapon==='blade'?43:29;
+          for(let i=0;i<18;i++){
+            const a=t*3.5-2.1-i*.056;
+            rect(ctx,x+dir*(radius*Math.cos(a)-radius*.68),y+radius*Math.sin(a),i<9?5:3,4,i<8?c.ivory:c.gold);
+          }
+        }
+        if(['slash','thrust','dark'].includes(type))drawHitFlash(ctx,x,y,t,!!(fx.crit||fx.isCrit));
+      }finally{ctx.restore();}
+      return;
+    }
+    if (type === 'crit' || type === 'hit') {
+      drawHitFlash(ctx, x, y, t, type === 'crit' || !!fx.isCrit);
+      return;
+    }
+    // buff / debuff / decoy / confuse / armor 等统一克制像素粒子演出
+    ctx.save();
+    try {
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalAlpha *= Math.min(1, t * 6, (1 - t) * 4);
+      var col = (type === 'debuff' || type === 'armor' || type === 'confuse') ? c.red : c.gold;
+      var dir = (type === 'debuff' || type === 'armor') ? 1 : -1;
+      for (var i = 0; i < 6; i++) {
+        var ang = (i / 6) * Math.PI * 2 + t * 2.2;
+        var rad = round(10 + t * 14);
+        var px = x + round(Math.cos(ang) * rad);
+        var py = y + round(dir * t * 18) + round(Math.sin(ang) * rad * 0.45);
+        rect(ctx, px - 2, py - 2, 4, 4, i % 2 === 0 ? col : c.ivory);
+      }
+      if (type === 'combo') {
+        rect(ctx, x - 18, y - 2, 36, 4, c.gold);
+        rect(ctx, x - 2, y - 18, 4, 36, c.red);
+      }
+    } finally {
+      ctx.restore();
+    }
+  }
+
+  function drawProjectile(ctx, proj) {
+    if (!ctx || !proj) return;
+    var t = clamp01(typeof proj.progress === 'number' ? proj.progress : (proj.t || 0));
+    var sx = proj.sx || proj.x0 || 0;
+    var sy = proj.sy || proj.y0 || 0;
+    var tx = proj.tx || proj.x1 || 0;
+    var ty = proj.ty || proj.y1 || 0;
+    var arc = typeof proj.arc === 'number' ? proj.arc : -22;
+    var px = round(sx + (tx - sx) * t);
+    var py = round(sy + (ty - sy) * t + Math.sin(t * Math.PI) * arc);
+    var c = palette();
+    ctx.save();
+    try {
+      ctx.imageSmoothingEnabled = false;
+      var kind = proj.kind || proj.type || 'arrow';
+      if (kind === 'fire' || kind === 'spell' || kind === 'talisman' || kind === 'orb') {
+        rect(ctx, px - 4, py - 4, 8, 8, kind === 'fire' ? c.red : (proj.color || c.gold));
+        rect(ctx, px - 2, py - 2, 4, 4, c.ivory);
+      } else {
+        var dir = tx >= sx ? 1 : -1;
+        rect(ctx, px - 6 * dir, py - 1, 12, 2, c.ivory);
+        rect(ctx, px + 4 * dir, py - 2, 3, 4, c.gold);
+      }
+    } finally {
+      ctx.restore();
+    }
+  }
+
   TSG.BattleVFX = {
     getStrikeOffset: getStrikeOffset,
     getCritHitstopMs: getCritHitstopMs,
     getShakeOffset: getShakeOffset,
     drawHitFlash: drawHitFlash,
-    drawStrategyFX: drawStrategyFX
+    drawStrategyFX: drawStrategyFX,
+    draw: draw,
+    drawProjectile: drawProjectile
   };
 })(window);
 

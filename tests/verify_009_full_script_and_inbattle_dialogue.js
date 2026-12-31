@@ -220,10 +220,20 @@ function main() {
   const totalOpenBeats = env.TSG.Battle.openDialogueQueue.length;
   for (let i = 0; i < totalOpenBeats; i++) {
     env.TSG.Battle.render(ctx);
-    if (i === 0) env.TSG.Battle.handleKey('confirm');
-    else if (i === 1) env.TSG.Battle.handleClick(480, 560);
+    if (i === 0) {
+      env.TSG.Battle.handleKey('confirm');
+      assert.strictEqual(env.TSG.Battle.openDialogueIdx,0,'first press completes the line');
+      assert.strictEqual(env.TSG.Battle.openDialogueQueue[0].count,env.TSG.Battle.openDialogueQueue[0].text.length);
+      env.TSG.Battle.handleKey('confirm');
+    }
+    else if (i === 1) {
+      env.TSG.Battle.handleClick(480, 560);
+      assert.strictEqual(env.TSG.Battle.openDialogueIdx,i);
+      env.TSG.Battle.handleClick(480, 560);
+    }
     else {
       env.TSG.Game.scene = 'battle';
+      const line=env.TSG.Battle.openDialogueQueue[i];line.count=line.text.length;
       const btns = Array.from({ length: 16 }, (_, bi) => ({ pressed: bi === 0 }));
       env.__setPads([]); env.TSG.Gamepad.poll(0.016);
       env.__setPads([{ id: 'MockPad', connected: true, buttons: btns, axes: [0, 0] }]);

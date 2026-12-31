@@ -29,8 +29,16 @@
     const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
     if(!object(b))b=s.journey={};
     if(!initialized.has(b)){
-      for(const key of ['people','visits','duels','bosses','steps','locals'])if(!object(b[key]))b[key]={};
-      for(const key of ['lines','notes','squads'])if(!Array.isArray(b[key]))b[key]=[];
+      for(const key of ['people','visits','duels','bosses','steps','locals','ledger'])if(!object(b[key]))b[key]={};
+      for(const key of ['lines','notes','squads','reports'])if(!Array.isArray(b[key]))b[key]=[];
+      for(const key of Object.keys(b.ledger)){
+        const row=b.ledger[key];
+        if(!object(row)){delete b.ledger[key];continue;}
+        if(!Number.isFinite(row.income))row.income=0;
+        if(!Number.isFinite(row.cost))row.cost=0;
+        if(!object(row.by))row.by={};
+      }
+      b.reports=b.reports.filter(object);
       initialized.add(b);
     }
     return b;
@@ -53,7 +61,7 @@
     b.visits[id]=true;
     if(id==='taoyuan'&&brothers(s).oathDone&&!b.bowls&&present(s,'zhangfei')&&present(s,'guanyu')){
       b.bowls=true;
-      t.playDialog([line('张飞',b.sent?'先前只留了一碗，谁知一来就是两个兄长！':'桃花又开了。大哥、二哥，来，坐回咱们结义那张桌子。')]);
+      t.playDialog([line('张飞',!b.villageAid?'先前只留了一碗，谁知一来就是两个兄长！走，去问问乡亲，谁愿随咱守村。':'桃花又开了。大哥、二哥，来，坐回咱们结义那张桌子。')]);
     }
     if(id==='guangzong'&&s.townOwners[id]==='shu'&&!b.harvest){
       b.harvest=true;b.locals.guangzong='农妇';
@@ -63,12 +71,41 @@
   J.greet=function(t,n){
     const s=t.state,id=t.town.id,b=J.book(s);
     if(n.rosterId)J.meet(s,n.rosterId,'初见于'+t.town.name);
+    if ((s.chapterIdx||0)===0 && ['taoyuan','zhuojun'].includes(id) && ['info','hint','banter'].includes(n.kind)) {
+      const trio=['liubei','guanyu','zhangfei'].every(k=>present(s,k));
+      if(trio && brothers(s).oathDone && !b.villageAid){
+        t.playDialog([
+          line('刘备','我等三人愿守住村口，可两条山路相隔甚远。乡亲们可愿出力？'),
+          line(n.name,'村里有三十户，每户出一人，再凑些米钱。家里的老小，就托付给三位了。'),
+          line('关羽','我带十人守东路。夜里以三声梆响为号，听到就来接应。'),
+          line('张飞','西路归俺！再拨十人跟玄德兄巡村。锅里的热粥，回来人人有份！'),
+          line('刘备','备在此谢过。今日收下的每一粒米，日后都要还给乡亲。'),
+          line('乡勇应募','三队各增兵力上限 10，乡亲资助黄金 150。')
+        ],()=>{
+          if(b.villageAid)return;
+          b.villageAid=true;
+          for(const u of s.party.filter(g=>['liubei','guanyu','zhangfei'].includes(g.id))){
+            u.villageGuard=(u.villageGuard||0)+10;
+            T.recalcGeneral(u,s);
+          }
+          T.changeGold(s,150,'乡里资助');T.Audio?.playSFX('recruit');T.Save?.save('auto',s);
+        });return true;
+      }
+      if(!trio&&!brothers(s).oathDone){
+        if(id==='taoyuan'&&!brothers(s).zhangfei&&n.kind==='info'&&!b.sent){
+          b.sent=true;t.playDialog([line(n.name,'烦你给桃树下的张飞捎句话。酒先别开，给回村的人留一碗。')]);return true;
+        }
+        const next=!present(s,'zhangfei')?'张飞正在桃园村的桃树下分粥，找他谈谈吧。':'往西去涿郡，在市集找一位红面长髯的关壮士。';
+        t.playDialog([line(n.name,n.kind==='hint'?'天黑前，山口还得添几个人守夜。'+next:next),
+          line('刘备','待我邀得同伴，便回来同乡亲商量守村的事。')]);return true;
+      }
+      if(b.villageAid && n.kind==='info'){
+        t.playDialog([line(n.name,'昨夜三更，东路的梆子一响，西路的人也赶到了。大伙儿终于睡了个好觉。')]);return true;
+      }
+    }
     if(n.kind!=='info')return false;
     b.locals[id]=n.name;
-    if(id==='taoyuan'&&!brothers(s).zhangfei&&!b.sent){
-      b.sent=true;
-      t.playDialog([line(n.name,'烦你给桃树下的张飞捎句话。酒先别开，给回村的人留一碗。')]);return true;
-    }
+
     if(id==='qingfeng'&&!b.seed&&s.townOwners.guangzong!=='shu'){
       b.seed=true;t.playDialog([line(n.name,'有位逃难的大嫂在等人，听说你们要去广宗。'),line('广宗来的农妇','我家种粮就埋在东墙根。打到广宗，能不能替我照看一眼？')]);return true;
     }
@@ -78,7 +115,7 @@
     const s=t.state,b=J.book(s),z=id==='zhangfei';
     J.meet(s,id,'相约于'+t.town.name);
     const extra=[];
-    if(z&&b.sent)extra.push(line('刘备','乡亲托我传话，酒先别开，给回村的人留一碗。'));
+    if(z)extra.push(line('刘备',b.sent?'乡亲托我传话，酒先别开，给回村的人留一碗。':'壮士，村口还有几户人家没赶回来，锅里能给他们留些饭吗？'));
     if(present(s,z?'guanyu':'zhangfei'))extra.push(z?
       line('关羽','方才路上就听见壮士的声音。今日与玄德同行，可愿同往？'):
       line('张飞','玄德兄说要寻个能托付后背的人。我看你这双手，稳得很！'));
@@ -108,7 +145,7 @@
   J.todo=function(s,t){
     const b=J.book(s),tags=[];
     if(!b.visits[t.id])return '';
-    if(t.hiddenGeneral&&!s.recruitedHidden?.[t.id]&&!s.recruitedHidden?.[t.hiddenGeneral]&&
+    if(s.chapterIdx>=3&&t.hiddenGeneral&&!s.recruitedHidden?.[t.id]&&!s.recruitedHidden?.[t.hiddenGeneral]&&
       !s.party.concat(s.reserves||[]).some(u=>u.id===t.hiddenGeneral))tags.push('访将');
     if(b['room_'+t.id]&&!s.workshops?.[t.id])tags.push('机关');
     if(Object.values(T.BRANCHES).some(x=>x.triggerTowns.includes(t.id)&&s.chapterIdx>=(x.minChapter??x.triggerChapter)&&!completed(s,x.id)))tags.push('外传');
@@ -123,7 +160,7 @@
   };
   J.cash=function(s,amount,kind){
     if(!amount)return;
-    const b=J.book(s),ledger=b.ledger||(b.ledger={});
+    const ledger=J.book(s).ledger;
     const ch=ledger[s.chapterIdx]||(ledger[s.chapterIdx]={income:0,cost:0,by:{}});
     if(amount>0)ch.income+=amount;else ch.cost-=amount;
     ch.by[kind]=(ch.by[kind]||0)+amount;
@@ -131,7 +168,7 @@
   J.result=function(b,result){
     if(!b.isBranch)J.book(b.state).lastLog=b.battleLog.slice();
     if(!b.isSiege||!b.townId||b.isBranch||!b.enemies[0])return;
-    const book=J.book(b.state), past=book.reports||(book.reports=[]);
+    const book=J.book(b.state), past=book.reports;
     const rec={town:b.townId,id:b.enemies[0].id,result,turn:b.turnNum,first:b.firstLoss,
       form:b.getEffectiveFormation().name,chapter:b.state.chapterIdx+1,
       actors:[...new Set(b.state.party.concat(b.enemies).map(g=>g.id))]};
@@ -151,7 +188,7 @@
   };
   J.boxes=function(d){
     let open=0,seen=0;
-    for(const [key,box] of Object.entries(d.dungeon.chests||{})){
+    for(const [key,box] of Object.entries(d.floorChests||d.dungeon.chests||{})){
       if(d.state.openedDungeonChests?.[box.id])open++;
       else if(d.isDungeonTileExplored(...key.split(',').map(Number)))seen++;
     }
@@ -231,18 +268,16 @@
     if(!t.restAt)t.restAt=Date.now();
     if(Date.now()-t.restAt<1150||J.book(t.state).still)return;
     const x=t.px+(i===1?-1:1),y=t.py;
-    if(!t.isWalkable(x,y)||t.layout.doors[x+','+y]||t.trail.slice(2).some(p=>p.x===x&&p.y===y))return;
+    if(!t.isWalkable(x,y)||t.layout.doors[x+','+y]||t.trail.slice(2).some(p=>p.x===x&&p.y===y)||(t.npcs||[]).some(n=>n&&n.x===x&&n.y===y))return;
     return {x,y,dir:'down'};
   };
   J.field=function(c,w,x,y,time){
-    const s=w.state,b=J.book(s),pin=b.pin;
-    if(pin){const px=pin.x*32-x+14,py=pin.y*32-y;
-      rect(c,px,py,3,26,'#321827');rect(c,px+3,py,15,10,'#f5a3db');}
+    const s=w.state,b=J.book(s);
     rect(c,314*32-x+12,32*32-y+9,4,20,'#5d3424');
     rect(c,314*32-x+2,32*32-y+6,26,8,'#f5cf87');
     if(Math.abs(s.playerX-314)+Math.abs(s.playerY-33)<=3){
-      T.Renderer.drawBox(c,285,62,390,36);
-      T.Renderer.drawText(c,'← 沿大路往西去涿郡　·　向东回桃园 →',480,70,'#ffe1a2',15,'center');
+      T.Renderer.drawBox(c,285,74,390,36);
+      T.Renderer.drawText(c,'← 沿大路往西去涿郡　·　向东回桃园 →',480,82,'#ffe1a2',15,'center');
     }
     if(!w.moving||b.still)return;
     const ch=T.getTile(w.toX,w.toY);
@@ -252,10 +287,11 @@
   };
   J.flag=function(c,x,y,owner,type){
     const friendly=owner==='shu';
+    const facCol = friendly ? '#104c35' : ((T.FACTION_META && T.FACTION_META[owner] && T.FACTION_META[owner].color) || '#982927');
     rect(c,x+23,y-4,2,17,'#3a2022');
     for(let k=0;k<4;k++){
       const width=type==='water'?11-2*Math.min(k,3-k):type==='pass'?12-k*3:9;
-      rect(c,x+25,y-4+k*2,width,2,friendly?'#104c35':'#982927');
+      rect(c,x+25,y-4+k*2,width,2,facCol);
     }
     if(!friendly)rect(c,x+25,y-2,5,2,'#fff2ca');
     if(friendly)rect(c,x+28,y-2,2,4,'#ffd16e');

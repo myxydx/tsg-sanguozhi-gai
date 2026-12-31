@@ -310,10 +310,15 @@
     var next = TSG.RANKS[cur + 1];
     if (g.lv < next.reqLv) return { ok: false, msg: '晋升「' + next.name + '」需武将达到 ' + next.reqLv + ' 级！' };
     if (state.gold < next.cost) return { ok: false, msg: '黄金不足！晋升「' + next.name + '」需要 ' + next.cost + ' 金。' };
+    var oldMaxSpP = (g.id === state.strategistId && TSG.getMaxSP) ? TSG.getMaxSP(g, state) : 0;
     TSG.changeGold(state, -next.cost, '晋升');
     g.rank = cur + 1;
     TSG.recalcGeneral(g, state);
-    return { ok: true, rank: next, msg: g.name + ' 晋升为「' + next.name + '」！四维+' + next.statBonus + ' 兵力+' + Math.round(next.hpPct * 100) + '%！' };
+    if (g.id === state.strategistId && TSG.getMaxSP) {
+      var newMaxSpP = TSG.getMaxSP(g, state);
+      if (newMaxSpP > oldMaxSpP) state.sp = Math.min(newMaxSpP, (state.sp || 0) + (newMaxSpP - oldMaxSpP));
+    }
+    return { ok: true, rank: next, msg: g.name + ' 晋升为「' + next.name + '」！武/智/速+' + next.statBonus + ' 兵力+' + Math.round(next.hpPct * 100) + '%！' };
   };
 
   // 实战磨炼系统（独立于等级之外，严格设上限防割草）
@@ -548,6 +553,7 @@
 
   // TASK-27.1 · 后期 6 大核心战 5 人全具名武将与晋军伐吴扩展战斗模板（保持 TSG.GENERALS L1 60 将冻结结构零污染）
   TSG.EXTRA_BATTLE_TEMPLATES = {
+    bocai:{...TSG.GENERALS.chengyuanzhi,id:'bocai',name:'波才',str:73,int:66,spd:61,recruitable:false,bio:'黄巾渠帅，守广宗粮道。'},
     caozhang: { id: 'caozhang', name: '曹彰', faction: 'wei', str: 82, int: 52, spd: 75, baseSoldiers: 290, soldierGrowth: 58, color: '#2b5bb8', accent: '#f5d76e', recruitable: false, recruitRate: 0, hiddenLoyalty: 95, unrecruitable: true, weapon: null, armor: null, bio: '黄须儿，汉中北伐骁将' },
     xuhuang:  { id: 'xuhuang',  name: '徐晃', faction: 'wei', str: 84, int: 68, spd: 74, baseSoldiers: 410, soldierGrowth: 80, color: '#2a56aa', accent: '#c8d6ee', recruitable: true,  recruitRate: 30, hiddenLoyalty: 82, weapon: null, armor: null, bio: '治军严整，周亚夫之风' },
     caozhen:  { id: 'caozhen',  name: '曹真', faction: 'wei', str: 82, int: 76, spd: 74, baseSoldiers: 390, soldierGrowth: 74, color: '#244e9d', accent: '#ffd85a', recruitable: false, recruitRate: 0, hiddenLoyalty: 100, unrecruitable: true, weapon: null, armor: null, bio: '曹魏大司马，督军拒蜀于祁山' },
@@ -557,13 +563,27 @@
     sunli:    { id: 'sunli',    name: '孙礼', faction: 'wei', str: 79, int: 68, spd: 73, baseSoldiers: 330, soldierGrowth: 66, color: '#335ea8', accent: '#e6dec8', recruitable: false, recruitRate: 0, hiddenLoyalty: 88, weapon: null, armor: null, bio: '刚直骁勇，随司马懿拒蜀渭南' },
     chentai:  { id: 'chentai',  name: '陈泰', faction: 'wei', str: 76, int: 80, spd: 76, baseSoldiers: 340, soldierGrowth: 68, color: '#2f5ba3', accent: '#e6dec8', recruitable: false, recruitRate: 0, hiddenLoyalty: 92, unrecruitable: true, weapon: null, armor: null, bio: '征西将军，善筹陇右守御' },
     wenqin:   { id: 'wenqin',   name: '文钦', faction: 'wei', str: 84, int: 60, spd: 80, baseSoldiers: 420, soldierGrowth: 84, color: '#3b64b3', accent: '#e6dec8', recruitable: false, recruitRate: 0, hiddenLoyalty: 78, weapon: null, armor: null, bio: '淮南宿将，骁果善战' },
-    wangjun:  { id: 'wangjun',  name: '王濬', faction: 'jin', str: 86, int: 84, spd: 82, baseSoldiers: 520, soldierGrowth: 100, color: '#7e55d0', accent: '#c8e4ff', recruitable: false, recruitRate: 0, hiddenLoyalty: 94, unrecruitable: true, weapon: 'dadao', armor: 'tiekai', bio: '益州造楼船顺江直下石头城' },
+    wangjun:  { id: 'wangjun',  name: '王濬', faction: 'jin', str: 86, int: 84, spd: 82, baseSoldiers: 520, soldierGrowth: 100, color: '#7e55d0', accent: '#c8e4ff', recruitable: false, recruitRate: 0, hiddenLoyalty: 94, unrecruitable: true, weapon: 'gudingdao', armor: 'tiekai', bio: '益州造楼船顺江直下石头城' },
     yanghu:   { id: 'yanghu',   name: '羊祜', faction: 'jin', str: 80, int: 92, spd: 80, baseSoldiers: 530, soldierGrowth: 100, color: '#7a52c7', accent: '#e6dec8', recruitable: false, recruitRate: 0, hiddenLoyalty: 100, unrecruitable: true, weapon: 'qixingshan', armor: 'tiekai', bio: '轻裘缓带镇襄阳，筹划平吴大计' },
     sunquan:  { id: 'sunquan',  name: '孙权', faction: 'wu',  str: 76, int: 88, spd: 80, baseSoldiers: 520, soldierGrowth: 92, color: '#c43b37', accent: '#f5d76e', recruitable: false, recruitRate: 0, hiddenLoyalty: 100, unrecruitable: true, weapon: 'yitianjian', armor: 'tiekai', bio: '吴大帝，据江东而制衡天下' },
     luxun:    { id: 'luxun',    name: '陆逊', faction: 'wu',  str: 74, int: 96, spd: 86, baseSoldiers: 500, soldierGrowth: 94, color: '#c8423e', accent: '#f5f0d8', recruitable: false, recruitRate: 0, hiddenLoyalty: 100, unrecruitable: true, weapon: 'qixingshan', armor: 'tiekai', bio: '江东大都督，夷陵石亭名帅' },
     zhangti:  { id: 'zhangti',  name: '张悌', faction: 'wu',  str: 78, int: 86, spd: 78, baseSoldiers: 480, soldierGrowth: 92, color: '#b83b2a', accent: '#f5f0d8', recruitable: false, recruitRate: 0, hiddenLoyalty: 100, unrecruitable: true, weapon: 'yitianjian', armor: 'tiekai', bio: '东吴丞相，版桥死节以殉吴国' },
     sunhao:   { id: 'sunhao',   name: '孙皓', faction: 'wu',  str: 62, int: 58, spd: 70, baseSoldiers: 440, soldierGrowth: 84, color: '#9c2d28', accent: '#e6dec8', recruitable: false, recruitRate: 0, hiddenLoyalty: 100, unrecruitable: true, weapon: 'yitianjian', armor: 'tiekai', bio: '东吴末帝，太康元年降晋' },
   };
+
+  // 补齐已有列传和剧情引用的随军文官，沿用简雍的兵力成长与初装。
+  for (const [id,name,str,int,spd,color,bio] of [
+    ['fazheng','法正',52,94,73,'#34645B','善谋奇策，佐定汉中。'],
+    ['zhugejin','诸葛瑾',56,86,68,'#783942','以宽和持重调停吴蜀。'],
+    ['pangtong','庞统',48,96,74,'#715079','号凤雏，献策取蜀。'],
+    ['sunqian','孙乾',47,78,71,'#426453','奔走诸侯之间，长于应对。'],
+    ['mifang','糜芳',60,65,63,'#616F42','曾守江陵，掌军资供给。'],
+    ['feiyi','费祎',51,91,76,'#487E76','居中理政，出使东吴。'],
+    ['dengzhi','邓芝',68,85,72,'#665A78','奉命通吴，重修盟好。']
+  ]) {
+    TSG.EXTRA_BATTLE_TEMPLATES[id]={...TSG.GENERALS.jianyon,id,name,str,int,spd,color,bio,
+      faction:id==='zhugejin'?'wu':'shu',recruitable:false,recruitRate:0};
+  }
 
   TSG.createGeneral = function (id, level, overrideOpts) {
     var tpl = TSG.GENERALS[id] || (TSG.EXTRA_BATTLE_TEMPLATES && TSG.EXTRA_BATTLE_TEMPLATES[id]);
@@ -703,18 +723,18 @@
   };
 
   TSG.recalcGeneral = function (g, state) {
-    var tpl = TSG.GENERALS[g.id];
+    var tpl = TSG.GENERALS[g.id] || TSG.EXTRA_BATTLE_TEMPLATES?.[g.id];
     if (!tpl) return g;
     var oldMax = g.maxSoldiers || tpl.baseSoldiers;
     var eq = TSG.getGeneralEquipBonuses(g);
     var rk = TSG.getRankMeta(g);
-    var treeHp = 0; // R7 · 已清理废弃加成
+    var treeHp = (state && TSG.getTreeBonuses) ? (TSG.getTreeBonuses(state).hpPct || 0) : 0;
     var useTeamFormula = !!(state && typeof state.teamLv === 'number' &&
       (((state.party || []).indexOf(g) >= 0) || ((state.reserves || []).indexOf(g) >= 0)));
     var baseMax = useTeamFormula
       ? TSG.calcUnitMaxSoldiers(g, g.lv)
       : TSG.calcMaxSoldiers(tpl.baseSoldiers, tpl.soldierGrowth, g.lv);
-    g.maxSoldiers = Math.floor((baseMax + eq.hpBonus) * (1 + treeHp + (rk.hpPct || 0)));
+    g.maxSoldiers = (g.villageGuard||0) + Math.floor((baseMax + eq.hpBonus) * (1 + treeHp + (rk.hpPct || 0)));
     if (g.maxSoldiers > oldMax && g.soldiers > 0) {
       g.soldiers = Math.min(g.maxSoldiers, g.soldiers + (g.maxSoldiers - oldMax));
     }
@@ -735,7 +755,7 @@
     var rk = TSG.getRankMeta(g);
     var tmG = (g && g.temper && g.temper.guard) ? g.temper.guard : 0;
     var tmS = (g && g.temper && g.temper.swift) ? g.temper.swift : 0;
-    var strVal = g.str + rk.statBonus;
+    var strVal = g.str + rk.statBonus + eq.strBonus;
     var spdVal = g.spd + rk.statBonus + eq.spdBonus + tmS;
     return Math.floor((Math.floor(strVal * 0.45 + spdVal * 0.25) + eq.def + tmG) * (1 + eq.allPct));
   };
@@ -781,7 +801,7 @@
   TSG.getMaxSP = function (strategist, state, bonuses) {
     var eqSp = strategist ? (bonuses||TSG.getGeneralEquipBonuses(strategist)).spBonus : 0;
     var base = strategist ? Math.floor(TSG.getGeneralInt(strategist,bonuses) * 0.5 + strategist.lv * 4 + 12 + eqSp) : 15;
-    var treeBonus = 0; // R7 · 已清理废弃加成
+    var treeBonus = (state && TSG.getTreeBonuses) ? (TSG.getTreeBonuses(state).spMaxBonus || 0) : 0;
     return base + treeBonus;
   };
 
@@ -914,6 +934,7 @@
     zhugeliang: 'fan', pangtong: 'fan', zhouyu: 'fan', simayi: 'fan', simayan: 'fan',
     zhangjiao: 'fan', lusu: 'fan', guojia: 'fan', xunyu: 'fan', jiaxu: 'fan',
     simazhao: 'fan', chengong: 'fan', jianyon: 'fan', zhangbao: 'fan', zhonghui: 'fan', duyu: 'fan', lukang: 'fan',
+    fazheng: 'fan', zhugejin: 'fan', sunqian: 'fan', feiyi: 'fan', dengzhi: 'fan', mifang: 'sword', zhangti: ['sword', 'fan'], wangjun: 'blade',
     liubei: 'sword', caocao: 'sword', sunquan: 'sword', sunjian: 'sword', yuanshao: 'sword',
   };
 
@@ -986,22 +1007,14 @@
     return TSG.getNativeWeaponType(unit);
   };
 
-  // M2 · 差异化兵器打击音效
+  // M2 · 差异化兵器打击音效（优先按当前武装 weaponType 映射，覆盖全部高阶兵器）
   TSG.getWeaponSFX = function (gen) {
+    var wt = TSG.getUnitWeaponType ? TSG.getUnitWeaponType(gen) : '';
+    if (wt === 'bow') return 'bowShot';
+    if (wt === 'spear') return 'thrustSpear';
+    if (wt === 'fan') return 'hit_fan';
     var id = typeof gen === 'string' ? gen : (gen && gen.id) || '';
-    var tpl = (typeof gen === 'object' && gen) ? gen : (TSG.GENERALS && TSG.GENERALS[id]);
     var role = TSG.getGeneralRole ? TSG.getGeneralRole(gen) : null;
-    var tt = (tpl && tpl.troopType) || (TSG.getTroopType ? TSG.getTroopType(id) : 'inf');
-    var bowMap = { huangzhong: 1, taishici: 1, xiahouyuan: 1, zhangren: 1, zhanghe: 1 };
-    if (bowMap[id] || tt === 'arc' || (role && role.id === 'archer')) return 'bowShot';
-    var wId = (tpl && ((tpl.equip && tpl.equip.weapon) || tpl.weapon)) || '';
-    if (wId === 'tieqiang' || wId === 'zhangbashemao' || wId === 'fangtianji') return 'thrustSpear';
-    var spearMap = {
-      zhangfei: 1, zhaoyun: 1, machao: 1, lvbu: 1, sunce: 1,
-      chengpu: 1, wenchou: 1, zhangliang: 1, caimao: 1,
-      chengyuanzhi: 1, dengmao: 1, xiliang: 1, hubao: 1,
-    };
-    if (spearMap[id]) return 'thrustSpear';
     var smashMap = {
       xuchu: 1, huaxiong: 1, dongzhuo: 1, caoren: 1, huanggai: 1,
       yanliang: 1, dianwei: 1, zhoucang: 1,
@@ -1013,7 +1026,7 @@
   // P2-5 · 军师专属战术特质（打破纯看智力）
   TSG.STRATEGIST_TRAITS = {
     liubei:     { id: 'benevolent', name: '仁望', desc: '开战士气+10，战后劝降+8%' },
-    jianyon:    { id: 'diplomat',   name: '善辩', desc: '撤退必成，开战额外+3SP' },
+    jianyon:    { id: 'diplomat',   name: '善辩', desc: '可撤退时必成，开战额外+3SP' },
     zhugeliang: { id: 'wolong',     name: '奇策', desc: '计策消耗-20%，天气加成计策再+10%' },
     pangtong:   { id: 'lianhuan',   name: '连环', desc: '单体计策35%溅射相邻敌军' },
     jiangwei:   { id: 'qilin',      name: '洞察', desc: '对半血以下敌军计策+15%并减防1回合' },

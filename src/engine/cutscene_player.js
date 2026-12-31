@@ -155,12 +155,12 @@
         ss.setFlag('act_4_start', true);
       }
 
-      // EV_10 完成后，同步互斥结局判定标志 if_score_met / if_score_below_threshold
+      // EV_10 完成后，同步互斥结局判定标志；若尚未到 A4_E04(if_gate_check)，仅动态评估不锁死 if_score_met=false
       if (ss.hasFlag('ev_10_done')) {
         var met = false;
         if (ss.flags.if_score_met === true || ss.hasFlag('if_route_unlocked')) {
           met = true;
-        } else if (ss.flags.if_score_met === false) {
+        } else if (ss.hasFlag('if_gate_check') && ss.flags.if_score_met === false) {
           met = false;
         } else if (TSG.StoryFlow && typeof TSG.StoryFlow.evaluateAct4IfGate === 'function') {
           try {
@@ -170,7 +170,9 @@
             met = false;
           }
         }
-        ss.setFlag('if_score_met', met);
+        if (met || ss.hasFlag('if_gate_check')) {
+          ss.setFlag('if_score_met', met);
+        }
         ss.setFlag('if_score_below_threshold', !met);
       }
 
@@ -238,6 +240,8 @@
         gameState.recruitedBrothers.oathDone = true;
         ss.setFlag('a1_e01_prologue_done', true);
         ss.setFlag('a1_e02_guan_zhang_recruited', true);
+        ss.markEventCompleted?.('A1_E02_REC_GUAN_ZHANG');
+        ss.setFlag('played_event_A1_E02_REC_GUAN_ZHANG', true);
       }
       if (scene.id === 'EV_12') {
         ss.setFlag('if_route_unlocked', true);
@@ -280,13 +284,34 @@
         if(TSG.Front.canSpeak(gameState,b.speaker))return b;
         return {...b,speaker:'旁白',role:'narrator',text:'帐中传令，诸军各守本阵。'};
       })} : scene;
-      this.stage?.story(gameState,sceneId==='EV_02'?'oath':sceneId);
-      this.beatIdx = 0;
+      if (TSG.Director && typeof TSG.Director.beginDialogue === 'function') {
+        TSG.Director.beginDialogue('cutscene:' + sceneId);
+      }
+      // 标注仅作用于本次演出的副本，人物查找和剧情判定仍用原名。
+      const courtesy={刘备:'玄德',关羽:'云长',张飞:'翼德',赵云:'子龙',诸葛亮:'孔明',简雍:'宪和',张辽:'文远',吕布:'奉先',曹操:'孟德',孙权:'仲谋',周瑜:'公瑾',袁绍:'本初',曹仁:'子孝',黄忠:'汉升',马超:'孟起',姜维:'伯约',魏延:'文长',庞统:'士元',徐庶:'元直',司马懿:'仲达',刘禅:'公嗣',鲁肃:'子敬',陆逊:'伯言',孙策:'伯符',孙坚:'文台',董卓:'仲颖',荀彧:'文若',郭嘉:'奉孝',张郃:'儁乂',法正:'孝直',邓艾:'士载',钟会:'士季'};
+      for(const g of Object.values(TSG.ROSTER_EXT||{})){
+        const zi=/^字([一-龥]{1,3})/.exec(g.courtesy||'');
+        if(zi) courtesy[g.name]=zi[1];
+      }
+      const seen=new Set();
+      this.currentScene={...this.currentScene,beats:this.currentScene.beats.map(b=>{
+        const copy={...b};
+        const introduce=name=>{
+          if(!courtesy[name]||seen.has(name))return name;
+          seen.add(name);
+          copy.focusName ||= name;
+          return name+'（'+courtesy[name]+'）';
+        };
+        copy.caption=introduce(b.speaker);
+        copy.text=(b.text||'').replace(new RegExp(Object.keys(courtesy).join('|'),'g'),(name,i,t)=>t[i+name.length]==='（'?name:introduce(name));
+        return copy;
+      })};
+      this.beatIdx = 0; this.letters=0;
       this.stateRef = gameState;
       this.onComplete = opts.onComplete || null;
       this.onBattleHandoff = opts.onBattleHandoff || null;
       this.forceMode = !!opts.force;
-      this.elapsed = 0;
+      this.elapsed = this.beatTime = 0;
       this.applyCamera(scene.beats[0].camera, true);
       if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('confirm');
       return true;
@@ -311,7 +336,10 @@
         if (!isForced) this.commitLockFlags(scene, st);
         this.active = false;
         this.currentScene = null;
-        this.beatIdx = 0;
+        this.beatIdx = 0; this.letters=0;
+        if (TSG.Director && typeof TSG.Director.endDialogue === 'function') {
+          TSG.Director.endDialogue('cutscene:'+scene.id);
+        }
         this.onComplete = null;
         this.onBattleHandoff = null;
         this.forceMode = false;
@@ -358,7 +386,7 @@
       }
 
       if (this.beatIdx < beats.length - 1) {
-        this.beatIdx++;
+        this.beatIdx++; this.letters=this.beatTime=0;
         this.applyCamera(beats[this.beatIdx].camera, false);
         if (TSG.Audio && TSG.Audio.playSFX) TSG.Audio.playSFX('cursor');
         return true;
@@ -372,10 +400,11 @@
       if (!doneForced) this.commitLockFlags(doneScene, doneSt);
       this.active = false;
       this.currentScene = null;
-      this.beatIdx = 0;
+      this.beatIdx = 0; this.letters=0;
       this.onComplete = null;
       this.onBattleHandoff = null;
       this.forceMode = false;
+      TSG.Director?.endDialogue?.('cutscene:'+doneScene.id);
       if (typeof doneCb === 'function') doneCb(doneScene);
       return false;
     },
@@ -442,6 +471,11 @@
       if (!this.isActive()) return;
       var sDt = Math.min(0.1, dt || 0.016);
       this.elapsed += sDt;
+      this.beatTime=(this.beatTime||0)+sDt;
+      var curBeatTxt = (this.getCurrentBeat() && this.getCurrentBeat().text) || '';
+      this.letters = (typeof TSG.readLetters === 'function')
+        ? TSG.readLetters(this.letters || 0, sDt, curBeatTxt)
+        : Math.min(curBeatTxt.length, (this.letters || 0) + sDt * 13);
       var k = Math.min(1, sDt * 8);
       this.camOffsetX += (this.targetOffsetX - this.camOffsetX) * k;
       this.camScale += (this.targetScale - this.camScale) * k;
@@ -452,10 +486,25 @@
       }
     },
 
+    skipScene: function () {
+      if (!this.isActive() || !this.currentScene) return false;
+      var beats = this.currentScene.beats || [];
+      this.beatIdx = Math.max(0, beats.length - 1);
+      this.letters = (beats[this.beatIdx] && beats[this.beatIdx].text) ? beats[this.beatIdx].text.length : 0;
+      this.advance();
+      return true;
+    },
+
+    readNext: function(){
+      const size=this.getCurrentBeat()?.text?.length||0;
+      if(this.letters<size)this.letters=size;
+      else this.advance();
+    },
+
     handleKey: function (action) {
       if (!this.isActive()) return false;
       if (action === 'confirm' || action === 'cancel') {
-        this.advance();
+        if(action==='cancel')this.skipScene();else this.readNext();
         return true;
       }
       return true;
@@ -463,46 +512,58 @@
 
     handleClick: function () {
       if (!this.isActive()) return false;
-      this.advance();
+      this.readNext();
       return true;
     },
 
     render: function (ctx, W, H, ren) {
       if (!this.isActive() || !ren) return;
       var beat = this.getCurrentBeat();
+      if (beat && typeof this.letters === 'number' && this.letters < (beat.text || '').length) {
+        const era=beat.text.match(/^[^，。！？]{2,8}年/)?.[0]||'';
+        beat = Object.assign({}, beat, { text: beat.text.slice(0, Math.max(era.length,Math.floor(this.letters))) });
+      }
       if (!beat) return;
       var preset = CAMERA_PRESETS[this.camera] || CAMERA_PRESETS.wide_city;
-      var t = this.elapsed;
+      var t = TSG.Game?.state?.journey?.still?0:this.elapsed;
 
       ctx.save();
-      if (this.shakeTimer > 0 && this.shakeMag > 0) {
-        ctx.translate((Math.random() - 0.5) * this.shakeMag * 2, (Math.random() - 0.5) * this.shakeMag * 2);
+      if (!TSG.Game?.state?.journey?.still && this.shakeTimer > 0 && this.shakeMag > 0) {
+        var reducedCsShake = !!(TSG.Game && TSG.Game.settings && TSG.Game.settings.reducedShake);
+        if (TSG.BattleVFX && typeof TSG.BattleVFX.getShakeOffset === 'function') {
+          var csShk = TSG.BattleVFX.getShakeOffset(this.shakeTimer * 1000, this.shakeMag >= 5, reducedCsShake);
+          ctx.translate(Math.round(csShk.x), Math.round(csShk.y));
+        } else if (!reducedCsShake) {
+          ctx.translate(Math.round((Math.random() - 0.5) * this.shakeMag * 2), Math.round((Math.random() - 0.5) * this.shakeMag * 2));
+        }
       }
 
-      // 镜头缩放与平移背景遮罩
+      // 与战役舞台共用插画目录和资源缓存。
       ctx.save();
-      ctx.translate(W / 2 + this.camOffsetX, H / 2);
-      ctx.scale(this.camScale, this.camScale);
-      ctx.translate(-W / 2, -H / 2);
-      ctx.fillStyle = preset.tint || 'rgba(18, 16, 14, 0.78)';
-      ctx.fillRect(-60, -40, W + 120, H + 80);
+      var cgMeta = TSG.CutsceneIllust?.getForEvent(this.currentScene.id, this.beatIdx);
+      var cgDrawn = cgMeta && TSG.Staging?.draw(ctx,ren,W,H,cgMeta.id,t,.24,true,this);
+      if (!cgDrawn) {
+        ctx.fillStyle = preset.tint || 'rgba(18, 16, 14, 0.78)';
+        ctx.fillRect(-60, -40, W + 120, H + 80);
+      }
 
       // 场景氛围粒子（纯程序化低饱和克制演出，无任何文字角标）
-      if (preset.theme === 'orchard' || preset.theme === 'cup') {
+      const theme=cgDrawn?null:preset.theme;
+      if (theme === 'orchard' || theme === 'cup') {
         for (var i = 0; i < 20; i++) {
           var px = ((i * 97 + Math.floor(t * 34)) % (W + 40)) - 20;
           var py = ((i * 67 + Math.floor(t * 42)) % (H - 160));
           ctx.fillStyle = i % 2 === 0 ? 'rgba(244, 168, 180, 0.62)' : 'rgba(232, 194, 200, 0.38)';
           ctx.fillRect(px, py, 5, 3);
         }
-      } else if (preset.theme === 'ruins' || preset.theme === 'pass' || preset.theme === 'camp') {
+      } else if (theme === 'ruins' || theme === 'pass' || theme === 'camp') {
         for (var ei = 0; ei < 18; ei++) {
           var ex = ((ei * 83 + Math.floor(t * 18)) % (W + 20)) - 10;
           var ey = H - 180 - ((ei * 59 + Math.floor(t * 32)) % Math.max(120, H - 220));
           ctx.fillStyle = preset.theme === 'ruins' ? 'rgba(180, 172, 160, 0.35)' : 'rgba(232, 164, 78, 0.42)';
           ctx.fillRect(ex, ey, 3, 3);
         }
-      } else if (preset.theme === 'bridge') {
+      } else if (theme === 'bridge') {
         ctx.fillStyle = 'rgba(140, 109, 50, 0.25)';
         ctx.fillRect(0, H / 2 + 12, W, 16);
       }
@@ -528,7 +589,16 @@
         }
       }
 
-      if(this.currentScene.id==='EV_02'){
+      if(cgDrawn && this.currentScene.id==='EV_02'){
+        for(let i=0;i<34;i++){
+          const x=Math.round((i*173+t*28+18*Math.sin(t+i))%W);
+          const y=Math.round((i*97+t*(19+i%9))%H);
+          ctx.fillStyle=i%2?'#ffaab7':'#ffdfde';
+          ctx.fillRect(x,y,4,3);
+          ctx.fillRect(x+3,y-2,3,3);
+        }
+      }
+      if(!cgDrawn && this.currentScene.id==='EV_02'){
         ctx.save();
         var sky=ctx.createLinearGradient(0,0,0,464);
         sky.addColorStop(0,'#71394a');sky.addColorStop(.58,'#f6bd8b');sky.addColorStop(1,'#614435');
@@ -577,18 +647,64 @@
         }
         for(var i=0;i<48;i++)block((i*97+t*36)%W,(i*61+t*42)%410,6,3,i%2?'#fcd1ba':'#e58190');
         ctx.restore();
-      }else if(this.currentScene.id==='EV_04'&&this.beatIdx===0){
+      }else if(this.currentScene.id==='EV_05'&&(this.beatIdx===2||this.beatIdx===3)){
+        const hero=this.beatIdx===2?'俞涉':'潘凤';
+        const still=TSG.Game?.state?.journey?.still;
+        const tick=still ? .8:Math.min(1,(this.beatTime||0)/1.55);
+        const rush=Math.min(1,tick*2),fall=Math.max(0,tick*2-1);
+        ren.drawClash?.(ctx,hero,'华雄',this.beatTime,still);
+        ctx.save();
+        ctx.globalAlpha=1-.8*fall;
+        ren.drawBattleUnit?.(ctx,Math.round(248+174*rush-92*fall),290+Math.floor(fall*33),
+          {...TSG.GENERALS.jingbing,name:hero},'ally',{advancing:tick<.5,hurt:tick>.5,hitFlash:tick>.5&&tick<.62});
+        ctx.restore();
+        ren.drawBattleUnit?.(ctx,Math.round(W-248-174*rush),290,TSG.GENERALS.huaxiong,'enemy',{attacking:tick>.35&&tick<.7});
+        if(tick>.45&&tick<.7){
+          ctx.fillStyle='#ffeba7';
+          for(let p=0;p<14;p++)ctx.fillRect(W/2-42+p*6,328-p*6,10,4);
+        }
+      }else if(this.currentScene.id==='EV_04'&&this.beatIdx<=3){
+        const [stage,year,place]=[['广宗之后','中平元年','冀州'],['京师之乱','中平六年','洛阳'],['董卓擅权','中平六年','北邙'],['关东举兵','初平元年','酸枣大营']][this.beatIdx];
         ren.drawBox(ctx,W/2-244,118,488,176);
         ren.drawGoldFrame(ctx,W/2-244,118,488,176);
-        ren.drawText(ctx,'第二章　关东举兵',W/2,154,'#ffda85',40,'center',true);
+        ren.drawText(ctx,stage,W/2,154,'#ffda85',40,'center',true);
         ctx.fillStyle='#9c3223';ctx.fillRect(W/2-112,220,98,34);
         ctx.strokeStyle='#e3b86c';ctx.strokeRect(W/2-109.5,222.5,93,29);
-        ren.drawText(ctx,'初平元年',W/2-63,227,'#fff1d2',20,'center',true);
-        ren.drawText(ctx,'酸枣大营',W/2+63,227,'#e6dec8',20,'center');
+        ren.drawText(ctx,year,W/2-63,227,'#fff1d2',20,'center',true);
+        ren.drawText(ctx,place,W/2+63,227,'#e6dec8',20,'center');
       }
 
       if(this.camera==='battle_intro' && spGen && beat.role==='enemy'){
         ren.drawClash?.(ctx,'先锋',spGen.name,t,TSG.Game?.state?.journey?.still);
+      }
+
+      // 舞台半身立绘调度（实装 preset.portraitSide：left / right / center）
+      if (!isNarrator && spGen && this.currentScene.id !== 'EV_02' && preset.portraitSide && preset.portraitSide !== 'none') {
+        var stSize = 152;
+        var stX = preset.portraitSide === 'left' ? 76
+          : (preset.portraitSide === 'right' ? (W - 76 - stSize) : Math.round((W - stSize) / 2));
+        var stY = Math.round(H - 162 - stSize - 12);
+        const previous=this.currentScene.beats[this.beatIdx-1];
+        const listener=previous?.speaker&&TSG.Assets?.resolveSpeaker?.(previous.speaker);
+        if(listener&&listener.id!==spGen.id&&preset.portraitSide!=='center'){
+          TSG.Staging.portrait(ctx,ren,listener,W-stX-stSize,stY,stSize,'',1,false);
+        }
+        TSG.Staging.portrait(ctx,ren,spGen,stX,stY,stSize,this.getCurrentBeat().text,this.beatTime);
+      }
+
+      // 右上角轻量「跳过本段」胶囊按钮
+      var skW = 112, skH = 42, skX = W - skW - 20, skY = 16;
+      ctx.fillStyle = 'rgba(20, 16, 12, 0.76)';
+      ctx.fillRect(skX, skY, skW, skH);
+      ctx.strokeStyle = '#8C6D32';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(skX + 0.5, skY + 0.5, skW - 1, skH - 1);
+      ren.drawText(ctx, '跳过本段 ⏭', skX + skW / 2, skY + 12, '#E6DEC8', 15, 'center', false);
+      if (TSG.UIHitbox) {
+        var selfCp = this;
+        TSG.UIHitbox.register('cutscene_skip_btn', skX, skY, skW, skH, function () {
+          selfCp.skipScene();
+        });
       }
 
       // 底部对白框（直接渲染 speaker + text，零角标）
@@ -596,31 +712,30 @@
       var boxY = H - 162;
       var boxW = W - 48;
       var boxH = 140;
-      const showPortrait=!isNarrator&&spGen&&this.currentScene.id!=='EV_02';
-      ren.dialogueFrame(ctx,boxX,boxY,boxW,boxH,isNarrator?'':beat.speaker,showPortrait?96:0);
+      const subject=isNarrator&&beat.focusName?TSG.Assets?.resolveSpeaker?.(beat.focusName):null;
+      const showPortrait=subject||(!isNarrator&&spGen&&(!preset.portraitSide||preset.portraitSide==='none'||this.currentScene.id==='EV_02'&&cgDrawn));
+      ren.dialogueFrame(ctx,boxX,boxY,boxW,boxH,isNarrator?'':beat.caption||beat.speaker,showPortrait?96:0);
 
       var tx = boxX + 26;
       var maxW = boxW - 52;
       if (isNarrator) {
+        if(subject){
+          TSG.Staging.portrait(ctx,ren,subject,boxX+18,boxY+20,96,this.getCurrentBeat().text,this.beatTime);
+          tx+=106;maxW-=106;
+        }
         if (ren.drawWrappedText) {
-          ren.drawWrappedText(ctx, beat.text || '', tx, boxY + 34, maxW, 28, '#e6dec8', 18, false);
+          ren.drawWrappedText(ctx, beat.text || '', tx, boxY + 25, maxW-14, 26, '#e6dec8', 18, false);
         } else {
           ren.drawText(ctx, beat.text || '', tx, boxY + 42, '#e6dec8', 18, 'left', false);
         }
       } else {
         if (showPortrait) {
-          var smDrawn = false;
-          if (TSG.Assets && TSG.Assets.drawHDPortrait) {
-            smDrawn = TSG.Assets.drawHDPortrait(ctx, spGen.id, boxX + 18, boxY + 20, 96, 96, { radius: 4 });
-          }
-          if (!smDrawn && ren.drawPortrait) {
-            ren.drawPortrait(ctx, boxX + 18, boxY + 20, 96, spGen, { breathAmp: 0 });
-          }
+          TSG.Staging.portrait(ctx,ren,spGen,boxX+18,boxY+20,96,this.getCurrentBeat().text,this.beatTime);
           tx = boxX + 132;
           maxW = boxW - 158;
         }
         if (ren.drawWrappedText) {
-          ren.drawWrappedText(ctx,beat.text||'',tx,boxY+30,maxW,25,'#e6dec8',17,false);
+          ren.drawWrappedText(ctx,beat.text||'',tx,boxY+27,maxW-15,25,'#e6dec8',17,false);
         } else {
           ren.drawText(ctx, beat.text || '', tx, boxY + 56, '#e6dec8', 17, 'left', false);
         }

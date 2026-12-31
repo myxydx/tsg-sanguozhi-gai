@@ -117,7 +117,7 @@
     tangbin:       ['chengdu',      '守将',     9, 9, '顺江东下严禁掠夺，沿途州县才肯主动开城献图。'],
     gaoshun:       ['xuzhou',       '守将',     2, 2, '陷阵营不饮酒不受贿，操练越严，上阵折损越少。'],
     zhangxiu:      ['wancheng_v',   '郡守',     1, 2, '宛城连年过兵，商旅稀少，只盼早日归稳不再换旗。'],
-    jiling:        ['chenliu_v',    '守将',     1, 2, '淮南运粮路远，辕门射戟罢兵，弟兄们倒省了伤亡。'],
+    jiling:        ['chenliu_v',    '守将',     1, 2, '纪某奉袁公之命押粮。汜水道窄，须分作三队，马车才过得去。'],
     quyi:          ['yecheng_v',    '边将',     1, 1, '凉州老兵擅长结盾阵，界桥一仗赢了也折了百余人。'],
     zhangyan:      ['guangzong',    '部帅',     1, 2, '常山乡民躲进黑山避税，种些杂粮只求活过荒年。'],
     gaolan:        ['guandu',       '守卒',     2, 2, '官渡前线粮草紧张，主公疑心渐重，弟兄们都寒心。'],
@@ -195,7 +195,7 @@
     kongrong:      ['xuzhou',       '郡守',     1, 2, '北海屡遭围困，开仓赈饥之外，学堂弦歌不能断。'],
     mateng:        ['changan',      '部帅',     1, 4, '关西汉羌杂居，守信不欺才能一起抵御旱灾流离。'],
     hansui:        ['qishan',       '部帅',     1, 4, '陇西三十载风霜，山间部落要的只是活路与盐巴。'],
-    yuanshu:       ['chenliu_v',    '郡守',     1, 2, '江淮连年遭蝗灾，府库虚空，连蜂蜜都找不到了。'],
+    yuanshu:       ['chenliu_v',    '郡守',     1, 2, '盟主催得紧，可诸营各报各的兵数。这一石粮，该拨给谁？'],
     liuyu:         ['yuyang',       '郡守',     0, 1, '幽州胡汉同居，修边市息兵戈，比筑高墙管用多了。'],
     gongsundu:     ['yuyang',       '郡守',     1, 2, '辽东海路渐通，收留了不少躲避中原战祸的流民。'],
     gongsunyuan:   ['yuyang',       '部帅',     6, 7, '襄平雨涝涨水，城里粮道断了，苦了受围的老小。'],
@@ -299,6 +299,22 @@
       var full = this.getTownRoster(townId);
       if (!full.length) return [];
       var chIdx = (state && typeof state.chapterIdx === 'number') ? state.chapterIdx : 0;
+      // 严禁未来章节人物穿越提前出场剧透；同时排除已在队内武将避免分身
+      var inPartySet = {};
+      if (state) {
+        (state.party || []).concat(state.reserves || []).forEach(function (g) {
+          if (g && g.id) inPartySet[g.id] = true;
+        });
+      }
+      full = full.filter(function (item) {
+        if (!item) return false;
+        if (typeof item.minChapter === 'number' && chIdx < item.minChapter) return false;
+        if (inPartySet[item.id]) return false;
+        if (TSG.isSpeakerDeceased && TSG.isSpeakerDeceased(item.name, state)) return false;
+        if (TSG.CampaignRoute && TSG.CampaignRoute.retired && TSG.CampaignRoute.retired(state, item.id)) return false;
+        return true;
+      });
+      if (!full.length) return [];
       var owner = (state && state.townOwners && state.townOwners[townId]) || null;
       var seenMap = (state && state.rosterSeen) || {};
       var visitCount = (state && state.townVisitCounts && state.townVisitCounts[townId]) || 0;

@@ -40,7 +40,10 @@
     b.targetIdx=0;
     b.roundQueue=b.roundQueue.filter(a=>a.side==='ally');
     if(wave===1){
-      for(const a of b.aliveAllies())b.applyAllyDamage(a,Math.ceil(a.maxSoldiers*.07),{noIntercept:true});
+      for(const a of b.aliveAllies()){
+        const dmg = Math.min(Math.max(0, a.soldiers - 1), Math.ceil(a.maxSoldiers * .07));
+        if (dmg > 0) b.applyAllyDamage(a, dmg, { noIntercept: true });
+      }
       b.triggerShake(5,.22);
     }
     T.EventStage?.campaign(b.state,n,n.waveCues?.[wave-1]);
@@ -120,7 +123,7 @@
       if(n.terrain==='water')g.troopType='nav';
       if(id==="pangde"||rule==="persuade"||n.key==="hanshui"&&i===1)g.troopType="cav";
       if(rule==="persuade")g.spd+=26;
-      const strength=id==='menghuo'?1.18:{shouchun:2.35,bowang:1.32,jiangzhou:1.35,xiangfan_water:1.42,hanshui:1.22,lucheng:.76,mianzhu:.90,baima:1.25,yanjin:1.55,fankou:1.35,lingling:1.15}[n.key]||(rule==='guard'?1.25:1);
+      const strength=id==='menghuo' ? .96 : {yiling:.86,nanzhong:.86,shouchun:2.35,bowang:1.32,jiangzhou:1.35,xiangfan_water:1.42,hanshui:1.22,lucheng:.76,mianzhu:.90,baima:1.25,yanjin:1.55,fankou:1.35,lingling:1.15}[n.key]||(rule==='guard'?1.25:1);
       g.soldiers=g.maxSoldiers=Math.round(g.maxSoldiers*strength);
       return g;
     });
@@ -181,15 +184,17 @@
     let openDialogue=n.openingCue?.lines?dialogue(s,n.openingCue,n):undefined;
     if(openDialogue)cue='';
     // TASK-27.4 闭环：允许子战触发 22 组名将宿敌羁绊对白（严格 <=2 句、双向存活门控）
+    let hasRival=false;
     if(T.findBattleRivalDialogue&&s){
       const rival=T.findBattleRivalDialogue(s.party,enemies(n),s);
       if(rival&&Array.isArray(rival.beats)&&rival.beats.length){
+        hasRival=true;
         s.triggeredRivalDialogues=s.triggeredRivalDialogues||{};
         s.triggeredRivalDialogues[rival.seenKey]=true;
         openDialogue=(openDialogue||[]).concat(rival.beats.slice(0,2));
       }
     }
-    return {subBoss:n,openDialogue,skipRivalDialogue:true,isSiege:true,bgType:n.terrain,introText:n.name+(cue?' · '+cue:'')};
+    return {subBoss:n,openDialogue,skipRivalDialogue:hasRival,isSiege:true,bgType:n.terrain,introText:n.name+(cue?' · '+cue:'')};
   }
   function withdraw(b){
     if(!b.subBoss?.holdTurns||b.withdrawing)return;
@@ -234,6 +239,16 @@
     return T.MAIN_ROUTE.find(n=>(!target||n.target===target)&&!complete(s,n));
   }
   function hint(s){
+    const rb=s.recruitedBrothers;
+    if(!s.chapterIdx&&rb&&!rb.oathDone&&s.townOwners?.qingfeng!=='shu'){
+      if(!rb.zhangfei)return (s.playerX===T.TOWNS.taoyuan.x&&s.playerY>T.TOWNS.taoyuan.y?'向上进':'前往')+'桃园村找张飞';
+      if(!rb.guanyu)return '前往涿郡找关羽';
+    }
+    const menu=T.Game?.state===s&&T.Game.optionalFront?.();
+    if(menu?.length){
+      const city=menu.find(id=>id!=='finale');
+      return 'X → '+(menu.includes('finale')?'可进终章 ':'')+(city?'可选·挑战'+T.TOWNS[city].name:'');
+    }
     const n=next(s);
     if(!n)return flags(s).ending_reached?'天下事毕，巡访故地':'行军菜单 · 收束战局';
     if(n.key==='changan'&&!flags(s).ending_reached)return '行军菜单·终章或挑战长安';
@@ -260,7 +275,7 @@
     const s=game.state;
     if(!allowed(s,n))return false;
     const f=flags(s);
-    if(['wuxia_zigui','xiaoting_outpost','yiling','jieting'].includes(n.key)&&!(f.dead_guan_yu&&f.dead_zhang_fei)){
+    if(!s.debugUnlockAll && ['wuxia_zigui','xiaoting_outpost','yiling','jieting'].includes(n.key)&&!(f.dead_guan_yu&&f.dead_zhang_fei)){
       game.runStoryCheckpoint('A2_E09','hanzhong',false,()=>{
         if(flags(s).dead_guan_yu&&flags(s).dead_zhang_fei)launch(game,n);
         else T.WorldScene.say('先回汉中，听取军报。');
@@ -295,6 +310,7 @@
     if(n.key==='maicheng_breakout')f.dead_guan_yu=true;
     if(n.key==='nanzhong')f.nanzhong_submitted=true;
     if(n.key==='mianzhu')f.dead_zhuge_zhan=f.dead_zhuge_shang=true;
+    reconcile(s);
     T.EventStage?.campaign(s,n,n.postBattleBeats);
     // 接入 36 场子战专属史官短评（SUB_BOSS_COMMENTS），自动落入《史册》
     const sbRaw = T.SUB_BOSS_COMMENTS && (T.SUB_BOSS_COMMENTS[n.id] || T.SUB_BOSS_COMMENTS[n.key]);
@@ -304,7 +320,9 @@
       if (!s.chronicle.entries.some(e => e && e.id === entryId)) {
         s.chronicle.entries.push({
           id: entryId,
-          townId: n.townId || null,
+          townId: n.target || n.townId || null,
+          townName: n.name || n.title || '前线捷报',
+          year: (T.OfficerAge && typeof T.OfficerAge.getYear === 'function' ? (T.OfficerAge.getYear(s) + '年') : ((T.CHAPTERS && T.CHAPTERS[s.chapterIdx || 0] && T.CHAPTERS[s.chapterIdx || 0].year) || '汉末')),
           title: (n.name || n.title || '前线捷报') + ' · 史评',
           honestText: sbComment,
           spinText: sbComment,
@@ -345,25 +363,63 @@
     liubei:'a2_e10_baidi_entrust_done',zhaoyun:'dead_zhao_yun',zhugeliang:'dead_zhuge_liang',
     zhouyu:'a2_e03_zhouyu_deceased',zhugezhan:'dead_zhuge_zhan',zhugeshang:'dead_zhuge_shang'
   };
+  function deathRecord(s,id){
+    if (T.GENERALS?.[id]?.localTroop) return null;
+    const life=T.OFFICER_LIFE_TABLE?.[id];
+    const f=flags(s);
+    if (id === 'zhugeliang' && f.zhuge_survived && !s.campaignRoute) return null;
+    const name=T.GENERALS?.[id]?.name || T.EXTRA_BATTLE_TEMPLATES?.[id]?.name;
+    const plot=f[departure[id]] || f['dead_'+id] || T.DECEASED_SPEAKER_FLAGS?.[name]?.some(k=>f[k]) ||
+      f[({liaohua:'dead_liao_hua',zhangyi:'dead_zhang_yi',machao:'dead_ma_chao',wangping:'dead_wang_ping'})[id]];
+    const now=T.OfficerAge?.getYear(s) || 184;
+    const alternate=s.campaignRoute==='fantasy';
+    const birth=life?.birth ?? (alternate ? T.OfficerAge?.getBirthYear(id) : null);
+    const due=alternate && birth ? birth+70 : life?.death;
+    const month=alternate ? life?.birthMonth : life?.deathMonth;
+    const currentMonth=s.campaignYear===now ? s.campaignMonth : null;
+    const reached=due && (now>due || (now===due && (currentMonth || 12)>=(month||1)));
+    if (!plot && !reached) return null;
+    const storyFirst = plot && (!reached || (life?.death && life.death<=due));
+    const year = storyFirst ? (life?.death || now) : due;
+    return {id,year,month:storyFirst?life?.deathMonth:month,age:birth && year>birth?year-birth:null,
+      estimated:!life && !!birth,reason:storyFirst?'辞世':(alternate?'寿满七十':'卒')};
+  }
   function retired(s,id){
-    return s?.campaignRoute==='history'&&!!(s.retired?.[id]||flags(s)[departure[id]]||
-      T.isSpeakerDeceased?.(T.GENERALS[id]?.name,s));
+    return !!(s && (s.retired?.[id] || s.retiredGenerals?.[id] || s.memorials?.[id] || deathRecord(s,id)));
   }
   function reconcile(s){
-    if(s.campaignRoute!=='history'||!s.party?.length)return;
+    if(!s?.party?.length)return [];
     const all=s.party.concat(s.reserves||[]);
     const out=all.filter(g=>retired(s,g.id));
-    if(!out.length)return;
+    if(!out.length)return [];
+    const added=[];
+    for(const g of out){
+      if(s.memorials?.[g.id] || s.retiredGenerals?.[g.id])continue;
+      const rec=deathRecord(s,g.id);
+      if(!rec)continue;
+      const bio=T.RosterLives?.[g.id];
+      Object.assign(rec,{name:g.name,lv:g.lv,battles:s.officerMerits?.[g.id]?.battles || 0,review:bio?.historianNote || bio?.histQuote || T.RosterCatalog?.getById?.(g.id)?.bioShort || T.GENERALS?.[g.id]?.bio || T.EXTRA_BATTLE_TEMPLATES?.[g.id]?.bio || '史料未载专评，谨录其随军之功。'});
+      (s.memorials??={})[g.id]=rec;
+      added.push(rec);
+    }
+    for(const rec of added.sort((a,b)=>a.year-b.year||(a.month||0)-(b.month||0))){
+      (s.pendingMemorials??=[]).push(rec.id);
+      s.chronicle?.entries?.push({id:'memorial_'+rec.id,townId:'memorial_'+rec.id,townName:'追思',year:rec.year+'年',verdict:'honest',title:rec.name+'卒',text:rec.review});
+    }
     const vacancies=s.party.filter(g=>out.includes(g)).length;
     s.retired??={};
+    s.retiredGenerals??={};
     s.gearBag??=[];
     for(const g of out){
-      if(!s.retired[g.id]){
+      if(!s.retired[g.id] && !s.retiredGenerals?.[g.id]){
         for(const [slot,id] of Object.entries(g.equip||{})){
           if(id)s.gearBag.push({id,plus:g.equipPlus?.[slot]||0});
         }
       }
       s.retired[g.id]=true;
+      if (s.memorials?.[g.id]?.reason === '寿满七十' || s.campaignRoute === 'fantasy') {
+        s.retiredGenerals[g.id] = { id: g.id, name: g.name, year: s.memorials?.[g.id]?.year || (T.OfficerAge?.getYear(s) || 234) };
+      }
     }
     const count=s.party.length;
     s.party=s.party.filter(g=>!out.includes(g));
@@ -375,13 +431,17 @@
           s.reserves.find(g=>g.soldiers>0)||s.reserves[0];
         s.party.push(s.reserves.splice(s.reserves.indexOf(candidate),1)[0]);
       }
-      if(!s.party.length)s.party.push(T.createGeneral('jiangwei',s.teamLv||out[0].lv));
+      if(!s.party.length){
+        const next=['jiangwei','wangping','shubu'].find(id=>!retired(s,id) && (!T.OFFICER_LIFE_TABLE?.[id] || T.OFFICER_LIFE_TABLE[id].birth+16<=T.OfficerAge.getYear(s)));
+        s.party.push(T.createGeneral(next||'shubu',s.teamLv||out[0].lv));
+      }
       if(!s.party.some(g=>g.soldiers>0))s.party[0].soldiers=1;
       const strategist=s.party.find(g=>g.id===s.strategistId)||s.party.reduce((a,b)=>a.int>=b.int?a:b);
       s.strategistId=strategist.id;
       s.sp=Math.min(s.sp,T.getMaxSP(strategist,s));
       if(s.party.length<(T.FORMATION_MIN_PARTY||5))s.formation='san';
     }
+    return added;
   }
   T.CampaignRoute={reconcile,retired};
   T.Front={dialogue,begin,phase,counter,guandu,withdraw,eventAllowed,canSpeak,enemies,options,advance,next,hint,allowed,northGate,launch,intercept,finish};

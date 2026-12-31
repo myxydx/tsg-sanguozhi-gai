@@ -7,57 +7,6 @@
   // 低饱和古风色板：漆金 #C8A252 / 朱砂 #B83B2A / 青玉 #5A8F7B / 宣纸 #E6DEC8 / 墨黑
   // ══════════════════════════════════════════════════════════════
 
-  // 马身、鞍具、缰绳与四肢分别绘制。两侧共用脚底和步态相位。
-  function mount(ctx,x,y,dir,phase,running,coat,flash,horse){
-    ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir*2,2);
-    const colors=({chitu:['#bd281b','#ff8340'],dilu:['#b9b7a7','#fff2d6'],jueying:['#3e3940','#8c7783'],army_jueying:['#3e3940','#8c7783'],liema:['#806658','#b09472']})[horse]||(dir<0?['#75412d','#ca8554']:['#995036','#e5a465']);
-    const dark='#291c21',brown=flash?'#dc9970':colors[0],sun=flash?'#ffcf92':colors[1];
-    const box=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
-    const step=running?[0,1,0,-1][phase]:0;
-    for(let i=0;i<4;i++){
-      const k=(i<2?-9:6)+i%2*3,d=(i===1||i===2?1:-1)*step;
-      box(k,-8,2,5,dark);box(k+d,-5,2,3,dark);box(k+d*2,-3,2,3-Math.max(0,d),dark);
-      box(k+d*2,-1-Math.max(0,d),3,1,'#17141b');
-      if(i%2)box(k,-7,1,4,sun);
-    }
-    box(-14,-11,6,3,dark);box(-16,-10,4,4,dark);box(-17,-8-step,3,4,dark);
-    box(-11,-12,22,7,dark);box(-9,-13,17,9,dark);
-    box(-10,-11,19,5,brown);box(-8,-12,14,2,sun);box(-8,-6,15,1,'#633124');
-    box(-7,-12,11,6,dir<0?'#cd9a76':'#ffdb85');box(-6,-12,9,5,coat);box(-5,-13,9,2,dark);
-    box(-2,-12,3,6,dark);box(-2,-7,4,1,'#d9ba7b');
-    box(5,-15,6,7,dark);box(7,-19,6,6,dark);box(9,-20,2,2,dark);
-    box(10,-17,5,5,dark);box(13,-15,4,4,dark);
-    box(7,-14,3,6,brown);box(9,-18,3,8,brown);box(11,-16,3,3,sun);box(13,-14,3,2,brown);
-    box(11,-17,1,2,'#fbe3b8');box(12,-16,1,1,dark);box(15,-13,1,1,dark);
-    box(13,-14,1,3,'#e3b05e');box(10,-12,4,1,dark);box(6,-11,5,1,dark);box(4,-12,3,1,dark);
-    if(horse==='chitu'){
-      box(-16,-10,4,2,sun);box(-17,-8-step,2,3,brown);
-      for(let i=0;i<4;i++)box(6-i,-18+i*2,3,2,i%2?sun:'#f3431f');
-      box(10,-18,1,3,'#ffe5b5');
-    }
-    ctx.restore();
-  }
-  function warCrest(ctx,x,y,dir,moving) {
-    ctx.save();ctx.translate(x,y);ctx.scale(dir,1);
-    const dot=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
-    for(const n of [0,1]){
-      for(let i=0;i<=12;i++){
-        const px=-3+n*5-i*2,py=(moving?-20:-25)-Math.round(Math.sin(i/4)*7)+i*n;
-        dot(px,py,3,4,'#561521');dot(px,py,2,2,n?'#ed4930':'#ffa04a');
-      }
-    }
-    if(!moving){
-      dot(10,-28,2,27,'#e2ae53');dot(10,-32,2,7,'#fff3c5');
-      for(const k of [-1,1]){
-        dot(10+5*k,-25,2,8,'#ffe5a0');dot(10+3*k,-20,2,2,'#e89839');
-        dot(10+k,-19,2,2,'#fff1b4');
-      }
-    }else{
-      dot(6,2,27,2,'#ffbb53');dot(31,1,7,3,'#fff1ca');
-      for(const k of [-1,1])dot(26,2+4*k,7,2,'#ffd26e');
-    }
-    ctx.restore();
-  }
   var PAL = {
     ink: '#0E0D0C',
     gold: '#C8A252',
@@ -71,7 +20,7 @@
     shadow: 'rgba(14, 13, 12, 0.44)',
   };
 
-  var POSES = ['idle', 'advance', 'attack', 'cast', 'hurt', 'guard', 'ko'];
+  var POSES = ['idle', 'advance', 'attack', 'cast', 'hurt', 'guard', 'ko', 'victory'];
 
   // 声明式 5 系武器姿态偏移表（逻辑精灵格像素单位，enemy 自动镜像）
   var WEAPON_POSE_OFFSETS = {
@@ -136,11 +85,12 @@
     getOverworldGait: function (dir, stepFrame, moving, progress) {
       var safeDir = (dir === 'up' || dir === 'down' || dir === 'left' || dir === 'right') ? dir : 'down';
       if (!moving) {
+        var idlePhase = (typeof Date !== 'undefined' && Date.now) ? (Math.floor(Date.now() / 650) & 1) : 0;
         return {
           dir: safeDir,
-          phase: 0,
+          phase: idlePhase,
           frame: 0,
-          bobY: 0,
+          bobY: idlePhase,
           dust: false,
           dustDx: 0,
           dustDy: 0,
@@ -207,6 +157,7 @@
     resolveBattlePose: function (unit, side, opts) {
       opts = opts || {};
       if (!unit || unit.soldiers <= 0 || unit.knockedDown || opts.pose === 'ko') return 'ko';
+      if (side==='ally' && TSG.Battle?.msgQueue?.some(m=>m.nextPhase==='finishWin')) return 'victory';
       if (opts.pose && POSES.indexOf(opts.pose) >= 0) return opts.pose;
       if (opts.hurt || opts.hitFlash || opts.flash || unit.hitFlashTimer > 0 || unit.recoilTimer > 0) {
         return 'hurt';
@@ -226,7 +177,7 @@
       return { ox: base.ox, oy: base.oy + bob };
     },
 
-    // 战斗角色绘制（含 7 态微动、武器跟随、敌方镜像、80ms 柔和米白受击叠加、盾牌与倒伏灰暗态）
+    // 战斗角色绘制（含姿态微动、武器跟随、敌方镜像、80ms 柔和米白受击叠加、盾牌与倒伏灰暗态）
     drawBattleActor: function (ctx, x, y, unit, side, opts) {
       if (!ctx || !unit) return false;
       opts = opts || {};
@@ -238,9 +189,13 @@
       var spd = getSpeedFactor();
       var now = (typeof opts.timeMs === 'number') ? opts.timeMs : Date.now();
       if(TSG.Battle?.state?.journey?.still)now=0;
-      var breathStep = Math.floor((now * spd) / 360 + slot) % 2;
+      const phase=(unit.id||'').split('').reduce((n,k)=>n+k.charCodeAt(0),slot*71);
+      const mounted=TSG.isMountedTroop?.(unit)&&unit.troopType==='cav';
+      const beat=now*spd+phase*13;
+      var breathStep = Math.floor(beat/(395+phase%80))%2;
       var hitFlash = !!(opts.hitFlash || opts.flash || (unit.hitFlashTimer && unit.hitFlashTimer > 0));
 
+      if(pose==='hurt'&&unit.hitFlashTimer!=null)hitFlash=unit.hitFlashTimer>.018;
       var ux = Math.round(x + (opts.lungeX || 0));
       var uy = Math.round(y + (opts.offsetY || 0));
       var spriteFrame = breathStep;
@@ -256,13 +211,14 @@
         poseOy = spriteFrame === 1 ? -2 : 0;
       } else if (pose === 'attack') {
         spriteFrame = 2;
-        poseOx = dir * 3;
+        const reach={sword:5,blade:3,spear:8,bow:0,fan:1};
+        poseOx=dir*(reach[opts.weaponType]??3);
       } else if (pose === 'cast') {
         spriteFrame = 1;
         poseOy = -2;
       } else if (pose === 'hurt') {
         spriteFrame = 0;
-        poseOx = -dir * 3;
+        poseOx = -dir * (hitFlash?6:2);
         poseOy = 1;
       } else if (pose === 'guard') {
         spriteFrame = 0;
@@ -271,6 +227,11 @@
         spriteFrame = 0;
       }
 
+      if(mounted && (pose==='advance'||pose==='attack')){
+        // 马与骑手在同一张图上，整帧随步幅起落。
+        poseOy=now?Math.round(1.7*Math.sin(beat/65)):0;
+        poseOx+=now?dir*Math.round(1.5*Math.cos(beat/65)):0;
+      }
       var sc = (typeof opts.scale === 'number') ? opts.scale : 2.5;
       var spSize = Math.round(24 * sc);
       var halfW = Math.round(spSize * 0.5);
@@ -281,14 +242,14 @@
       if (typeof opts.alpha === 'number') ctx.globalAlpha *= opts.alpha;
 
       if (pose === 'ko') {
-        // 退场倒伏灰暗态：下沉压扁，不突兀消失、不绘制施法/盾牌/高光
-        ctx.globalAlpha *= 0.34;
+        // 退场倒伏灰暗态：保留原图比例，不突兀消失、不绘制施法/盾牌/高光
+        const settle=Math.min(1,Math.max(0,1-(unit.recoilTimer||0)/.18));
+        ctx.globalAlpha *= .62-.28*settle;
         ctx.fillStyle = PAL.shadow;
         ctx.fillRect(ux - halfW + 4, footY - 4, spSize - 8, 5);
-        ctx.translate(ux, footY - 3);
-        ctx.scale(1, 0.5);
+        ctx.translate(ux-dir*Math.round(3*settle), footY - 3);
         if (TSG.Sprites && typeof TSG.Sprites.drawBattle === 'function') {
-          TSG.Sprites.drawBattle(ctx, unit, 0, -halfW, -Math.round(spSize * 0.85), sc, flip, false, 'ko');
+          TSG.Sprites.drawBattle(ctx, unit, 0, -halfW, -spSize, sc, flip, false, 'ko');
         } else {
           ctx.fillStyle = '#5C5852';
           ctx.fillRect(-18, -28, 36, 28);
@@ -354,51 +315,54 @@
       if (TSG.Sprites && typeof TSG.Sprites.drawBattle === 'function') {
         const type=unit.troopType||TSG.getTroopType?.(unit)||"inf",moving=pose==='attack'||pose==='advance';
         const cx=ux+poseOx,cy=uy+poseOy;
-        if(type==='cav'){
-          const phase=Math.floor(now*spd/85+slot)%4;
-          const bob=moving?phase%2*2:breathStep;
-          TSG.Sprites.drawBattle(ctx,unit,spriteFrame,cx-24,cy-36+bob,2,flip,hitFlash,pose);
-          mount(ctx,cx,cy+24,dir,phase,moving,flip?'#b12e34':'#157b6c',hitFlash,unit.id==='lvbu'?'chitu':unit.equip?.mount);
-          if((unit.id==='xiahouyuan'||unit.id==='zhanghe') && (unit.weaponType||TSG.getUnitWeaponType?.(unit))==='bow'){
-            ctx.save();ctx.translate(cx,cy+bob);ctx.scale(dir,1);
-            TSG.Sprites.drawBow(ctx,pose==='attack',10,-12);
-            ctx.restore();
+        const breathe=pose==='idle'&&now&&!isGhost&&TSG.SpriteAnim6F?.has6F?.(unit.id);
+        if(breathe){
+          const breath=Math.round(Math.sin(beat/(231+phase%58)));
+          ctx.save();ctx.translate(0,footY);ctx.scale(1,1+breath/spSize);ctx.translate(0,-footY);
+        }
+        const nativePose=TSG.Sprites.drawBattle(ctx, unit, spriteFrame, drawX, drawY, sc, flip, hitFlash, pose);
+        if(breathe)ctx.restore();
+        if(!isGhost){
+          ctx.save();ctx.translate(cx,cy);ctx.scale(dir,1);
+          if(type==='nav'){
+            for(let i=0;i<5;i++){
+              const crest=20+Math.round(Math.sin(now/140+i)*2),water=TSG.Battle?.terrain?.id==='water'||TSG.Battle?.bgType==='water';
+              if(water){ctx.fillStyle='#11344d';ctx.fillRect(-24+i*10,crest+1,9,3)}
+              ctx.fillStyle=water?(i%2?'#8ddff4':'#e5ffff'):(i%2?'#468caa':'#a9e8ea');
+              ctx.fillRect(-24+i*10,crest,8,2);
+            }
           }
-          if(unit.id==='lvbu')warCrest(ctx,cx,cy+bob,dir,pose==='attack');
-        }else{
-          TSG.Sprites.drawBattle(ctx, unit, spriteFrame, drawX, drawY, sc, flip, hitFlash, pose);
-          if(!isGhost){
-            ctx.save();ctx.translate(cx,cy);ctx.scale(dir,1);
-            if(type==='nav'){
-              for(let i=0;i<5;i++){
-                const crest=20+Math.round(Math.sin(now/140+i)*2),water=TSG.Battle?.terrain?.id==='water'||TSG.Battle?.bgType==='water';
-                if(water){ctx.fillStyle='#11344d';ctx.fillRect(-24+i*10,crest+1,9,3)}
-                ctx.fillStyle=water?(i%2?'#8ddff4':'#e5ffff'):(i%2?'#468caa':'#a9e8ea');
-                ctx.fillRect(-24+i*10,crest,8,2);
-              }
+          if(!nativePose && (unit.id==='duyu' || unit.id==='lukang')){
+            const trim=unit.id==='duyu'?'#80e5d7':'#c4aff3';
+            const capY=pose==='attack'?-13:-24;
+            ctx.fillStyle='#17283a';ctx.fillRect(-10,capY,18,6);
+            ctx.fillStyle=trim;ctx.fillRect(-9,capY+3,16,2);
+            ctx.fillStyle='#c89961';ctx.fillRect(11,-2,3,9);
+            ctx.fillStyle='#304c57';ctx.fillRect(6,3,8,5);
+            for(let i=0;i<6;i++){
+              ctx.fillStyle=i%2?'#265162':'#284567';
+              ctx.fillRect(-11-i,6+i*3,21+2*i,3);
+              ctx.fillStyle=trim;ctx.fillRect(-7+i,6+i*3,2,3);
+              ctx.fillStyle=i%2?'#fff1c2':trim;
+              ctx.fillRect(9+i*2,-8+Math.abs(3-i)*2,2,10);
             }
-            if(unit.id==='duyu' || unit.id==='lukang'){
-              const trim=unit.id==='duyu'?'#80e5d7':'#c4aff3';
-              const capY=pose==='attack'?-13:-24;
-              ctx.fillStyle='#17283a';ctx.fillRect(-10,capY,18,6);
-              ctx.fillStyle=trim;ctx.fillRect(-9,capY+3,16,2);
-              ctx.fillStyle='#c89961';ctx.fillRect(11,-2,3,9);
-              ctx.fillStyle='#304c57';ctx.fillRect(6,3,8,5);
-              for(let i=0;i<6;i++){
-                ctx.fillStyle=i%2?'#265162':'#284567';
-                ctx.fillRect(-11-i,6+i*3,21+2*i,3);
-                ctx.fillStyle=trim;ctx.fillRect(-7+i,6+i*3,2,3);
-                ctx.fillStyle=i%2?'#fff1c2':trim;
-                ctx.fillRect(9+i*2,-8+Math.abs(3-i)*2,2,10);
-              }
-            }
-            if(moving && type==='str'){
-              ctx.fillStyle='#c6aeef';for(let i=0;i<4;i++)ctx.fillRect(20+i*5,-14+Math.round(6*Math.sin(now/85+i)),3,3);
-            }else if(moving && type==='inf'){
-              ctx.fillStyle='#ffcc82';for(let i=0;i<6;i++)ctx.fillRect(21+i*2,-13+i*4,3,4);
-            }
-            ctx.restore();
           }
+          if(pose==='attack'){
+            const weapon=opts.weaponType||unit.weaponType;
+            ctx.fillStyle='#ffdc91';
+            if(weapon==='fan'){
+              ctx.fillStyle='#b0e9de';for(let i=0;i<4;i++)ctx.fillRect(20+i*5,-14+Math.round(6*Math.sin(now/85+i)),3,3);
+            }else if(weapon==='blade'){
+              for(let i=0;i<11;i++)ctx.fillRect(18+Math.round(Math.sin(i*.3)*15),-30+i*4,4,3);
+            }else if(weapon==='spear'){
+              ctx.fillRect(18,-8,27,2);ctx.fillStyle='#fff2c7';ctx.fillRect(39,-10,5,5);
+            }else if(weapon==='sword'){
+              for(let i=0;i<7;i++)ctx.fillRect(17+i*3,-4-i*2,4,2);
+            }else if(weapon==='bow'){
+              for(let i=0;i<7;i++)ctx.fillRect(17+Math.abs(i-3)*2,-18+i*4,2,3);
+            }
+          }
+          ctx.restore();
         }
       } else {
         ctx.fillStyle = hitFlash ? PAL.paper : (unit.color || PAL.cinnabar);

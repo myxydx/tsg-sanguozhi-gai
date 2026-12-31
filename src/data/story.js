@@ -11,10 +11,10 @@
 
   // ACT_1 招募张飞剧情（桃园村）
   TSG.RECRUIT_ZHANGFEI_DIALOG = [
-    { speaker: '张飞', text: '哼！朝廷宦官卖官鬻爵，流民四起无以为生，受苦的永远是咱们老百姓！' },
-    { speaker: '刘备', text: '这位壮士义愤填膺，不知高姓大名？备正欲募集乡勇，共护幽州百姓。' },
-    { speaker: '张飞', text: '俺姓张名飞，字翼德！庄后桃园花正盛，俺有田庄酒肉，正缺几位敢扶弱抑强的兄弟！' },
-    { speaker: '张飞', text: '俺看兄台眉目宽厚、说话实在——俺老张今日就跟你干了！咱们这就去涿郡寻个好汉一起起事！' },
+    {speaker:'张飞',text:'留着呢！方才又来了两家逃难的，俺索性把酒撤了，架锅煮粥。'},
+    {speaker:'刘备',text:'在下刘备，字玄德。乡里缺人守夜，我正四处寻帮手。壮士可愿同行？'},
+    {speaker:'张飞',text:'俺叫张飞，字翼德。昨夜有人摸进村，幸亏狗叫醒了俺。总不能夜夜靠那条狗吧？'},
+    {speaker:'张飞',text:'等俺把这锅粥分完，就跟你走！'}
   ];
 
   // ACT_1 招募关羽剧情（涿郡）
@@ -129,6 +129,38 @@
   ];
 
   // 核心名将首领专属机制战中喝令（5 大首领 · 文言/半文言庄严气质）
+  TSG.BATTLE_SPECIAL_LINES = {
+  "guangzong": [
+    [
+      "第1回合 · 黄天压阵",
+      "张角",
+      "苍天已死，黄天当立！凭尔等乡勇也敢撼动广宗？"
+    ],
+    [
+      "第2回合 · 黄天震岳",
+      "张角",
+      "太平道众听令，结阵迎敌！"
+    ]
+  ],
+  "hulao": [
+    [
+      "刘关张齐阵 · 合击",
+      "刘备",
+      "云长、翼德，左右夹击！"
+    ],
+    [
+      "合击应答",
+      "关羽",
+      "取左翼！"
+    ],
+    [
+      "合击应答",
+      "张飞",
+      "右路交我！"
+    ]
+  ]
+};
+
   TSG.BOSS_QUOTES = {
     zhangjiao: {
       speaker: '张角',
@@ -873,12 +905,13 @@
   TSG.INTERLUDES = [
     {
       id:'chenliu_dispatch',afterChapterIdx:0,faction:'wei',bgm:'weiCourt',
-      title:'陈留发檄',subtitle:'广宗平定数年后 · 董卓擅权',
+      title:'汜水夜谈',subtitle:'酸枣会盟当夜 · 联营西门',
       lines:[
-        {speaker:'军吏',portraitId:'arch_general_light',side:'right',text:'洛阳的信昨夜才到。董卓废了天子，京里的路口都换了西凉兵。'},
-        {speaker:'曹操',portraitId:'caocao',side:'left',text:'把这封檄文抄送各郡。还有一封，送往涿郡，交刘玄德亲启。'},
-        {speaker:'军吏',portraitId:'arch_general_light',side:'right',text:'可是当年在广宗，领着乡勇替流民开路的那位？'},
-        {speaker:'曹操',portraitId:'caocao',side:'left',text:'正是。告诉他，我在汜水关外等他。'}
+        {speaker:'曹操',portraitId:'caocao',side:'right',text:'玄德，还认得这杆旧旗么？广宗那年，你在东门给乡民让路，旗角叫火燎了半幅。'},
+        {speaker:'刘备',portraitId:'liubei',side:'left',text:'那时我们奉诏平乱。今日持诏来的，倒要我们向董卓交兵。孟德，这一仗，究竟听谁的？'},
+        {speaker:'曹操',portraitId:'caocao',side:'right',text:'听听西门外。那些逃出洛阳的人，一家一家，在喊走散的亲人。'},
+        {speaker:'刘备',portraitId:'liubei',side:'left',text:'明白了。明晨我率本部去汜水，烦你替我多备几辆空车。'},
+        {speaker:'曹操',portraitId:'caocao',side:'right',text:'接人用的？好。粮车卸了粮就跟你走。'}
       ]
     },
     {
@@ -951,7 +984,7 @@
         { speaker: '司马懿', portraitId: 'simayi', side: 'right', text: '禀魏公，益州急报：刘璋举成都降矣。刘备既得巴蜀「天府」之地，又令关羽坐镇荆襄，昔日诸葛亮隆中一策，竟已成其大半。' },
         { speaker: '曹操', portraitId: 'caocao', side: 'left', text: '（放下手中书札，良久未语）……昔年孤闻孙权以荆州借备，落笔于地；今西川又入其手，此人百折不挠，果非池中之物。' },
         { speaker: '司马懿', portraitId: 'simayi', side: 'right', text: '蜀道虽险，汉中实乃益州咽喉。张鲁暗弱，若明公乘势平定汉中、自褒斜南窥巴蜀，令刘备首尾难顾，关中亦得屏藩。' },
-        { speaker: '曹操', portraitId: 'caocao', side: 'left', text: '然则西凉马超、韩遂余波未平，江东孙权又虎视合肥。暴师于蜀汉、转运于万里，吴起、孙武亦难善其事。' },
+        { speaker: '曹操', portraitId: 'caocao', side: 'left', text: '然则西凉马超、韩遂余波未平，江东孙权又虎视合肥。暴师于蜀地、转运于万里，吴起、孙武亦难善其事。' },
         { speaker: '司马懿', portraitId: 'simayi', side: 'right', text: '（垂目低声）明公所虑甚深。既不轻入西川，便当遣重将固守阳平、定军山，以静观天下之变。天下久争，终胜于能忍耐者。' },
       ],
     },
@@ -965,7 +998,7 @@
       lines: [
         { speaker: '孙权', portraitId: 'sunquan', side: 'left', text: '伯言，濡须坞刚退北军，孟德虽言「生子当如孙仲谋」，然孤心中清楚：魏兵虽暂退，其势犹重；西面荆襄又与刘备疆界相错。' },
         { speaker: '陆逊', portraitId: 'luxun', side: 'right', text: '至尊明鉴。昔公瑾开拓荆楚、子敬筹划大局，虽曾劝借地于玄德以共抗曹氏，然「北据汉沔，西通巴蜀」之地利，终是江东心腹之患。' },
-        { speaker: '孙权', portraitId: 'sunquan', side: 'left', text: '孤尝思公瑾「雄烈」、子敬「明于事势」。今蜀军已据益州，汉中又起兵锋，我江东处二强之间，若轻启双线战端，反使曹魏渔利。' },
+        { speaker: '孙权', portraitId: 'sunquan', side: 'left', text: '孤尝思公瑾「雄烈」、子敬「明于事势」。今蜀军已据益州，汉中又起兵锋，我江东处二强之间，若轻启双线战端，反使曹氏渔利。' },
         { speaker: '陆逊', portraitId: 'luxun', side: 'right', text: '故臣请外示和好以安西境，内修坞堡、练水军以严濡须与江陵之防。待中原多事、西军劳师，则进可图荆襄，退可保长江千里。' },
         { speaker: '孙权', portraitId: 'sunquan', side: 'left', text: '（抚案微颔）三分成型，胜负已不在一城一战，而在谁能守住根本、不犯大错。江东后续大任，孤便托于伯言了。' },
       ],
@@ -990,7 +1023,7 @@
       afterChapterIdx: 8,
       faction: 'jin',
       title: '洛阳朝议',
-      subtitle: '终局将至 · 晋室视角',
+      subtitle: '追记羊祜生前奏对 · 晋室视角',
       bgm: 'weiCourt',
       lines: [
         { speaker: '羊祜', portraitId: null, side: 'right', text: '（执笏低眉）陛下，臣镇襄阳久矣，观江东将士虽倦而民心未尽离心。然大势如水，三家分鼎六十载，苍生盼止戈安寝，早已久于盼争锋。' },
@@ -1026,13 +1059,25 @@
     ],
     hulao: [
       {
-        duration: 1.45,
-        actor: 'jingbing', actorName: '前哨', actorSide: 'ally', enemy: 'lvbu',
+        duration: 3.5,
+        actor: 'jingbing', actorName: '方悦', actorSide: 'ally', enemy: 'lvbu',
         action: 'slash', shake: 7, floatText: '击退!', floatColor: '#B83B2A',
-        speaker: '旁白', text: '吕布横戟纵马冲出虎牢关口，联军前哨望风披靡。',
+        speaker: '旁白', text: '河内名将方悦迎住吕布，未及五合便被一戟挑落。穆顺挺枪来救，赤兔已冲到身前！',
       },
       {
-        duration: 1.55,
+        duration: 3.6,actor:'jingbing',actorName:'武安国',actorSide:'ally',enemy:'lvbu',action:'slash',shake:6,floatText:'折腕！',floatColor:'#B83B2A',
+        speaker:'旁白',text:'北海武安国抡锤苦战十余合，吕布忽然变招，斩断其腕。八路军马齐出，才救他回营。'
+      },
+      {
+        duration: 3.4,actor:'jingbing',actorName:'公孙瓒',actorSide:'ally',enemy:'lvbu',action:'slash',shake:5,floatText:'危急！',floatColor:'#B83B2A',
+        speaker:'旁白',text:'公孙瓒拍马接战，数合便败。赤兔追风赶上，画戟尖已抵到他背后！'
+      },
+      {
+        duration: 3,actor:'zhangfei',actorName:'张飞',actorSide:'ally',enemy:'lvbu',action:'advance',shake:7,floatText:'截击！',floatColor:'#C8A252',
+        speaker:'张飞',text:'三姓家奴休走！燕人张翼德在此！'
+      },
+      {
+        duration: 2.8,
         actor: 'guanyu', actorName: '关羽', actorSide: 'ally', enemy: 'lvbu',
         action: 'advance', shake: 0, floatText: '合围!', floatColor: '#C8A252',
         speaker: '刘备', text: '二弟、三弟，三人互为犄角，共敌吕布！',
@@ -1142,7 +1187,11 @@
       }
       if (typeof state.chronicle.honest !== 'number') state.chronicle.honest = 0;
       if (typeof state.chronicle.spin !== 'number') state.chronicle.spin = 0;
-      if (typeof state.chronicle.pendingIdx !== 'number') state.chronicle.pendingIdx = -1;
+      if (state.chronicle.pendingIdx >= 0) {
+        const old = state.chronicle.entries[state.chronicle.pendingIdx];
+        if (old && !old.verdict) old.verdict = 'honest';
+      }
+      state.chronicle.pendingIdx = -1;
       if (typeof state.chronicle.nextMoraleBonus !== 'number') state.chronicle.nextMoraleBonus = 0;
       return state.chronicle;
     },
@@ -1152,7 +1201,7 @@
       info = info || {};
       var year = info.year || '汉末';
       var townId = info.townId || '';
-      var townName = info.townName || townId || '重镇';
+      var townName = info.townName || TSG.TOWNS?.[townId]?.name || townId || '重镇';
       var turns = info.turns || 0;
       var cas = info.casualties || 0;
       var won = info.won !== false;
@@ -1207,14 +1256,11 @@
         honestText: honestText,
         spinText: spinText,
         barbText: barbText,
-        verdict: null,
+        verdict: 'honest',
       });
-      if (ch.entries.length > 24) {
-        var cut = ch.entries.length - 24;
-        ch.entries.splice(0, cut);
-      }
-      ch.pendingIdx = ch.entries.length - 1;
-      return ch.entries[ch.pendingIdx];
+      ch.pendingIdx = -1;
+      ch.honest = (ch.honest||0)+1;
+      return ch.entries[ch.entries.length-1];
     },
 
     applyVerdict: function (state, mode) {
@@ -1241,23 +1287,31 @@
       var s = ch.spin || 0;
       var rep = (state && state.reputation) || 0;
       var flawless = (state && state.stats && state.stats.flawlessSieges) || 0;
-      if (h === 0 && s === 0) {
+      var battlesWon = (state && state.stats && state.stats.battlesWon) || 0;
+      var flags = (state && state.storyState && state.storyState.flags) ? state.storyState.flags : {};
+      if (h === 0 && s === 0 && battlesWon === 0) {
         return { title: '未定之笔', desc: '史官执简静候，待阁下克城之后落墨春秋。' };
       }
-      if (h >= 3 && s === 0) {
-        return { title: '贞烈良史', desc: '胜不隐过，败不讳失，如董狐南史，青史共仰。' };
-      }
-      if (s >= 3 && h === 0) {
-        return { title: '权略雄主', desc: '擅以文告振军心，一时威震九州，然史笔颇留微辞。' };
+      if (flags.ev_12_done || flags.if_score_met) {
+        return { title: '中兴名主', desc: '克复关中，再兴炎汉，史笔盛赞「光武之后，仅见斯人」。' };
       }
       if (flawless >= 3 && rep >= 30) {
         return { title: '王佐之师', desc: '兵不血刃而天下归心，史臣赞曰「有周召之风」。' };
       }
+      if (rep >= 40) {
+        return { title: '仁德季汉', desc: '所过秋毫无犯，以仁义立国，虽处乱世而民心咸归。' };
+      }
+      if (s >= 3 && h === 0) {
+        return { title: '权略雄主', desc: '擅以文告振军心，一时威震九州，然史笔颇留微辞。' };
+      }
+      if (h >= 5 && flawless === 0) {
+        return { title: '苦战孤忠', desc: '屡战屡挫而不折其志，史官感其百折不挠，特书忠烈。' };
+      }
+      if (h >= 3 && s === 0) {
+        return { title: '贞烈良史', desc: '胜不隐过，败不讳失，如董狐南史，青史共仰。' };
+      }
       if (h > s) {
         return { title: '直道季汉', desc: '大体不欺青史，虽偶有权宜，不失先帝信义本色。' };
-      }
-      if (s > h) {
-        return { title: '务实枭杰', desc: '先计兵粮士气而后虚名，功业昭彰，功过自有后人评。' };
       }
       return { title: '衡平经世', desc: '虚实相参，刚柔并济，史官难定褒贬，唯留后世揣度。' };
     },
@@ -1275,10 +1329,29 @@
     '姜维': 7,
   };
 
+  // 剧本中的职衔、路人与未收录名士只指定现有通用肖像，不创建可招募武将。
+  TSG.STORY_FACES = {};
+  for (const [face,names] of Object.entries({
+    arch_commoner:'车夫 渡卒 蜀中客 巨鹿灾民 桃园织户 涿郡铁匠 江夏船官 渔阳盐商 白帝船匠 荆州迁民 巴蜀农户 南中寨民 运粮民夫 陇右被迁民',
+    village_elder:'桃园村老 桃园老塾师 柴桑老医 峡口老卒',
+    arch_civil_official:'军吏 军需主簿 涿郡郡吏 洛阳故吏 成都粮曹 汉中仓吏 汉中督粮官 祁山军需官 广宗仓曹 陈留驿丞 官渡辎重吏 成都工曹 五丈原屯田吏 长安户曹 刘度 赵范 金旋 韩玄 曹爽',
+    arch_strategist:'汉中参军 王甫 蒯越 黄崇 徐州幕僚 荆州军医 夏侯玄 军中参谋',
+    arch_general_light:'寨中头目 降卒 剑阁斥候 雷铜 新野军使 守关将 诸葛尚 敌军主将 邹靖 斥候 守将 大将 东岭/洛阳守将 荥阳守将 蔡阳 吕翔 吕旷 张允 高沛 杨怀 步协 军士 友军守将王平',
+    corrupt_duyou:'贪官督邮', tax_captain:'催租郡尉'
+  })) for (const name of names.split(' ')) TSG.STORY_FACES[name]=face;
+
   TSG.DECEASED_SPEAKER_FLAGS = {
+    '黄忠': ['dead_huang_zhong'],
+    '李恢': ['dead_li_hui'],
+    '马超': ['dead_ma_chao'],
+    '廖化': ['dead_liao_hua'],
+    '张翼': ['dead_zhang_yi'],
+    '王平': ['dead_wang_ping'],
     '刘备': ['a2_e10_baidi_entrust_done', 'dead_liu_bei'],
     '张飞': ['dead_zhang_fei', 'a2_e09_zhangfei_deceased', 'epitaph_zhang_fei_unlocked'],
     '关羽': ['dead_guan_yu', 'dead_guan_family', 'a2_e08_guan_family_deceased'],
+    '关平': ['dead_guan_family', 'a2_e08_guan_family_deceased', 'dead_guan_ping'],
+    '公孙渊': ['epitaph_gongsun_yuan_unlocked'],
     '庞统': ['dead_pang_tong', 'a2_e05_pangtong_deceased'],
     '周瑜': ['a2_e03_zhouyu_deceased', 'dead_zhou_yu'],
     '赵云': ['dead_zhao_yun', 'epitaph_zhao_yun_unlocked'],
@@ -1291,9 +1364,12 @@
 
   TSG.isSpeakerDeceased = function (speaker, state) {
     if (!speaker || !state) return false;
+    if (Object.values(state.memorials || {}).some(r=>r?.name===speaker)) return true;
     if (TSG.OfficerAge && TSG.OfficerAge.isRetiredByName && TSG.OfficerAge.isRetiredByName(speaker, state)) {
       return true;
     }
+    const id = TSG.Assets?.resolveSpeaker?.(speaker)?.id;
+    if (id && (state.retired?.[id] || state.retiredGenerals?.[id] || state.memorials?.[id] || state.storyState?.flags?.['dead_'+id])) return true;
     if (!state.storyState || !state.storyState.flags) return false;
     var keys = TSG.DECEASED_SPEAKER_FLAGS[speaker];
     if (!keys || !keys.length) return false;
@@ -1304,12 +1380,16 @@
     return false;
   };
 
-  TSG.sanitizeDialogLines = function (lines, state) {
+  TSG.sanitizeDialogLines = function (lines, state, enemies) {
     if (!Array.isArray(lines)) return [];
     if (!state) return lines;
     var chIdx = typeof state.chapterIdx === 'number' ? state.chapterIdx : 0;
     var party = Array.isArray(state.party) ? state.party : [];
     var reserves = Array.isArray(state.reserves) ? state.reserves : [];
+    // 阵前双方都可发言，替补发言人仍只能从己方选取。
+    var opponentNames = new Set((enemies || []).filter(function (u) {
+      return u && u.name && u.soldiers > 0;
+    }).map(function (u) { return u.name; }));
     var roster = party.concat(reserves);
     var rosterNames = {};
     roster.forEach(function (g) {
@@ -1342,20 +1422,24 @@
     function rewriteSelfRef(fromSpeaker, toSpeaker, text) {
       var out = String(text || '');
       if (fromSpeaker === toSpeaker) return out;
-      if (fromSpeaker === '诸葛亮') out = out.replace(/亮/g, '某');
+      if (fromSpeaker === '诸葛亮') out = out.replace(/孔明|(?<![明天洪清光闪透雪月])亮(?![度光丽相堂])/g, '某');
+      else if (fromSpeaker === '刘备') out = out.replace(/玄德|备虽|备今|备与|朕/g, '某');
       else if (fromSpeaker === '关羽') out = out.replace(/关某|云长/g, '某');
-      else if (fromSpeaker === '张飞') out = out.replace(/俺老张|俺张飞/g, '末将');
+      else if (fromSpeaker === '张飞') out = out.replace(/俺老张|俺张飞|俺/g, '末将');
       else if (fromSpeaker === '赵云') out = out.replace(/子龙/g, '某');
       else if (fromSpeaker === '庞统') out = out.replace(/士元/g, '某');
       return out;
     }
 
     return lines.filter(function(l){
-      return !l || !['关羽','张飞'].includes(l.speaker) || rosterNames[l.speaker] || l.introduction;
+      return !l || l.storyCast || !['关羽','张飞'].includes(l.speaker) || rosterNames[l.speaker] || opponentNames.has(l.speaker) || l.introduction;
     }).map(function (ln) {
       if (!ln || typeof ln !== 'object') return ln;
       var sp = ln.speaker || '';
-      var deceased = TSG.isSpeakerDeceased(sp, state) || (TSG.Front&&!TSG.Front.canSpeak(state,sp));
+      if (ln.storyCast && !TSG.isSpeakerDeceased(sp,state)) return ln;
+      if (opponentNames.has(sp) && !TSG.isSpeakerDeceased(sp, state)) return ln;
+      const meeting=ln.introduction&&['关羽','张飞'].includes(sp)&&!TSG.OfficerAge?.isRetiredByName?.(sp,state);
+      var deceased = TSG.isSpeakerDeceased(sp, state) || (!meeting&&TSG.Front&&!TSG.Front.canSpeak(state,sp));
       var minCh = TSG.LATE_JOIN_MIN_CHAPTER[sp];
       var notInRoster = nonInitialChecks.indexOf(sp) >= 0 && !rosterNames[sp];
       var tooEarly = typeof minCh === 'number' && chIdx < minCh && !rosterNames[sp];

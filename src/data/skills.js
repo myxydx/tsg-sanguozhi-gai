@@ -79,7 +79,7 @@
       power: 0,
       healPctBase: 0.26,
       healPctMax: 0.36,
-      unlockLv: 9,
+      unlockLv: 20,
       fx: 'heal',
       desc: '恢复我方全员约26%~36%兵力',
     },
@@ -156,11 +156,11 @@
       type: 'rally',
       target: 'ally_all',
       power: 0,
-      healPctBase: 0.24,
-      healPctMax: 0.35,
-      unlockLv: 10,
+      healPctBase: 0.08,
+      healPctMax: 0.14,
+      unlockLv: 9,
       fx: 'heal',
-      desc: '全军回兵约25%~35%并解除混乱',
+      desc: '全军解除混乱并恢复8%～14%兵力，受智力影响',
     },
     tianlei: {
       id: 'tianlei',
@@ -192,6 +192,42 @@
     'guwu',
     'tianlei',
   ];
+
+  // 普通研习每级一项。支线秘计另计，始终保留各自的任务条件。
+  const lessons = ['huoji','chixin','shuiji','luoshi','pojia','qifeng','yanhuo','wanfu','guwu','hongshui','yixin','tianlei','hengsao','mianji','ansha'];
+  lessons.forEach((id,i)=>TSG.SKILLS[id].unlockLv=i+1);
+  // 依次为单体火、全体水、破甲、全体落石、单体回复、全体火、全军振奋。
+  const higher = [
+    ['燎原炬','决堤计','裂甲斩','滚木礌石','回春计','火攻连营','鸣鼓振军'],
+    ['焚辎计','引江计','破盾斩','飞岩阵','续命计','火龙阵','重整旗鼓'],
+    ['焰矢阵','倒灌计','摧锋斩','崩山计','青囊术','烽火四起','同袍齐心'],
+    ['烈焰穿营','白浪滔天','断金斩','石阵合围','金针度厄','风火连天','三军用命'],
+    ['赤焰焚旗','江河倒卷','一刀破阵','山崩地裂','妙手回天','赤壁烈焰','众志成城']
+  ];
+  higher.forEach((row,tier)=>row.forEach((name,col)=>{
+    const lv=16+tier*7+col, base=TSG.SKILLS[['huoji','hongshui','pojia','luoshi','chixin','yanhuo','guwu'][col]];
+    const id=base.id+'_lv'+lv;
+    const sk={...base,id,name,unlockLv:lv,sp:[10,15,9,14,8,17,14][col]+tier*3};
+    if(col===2){
+      sk.power=+(2.25+tier*.22).toFixed(2);
+      sk.breakTurns=2+Math.floor(tier/2);
+      sk.desc='单体武技，破甲 '+sk.breakTurns+' 回合';
+    }else if(col===4||col===6){
+      const pct=(col===4?34:28)+tier*(col===4?7:3);
+      sk.healPctBase=pct/100;sk.healPctMax=(pct+7)/100;
+      sk.desc=(col===4?'单体恢复':'全军解惑并恢复')+pct+'%～'+(pct+7)+'%兵力';
+    }else{
+      sk.power=[490,345,0,315,0,390][col]+[135,84,0,85,0,92][col]*tier;
+      sk.desc=['火攻单体','水攻全军','','落石攻敌全军','','火攻全军'][col];
+      if(col===3){sk.breakTurns=1+Math.floor(tier/2);sk.desc+='，破甲 '+sk.breakTurns+' 回合';}
+    }
+    TSG.SKILLS[id]=sk;TSG.SKILL_ORDER.push(id);
+  }));
+  // 初阶军医仅治一人，完整的全队救治留到中期。
+  TSG.SKILLS.wanfu.unlockLv=20;
+  TSG.SKILLS.chixin_lv20.unlockLv=8;
+  Object.assign(TSG.SKILLS.chixin_lv20,{healPctBase:.28,healPctMax:.35,desc:'单体恢复28%～35%兵力，受智力影响'});
+  TSG.SKILL_ORDER.sort((a,b)=>TSG.SKILLS[a].unlockLv-TSG.SKILLS[b].unlockLv);
 
   TSG.FORMATIONS = {
     san: {
@@ -257,7 +293,13 @@
     },
   };
 
-  TSG.FORMATION_ORDER = ['san', 'heyi', 'yulin', 'fengshi', 'bagua'];
+  for (const [id,name,unlockLv,atk,def,desc] of [
+    ['fangyuan','方圆阵',5,[.92,.95,1,.95,.92],[1.18,1.12,1.1,1.12,1.18],'首尾设盾，稳守待援'],
+    ['chongheng','冲衡阵',9,[1.23,1.15,1,.94,.94],[.86,.93,1,1.08,1.08],'前二位合击，后列掩护'],
+    ['jixing','箕形阵',13,[1,1.18,.94,1.18,1],[1.08,.95,1.2,.95,1.08],'二、四位侧击，中军坚守'],
+    ['yizi','一字阵',17,[1.14,1.14,1.14,1.14,1.14],[.94,.94,.94,.94,.94],'五路并进，攻强守弱']
+  ]) TSG.FORMATIONS[id]={id,name,unlockLv,minInt:0,atkMod:1,defMod:1,spMod:1,slotAtk:atk,slotDef:def,desc};
+  TSG.FORMATION_ORDER = Object.keys(TSG.FORMATIONS).sort((a,b)=>TSG.FORMATIONS[a].unlockLv-TSG.FORMATIONS[b].unlockLv);
 
   // 全军共享四系十六节点军略技能树（保留原 m1..m3 / c1..c3 / s1..s3 ID，100% 兼容旧存档）
   TSG.SKILL_TREE = {

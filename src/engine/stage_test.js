@@ -16,6 +16,7 @@
   T.SteamBridge=null;
   const label=document.getElementById('btnDebug');
   if(!label)return;
+  label.hidden = false;
   label.dataset.test='active';
   label.textContent='临时测试';
   document.title='【临时测试】'+document.title;

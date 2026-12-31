@@ -8,7 +8,7 @@
     armor: '铠甲',
     shield: '盾牌',
     mount: '坐骑',
-    book: '兵书',
+    book: '宝物',
   };
 
   TSG.ITEMS = {
@@ -89,6 +89,7 @@
     liema: { id: 'liema', name: '劣马', type: 'mount', spdBonus: 6, price: 160, desc: '速度+6' },
     zaohongma: { id: 'zaohongma', name: '枣红马', type: 'mount', spdBonus: 14, critBonus: 0.03, price: 400, desc: '速度+14 暴击+3%' },
     jueying: { id: 'jueying', name: '绝影', type: 'mount', spdBonus: 28, critBonus: 0.08, price: 1280, desc: '速度+28 暴击+8%' },
+    feidian: {id:'feidian',name:'爪黄飞电',type:'mount',spdBonus:30,critBonus:.08,price:0,hidden:true,desc:'速度+30，暴击+8%，行军加快'},
     dilu: {
       id: 'dilu', name: '的卢', type: 'mount', spdBonus: 24, critBonus: 0.06, price: 0, hidden: true,
       desc: '名驹·速度+24 暴击+6%',

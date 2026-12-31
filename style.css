@@ -7,6 +7,7 @@ html,
 body {
   margin: 0;
   padding: 0;
+  height: 100vh;
   height: 100dvh;
   min-height: 100dvh;
   overflow: hidden;
@@ -259,6 +260,8 @@ kbd {
 .screen-wrap:-webkit-full-screen {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   border: none;
   border-radius: 0;
   background: #000;
@@ -303,7 +306,9 @@ kbd {
 
   .cabinet {
     width: 100vw;
+    min-width: 0;
     max-width: 100vw;
+    height: 100vh;
     height: 100dvh;
     border-width: 1px;
     border-radius: 0;
@@ -523,7 +528,7 @@ kbd {
   --rpg-muted: #bca47a;
   --rpg-red: #8a261c;
   --rpg-red-hi: #b44029;
-  --rpg-font: "SimSun", "Songti SC", "Noto Serif CJK SC", "Microsoft YaHei", serif;
+  --rpg-font: "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", sans-serif;
   --rpg-bevel: inset 1px 1px #d3ad65, inset -1px -1px #573f21,
     inset 2px 2px #76532d, inset -2px -2px #291b10;
   --rpg-frame: inset 1px 1px #b28d4b, inset -1px -1px #573f21,
@@ -543,10 +548,7 @@ body {
   box-sizing: border-box;
   min-height: 100vh;
   min-height: 100svh;
-  padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
+  /* The cabinet owns the safe area, including in landscape. */
   font-family: var(--rpg-font);
   background-image:
     repeating-linear-gradient(0deg, transparent 0 5px, #17110d 5px 6px),
@@ -564,13 +566,8 @@ body {
 #gameCanvas {
   display: block;
   box-sizing: border-box;
-  width: 100% !important;
-  height: auto !important;
-  aspect-ratio: 3 / 2 !important;
-  min-width: 0;
-  min-height: 0 !important;
   max-width: 100%;
-  max-height: none !important;
+  max-height: 100%;
   flex: 0 0 auto;
   align-self: center;
   margin-inline: auto;
@@ -580,8 +577,7 @@ body {
   outline: 1px solid #0a0806;
   box-shadow: 0 0 0 2px #8b6635, 0 0 0 3px #392719, 0 3px 0 3px #090705;
   background: #100d09;
-  image-rendering: crisp-edges;
-  image-rendering: pixelated;
+  image-rendering: auto;
   object-fit: contain;
   touch-action: manipulation;
   -webkit-user-select: none;
@@ -628,7 +624,7 @@ body {
 }
 #fieldStatus br { display: none; }
 
-button, .btn, .control-btn, .action-btn, .dpad-btn, .menu-btn,
+  .btn, .control-btn, .action-btn, .dpad-btn, .menu-btn,
 #camp button, #tsgDebugConsole button, .modal-panel button {
   box-sizing: border-box;
   position: relative;
@@ -660,7 +656,7 @@ button, .btn, .control-btn, .action-btn, .dpad-btn, .menu-btn,
   -webkit-tap-highlight-color: transparent;
   transition: none;
 }
-button::before, .btn::before, .control-btn::before, .action-btn::before {
+  .btn::before, .control-btn::before, .action-btn::before {
   content: "";
   position: absolute;
   top: 3px;
@@ -671,7 +667,7 @@ button::before, .btn::before, .control-btn::before, .action-btn::before {
   box-shadow: 1px 1px #6c4825;
   pointer-events: none;
 }
-button::after, .btn::after, .control-btn::after, .action-btn::after {
+  .btn::after, .control-btn::after, .action-btn::after {
   content: "";
   position: absolute;
   right: 3px;
@@ -802,9 +798,9 @@ button:disabled::before, button:disabled::after { background: #655031; }
     overflow-anchor: none;
   }
   #gameCanvas {
-    width: 100% !important;
-    height: auto !important;
-    aspect-ratio: 3 / 2 !important;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
     flex-shrink: 0 !important;
   }
   #fieldStatus {
@@ -840,3 +836,41 @@ button:disabled::before, button:disabled::after { background: #655031; }
     transition: none !important;
   }
 }
+
+/* 季汉 · 铜饰漆木边框 */
+@media (max-width: 680px) {
+  .cabinet .brand .tag { display: none; }
+}
+.cabinet .screen-wrap {
+  border:2px solid #ac813b;outline:1px solid #72552a;outline-offset:3px;
+  box-shadow:inset 0 0 0 2px #251507,0 0 0 3px #251507;
+}
+.cabinet .screen-wrap #gameCanvas{border:none;box-shadow:none;object-fit:contain;object-position:center;max-width:100%;max-height:100%;touch-action:none}
+.cabinet .screen-wrap:not(:fullscreen)::after{
+  position:absolute;inset:-3px;content:"";pointer-events:none;
+  background:conic-gradient(from 90deg at 5px 5px,transparent 25%,#f2cc76 0) top left,
+    conic-gradient(from 180deg at calc(100% - 5px) 5px,transparent 25%,#f2cc76 0) top right,
+    conic-gradient(from 0deg at 5px calc(100% - 5px),transparent 25%,#f2cc76 0) bottom left,
+    conic-gradient(from 270deg at calc(100% - 5px) calc(100% - 5px),transparent 25%,#f2cc76 0) bottom right;
+  background-repeat:no-repeat;background-size:22px 22px;
+}
+#camp[open] {background:repeating-linear-gradient(90deg,#201912 0 38px,#312313 38px 40px,#15110d 40px 42px);border:4px double #d7ad66;border-radius:0;color:#f1dfbb}
+#camp #campTitle {font-family:KaiTi,serif;letter-spacing:.22em;color:#f2cf87}
+#camp #campTabs button.active {background:#832e22;color:#ffedc7}
+#camp #campBody{background:#18140ee8;border-top:1px solid #906537;padding:12px}
+#camp .troopRow[data-unit]{grid-template-columns:26px 42px minmax(0,1fr)}
+@media(min-width:700px){#camp .troopRow[data-unit]{grid-template-columns:26px 42px minmax(164px,1fr) minmax(0,1.6fr)}#camp .unitActions{grid-column:4}}
+
+/* 对话、标题与战斗界面自带按键提示，读屏区不再占用游戏高度。 */
+.cabinet #fieldStatus,
+.cabinet:has(#gameCanvas:is([data-scene=title],[data-scene=routeSelect],[data-scene=prologueBrief],[data-scene=battle])) .controls-bar {
+  position:absolute!important; width:1px!important; height:1px!important; padding:0!important;
+  overflow:hidden; clip-path:inset(50%); margin:0!important
+}
+.cabinet:has(#gameCanvas[data-scene=title]) .brand .title {display:none}
+.cabinet:has(#gameCanvas[data-scene=title]) .brand:after {content:"季 漢";color:#e9c986;letter-spacing:4px}
+
+@font-face{font-family:HanTitle;src:url("assets/fonts/MaShanZheng-Regular.ttf") format("truetype");font-display:swap}
+@font-face{font-family:HanText;src:url("assets/fonts/LXGWWenKai-Regular.ttf") format("truetype");font-display:swap}
+#camp #campTitle,.cabinet .brand .title{font-family:HanTitle,KaiTi,serif}
+#camp p,#camp summary{font-family:HanText,KaiTi,serif;line-height:1.6}

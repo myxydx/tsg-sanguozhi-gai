@@ -178,7 +178,7 @@
       'kmmmmMmkMmmmmmmk',
       'kmmMMmmkmmMMmmmk',
       'kmmmmmmkmmmmmmmk',
-      'kkkkkkkkkkkkkkkk',
+      'GmmmmmmmmmmmmmmG',
     ],
     water0: [
       'UUUUUUUUUUUUUUUU',
@@ -783,6 +783,7 @@
     jiangwei: ['wing','none','#358da0','#a4dad4','#214864','#e8a42c','#ffd1a0'],
     huangzhong: ['knot','white','#bc6731','#f4b857','#773e31','#913e34','#efb483'],
     machao: ['helm','none','#bbb1a1','#fff8dd','#625a71','#673a83','#ffdbaf'],
+    zhangji_wei: ['wing','short','#657791','#a7cfdd','#363a51','#ad5337','#f2c69b'],
     xuzhi: ['helm','short','#465e89','#b9dbf6','#233458','#f4a843'],
     pangde: ['helm','full','#76879a','#f6ebd9','#373f52','#f0e3bc'],
     dianwei: ['band','full','#514960','#a68b82','#312d46','#b6422b'],
@@ -798,6 +799,12 @@
     arch_frontier: ['band','short'], arch_commoner: ['wrap','none'],
   };
   function mapLook(id, role, unit) {
+    if(role&&id==='soldier'&&unit.name){
+      if(/妇|婆|婶|女|娘/.test(unit.name))return ['knot','none','#925766','#edbf9f','#573b4b'];
+      if(/贩|商|掌柜|店主/.test(unit.name))return ['cap','short','#845837','#d8aa66','#462f2a'];
+      if(/农|猎|樵|渔/.test(unit.name))return ['wrap','short','#546846','#beae70','#364b38'];
+      if(/乡勇/.test(unit.name))return ['band','none','#596f4a','#b2b583','#374331'];
+    }
     if (role === 'info' || role === 'elder') {
       if (unit.mapStyle === 'capital') return walkTypes.arch_civil_official;
       if (unit.mapStyle === 'pass') return ['helm','point'];
@@ -807,9 +814,18 @@
     }
     if (role === 'hint' || role === 'guard') return ['helm','none'];
     if (role === 'banter') return walkTypes.arch_strategist;
+    if(id==='zhugeliang' && TSG.Game?.state?.chapterIdx>=7)return ['cap','white','#acc5be','#f4e9cc','#35485d','#579796','#e5ad88'];
     if (walkLooks[id]) return walkLooks[id];
     var entry = TSG.RosterCatalog && TSG.RosterCatalog.getById(id);
     var type = unit.archetype || (entry && entry.archetype);
+    if(type==='arch_strategist'||type==='arch_civil_official'||type==='arch_scribe'){
+      const seed=entry?.variantSeed>>>0;
+      return [['cap','point'],['knot','short'],['wing','short'],['wrap','none'],['cap','long']][seed%5];
+    }
+    if(role && !type && !unit.str){
+      const seed=Array.from(id||unit.name||role).reduce((n,c)=>n+c.charCodeAt(0),0);
+      return [['wrap','none'],['knot','none'],['band','short'],['wrap','white']][seed%4];
+    }
     return walkTypes[type] || (unit.int > unit.str ? walkTypes.arch_strategist : walkTypes.arch_frontier);
   }
   // 同一兵种内以名录种子区分衣缘、冠饰与肤色，换场景后仍可辨识。
@@ -859,7 +875,7 @@
     dengai: [9, 46, 32, 28],
     dengmao: [11, 38, 20, 14],
     dongzhuo: [9, 46, 15, 14],
-    enemy_general: [7, 38, 21, 16],
+    enemy_general: [6, 46, 24, 24],
     ganning: [6, 46, 33, 32],
     guanbing: [9, 38, 24, 12],
     guanyu: [16, 46, 27, 21],
@@ -870,7 +886,7 @@
     huangzhong: [7, 46, 17, 12],
     huaxiong: [8, 46, 18, 23],
     jiangwei: [4, 46, 13, 18],
-    jianyon: [3, 46, 16, 19],
+    jianyon: [2, 46, 24, 24],
     liubei: [12, 46, 28, 20],
     lumeng: [3, 46, 34, 35],
     luxun: [3, 46, 36, 36],
@@ -960,6 +976,21 @@
     if(hat==='helm'&&side)stamp(1,0,['.krrrrrrk','krrrkk','kk']);
     if(side&&(hat==='wrap'||hat==='band'))stamp(1,5,hat==='wrap'?['kkffk','kdfk','kk']:['krrrk','krkk','kk']);
     if(back)stamp(7,5,['kffk','kddk','kkk']);
+    if(trim==='benevolent'&&!side&&!back){
+      stamp(1,7,['ko','ks','ks','ko','kk']);stamp(15,7,['ok','sk','sk','ok','kk']);
+      stamp(6,7,['bb..bb']);
+    }
+    if(trim==='tiger'){
+      stamp(1,12,['.kaa','kLff','kffd']);if(!side)stamp(13,12,['aak.','ffLk','dffk']);
+      if(!side&&!back)stamp(5,7,['bb....bb','.bk..kb.']);
+    }
+    if(trim==='silver'){stamp(3,4,['.LLLLLLLLLL.']);stamp(2,12,['.LL.','LffL']);if(!side)stamp(12,12,['.LL.','LffL'])}
+    if(trim==='archer'){
+      stamp(1,9,['w.w','a.a','afa','kdk','kdk','kdk']);
+      if(!side&&!back)stamp(5,7,['ww....ww']);
+    }
+    if(trim==='plumeGold'){stamp(4,4,['aAaaaaaaAa']);stamp(2,12,['.aa.','aLLa']);if(!side)stamp(12,12,['.aa.','aLLa'])}
+    if(trim==='ribbon'&&!back&&!side){stamp(6,13,['khbbbk','khbbbk','.kbbk.','.kbbk.','..kk..'])}
     if (trim.startsWith('plume')) stamp(side?0:1,1,['..krk.','.krrrk','krrkk.','kk.k..']);
     if (trim.startsWith('ribbon')) stamp(side?0:13,5,['.krk','krrk','krk','kk']);
     if (trim.startsWith('mantle')) {
@@ -2514,6 +2545,88 @@
     return Object.assign({ k: '#10121c' }, ov);
   }
 
+  // 简雍：从脚底向上装配宽袖、巾带与羽扇。左右由同一姿态镜像，避免换帧漂移。
+  function drawJianyon(ctx,pose,dx,dy,sc,flip,flash,frame){
+    // Hand-drawn on a 48-pixel grid, with a shared foot line at row 46.
+    const attack=pose==='attack',cast=pose==='cast',hurt=pose==='hurt',down=pose==='ko',cheer=pose==='victory';
+    const palette={k:'#180f14',h:'#40292a',g:'#37604d',d:'#1c352d',l:'#709875',m:'#a6bd84',a:'#d7a857',y:'#fff099',s:'#f7bd87',t:'#b8734b',w:'#fff2cd',b:'#ad9e8a'};
+    ctx.save();
+    ctx.translate(Math.round(dx+(flip?24:0)*sc),Math.round(dy));
+    ctx.scale((flip?-1:1)*sc/2,sc/2);
+    function p(x,y,w,h,c){
+      ctx.fillStyle=flash&&c!=='k'?'#efd49a':palette[c];ctx.fillRect(x,y,w,h);
+    }
+    function rows(x,y,art){
+      art.forEach((row,i)=>{for(let j=0;j<row.length;j++)if(palette[row[j]])p(x+j,y+i,1,1,row[j]);});
+    }
+    function stroke(x,y,u,v,width,c){
+      const n=Math.max(Math.abs(x-u),Math.abs(y-v),1);
+      for(let j=0;j<=n;j++)p(Math.round(x+(u-x)*j/n)-Math.floor(width/2),Math.round(y+(v-y)*j/n)-Math.floor(width/2),width,width,c);
+    }
+    const face=[
+      '......kkkkkkkkk','....kkldgggggggkk','...klmmllgggggggdk','..kllggggggdddddkk','..kgddkkkkkkkkkkkkk',
+      '.kkkkaayaaaaaaaaaak','.kgdkhhhhkkkkkkhhkk','kdgkkhhkkttssssswwk','kgkkhhkkhttssssswwk','kdkhhhkkhtskkkksskk',
+      'kkhkhhkhhtssttkkssk','.kkkstkhhtsswskksk','..kktkkhhtsswskksk','...kkthhhtssssssswk','....kkkhhtsssttsssk',
+      '.....kkhhtsskkkkkk','......khhtttskwwk','......kdhhhhtsssk','.......kkkhhhkkk','..........kkk'
+    ];
+    if(down){
+      stroke(6,42,32,42,7,'k');stroke(9,42,28,42,5,'d');
+      stroke(13,40,22,36,9,'k');stroke(13,40,22,36,7,'g');
+      stroke(13,38,21,34,2,'l');p(5,41,4,1,'h');p(4,43,5,1,'b');
+      stroke(23,36,28,36,8,'k');stroke(23,36,28,36,6,'g');
+      stroke(14,37,19,37,2,'l');stroke(17,39,18,43,2,'a');
+      rows(25,30,['....kkkkkkkkk','..kkgggllggggkk','.kggggddddddgggk','kddkkkkaaaaakkgk','kkkhhhtsswwstkkk','..khhtsssstsskk','..khhtskkkssk','..khhtsssstsk','...khhhhtttsk','....kkkkkkkk']);
+      stroke(23,40,31,42,7,'k');stroke(23,40,31,42,5,'g');p(31,41,5,3,'s');p(30,40,1,5,'a');
+      rows(33,40,['....kkk','..kkwbkk','.kbwwwbwk','abwbbbwwk','.kkwwwwk','...kkkk']);
+      stroke(29,44,35,43,1,'a');
+    }else{
+      const cx=attack?23:hurt?16:21,top=attack?10:hurt?9:cheer?4:6;
+      const wide=attack?5:0;
+      for(const dir of [-1,1]){
+        const toe=21+dir*(7+wide);
+        stroke(toe-2,43,toe+3,43,5,'k');p(toe-2,42,5,2,'h');p(toe,42,3,1,'b');
+        stroke(cx,30,toe,39,8,'k');stroke(cx,30,toe,39,6,'d');
+        stroke(cx+dir*3,26,toe+dir*3,37,7,'k');
+        stroke(cx+dir*3,26,toe+dir*3,37,5,'g');
+        stroke(cx+dir*3,28,toe+dir*3,37,2,'l');p(toe+dir*3-2,38,5,1,'a');
+      }
+      p(cx-8,top+16,16,34-top-16,'k');p(cx-7,top+17,14,33-top-17,'d');
+      stroke(cx-4,top+16,cx+2,30,3,'w');stroke(cx+5,top+16,cx-2,30,3,'l');
+      p(cx-7,30,15,4,'k');p(cx-6,31,13,2,'a');p(cx,31,3,2,'y');
+      const ax=attack?10:cx-10,ay=cheer?18:attack?32:34;
+      stroke(cx-5,top+19,ax,ay,10,'k');stroke(cx-5,top+19,ax,ay,8,'g');stroke(cx-7,top+18,ax-2,ay,2,'l');
+      p(ax-3,ay,7,2,'a');p(ax-2,ay+2,5,2,'s');
+      rows(cx-10,top,face);
+      const x=attack?37:cast?39:cheer?39:hurt?26:33,y=attack?30:cast?23:cheer?15:hurt?37:32;
+      if(cheer){
+        stroke(cx+5,top+19,x-5,y+10,8,'k');stroke(cx+5,top+19,x-5,y+10,6,'g');
+        stroke(cx+4,top+17,x-6,y+8,1,'l');
+      }
+      const sx=cheer?x-5:cx+4,sy=cheer?y+10:top+20;
+      stroke(sx,sy,x-3,y+1,8,'k');stroke(sx,sy,x-3,y+1,6,'g');
+      stroke(sx,sy-2,x-3,y,2,'l');p(x-5,y-3,2,8,'a');p(x-4,y-2,1,5,'y');
+      if(attack){
+        stroke(x-2,y+1,45,y-3,4,'k');stroke(x-2,y+1,45,y-3,2,'w');
+      }else{
+        const fx=x+2,fy=y-(pose==='idle'&&frame===1?1:0);
+        for(const edge of [true,false])for(let i=-2;i<=2;i++){
+          const tx=fx+i*2,ty=fy-11+Math.abs(i)*2;
+          stroke(fx,fy-2,tx,ty,edge?4:2,edge?'k':'w');
+          if(!edge)stroke(fx,fy-2,fx+i,fy-6,1,'b');
+        }
+        for(let i=-1;i<=1;i++){
+          stroke(fx+i*3,fy-8,fx+i,fy-3,1,'b');
+          p(fx+i*3,fy-9,1,2,'w');
+        }
+        stroke(fx,fy-3,x-1,y+3,2,'a');
+      }
+      rows(x-3,y-2,['.kkkkk','kswwwk','kssssk','ktttk','.kkk']);
+    }
+    ctx.restore();
+    return true;
+  }
+
+
   TSG.Sprites = {
     TILES: TILES,
     OVERWORLD: OVERWORLD,
@@ -2586,9 +2699,10 @@
       var trim = id === 'machao' || id === 'lvbu' ? 'plume' :
         id === 'zhangfei' || id === 'guanyu' ? 'ribbon' :
         id === 'dianwei' || id === 'pangde' ? 'mantle' : '';
+      trim=({liubei:'benevolent',zhangfei:'tiger',zhaoyun:'silver',machao:'plumeGold',huangzhong:'archer'})[id]||trim;
       if (role === 'sentry' && !opts.moving && (frame & 1)) trim += 'idle';
       var rows = makeWalkRows(look,view,pose,trim);
-      var paletteId = [id,role,look[0],look[1],unit && unit.color,unit && unit.accent].join('|');
+      var paletteId = [id,role,look[0],look[1],look[2],unit && unit.color,unit && unit.accent].join('|');
       var pal = walkPalettes[paletteId];
       if (!pal) {
         pal = mapPalette(unit || {}, id, role, look);
@@ -2652,6 +2766,63 @@
         ? TSG.Assets.resolveAssetId(rawUnitId)
         : rawUnitId;
       var troopTypeStr = (unit && (unit.troopType || (TSG.getTroopType ? TSG.getTroopType(unit) : 'inf'))) || 'inf';
+      // Only change sprite selection. Battle stats still use the original troop type.
+      if(troopTypeStr==='cav'&&!TSG.isMountedTroop(unit))troopTypeStr='inf';
+      const sheets=TSG.SpriteAnim6F;
+      const foeKey='war_'+rawUnitId;
+      const fallback='war_'+(wType==='fan'?'mage':wType==='bow'?'arc':troopTypeStr);
+      const direct=sheets?.has6F(rawUnitId);
+      const redraw=sheets?.has6F(foeKey)?foeKey:
+        !direct && flipX && (unit?.isGeneric || ENEMY_ALIAS(unitKey)) ? (sheets?.has6F(fallback)?fallback:'war_inf') : null;
+      function ENEMY_ALIAS(id){return ['guanbing','jingbing','jinbing','shuijun','bubing','gongbing','enemy_general'].includes(id)}
+      // 弓手的持弓与开弓动作使用带弓弦遮罩的双帧图，其余动作使用专属六帧图。
+      const action=({ko:'down',hurt:'hit',advance:'idle',guard:'idle',lunge:'attack'})[effPose] || effPose;
+      const bowPose=wType==='bow' && bowBodies[rawUnitId] && (action==='idle'||action==='attack');
+      function drawSheet(key){
+        if(!key || !sheets?.has6F(key))return false;
+        const sheet=TSG.Assets?.get('battle',key+'_6f');
+        if(!sheet || sheet.width!==288 || sheet.height!==48)return false;
+        const rect=sheets.getFrameRect(key,action);
+        const stats=TSG.Assets._drawStats;
+        if(stats){
+          stats.battle6fDraws=(stats.battle6fDraws||0)+1;
+          stats.lastBattle6fId=key+':'+action;
+        }
+        const size=Math.round(24*sc);
+        // 战役专用图与常规图的脚底留白不同，统一对齐阴影。
+        const bottom=key.startsWith('war_') ? (action==='hit'||action==='down'?47:45) : 46;
+        const footOffset=size*(48-bottom)/48;
+        ctx.save();
+        try {
+          ctx.imageSmoothingEnabled=false;
+          ctx.translate(Math.round(dx+(flipX?0:size)),Math.round(dy+footOffset));
+          if(!flipX)ctx.scale(-1,1);
+          if(flash && typeof document!=='undefined' && document.createElement){
+            if(!TSG.Sprites._flash6fCanvas){
+              const canvas=document.createElement('canvas');
+              canvas.width=canvas.height=48;
+              TSG.Sprites._flash6fCanvas=canvas;
+            }
+            const fc=TSG.Sprites._flash6fCanvas;
+            const fctx=fc.getContext('2d');
+            if(fctx){
+              fctx.clearRect(0,0,48,48);
+              fctx.globalCompositeOperation='source-over';
+              fctx.drawImage(sheet,rect.sx,0,48,48,0,0,48,48);
+              fctx.globalCompositeOperation='source-atop';
+              fctx.fillStyle='rgba(244,236,216,0.58)';
+              fctx.fillRect(0,0,48,48);
+              fctx.globalCompositeOperation='source-over';
+              ctx.drawImage(fc,0,0,48,48,0,0,size,size);
+              return true;
+            }
+          }
+          ctx.drawImage(sheet,rect.sx,0,48,48,0,0,size,size);
+          return true;
+        } finally { ctx.restore(); }
+      }
+      if(!bowPose && drawSheet(redraw||rawUnitId))return true;
+      if(rawUnitId==='jianyon'&&!TSG.Assets?.get?.('battle','jianyon_2f'))return drawJianyon(ctx,effPose,dx,dy,sc,flipX,flash,frame);
       var troopFallbackKey = 'enemy_' + troopTypeStr;
       var ENEMY_2F_FALLBACK_ALIAS = {
         jingbing: 'guanbing_2f',
@@ -2691,19 +2862,21 @@
         if (fac === 'wei') return 'model_wei_general_2f';
         if (fac === 'wu') return 'model_wu_general_2f';
         if (fac === 'jin') return 'model_jin_general_2f';
-        return 'model_cavalry_general_2f';
+        return 'model_shu_general_2f';
       }
       var spriteId = unitKey;
       var custom = null;
       if (TSG.Assets && typeof TSG.Assets.get === 'function') {
-        if (unitKey) {
+        if (unitKey && (!redraw || ENEMY_ALIAS(unitKey) || unit?.isGeneric)) {
           custom = TSG.Assets.get('battle', unitKey + '_2f') || TSG.Assets.get('battle', unitKey);
         }
-        // 未拥有专属精灵的具名武将：按阵营×文武/兵种自动匹配 8 套高精通用武将模型（敌我通用）
+        // 未拥有专属精灵的具名武将：按阵营×文武/兵种自动匹配 8 套高精通用武将 6 帧复用模型（未就绪时回退 2 帧）
         if (!custom && unit && !unit.isGeneric) {
           var genModelKey = resolveGenericModelKey(unit, troopTypeStr, wType);
+          var genBase = genModelKey.slice(0, -3);
+          if(drawSheet(genBase))return true;
           custom = TSG.Assets.get('battle', genModelKey);
-          if (custom) spriteId = genModelKey.slice(0, -3);
+          if (custom) spriteId = genBase;
         }
         if (!custom && (flipX || ENEMY_2F_FALLBACK_ALIAS[unitKey])) {
           var aliasKey = unitKey && ENEMY_2F_FALLBACK_ALIAS[unitKey];
@@ -2724,147 +2897,157 @@
           }
         }
       }
-      if (custom && ctx.drawImage) {
-        var sz = Math.round(24 * sc);
-        var cw = custom.naturalWidth || custom.width || sz;
-        var ch = custom.naturalHeight || custom.height || sz;
-        var frameCount = (ch > 0 && cw >= ch * 1.8) ? Math.max(2, Math.round(cw / ch)) : 1;
-        var isTwoFrame = frameCount >= 2;
-        var srcX = 0;
-        var srcW = cw;
-        var srcH = ch;
-        var isAtk = false;
-        if (isTwoFrame) {
-          srcW = Math.floor(cw / frameCount);
-          isAtk = (effPose === 'attack' || frame === 2 || frame === 'lunge' || frame === 'attack');
-          var frameIdx = isAtk ? Math.min(frameCount - 1, 1) : 0;
-          srcX = frameIdx * srcW;
-          var anchor = battleAnchors[spriteId];
-          if (anchor && srcW === srcH && srcH === (anchor[1] === 38 ? 40 : 48)) {
-            var height = Math.round(sz * 0.8);
-            var size = srcH * height / (anchor[1] - anchor[0]);
-            var foot = isAtk && anchor[4] || anchor[1];
-            var center = anchor[isAtk ? 3 : 2];
-            var sideStr = flipX ? 'enemy' : 'ally';
-            var effFlipA = (TSG.Assets && TSG.Assets.computeBattleFlipX) ? TSG.Assets.computeBattleFlipX(spriteId, sideStr) : !!flipX;
-            dx += sz / 2 - (effFlipA ? srcW - center : center) * size / srcW;
-            dy += sz - foot * size / srcH;
-            sz = size;
-          }
-        }
-        var renderSide = flipX ? 'enemy' : 'ally';
-        var effectiveFlip = (TSG.Assets && TSG.Assets.computeBattleFlipX) ? TSG.Assets.computeBattleFlipX(spriteId, renderSide) : !!flipX;
+      // 仅在六帧图尚未加载或缺少专属倒地图时，压低旧图作战败姿态。
+      if(action==='down'){
         ctx.save();
-        ctx.imageSmoothingEnabled = false;
-        // Source-space masks follow the same mirror transform as the sprite.
-        const bow=bowBodies[spriteId] && wType==='bow' && srcW===48 && srcH===48 && ctx.clip;
-        const scholar=unitKey==='duyu' && spriteId==='luxun' && srcW===48 && ctx.clip;
-        if (bow || scholar) {
-          const crop = (left,top,right,bottom) => {
-            const scale = sz / srcW;
-            ctx.rect(Math.round(dx)+(effectiveFlip?srcW-right:left)*scale,dy+top*scale,
-              (right-left)*scale,(bottom-top)*scale);
-          };
-          ctx.beginPath();
-          if(scholar)crop(isAtk?21:22,0,48,48);
-          else for(const strip of bowBodies[spriteId][isAtk?1:0])crop(...strip);
-          ctx.clip();
-        }
-        if (effectiveFlip) {
-          ctx.translate(Math.round(dx + sz), dy);
-          ctx.scale(-1, 1);
-          if (isTwoFrame) ctx.drawImage(custom, srcX, 0, srcW, srcH, 0, 0, sz, sz);
-          else ctx.drawImage(custom, 0, 0, sz, sz);
-        } else {
-          if (isTwoFrame) ctx.drawImage(custom, srcX, 0, srcW, srcH, Math.round(dx), dy, sz, sz);
-          else ctx.drawImage(custom, Math.round(dx), Math.round(dy), sz, sz);
-        }
-        ctx.restore();
-        if (bow && troopTypeStr!=='cav') {
-          const k=sz/srcW;
-          const hand=battleAnchors[spriteId][isAtk?3:2];
+        ctx.translate(0,(dy+Math.round(24*sc))*.5);
+        ctx.scale(1,.5);
+      }
+      try {
+        if (custom && ctx.drawImage) {
+          var sz = Math.round(24 * sc);
+          var cw = custom.naturalWidth || custom.width || sz;
+          var ch = custom.naturalHeight || custom.height || sz;
+          var frameCount = (ch > 0 && cw >= ch * 1.8) ? Math.max(2, Math.round(cw / ch)) : 1;
+          var isTwoFrame = frameCount >= 2;
+          var srcX = 0;
+          var srcW = cw;
+          var srcH = ch;
+          var isAtk = false;
+          if (isTwoFrame) {
+            srcW = Math.floor(cw / frameCount);
+            isAtk = (effPose === 'attack' || frame === 2 || frame === 'lunge' || frame === 'attack');
+            var frameIdx = isAtk ? Math.min(frameCount - 1, 1) : 0;
+            srcX = frameIdx * srcW;
+            var anchor = battleAnchors[spriteId];
+            if (anchor && srcW === srcH && srcH === (anchor[1] === 38 ? 40 : 48)) {
+              var height = Math.round(sz * 0.8);
+              var size = srcH * height / (anchor[1] - anchor[0]);
+              var foot = isAtk && anchor[4] || anchor[1];
+              var center = anchor[isAtk ? 3 : 2];
+              var sideStr = flipX ? 'enemy' : 'ally';
+              var effFlipA = (TSG.Assets && TSG.Assets.computeBattleFlipX) ? TSG.Assets.computeBattleFlipX(spriteId, sideStr) : !!flipX;
+              dx += sz / 2 - (effFlipA ? srcW - center : center) * size / srcW;
+              dy += sz - foot * size / srcH;
+              sz = size;
+            }
+          }
+          var renderSide = flipX ? 'enemy' : 'ally';
+          var effectiveFlip = (TSG.Assets && TSG.Assets.computeBattleFlipX) ? TSG.Assets.computeBattleFlipX(spriteId, renderSide) : !!flipX;
           ctx.save();
-          ctx.translate(Math.round(dx+(effectiveFlip?srcW-hand:hand)*k),Math.round(dy+31*k));
-          ctx.scale(effectiveFlip?-1:1,1);
-          this.drawBow(ctx,isAtk,0,0);
+          ctx.imageSmoothingEnabled = false;
+          // Source-space masks follow the same mirror transform as the sprite.
+          const bow=bowBodies[spriteId] && wType==='bow' && srcW===48 && srcH===48 && ctx.clip;
+          const scholar=unitKey==='duyu' && spriteId==='luxun' && srcW===48 && ctx.clip;
+          if (bow || scholar) {
+            const crop = (left,top,right,bottom) => {
+              const scale = sz / srcW;
+              ctx.rect(Math.round(dx)+(effectiveFlip?srcW-right:left)*scale,dy+top*scale,
+                (right-left)*scale,(bottom-top)*scale);
+            };
+            ctx.beginPath();
+            if(scholar)crop(isAtk?21:22,0,48,48);
+            else for(const strip of bowBodies[spriteId][isAtk?1:0])crop(...strip);
+            ctx.clip();
+          }
+          if (effectiveFlip) {
+            ctx.translate(Math.round(dx + sz), dy);
+            ctx.scale(-1, 1);
+            if (isTwoFrame) ctx.drawImage(custom, srcX, 0, srcW, srcH, 0, 0, sz, sz);
+            else ctx.drawImage(custom, 0, 0, sz, sz);
+          } else {
+            if (isTwoFrame) ctx.drawImage(custom, srcX, 0, srcW, srcH, Math.round(dx), dy, sz, sz);
+            else ctx.drawImage(custom, Math.round(dx), Math.round(dy), sz, sz);
+          }
           ctx.restore();
-        }
-        if (TSG.Assets && TSG.Assets._drawStats) {
-          TSG.Assets._drawStats.battle2fDraws++;
-          TSG.Assets._drawStats.lastBattle2fId = unitKey + ':' + (isAtk ? 'attack' : 'idle');
-        }
-        return;
-      }
-      if (TSG.Assets && TSG.Assets._drawStats) {
-        TSG.Assets._drawStats.battleFallbacks++;
-      }
-      var bespokeKey = unit && unit.id && (BESPOKE_BATTLE[unit.id] ? unit.id : BESPOKE_TEMPLATE_ALIAS[unit.id]);
-      var bespoke = bespokeKey && BESPOKE_BATTLE[bespokeKey];
-      if (bespoke) {
-        var fIdx = 0;
-        if (frame === 2 || frame === 'lunge' || frame === 'attack' || effPose === 'attack') fIdx = 2;
-        else if (typeof frame === 'number' && !isNaN(frame)) fIdx = Math.abs(Math.floor(frame)) % 2;
-        var bRows = bespoke[fIdx] || bespoke[0];
-        var bPal = bespokeBattlePalette(unit, flash);
-        blit(ctx, 'bt_sp_' + bespokeKey + '_' + (unit.id || bespokeKey) + '_' + fIdx + (flash ? '_f' : ''), bRows, bPal, dx, dy, sc, !!flipX);
-        // 专属战斗精灵仅在突刺帧加一点克制的 1 像素刃尖微芒
-        if (!flash && wType && (frame === 2 || frame === 'lunge' || effPose === 'attack')) {
-          var glintPos = BESPOKE_LUNGE_GLINT[wType];
-          if (glintPos) {
-            var gx = flipX ? (23 - glintPos[0]) : glintPos[0];
-            var gy = glintPos[1];
-            var gSz = Math.max(1, Math.round(sc));
+          if (bow && !TSG.isMountedTroop(unit)) {
+            const k=sz/srcW;
+            const hand=battleAnchors[spriteId][isAtk?3:2];
             ctx.save();
-            ctx.imageSmoothingEnabled = false;
-            ctx.fillStyle = getWeaponColor(wType);
-            ctx.fillRect(Math.round(dx + gx * sc), Math.round(dy + gy * sc), gSz, gSz);
+            ctx.translate(Math.round(dx+(effectiveFlip?srcW-hand:hand)*k),Math.round(dy+31*k));
+            ctx.scale(effectiveFlip?-1:1,1);
+            this.drawBow(ctx,isAtk,0,0);
             ctx.restore();
           }
+          if (TSG.Assets && TSG.Assets._drawStats) {
+            TSG.Assets._drawStats.battle2fDraws++;
+            TSG.Assets._drawStats.lastBattle2fId = unitKey + ':' + (isAtk ? 'attack' : 'idle');
+          }
+          return;
         }
-        return;
-      }
-      var arch = this.getArchetype(unit);
-      var isFallbackAtk = (frame === 2 || frame === 'lunge' || frame === 'attack' || effPose === 'attack');
-      var fFallback = isFallbackAtk ? 1 : ((typeof frame === 'number' && !isNaN(frame)) ? (Math.abs(Math.floor(frame)) % 2) : 0);
-      var key = arch + fFallback;
-      var rows = BATTLE[key] || BATTLE.soldier0;
-      var pal = unitPalette(unit || {}, flash);
-      // 离线素材尚未加载时，双方也使用相同倍率与地面锚点。
-      var atkShiftX = isFallbackAtk ? (flipX ? -1 : 1) * Math.round(sc * 2) : 0;
-      var atkShiftY = 0;
-      blit(ctx, 'bt_' + key + (flash ? '_f' : ''), rows, pal, dx + atkShiftX, dy + atkShiftY, sc, !!flipX);
-      // Task 18.2 · 非 2f 预览兜底：叠加阵营肩甲/披风色带与主将冠缨，杜绝简陋素体 demo 感
-      if (!flash && unit) {
-        var fBandMap = {
-          shu: '#3A6B4A', wei: '#354F73', wu: '#7D322E', jin: '#544075',
-          yellow: '#8C6C26', dong: '#663455', yuan: '#7A6B38', qun: '#585249',
-        };
-        var uFac = unit.faction || (unit.id === 'huangjin' || unit.id === 'chengyuanzhi' || unit.id === 'dengmao' || unit.id === 'zhangjiao' ? 'yellow' : 'qun');
-        var bandCol = fBandMap[uFac] || '#585249';
-        var trimCol = '#C8A252';
-        var bxF = Math.round(dx + atkShiftX);
-        var byF = Math.round(dy + atkShiftY);
-        var sF = Math.max(1, Math.round(sc));
-        ctx.save();
-        ctx.imageSmoothingEnabled = false;
-        // 披风/肩甲色带
-        var capeX = flipX ? bxF + Math.round(16 * sc) : bxF + Math.round(4 * sc);
-        ctx.fillStyle = bandCol;
-        ctx.fillRect(capeX, byF + Math.round(10 * sc), Math.round(4 * sc), Math.round(9 * sc));
-        ctx.fillStyle = trimCol;
-        ctx.fillRect(bxF + Math.round(8 * sc), byF + Math.round(11 * sc), Math.round(8 * sc), sF);
-        // 名将/Boss 冠缨标识
-        if (unit.id && unit.id !== 'shanzei' && unit.id !== 'huangjin' && unit.id !== 'shuijun' && unit.id !== 'xiliang' && unit.id !== 'hubao' && unit.id !== 'jinbing' && unit.id !== 'jingbing') {
+        if (TSG.Assets && TSG.Assets._drawStats) {
+          TSG.Assets._drawStats.battleFallbacks++;
+        }
+        var bespokeKey = unit && unit.id && (BESPOKE_BATTLE[unit.id] ? unit.id : BESPOKE_TEMPLATE_ALIAS[unit.id]);
+        var bespoke = bespokeKey && BESPOKE_BATTLE[bespokeKey];
+        if (bespoke) {
+          var fIdx = 0;
+          if (frame === 2 || frame === 'lunge' || frame === 'attack' || effPose === 'attack') fIdx = 2;
+          else if (typeof frame === 'number' && !isNaN(frame)) fIdx = Math.abs(Math.floor(frame)) % 2;
+          var bRows = bespoke[fIdx] || bespoke[0];
+          var bPal = bespokeBattlePalette(unit, flash);
+          blit(ctx, 'bt_sp_' + bespokeKey + '_' + (unit.id || bespokeKey) + '_' + fIdx + (flash ? '_f' : ''), bRows, bPal, dx, dy, sc, !!flipX);
+          // 专属战斗精灵仅在突刺帧加一点克制的 1 像素刃尖微芒
+          if (!flash && wType && (frame === 2 || frame === 'lunge' || effPose === 'attack')) {
+            var glintPos = BESPOKE_LUNGE_GLINT[wType];
+            if (glintPos) {
+              var gx = flipX ? (23 - glintPos[0]) : glintPos[0];
+              var gy = glintPos[1];
+              var gSz = Math.max(1, Math.round(sc));
+              ctx.save();
+              ctx.imageSmoothingEnabled = false;
+              ctx.fillStyle = getWeaponColor(wType);
+              ctx.fillRect(Math.round(dx + gx * sc), Math.round(dy + gy * sc), gSz, gSz);
+              ctx.restore();
+            }
+          }
+          return;
+        }
+        var arch = this.getArchetype(unit);
+        var isFallbackAtk = (frame === 2 || frame === 'lunge' || frame === 'attack' || effPose === 'attack');
+        var fFallback = isFallbackAtk ? 1 : ((typeof frame === 'number' && !isNaN(frame)) ? (Math.abs(Math.floor(frame)) % 2) : 0);
+        var key = arch + fFallback;
+        var rows = BATTLE[key] || BATTLE.soldier0;
+        var pal = unitPalette(unit || {}, flash);
+        // 离线素材尚未加载时，双方也使用相同倍率与地面锚点。
+        var atkShiftX = isFallbackAtk ? (flipX ? -1 : 1) * Math.round(sc * 2) : 0;
+        var atkShiftY = 0;
+        blit(ctx, 'bt_' + key + (flash ? '_f' : ''), rows, pal, dx + atkShiftX, dy + atkShiftY, sc, !!flipX);
+        // Task 18.2 · 非 2f 预览兜底：叠加阵营肩甲/披风色带与主将冠缨，杜绝简陋素体 demo 感
+        if (!flash && unit) {
+          var fBandMap = {
+            shu: '#3A6B4A', wei: '#354F73', wu: '#7D322E', jin: '#544075',
+            yellow: '#8C6C26', dong: '#663455', yuan: '#7A6B38', qun: '#585249',
+          };
+          var uFac = unit.faction || (unit.id === 'huangjin' || unit.id === 'chengyuanzhi' || unit.id === 'dengmao' || unit.id === 'zhangjiao' ? 'yellow' : 'qun');
+          var bandCol = fBandMap[uFac] || '#585249';
+          var trimCol = '#C8A252';
+          var bxF = Math.round(dx + atkShiftX);
+          var byF = Math.round(dy + atkShiftY);
+          var sF = Math.max(1, Math.round(sc));
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
+          // 披风/肩甲色带
+          var capeX = flipX ? bxF + Math.round(16 * sc) : bxF + Math.round(4 * sc);
+          ctx.fillStyle = bandCol;
+          ctx.fillRect(capeX, byF + Math.round(10 * sc), Math.round(4 * sc), Math.round(9 * sc));
           ctx.fillStyle = trimCol;
-          ctx.fillRect(bxF + Math.round(10 * sc), byF + Math.round(1 * sc), Math.round(4 * sc), Math.round(2 * sc));
-          var plumeX = flipX ? bxF + Math.round(14 * sc) : bxF + Math.round(8 * sc);
-          ctx.fillStyle = '#B83B2A';
-          ctx.fillRect(plumeX, byF, Math.round(2 * sc), Math.round(3 * sc));
+          ctx.fillRect(bxF + Math.round(8 * sc), byF + Math.round(11 * sc), Math.round(8 * sc), sF);
+          // 名将/Boss 冠缨标识
+          if (unit.id && unit.id !== 'shanzei' && unit.id !== 'huangjin' && unit.id !== 'shuijun' && unit.id !== 'xiliang' && unit.id !== 'hubao' && unit.id !== 'jinbing' && unit.id !== 'jingbing') {
+            ctx.fillStyle = trimCol;
+            ctx.fillRect(bxF + Math.round(10 * sc), byF + Math.round(1 * sc), Math.round(4 * sc), Math.round(2 * sc));
+            var plumeX = flipX ? bxF + Math.round(14 * sc) : bxF + Math.round(8 * sc);
+            ctx.fillStyle = '#B83B2A';
+            ctx.fillRect(plumeX, byF, Math.round(2 * sc), Math.round(3 * sc));
+          }
+          ctx.restore();
         }
-        ctx.restore();
-      }
-      if (wType && WEAPON_OVERLAYS[wType]) {
-        drawWeaponOverlay(ctx, wType, dx + atkShiftX, dy + atkShiftY, sc, frame, !!flipX, !!flash, effPose);
+        if (wType && WEAPON_OVERLAYS[wType]) {
+          drawWeaponOverlay(ctx, wType, dx + atkShiftX, dy + atkShiftY, sc, frame, !!flipX, !!flash, effPose);
+        }
+      } finally {
+        if(action==='down')ctx.restore();
       }
     },
 

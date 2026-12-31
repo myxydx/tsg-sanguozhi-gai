@@ -24,6 +24,15 @@
   }
 
   // ─── 1. 五丈原丞相生还分支（与正史星落严格互斥） ───
+  // 沓中换防。七十岁退隐可能使全军只剩一人，沿用益州原有部曲补缺。
+  TSG.tazhongRelief = function (state) {
+    const f=state.storyState?.flags;
+    if (state.campaignRoute!=='fantasy' || !f?.tazhong_ready || f.ending_reached || f.tazhong_relief) return [];
+    const roster=state.party.concat(state.reserves||[]);
+    if (roster.length>=3) return [];
+    return ['shubu','shunu','shuqi','jingnu'].filter(id=>!roster.some(g=>g.id===id)).slice(0,TSG.CONFIG.MAX_PARTY-roster.length);
+  };
+
   TSG.WuzhangSurvival = {
     MIN_SUPPLY_RATIO: 0.35,
 
@@ -60,6 +69,7 @@
 
     applyOutcome: function (state) {
       var res = this.evaluate(state);
+      if (state.campaignRoute === 'history') res.survived = false;
       var f = getFlags(state);
       if (res.survived) {
         f.zhuge_survived = true;
@@ -189,8 +199,7 @@
       partyIds: ['zhaoyun'],
       partyLv: 10,
       enemySpecs: [
-        { id: 'wenchou', lv: 8, hpScale: 0.72 },
-        { id: 'xiliang', lv: 7, hpScale: 0.65 },
+        { id: 'wenchou', lv: 8, hpScale: 0.62 },
       ],
       introLines: [
         { speaker: '旁白', text: '初平二年，常山赵云率义从投效公孙瓒。界桥前哨，袁绍大将文丑铁骑骤至，公孙军阵脚动摇！' },
@@ -211,6 +220,7 @@
       triggerChapterMin: 5,
       triggerChapterMax: 6,
       triggerTowns: ['baidi_v', 'chengdu'],
+      forbidFlags: ['dead_zhang_fei', 'a2_e10_baidi_entrust_done'],
       bgType: 'mountain',
       partyIds: ['zhangfei', 'liubei'],
       partyLv: 19,
@@ -235,6 +245,7 @@
       triggerChapterMin: 5,
       triggerChapterMax: 6,
       triggerTowns: ['hanzhong', 'chengdu'],
+      forbidFlags: ['dead_huang_zhong'],
       bgType: 'mountain',
       partyIds: ['huangzhong'],
       partyLv: 20,
@@ -298,32 +309,36 @@
 
   TSG.tryTriggerHeroStoryForTown = function (game, state, townId) {
     if (!game || !state || !townId || !TSG.HERO_SHORT_STORIES) return null;
+    var spec = TSG.peekHeroStoryForTown(state, townId);
+    if (!spec) return null;
+    return TSG.runHeroShortStory(game, spec.id, { returnScene: 'town', returnTown: TSG.TOWNS && TSG.TOWNS[townId] }) ? spec : null;
+  };
+
+  TSG.completeHeroStory = function (state,spec) {
+    var f = getFlags(state);
+    f['hero_story_' + spec.id] = true;
+    if (Array.isArray(state.chronicle?.entries) && !state.chronicle.entries.some(e=>e?.townId==='hero_'+spec.id)) {
+      state.chronicle.entries.push({townId:'hero_'+spec.id,townName:'五虎列传',year:spec.year,
+        verdict:'honest',title:spec.title,text:spec.outroLines[0].text});
+    }
+    TSG.Save?.save?.('auto',state);
+  };
+
+  TSG.peekHeroStoryForTown = function (state, townId) {
+    if (!state || !townId || !TSG.HERO_SHORT_STORIES) return null;
     var ch = typeof state.chapterIdx === 'number' ? state.chapterIdx : 0;
     var f = getFlags(state);
+    var doneSub = (state.completedSubBosses || state.defeatedSubBosses || {});
     var keys = Object.keys(TSG.HERO_SHORT_STORIES);
     for (var i = 0; i < keys.length; i++) {
       var spec = TSG.HERO_SHORT_STORIES[keys[i]];
-      if (!spec || !Array.isArray(spec.triggerTowns)) continue;
-      var flagKey = 'hero_story_' + spec.id;
-      if (f[flagKey]) continue;
-      if (ch >= (spec.triggerChapterMin || 0) && ch <= (spec.triggerChapterMax || 9) && spec.triggerTowns.indexOf(townId) >= 0) {
-        f[flagKey] = true;
-        if (state.chronicle && Array.isArray(state.chronicle.entries)) {
-          var cid = 'hero_' + spec.id;
-          if (!state.chronicle.entries.some(function (e) { return e && e.townId === cid; })) {
-            state.chronicle.entries.push({
-              townId: cid,
-              townName: '五虎列传',
-              year: spec.year || '',
-              verdict: 'honest',
-              title: spec.title,
-              text: (spec.outroLines && spec.outroLines[0] && spec.outroLines[0].text) || spec.title,
-            });
-          }
-        }
-        TSG.runHeroShortStory(game, spec.id, { returnScene: 'town', returnTown: TSG.TOWNS && TSG.TOWNS[townId] });
-        return spec;
-      }
+      if (f['hero_story_' + spec.id + '_done'] || f['hero_story_' + spec.id]) continue;
+      if (spec.introLines.some(line=>TSG.isSpeakerDeceased?.(line.speaker,state))) continue;
+      if (ch < spec.triggerChapterMin || ch > spec.triggerChapterMax) continue;
+      if (!Array.isArray(spec.triggerTowns) || spec.triggerTowns.indexOf(townId) < 0) continue;
+      if (Array.isArray(spec.forbidFlags) && spec.forbidFlags.some(function (fl) { return !!f[fl]; })) continue;
+      if (Array.isArray(spec.linkedSubBossKeys) && spec.linkedSubBossKeys.some(function (sk) { return !!f['won_' + sk] || !!doneSub[sk] || !!f['sub_boss_' + sk + '_done']; })) continue;
+      return spec;
     }
     return null;
   };
@@ -336,6 +351,8 @@
       maxChapter: 6,
       townId: 'jingzhou',
       flag: 'foreshadow_xiangfan_grain',
+      requireFlags: ['won_xiangfan_water'],
+      forbidFlags: ['dead_guan_yu'],
       speaker: '军需主簿',
       text: '启禀将军：水淹七军之后，收编降卒三万余人，湘关仓粮消耗骤增；且江东陆口近期商船频密，恐有变故，还望早防！',
     },
@@ -354,6 +371,7 @@
       maxChapter: 7,
       townId: 'qishan',
       flag: 'foreshadow_qishan_fatigue',
+      forbidFlags: ['dead_zhuge_liang'],
       speaker: '杨仪',
       text: '丞相自祁山、卤城以来，罚二十以上皆亲览，食少事烦……若能于五丈原前保足粮储、劝丞相分权静养，或可转危为安！',
     },
@@ -363,6 +381,7 @@
       maxChapter: 8,
       townId: 'chengdu',
       flag: 'foreshadow_yinping_path',
+      requireFlags: ['won_taoxi'],
       speaker: '剑阁斥候',
       text: '急报：洮西段谷失利后，魏将邓艾屡派细作勘察阴平摩天岭绝径！虽云人迹罕至，仍须严防奇兵偷渡！',
     },
@@ -376,6 +395,8 @@
     for (var i = 0; i < keys.length; i++) {
       var c = TSG.FORESHADOW_CHAINS[keys[i]];
       if (c.townId === townId && ch >= c.minChapter && ch <= c.maxChapter && !f[c.flag]) {
+        if (Array.isArray(c.requireFlags) && c.requireFlags.some(function (fl) { return !f[fl]; })) continue;
+        if (Array.isArray(c.forbidFlags) && c.forbidFlags.some(function (fl) { return !!f[fl]; })) continue;
         f[c.flag] = true;
         if (state.chronicle && Array.isArray(state.chronicle.entries)) {
           var fid = 'foreshadow_' + c.id;

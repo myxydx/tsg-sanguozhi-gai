@@ -112,19 +112,25 @@
     var lines=[{speaker:room.item?room.name:'黄月英', text:room.reward}];
     if (room.item) {
       s.gearBag=s.gearBag||[];
-      s.gearBag.push({id:room.item,plus:0});
+      if(room.item==='mojing' && !(s.chapterIdx>=5)){
+        s.sealedMo=true;
+        lines[0].text='寻得墨家封匣，封泥未破。第六章起可启封，收入军械库。';
+      }else s.gearBag.push({id:room.item,plus:0});
     } else {
       s.reserves=s.reserves||[];
       if (!s.party.concat(s.reserves).some(function (g) {return g.id==='huangyueying';})) {
-        var unit=T.createGeneral('huangyueying',s.party[0].lv);
+        var teamLvW = T.getTeamLevel ? T.getTeamLevel(s) : (s.party[0]?.lv || 4);
+        var unit=T.createGeneral('huangyueying',teamLvW);
         T.recalcGeneral(unit,s);
         var front=s.party.length<T.CONFIG.MAX_PARTY;
         (front?s.party:s.reserves).push(unit);
+        if (T.syncPartyToTeamLevel) T.syncPartyToTeamLevel(s);
         if (T.Roster && T.Roster.syncFromState) T.Roster.syncFromState(s);
         lines.push({speaker:'习得机弩计', text:'黄月英加入'+(front?'前队':'后备')+'。由她担任军师时，机弩计的破甲效果多持续一回合。'});
       }
     }
     s.workshops[id]=true;
+    if (T.Save && T.Save.save) T.Save.save('auto', s);
     if (Object.keys(rooms).every(function (key) {return s.workshops[key];})) {
       lines.push({speaker:'黄月英',text:'洛阳人拿机关护书，汉中人拿机关运粮。让我选，我倒盼着有朝一日，能把弩车都改成水车。'});
     } else {
@@ -333,6 +339,26 @@
     ren.drawBox(c,164,524,632,98);
     txt(p.note||room.tip,480,544,p.note?gold:pale,18,'center');
     txt('方向移动    确认撤回一步    返回离开并重置',480,584,pal[7],15,'center');
+    // 触控与鼠标点击热区（防移动端软锁：支持点邻格移动、点按钮撤回/离开）
+    if (T.UIHitbox) {
+      var dirsClick = [
+        { k: 'up', dx: 0, dy: -48 },
+        { k: 'down', dx: 0, dy: 48 },
+        { k: 'left', dx: -48, dy: 0 },
+        { k: 'right', dx: 48, dy: 0 },
+      ];
+      dirsClick.forEach(function (dc) {
+        T.UIHitbox.register('workshop_move_' + dc.k, px + dc.dx, py + dc.dy, 48, 48, function () {
+          input(t, dc.k);
+        });
+      });
+      rect(180, 574, 108, 32, '#2d2016');
+      txt('撤回一步', 234, 582, gold, 13, 'center');
+      T.UIHitbox.register('workshop_undo', 180, 574, 108, 32, function () { input(t, 'confirm'); });
+      rect(672, 574, 108, 32, '#3a1f1a');
+      txt('离开重置', 726, 582, '#ffd8b0', 13, 'center');
+      T.UIHitbox.register('workshop_exit', 672, 574, 108, 32, function () { input(t, 'cancel'); });
+    }
   }
   T.Workshop={rooms:rooms, inspect:inspect, update:update, input:input, render:render};
 })(window.TSG);

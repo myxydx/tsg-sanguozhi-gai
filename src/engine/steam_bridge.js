@@ -2,7 +2,7 @@
   window.TSG = window.TSG || {};
 
   // ══════════════════════════════════════════════════════════════
-  // Task 008 · Phase 4 / P4-2：Steamworks 20 项成就桥接层
+  // Task 008 · Phase 4 / P4-2：Steamworks 32 项成就桥接层
   // 零依赖原生 JS IIFE，未挂载 Steam 运行时时静默空操作（保留本地成就追踪）
   // 100% 兼容 file:// 双击运行与无头测试环境
   // ══════════════════════════════════════════════════════════════
@@ -28,6 +28,18 @@
     temper_master: 'ACH_18',
     event_6: 'ACH_19',
     flawless_jianye: 'ACH_20',
+    prologue_done: 'ACH_21',
+    village_helper: 'ACH_22',
+    oath_brothers: 'ACH_23',
+    roster_50: 'ACH_24',
+    roster_100: 'ACH_25',
+    subboss_10: 'ACH_26',
+    subboss_25: 'ACH_27',
+    choice_recorded: 'ACH_28',
+    honest_scribe: 'ACH_29',
+    civilians_guard: 'ACH_30',
+    formation_master: 'ACH_31',
+    retire_witness: 'ACH_32',
   });
 
   var _customRuntime = null;

@@ -32,11 +32,22 @@
     return SUPPORTED_VERSIONS.indexOf(v) >= 0;
   }
 
+  function validDifficulty(value) {
+    return typeof value === 'string' && TSG.DIFFICULTIES &&
+      Object.prototype.hasOwnProperty.call(TSG.DIFFICULTIES, value) ? value : 'normal';
+  }
+
+  // Limits exceed authored maps, including old 30-bit rows.
+  var MAX_COORD = 4095, MAX_FOG = 65536;
+  function validCoord(value) {
+    return /^[0-9]{1,4}$/.test(value) && Number(value) <= MAX_COORD;
+  }
+
   function isKnownGeneralId(id) {
     if (!id || typeof id !== 'string') return false;
-    var hasCatalog = !!(TSG.GENERALS && Object.keys(TSG.GENERALS).length > 0);
-    if (!hasCatalog) return true;
+    if (!TSG.GENERALS) return true;
     if (TSG.GENERALS && Object.prototype.hasOwnProperty.call(TSG.GENERALS, id)) return true;
+    if (!Object.keys(TSG.GENERALS).length) return true;
     if (TSG.EXTRA_BATTLE_TEMPLATES && Object.prototype.hasOwnProperty.call(TSG.EXTRA_BATTLE_TEMPLATES, id)) return true;
     if (TSG.ROSTER_EXT && Object.prototype.hasOwnProperty.call(TSG.ROSTER_EXT, id)) return true;
     if (TSG.BRANCH_GUEST_TEMPLATES && Object.prototype.hasOwnProperty.call(TSG.BRANCH_GUEST_TEMPLATES, id)) return true;
@@ -50,7 +61,7 @@
       sfxMuted: !!s.sfxMuted,
       audioMode: s.audioMode === 'synth' ? 'synth' : 'hd',
       battleSpeed: s.battleSpeed === 2 ? 2 : 1,
-      difficulty: (s.difficulty && TSG.DIFFICULTIES && TSG.DIFFICULTIES[s.difficulty]) ? s.difficulty : 'normal',
+      difficulty: validDifficulty(s.difficulty),
       commandMode: s.commandMode === 'squad' ? 'squad' : 'manual',
     };
   }
@@ -84,12 +95,12 @@
   function repairRoster(d) {
     var units = (d.party || []).concat(d.reserves);
     units.forEach(function (g) {
-      var tpl = TSG.GENERALS && TSG.GENERALS[g.id];
+      var tpl = TSG.GENERALS?.[g.id] || TSG.EXTRA_BATTLE_TEMPLATES?.[g.id];
       if (TSG.RANKS) g.rank = Math.min(count(g.rank), TSG.RANKS.length - 1);
       if (tpl) ['str','int','spd'].forEach(function (key) {
         if (!Number.isFinite(g[key]) || g[key] < 1 || g[key] > Math.max(100,tpl[key])) g[key] = tpl[key];
       });
-      if (!Number.isInteger(g.soldiers)) g.soldiers = count(g.soldiers);
+      g.soldiers = count(g.soldiers);
       if (!TSG.EQUIP_SLOTS || !TSG.ITEMS || !TSG.syncLegacyEquipFields) return;
       if (!isPlainObject(g.equip)) g.equip = null;
       if (!isPlainObject(g.equipPlus)) g.equipPlus = null;
@@ -101,7 +112,7 @@
       });
       TSG.syncLegacyEquipFields(g);
     });
-    var strategist = (d.party || []).find(function (g) { return g.id === d.strategistId; }) || (d.party && d.party[0]);
+    var strategist = (d.party || []).slice(0,5).find(function (g) { return g.id === d.strategistId; }) || (d.party && d.party[0]);
     if (strategist) {
       d.strategistId = strategist.id;
       if (TSG.getMaxSP && TSG.ITEMS) d.sp = Math.min(count(d.sp), TSG.getMaxSP(strategist,d));
@@ -166,7 +177,7 @@
       };
     },
 
-    validateSlotPayload: function (payload) {
+    validateSlotPayload: function (payload, includeState) {
       if (!isPlainObject(payload)) return { ok: false, error: '栏位结构无效' };
       if (!isSupportedVersion(payload.version)) {
         return { ok: false, error: '不支持的存档版本: ' + String(payload.version) };
@@ -177,7 +188,7 @@
           d.chapterIdx < 0 || d.chapterIdx >= TSG.CHAPTERS.length)) {
         return { ok:false, error:'章节编号无效' };
       }
-      var maxParty = (TSG.CONFIG && TSG.CONFIG.MAX_PARTY) || 5;
+      var maxParty = (TSG.CONFIG && TSG.CONFIG.MAX_MARCH) || 5;
       var maxLv = ((TSG.CONFIG && TSG.CONFIG.MAX_LEVEL) || 50) * 2;
       if (!Array.isArray(d.party) || d.party.length === 0) {
         return { ok: false, error: '队伍为空' };
@@ -201,15 +212,18 @@
       }
       try {
         var clone = JSON.parse(JSON.stringify(d));
-        if (!this.normalize(clone)) return { ok: false, error: '存档归一化失败' };
+        var normalized = this.normalize(clone);
+        if (!normalized) return { ok: false, error: '存档归一化失败' };
       } catch (e) {
         return { ok: false, error: '存档迁移异常' };
       }
-      return { ok: true };
+      return includeState ? { ok: true, state: normalized } : { ok: true };
     },
 
     normalize: function (d) {
-      if (!d) return null;
+      if (!isPlainObject(d)) return null;
+      if (d.party != null && (!Array.isArray(d.party) || !d.party.every(isPlainObject))) return null;
+      if (d.reserves != null && (!Array.isArray(d.reserves) || !d.reserves.every(isPlainObject))) return null;
       d.factionId = 'shu';
       if (!Number.isInteger(d.chapterIdx) || d.chapterIdx < 0) d.chapterIdx = 0;
       if (d.chapterIdx >= TSG.CHAPTERS.length) d.chapterIdx = TSG.CHAPTERS.length - 1;
@@ -221,21 +235,19 @@
       d.items = d.items || {};
       d.recruitedHidden = d.recruitedHidden || {};
       d.openedTreasures = d.openedTreasures || {};
-      d.stats = d.stats || { killsSoldiers: 0, killsGenerals: 0, battlesWon: 0, treasuresFound: 0, eventsTriggered: 0, maxForge: 0, flawlessSieges: 0, noDungeonBosses: 0, underdogWins: 0, flawlessJianye: 0 };
-      if (typeof d.stats.eventsTriggered !== 'number') d.stats.eventsTriggered = 0;
-      if (typeof d.stats.maxForge !== 'number') d.stats.maxForge = 0;
-      if (typeof d.stats.flawlessSieges !== 'number') d.stats.flawlessSieges = 0;
-      if (typeof d.stats.noDungeonBosses !== 'number') d.stats.noDungeonBosses = 0;
-      if (typeof d.stats.underdogWins !== 'number') d.stats.underdogWins = 0;
-      if (typeof d.stats.flawlessJianye !== 'number') d.stats.flawlessJianye = 0;
-      d.unlockedAchievements = d.unlockedAchievements || {};
+      if (!isPlainObject(d.stats)) d.stats = {};
+      for (var stat of ['killsSoldiers', 'killsGenerals', 'battlesWon', 'treasuresFound', 'eventsTriggered',
+        'maxForge', 'flawlessSieges', 'noDungeonBosses', 'underdogWins', 'flawlessJianye']) {
+        d.stats[stat] = count(d.stats[stat]);
+      }
+      if (!isPlainObject(d.unlockedAchievements)) d.unlockedAchievements = {};
       d.clearedDungeons = d.clearedDungeons || {};
       d.openedDungeonChests = d.openedDungeonChests || {};
       d.activeBuffs = Array.isArray(d.activeBuffs)
         ? d.activeBuffs.filter(function (b) {
           return b && typeof b.id === 'string' && b.id &&
             b.source !== 'camp' && b.source !== 'achievement' && b.source !== 'stats' &&
-            b.stackGroup !== 'camp_edict' && b.stackGroup !== 'town_supply' && b.stackGroup !== 'achievement' &&
+            b.stackGroup !== 'achievement' &&
             (b.battlesLeft === -1 || (typeof b.battlesLeft === 'number' && b.battlesLeft > 0));
         }).map(function (b) {
           return {
@@ -317,7 +329,7 @@
       d.hubris = (typeof d.hubris === 'number' && isFinite(d.hubris))
         ? Math.max(0, Math.min(100, Math.round(d.hubris)))
         : 0;
-      d.difficulty = (d.difficulty && TSG.DIFFICULTIES && TSG.DIFFICULTIES[d.difficulty]) ? d.difficulty : 'normal';
+      d.difficulty = validDifficulty(d.difficulty);
       d.choices = d.choices && typeof d.choices === 'object' ? d.choices : {};
       d.seenBondBanters = d.seenBondBanters && typeof d.seenBondBanters === 'object' ? d.seenBondBanters : {};
       // P3-1 · 叙事核心字段向后兼容归一化
@@ -384,6 +396,11 @@
       // TASK-19.3-WIRE · 旧档已故将领显式 dead_* 标志位非破坏补齐（保留原有 IF 指标与城池归属）
       if (d.storyState && d.storyState.flags && typeof d.storyState.flags === 'object') {
         var sf = d.storyState.flags;
+        if (sf.played_cutscene_EV_02 && sf.a1_e02_guan_zhang_recruited) {
+          const done = d.storyState.completedEvents ||= [];
+          if (!done.includes('A1_E02_REC_GUAN_ZHANG')) done.push('A1_E02_REC_GUAN_ZHANG');
+          sf.played_event_A1_E02_REC_GUAN_ZHANG = true;
+        }
         // 旧版剑阁与绵竹共用一个胜场。仅首次迁移补齐，避免新版过剑阁即跳过绵竹。
         for(const id of ['hanjin_escort','wulin_camp','wancheng_line']){
           delete sf[id];
@@ -420,7 +437,8 @@
         var edClean = {};
         Object.keys(d.exploredDungeon).forEach(function (dk) {
           var rawVal = d.exploredDungeon[dk];
-          var dSeen = {};
+          if (dk === '__proto__') return;
+          var dSeen = Object.create(null);
           var dList = [];
           if (typeof rawVal === 'string' && rawVal.indexOf('bmp:') === 0) {
             // TASK-32.1 · 解压紧凑行位图迷雾（bmp:y:hexMask;...）还原运行时数组
@@ -430,13 +448,15 @@
               var partsB = rowsB[rbi].split(':');
               if (partsB.length !== 2) continue;
               var ryB = partsB[0];
+              if (!validCoord(ryB)) continue;
               var words = partsB[1].split('.');
-              for (var wi = 0; wi < words.length; wi++) {
+              for (var wi = 0; wi < words.length && wi * 30 <= MAX_COORD && dList.length < MAX_FOG; wi++) {
+                if (!/^[0-9a-z]{1,6}$/i.test(words[wi])) continue;
                 var mask = parseInt(words[wi], 36);
-                if (!isFinite(mask) || mask <= 0) continue;
+                if (!isFinite(mask) || mask <= 0 || mask >= 1073741824) continue;
                 var baseX = wi * 30;
                 for (var bit = 0; bit < 30; bit++) {
-                  if (mask & (1 << bit)) {
+                  if (baseX + bit <= MAX_COORD && dList.length < MAX_FOG && (mask & (1 << bit))) {
                     var ekB = (baseX + bit) + ',' + ryB;
                     if (!dSeen[ekB]) { dSeen[ekB] = true; dList.push(ekB); }
                   }
@@ -449,19 +469,25 @@
           if (typeof rawVal === 'string' && rawVal.indexOf('rle:') === 0) {
             // agy #14 · 解压紧凑行游程迷雾（rle:y:x1-x2,x3;...）还原运行时数组
             var rowsR = rawVal.slice(4).split(';');
+            var expanded = 0;
             for (var ri = 0; ri < rowsR.length; ri++) {
               if (!rowsR[ri]) continue;
               var partsR = rowsR[ri].split(':');
               if (partsR.length !== 2) continue;
               var ryR = partsR[0];
+              if (!validCoord(ryR)) continue;
               var segs = partsR[1].split(',');
               for (var si = 0; si < segs.length; si++) {
+                if (expanded >= MAX_FOG * 2 || dList.length >= MAX_FOG) break;
+                var endpoints = segs[si].split('-');
+                if (endpoints.length > 2 || !endpoints.every(validCoord)) continue;
                 var dash = segs[si].indexOf('-');
                 if (dash > 0) {
                   var aR = parseInt(segs[si].slice(0, dash), 10);
                   var bR = parseInt(segs[si].slice(dash + 1), 10);
                   if (isFinite(aR) && isFinite(bR)) {
-                    for (var xR = aR; xR <= bR; xR++) {
+                    expanded += Math.max(0, bR - aR + 1);
+                    for (var xR = aR; xR <= bR && dList.length < MAX_FOG; xR++) {
                       var ekR = xR + ',' + ryR;
                       if (!dSeen[ekR]) { dSeen[ekR] = true; dList.push(ekR); }
                     }
@@ -539,16 +565,16 @@
         d.playerY = home.y + 1;
       }
       if (typeof d.prologueCompleted !== 'boolean') d.prologueCompleted = true;
-      if (!d.villageQuestsDone || typeof d.villageQuestsDone !== 'object') d.villageQuestsDone = {};
-      if (!d.retiredGenerals || typeof d.retiredGenerals !== 'object') d.retiredGenerals = {};
-      if (!d.seenPovStories || typeof d.seenPovStories !== 'object') d.seenPovStories = {};
-      if (!d.seenAllstarDialogues || typeof d.seenAllstarDialogues !== 'object') d.seenAllstarDialogues = {};
+      if (!isPlainObject(d.villageQuestsDone)) d.villageQuestsDone = {};
+      if (!isPlainObject(d.retiredGenerals)) d.retiredGenerals = {};
+      if (!isPlainObject(d.seenPovStories)) d.seenPovStories = {};
+      if (!isPlainObject(d.seenAllstarDialogues)) d.seenAllstarDialogues = {};
+      if (!isPlainObject(d.seenTriggerDialogues)) d.seenTriggerDialogues = {};
       if (d.storyState && d.storyState.flags && d.storyState.flags.zhuge_survived) {
         d.storyState.flags.dead_zhuge_liang = false;
+        d.storyState.flags.epitaph_zhuge_liang_unlocked = false;
       }
       TSG.CampaignRoute?.reconcile(d);
-      TSG.OfficerAge?.checkRetirements(d);
-      TSG.OfficerAge?.reconcileActiveSpan(d);
       if (typeof repairRoster === 'function') repairRoster(d);
       return d;
     },
@@ -562,14 +588,14 @@
       if(!info)return {label:title,detail:'—'};
       const t=info.seconds;
       const duration=t==null?'未记录':Math.floor(t/3600)+'时'+String(Math.floor(t/60)%60).padStart(2,'0')+'分';
-      const rBadge = '[' + (info.routeLabel || (info.campaignRoute === 'fantasy' ? '幻想' : '正史')) + '] ';
+      const rBadge = '[' + (info.routeLabel || (info.campaignRoute === 'fantasy' ? 'IF' : '史诗')) + '] ';
       return {label:title+'  '+rBadge+info.chapterTitle,detail:'等级 '+info.level+'　·　时长 '+duration+'　·　'+info.place+'　·　'+info.gold+' 金',leadIds:info.leadIds||[]};
     },
 
     slotProblem: function (slot) {
       try {
         var raw = getStorage().getItem(this.getKey(slot));
-        if (!raw) return '空栏';
+        if (raw == null) return '空栏';
         var parsed = JSON.parse(raw);
         if (!isSupportedVersion(parsed.version)) return '版本不兼容';
         return this.validateSlotPayload(parsed).ok ? '' : '损坏';
@@ -584,7 +610,7 @@
         ['auto',1,2,3].forEach(function (key) {
           var summary = this.getSummary(key);
           this._cards[key]=summary;
-          var prefix = key === 'auto' ? '自动' : '栏位' + key;
+          var prefix = key === 'auto' ? '自动档' : '手动 ' + key;
           if (!summary) labels[key] = prefix + ' · ' + this.slotProblem(key);
           else {
             var diff = (TSG.DIFFICULTIES || {})[summary.difficulty];
@@ -628,6 +654,7 @@
     },
 
     writeSlot: function (slot, state) {
+      if(TSG.Game?._prologueBackup && state===TSG.Game.state)state=TSG.Game._prologueBackup;
       if (!state || !Array.isArray(state.party) || !state.party.some(function (g) { return g && g.soldiers > 0; })) return false;
       if (state.party.concat(state.reserves || []).some(function (g) {
         return !g || !Number.isInteger(g.soldiers) || g.soldiers < 0;
@@ -647,7 +674,7 @@
             var byRow = {};
             for (var i = 0; i < arr.length; i++) {
               var sp = String(arr[i]).split(',');
-              if (sp.length !== 2) continue;
+              if (sp.length !== 2 || !sp.every(validCoord)) continue;
               var rx = parseInt(sp[0], 10), ry = parseInt(sp[1], 10);
               if (!isFinite(rx) || !isFinite(ry) || rx < 0) continue;
               if (!byRow[ry]) byRow[ry] = [];
@@ -689,9 +716,9 @@
         var raw = st.getItem(this.getKey(slot));
         if (!raw) return null;
         var parsed = JSON.parse(raw);
-        var check = this.validateSlotPayload(parsed);
+        var check = this.validateSlotPayload(parsed, true);
         if (!check.ok) return null;
-        var norm = this.normalize(parsed.data);
+        var norm = check.state;
         if (norm && TSG.Branch && TSG.Branch.recoverIfCorrupted) {
           TSG.Branch.recoverIfCorrupted(norm);
         }
@@ -709,11 +736,9 @@
         var raw = st.getItem(this.getKey(slot));
         if (!raw) return null;
         var parsed = JSON.parse(raw);
-        if (typeof this.validateSlotPayload === 'function') {
-          var vRes = this.validateSlotPayload(parsed);
-          if (!vRes || !vRes.ok) return null;
-        }
-        var d = parsed && parsed.data;
+        var vRes = this.validateSlotPayload(parsed, true);
+        if (!vRes.ok) return null;
+        var d = vRes.state;
         if (!d) return null;
         var chIdx = d.chapterIdx || 0;
         var ch = TSG.CHAPTERS[chIdx];
@@ -726,7 +751,7 @@
           savedAt: parsed.savedAt || '',
           factionName: TSG.PROTAGONIST.name,
           campaignRoute:d.campaignRoute,
-          routeLabel: d.campaignRoute === 'fantasy' ? '幻想' : '正史',
+          routeLabel: d.campaignRoute === 'fantasy' ? 'IF' : '史诗',
           chapterNum: ch.num,
           chapterYear: ch.year,
           chapterTitle: ch.title,
@@ -750,8 +775,10 @@
       try {
         var st = getStorage();
         if (!st || typeof st.removeItem !== 'function') return false;
-        var res = st.removeItem(this.getKey(slot));
-        return res !== false;
+        var key = this.getKey(slot);
+        if (st.removeItem(key) === false || (st.getItem && st.getItem(key) != null)) return false;
+        try { st.removeItem('tsg_ui_clock_' + slot); } catch (ignored) {}
+        return true;
       } catch (e) {
         return false;
       }
@@ -793,13 +820,17 @@
       var st = getStorage();
       slots.forEach(function (slot) {
         try {
-          if (!st || !st.getItem) return;
+          if (!st || !st.getItem) throw new Error('storage unavailable');
           var raw = st.getItem(self.getKey(slot));
-          if (raw) {
-            try { saves[String(slot)] = JSON.parse(raw); }
+          if (raw != null) {
+            try {
+              var payload = JSON.parse(raw);
+              if (self.validateSlotPayload(payload).ok) saves[String(slot)] = payload;
+              else unreadable[String(slot)] = raw;
+            }
             catch (err) { unreadable[String(slot)] = raw; }
           }
-        } catch (e) { /* skip broken slot */ }
+        } catch (e) { throw new Error('无法读取栏位 ' + slot); }
       });
       var settings = this.loadSettings() || (TSG.SETTINGS ? Object.assign({}, TSG.SETTINGS) : null);
       var savesStr = JSON.stringify(saves);
@@ -812,7 +843,7 @@
         app: 'tsg_fc',
         version: 2,
         schemaVersion: 2,
-        releaseName: 'v1.2.0-stable',
+        releaseName: (typeof window !== 'undefined' && window.TSG_RELEASE_NAME) ? window.TSG_RELEASE_NAME : 'v1.2.0-stable',
         checksum: ('00000000' + fnv.toString(16)).slice(-8),
         exportedAt: new Date().toISOString(),
         settings: settings,
@@ -825,7 +856,7 @@
       this.invalidateSlots();
       var obj;
       try {
-        obj = JSON.parse(rawStr);
+        obj = JSON.parse(String(rawStr).replace(/^\uFEFF/, ''));
       } catch (e) {
         return { ok: false, error: 'JSON 解析失败（文件可能损坏或被截断）' };
       }
@@ -833,7 +864,10 @@
           !isPlainObject(obj.saves) || (obj.settings != null && !isPlainObject(obj.settings))) {
         return { ok: false, error: '存档文件格式或版本不兼容' };
       }
-      if (typeof obj.checksum === 'string' && obj.checksum.length === 8) {
+      if (Object.prototype.hasOwnProperty.call(obj, 'checksum')) {
+        if (typeof obj.checksum !== 'string' || !/^[0-9a-f]{8}$/i.test(obj.checksum)) {
+          return { ok: false, error: '备份校验码格式错误，未覆盖存档' };
+        }
         var checkStr = JSON.stringify(obj.saves);
         var cFnv = 2166136261;
         for (var ci = 0; ci < checkStr.length; ci++) {
@@ -841,7 +875,7 @@
           cFnv = Math.imul(cFnv, 16777619) >>> 0;
         }
         var calcHex = ('00000000' + cFnv.toString(16)).slice(-8);
-        if (calcHex !== obj.checksum) {
+        if (calcHex !== obj.checksum.toLowerCase()) {
           return { ok: false, error: '存档备份校验失败（内容已被篡改或截断），未覆盖现有存档' };
         }
       }
@@ -862,7 +896,7 @@
       }
       var count = changes.length;
       if (!count) return { ok: false, error: '备份中没有可导入的存档' };
-      var settings = obj.settings ? cleanSettings(obj.settings) : null;
+      var settings = obj.settings ? cleanSettings(Object.assign({}, TSG.SETTINGS, this.loadSettings(), obj.settings)) : null;
       if (settings) changes.push({ key: 'tsg_fc_settings_v1', value: JSON.stringify(settings) });
 
       var pInfo = this.getPersistenceInfo();
@@ -896,7 +930,9 @@
       var written = 0;
       try {
         while (written < changes.length) {
-          var entry = changes[written++];
+          var entry = changes[written];
+          if ((st.getItem(entry.key) ?? null) !== entry.before) throw new Error('slot changed');
+          written++;
           var wr = st.setItem(entry.key, entry.value);
           if (wr === false || st.getItem(entry.key) !== entry.value) {
             throw new Error('write failed');
@@ -937,6 +973,19 @@
         persistent: pInfo.persistent,
         warning: pInfo.persistent ? null : '当前无持久存储，导入结果仅在本次会话有效',
       };
+    },
+
+    // 仅合并本机双卷收藏，绝不把另一条线的旗标写入当前存档。
+    endingVolumes: function (flags) {
+      try {
+        const store = getStorage(), key = 'tsg_story_volumes_v1';
+        let mask = Number(store.getItem(key)) & 3;
+        if (flags?.ending_reached && !!flags.ev_11_done !== !!flags.ev_12_done) {
+          mask |= flags.ev_11_done ? 1 : 2;
+          store.setItem(key,String(mask));
+        }
+        return mask;
+      } catch (_) { return 0; }
     },
 
     markCleared: function () {

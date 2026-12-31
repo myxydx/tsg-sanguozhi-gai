@@ -57,7 +57,7 @@
   // 模板只提供基础数值，战斗身份和头像使用本人的 ID。
   const ids={东岭:'pass_0_0',洛阳:'pass_0_1',纪灵:"jiling",严颜:"yanyan",马岱:"madai",曹爽:"caoshuang",夏侯玄:"xiahouxuan",邓忠:"dengzhong",师纂:"shizuan",蔡阳:'caiyang',李典:'lidian',吕旷:'lvkuang',吕翔:'lvxiang',曹纯:'caochun',曹休:'caoxiu',文聘:'wenpin',
     张允:'zhangyun',徐晃:'xuhuang',于禁:'yujin',乐进:'lejin',刘度:'liudu',赵范:'zhaofan',金旋:'jinxuan',
-    韩玄:'hanxuan',杨怀:'yanghuai',高沛:'gaopei',刘璝:'liugui',庞德:'pangde',吕蒙:'lvmeng',潘璋:'panzhang',
+    韩玄:'hanxuan',杨怀:'yanghuai',高沛:'gaopei',刘璝:'liugui',庞德:'pangde',吕蒙:'lumeng',潘璋:'panzhang',
     朱然:'zhuran',孙桓:'sunhuan',李异:'liyi',徐盛:'xusheng',陆逊:'luxun',韩当:'handang',雍闿:'yongkai',
     孟获:'menghuo',费曜:'feiyao',郝昭:'haozhao',王经:'wangjing',陈泰:'chentai',徐质:'xuzhi',满宠:'manchong',
     步协:'buxie',丁奉:'dingfeng'};

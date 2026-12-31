@@ -1,13 +1,16 @@
 (function () {
   window.TSG = window.TSG || {};
 
+  // 骑兵属性不决定名将的绘制方式。
+  TSG.isMountedTroop = unit => !!(unit && (unit.localTroop || TSG.GENERALS?.[unit.id]?.localTroop ||
+    ['xiliang','hubao','bingzhou','weiqi','shuqi','jinqi','tax_captain'].includes(unit.id)));
   TSG.CONFIG = {
     WIDTH: 960,
     HEIGHT: 640,
     TILE: 32,
     VIEW_COLS: 30,
     VIEW_ROWS: 20,
-    MAX_PARTY: 5,
+    MAX_PARTY: 5, MAX_MARCH: 7,
     MAX_LEVEL: 50,
     HUD_HEIGHT: 40,
     MIN_STEPS_BETWEEN_BATTLES: 18,
@@ -82,16 +85,19 @@
   // 1226-Debug Item 3 · 驿站传送锁定判定（预留按章节 flag fast_travel_unlocked 解锁）
   TSG.getFastTravelUnlockStatus = function (state, townId) {
     var flags = (state && state.storyState && state.storyState.flags) || {};
+    if ((state?.debugUnlockAll || state?.debugTravel) && (!townId || TSG.TOWNS?.[townId])) return { unlocked: true, reason: '' };
     var globalUnlocked = !!(state && state.fastTravelUnlocked === true) || !!flags.fast_travel_unlocked;
     if (!globalUnlocked) {
       return {
         unlocked: false,
-        reason: '驿道未通：当前战局尚未开通官驿传送（需推进主线章节解锁）。',
+        reason: '驿道未通：攻克广宗、进入第二章后开通官驿。',
       };
     }
     if(townId&&!TSG.TOWNS?.[townId])return {unlocked:false,reason:'驿站不存在。'};
     if (townId && TSG.TOWNS && TSG.TOWNS[townId]) {
       var town = TSG.TOWNS[townId];
+      if(TSG.campaignBorder?.(town.x,town.y,state))return {unlocked:false,reason:'前线未通，暂不可前往。'};
+      if(TSG.openingRegion?.(state)&&TSG.outsideOpening(town.x,town.y))return {unlocked:false,reason:"山河阻隔，待本章结束后再前往。"};
       var chIdx = (state && typeof state.chapterIdx === 'number') ? state.chapterIdx : 0;
       var visited = !!(state && state.visitedTowns && state.visitedTowns[townId]);
       var owned = !!(state && state.townOwners && state.townOwners[townId] === state.factionId);
@@ -127,7 +133,7 @@
     var hasHpLoss = party.some(function (g) {
       return g && ((typeof g.maxSoldiers === 'number' && g.soldiers < g.maxSoldiers) || !!g.wounded);
     });
-    var hasReserveWounded = reserves.some(function (g) { return g && !!g.wounded; });
+    var hasReserveWounded = reserves.some(function (g) { return g && (!!g.wounded || (typeof g.maxSoldiers === 'number' && g.soldiers < g.maxSoldiers)); });
     var strategist = party.find(function (g) { return g && g.id === state.strategistId; }) || party[0] || null;
     var maxSp = (typeof TSG.getMaxSP === 'function') ? TSG.getMaxSP(strategist, state) : (state.sp || 0);
     var hasSpLoss = (typeof state.sp === 'number') ? (state.sp < maxSp) : false;
@@ -136,7 +142,8 @@
     if (TSG.Buffs && typeof TSG.Buffs.getActive === 'function') {
       var actBuffs = TSG.Buffs.getActive(state);
       hasDebuff = actBuffs.some(function (b) {
-        return b && (b.isDebuff || b.kind === 'debuff' || negIds[b.id] || (b.id && String(b.id).indexOf('curse') === 0));
+        var bDef = (b && TSG.BUFF_DEFS && TSG.BUFF_DEFS[b.id]) || null;
+        return b && (b.isDebuff || b.kind === 'debuff' || (bDef && bDef.kind === 'debuff') || negIds[b.id] || (b.id && String(b.id).indexOf('curse') === 0));
       });
     } else if (Array.isArray(state.caveEffects)) {
       hasDebuff = state.caveEffects.some(function (e) {
@@ -209,7 +216,7 @@
     return { ok: true, count: count, required: req, reason: '' };
   };
 
-  TSG.formationCost=f=>({san:0,heyi:2,yulin:3,fengshi:4,bagua:6,yanxing:3}[f.id]||0);
+  TSG.formationCost=f=>({san:0,heyi:2,yulin:3,fengshi:4,bagua:6,yanxing:3,fangyuan:2,chongheng:3,jixing:4,yizi:5}[f.id]||0);
   TSG.modifierLabel=(key,n)=>n===1?'':key+(n>1?'+':'')+Math.round((n-1)*100)+'%';
   TSG.positionText=(a,d)=>[TSG.modifierLabel('攻',a),TSG.modifierLabel('防',d)].filter(Boolean).join(' ')||'无修正';
   TSG.attackCues={fan:'挥扇引风攻向',bow:'挽弓蓄势瞄准',melee:'挺兵疾冲攻向'};
@@ -525,7 +532,7 @@
     chibi:     { normal: { hpMult: 1.03, defMult: 0.95 }, strategist: { hpMult: 1.00, atkMult: 1.02 }, epic: { hpMult: 0.90, atkMult: 0.95 } },
     jingzhou:  { normal: { hpMult: 1.22, atkMult: 1.32 }, strategist: { hpMult: 1.26, atkMult: 1.46 }, epic: { hpMult: 1.18, atkMult: 1.28 } },
     chengdu:   { normal: { hpMult: 1.18, atkMult: 1.32 }, strategist: { hpMult: 1.35, atkMult: 1.56 }, epic: { hpMult: 1.26, atkMult: 1.42 } },
-    hanzhong:  { normal: { hpMult: 1.20, atkMult: 1.30 }, strategist: { hpMult: 1.21, atkMult: 1.32 }, epic: { hpMult: 1.14, atkMult: 1.18 } },
+    hanzhong:  { normal: { hpMult: 1.20, atkMult: 1.30 }, strategist: { hpMult: 1.21, atkMult: 1.32 }, epic: { hpMult: 1.02, atkMult: 1.18 } },
     qishan:    { normal: { hpMult: 1.12, atkMult: 1.19 }, strategist: { hpMult: 1.12, atkMult: 1.22 }, epic: { hpMult: 1.04, atkMult: 1.15 } },
     wuzhang:   { all: { atkMult: 1.18 }, normal: { hpMult: 0.86, atkMult: 0.86, defMult: 0.94 }, strategist: { hpMult: 0.86, atkMult: 0.96 }, epic: { hpMult: 0.70, atkMult: 0.90 } },
     changan:   { normal: { defMult: 0.94, atkMult: 0.95 }, all: { hpMult: 1.05, atkMult: 1.22 }, strategist: { hpMult: 0.89, atkMult: 1.02 }, epic: { hpMult: 0.84, atkMult: 0.94 } },
@@ -574,7 +581,7 @@
     TSG.Journey?.cash(s,delta,label);
   };
   TSG.fieldGold = function(s, amount) {
-    var reserve = 6000 + 2000 * (s.chapterIdx || 0);
+    var reserve = s.chapterIdx ? 2500 + 1900 * s.chapterIdx : 900;
     return Math.floor(amount / Math.pow(Math.max(1, s.gold / reserve), 3));
   };
 
@@ -583,7 +590,7 @@
     bgmVol: 0.7,
     sfxVol: 0.8,
     sfxMuted: false,
-    audioMode: 'hd', // 'hd' 高清原声 (Lyria) | 'synth' 复古合成 (8-bit)
+    audioMode: 'hd', // 'hd' 高清原声 (HD) | 'synth' 复古合成 (8-bit)
     battleSpeed: 1,
     difficulty: 'normal',
     commandMode: 'manual', // 'manual' 逐将下令 | 'squad' 全军快捷
@@ -665,11 +672,11 @@
     },
     {
       num: 3,
-      year: '194年',
-      title: '旧都风云',
+      year: '190年',
+      title: '洛阳烽火',
       recLv: 10,
       targets: ['luoyang', 'xuzhou'],
-      intro: '收复燃烧的旧都洛阳，再东进徐州安抚士民，聚集乱世英豪！',
+      intro: '虎牢已破。沿关道西进，救出洛阳百姓，截击董卓！',
       clearText: '旧都重光，徐州归附！然北方官渡与南阳新野局势渐紧，中原争霸序幕拉开。',
     },
     {
@@ -962,7 +969,11 @@
       id: 'retire_witness', name: '功成身退', desc: '见证麾下老将年届归隐山林',
       category: 'choice',
       rewardText: '荣誉战功',
-      check: function (s) { return Object.keys(s.retiredGenerals || {}).length >= 1; },
+      check: function (s) {
+        return Object.keys(s.retiredGenerals || {}).length >= 1
+          || Object.keys(s.retired || {}).length >= 1
+          || Object.keys(s.memorials || {}).length >= 1;
+      },
       bonus: null,
     },
   ];
@@ -977,13 +988,14 @@
   (function assignDefaultAchCategories() {
     var catMap = {
       kill_5k: 'campaign', kill_25k: 'campaign', kill_80k: 'challenge',
-      gen_15: 'campaign', gen_40: 'challenge',
+      gen_15: 'campaign', gen_40: 'challenge', roster_8: 'explore',
       win_10: 'campaign', win_30: 'campaign', win_80: 'challenge',
       town_5: 'campaign', town_12: 'campaign', town_20: 'challenge',
-      treasure_5: 'explore', treasure_15: 'explore',
-      dungeon_3: 'explore', dungeon_all: 'explore',
+      treasure_5: 'explore', treasure_15: 'explore', chest_5: 'explore',
+      dungeon_1: 'explore', dungeon_3: 'explore', dungeon_all: 'explore',
       forge_5: 'tactics', no_dungeon_boss: 'challenge',
-      underdog_win: 'tactics', temper_master: 'tactics', event_6: 'choice',
+      flawless_siege: 'challenge', flawless_jianye: 'challenge',
+      underdog_win: 'tactics', temper_master: 'tactics', event_2: 'choice', event_6: 'choice',
     };
     TSG.ACHIEVEMENTS.forEach(function (a) {
       if (!a.category) a.category = catMap[a.id] || 'campaign';
@@ -996,10 +1008,10 @@
     ? window.TSG_BRAND_OVERRIDE
     : null;
   TSG.BRAND = {
-    title: (brandOverride && brandOverride.title) || '吞食天地：三国志改',
-    titleDisplay: (brandOverride && brandOverride.titleDisplay) || '吞 食 天 地',
-    subtitle: (brandOverride && brandOverride.subtitle) || '三国志改',
-    tagline: (brandOverride && brandOverride.tagline) || '三国志改',
+    title: (brandOverride && brandOverride.title) || '三国孔明传·北伐版',
+    titleDisplay: (brandOverride && brandOverride.titleDisplay) || '三国孔明传',
+    subtitle: (brandOverride && brandOverride.subtitle) || '北伐版',
+    tagline: (brandOverride && brandOverride.tagline) || '北伐版',
     badge: (brandOverride && brandOverride.badge) || 'FC RETRO',
     scrollTitle: (brandOverride && brandOverride.scrollTitle) || '季汉本纪',
     steamCandidate: {

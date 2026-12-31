@@ -44,6 +44,11 @@ for(const n of scripted){
 }
 assert.equal(T.SUB_BOSSES.find(n=>n.id==='shouchun_yuanshu').expMult,.42);
 const hints=new Set();
+s.recruitedBrothers={};
+assert(F.hint(s).includes('桃园村'));
+s.recruitedBrothers.zhangfei=true;
+assert(F.hint(s).includes('涿郡'));
+s.recruitedBrothers.guanyu=s.recruitedBrothers.oathDone=true;
 for(const n of T.MAIN_ROUTE){
   s.chapterIdx=n.chapterIdx;
   const hint=F.hint(s);

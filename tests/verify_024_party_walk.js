@@ -33,7 +33,7 @@ function draw(unit,dir,phase,trail,roleKind) {
       assert.equal(canvas.width,24);
       assert.equal(canvas.height,24);
       assert.equal(x,-2);
-      assert(y === -6 || y === -7);
+      assert(y === -6 || y === (phase < 0 || (trail && trail.x === trail.prevX && trail.y === trail.prevY) ? -5 : -7));
       assert.deepEqual([w,h],[36,36]);
       pixels = canvas.pixels;
     }

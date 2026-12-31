@@ -345,10 +345,13 @@
   TSG.getFieldTargets = function (state) {
     var ch = TSG.CHAPTERS && TSG.CHAPTERS[state.chapterIdx || 0];
     var brothers = state.recruitedBrothers;
-    if (!state.chapterIdx && brothers && !brothers.oathDone) {
+    if(TSG.Game?.state===state&&TSG.Game.optionalFront?.().length)return [];
+    if (!state.chapterIdx && brothers && !brothers.oathDone && state.townOwners?.qingfeng!=='shu') {
       if (!brothers.zhangfei) return ['taoyuan'];
       if (!brothers.guanyu) return ['zhuojun'];
     }
+    if(state.chapterIdx===1&&state.townOwners?.sishui==='shu'&&!state.visitedTowns?.chenliu_v&&state.townOwners.hulao!=='shu')return ['chenliu_v'];
+    if(state.chapterIdx===2&&state.townOwners?.luoyang!=='shu')return ['luoyang'];
     return ((ch && ch.targets) || []).filter(function (id) {
       return TSG.TOWNS[id] && (!state.townOwners || state.townOwners[id] !== state.factionId);
     });
@@ -555,7 +558,7 @@
       var ry = Math.round(y);
       var sz = Math.max(12, Math.round(size || 15));
       ctx.save();
-      ctx.font = (bold ? 'bold ' : '') + sz + 'px ' + TSG.CONFIG.FONT;
+      ctx.font = (bold ? 'bold ' : '') + sz + 'px ' + (sz>=17 ? 'HanText, ' : '') + TSG.CONFIG.FONT;
       ctx.textAlign = align || 'left';
       ctx.textBaseline = 'top';
       // 1226-Debug Item 6 · 常规 UI 汉字使用锐利 1px 暗影，避免粗描边发虚；超大标题保留细描边
@@ -564,14 +567,16 @@
         ctx.scale(maxWidth / ctx.measureText(text).width, 1);
         rx = ry = 0;
       }
-      if (sz >= 24 || ink) {
+      const rgb=/^#([0-9a-f]{6})$/i.exec(color||'');
+      const darkInk=rgb && [0,2,4].every(i=>parseInt(rgb[1].slice(i,i+2),16)<150);
+      if (!darkInk && (sz >= 24 || ink)) {
         ctx.lineJoin = 'round';
         ctx.miterLimit = 2;
         ctx.lineWidth = 2.0;
         ctx.strokeStyle = 'rgba(4, 6, 14, 0.90)';
         ctx.strokeText(text, rx, ry);
-      } else {
-        ctx.fillStyle = 'rgba(4, 6, 14, 0.88)';
+      } else if(!darkInk) {
+        ctx.fillStyle = 'rgba(4, 6, 14, 0.58)';
         ctx.fillText(text, rx + 1, ry + 1);
       }
       ctx.fillStyle = color || C.text;
@@ -616,7 +621,7 @@
         }
       }
       ctx.save();
-      ctx.font = (bold ? 'bold ' : '') + sz + 'px ' + TSG.CONFIG.FONT;
+      ctx.font = (bold ? 'bold ' : '') + sz + 'px ' + (sz>=17 ? 'HanText, ' : '') + TSG.CONFIG.FONT;
       var measure = function (s) {
         if (ctx.measureText) {
           var mm = ctx.measureText(s);
@@ -692,6 +697,12 @@
       ctx.save();
       ctx.fillStyle = '#0B0A09';
       ctx.fillRect(0, 0, W, H);
+      const scene=['guangzong','hulao','xuzhou','guandu','chibi','chengdu','dingjun','wuzhang','taoxi','jianye'][card?.chapterIdx];
+      const art=scene&&TSG.CutsceneIllust?.getForEvent(scene);
+      if(art&&TSG.Staging?.draw(ctx,this,W,H,art.id,elapsedSec,.66,false)){
+        const place=TSG.Staging.camera(art.id,0).place.split(' · ').pop();
+        this.drawText(ctx,place,W*.78,304,'#ffe5ae',16,'center',true);
+      }
       ctx.globalAlpha = alpha;
       for(const x of [48,W-64]){
         ctx.fillStyle='#573921';ctx.fillRect(x,35,16,H-70);
@@ -773,8 +784,16 @@
       var lh = Math.round(lineH || (sz + 8));
       var rx = Math.round(x);
       var ry = Math.round(y);
+      var lines = this.wrapPlainText(ctx,str,maxW,sz,bold);
+      for (var l = 0; l < lines.length; l++) {
+        this.drawText(ctx, lines[l], rx, ry + l * lh, color, sz, 'left', bold);
+      }
+      return lines.length;
+    },
+
+    wrapPlainText: function(ctx,str,maxW,sz,bold) {
       ctx.save();
-      ctx.font = (bold ? 'bold ' : '') + sz + 'px ' + TSG.CONFIG.FONT;
+      ctx.font = (bold ? 'bold ' : '') + sz + 'px ' + (sz>=17 ? 'HanText, ' : '') + TSG.CONFIG.FONT;
       var measure = function (s) {
         if (ctx.measureText) {
           var m = ctx.measureText(s);
@@ -784,6 +803,8 @@
         for (var k = 0; k < s.length; k++) w += s.charCodeAt(k) > 255 ? sz : sz * 0.56;
         return w;
       };
+      var NO_LINE_START = '，。！？；：、》」』）】”’…—·';
+      var NO_LINE_END = '《「『（【“‘';
       var lines = [];
       var paragraphs = str.split('\n');
       for (var p = 0; p < paragraphs.length; p++) {
@@ -793,8 +814,18 @@
           var ch = para[i];
           var test = line + ch;
           if (line.length > 0 && measure(test) > maxW) {
-            lines.push(line);
-            line = ch;
+            if (NO_LINE_START.indexOf(ch) >= 0 && line.length > 1) {
+              // 避头：将行首禁则标点吸收到当前行末，或把前一字下推
+              lines.push(line + ch);
+              line = '';
+            } else if (NO_LINE_END.indexOf(line[line.length - 1]) >= 0 && line.length > 1) {
+              // 避尾：将行尾开引号推入下一行
+              lines.push(line.slice(0, -1));
+              line = line[line.length - 1] + ch;
+            } else {
+              lines.push(line);
+              line = ch;
+            }
           } else {
             line = test;
           }
@@ -802,10 +833,7 @@
         if (line) lines.push(line);
       }
       ctx.restore();
-      for (var l = 0; l < lines.length; l++) {
-        this.drawText(ctx, lines[l], rx, ry + l * lh, color, sz, 'left', bold);
-      }
-      return lines.length;
+      return lines;
     },
 
     drawSkillTree: function (ctx, x, y, w, h, state, selBranch, selTier, opts) {
@@ -897,6 +925,62 @@
       this.drawText(ctx, '↑↓←→ 选择   Enter / Z 点亮   X / ESC 返回', x + w / 2, y + h - 18, C.dim, 12, 'center');
     },
 
+    // 商店和随队换装共用试装图。只替换预览槽，确认时由场景写入装备。
+    drawFitting: function(c,u,width,height,options){
+      const {slot,item,preview,plus,small,onSlot}=options;
+      const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+      rect(0,0,width,height,'#151419');
+      const mid=width/2;
+      if(!u){this.gearIcon(c,item,mid-48,30,96);return}
+      const eq={...u.equip};
+      if(preview)eq[slot]=item?.id;
+      const size=small?172:height, mounted=!!eq.mount;
+      const scale=mounted?(size>=210?3:2):(size>=210?4:3);
+      const base=mounted?Math.floor(size/2)+scale*9:Math.floor(size/2)+(scale===4?60:56);
+      const name=(it,n)=>it?it.name+(n?' +'+n:''):'空';
+      const original=name(TSG.ITEMS[u.equip?.[slot]],u.equipPlus?.[slot]);
+      this.drawText(c,u.name+(preview?(item?' · 试装':' · 卸装'):' · 现装'),mid,8,'#ffda89',size>200?18:16,'center',true);
+      const floor=base+(mounted?8:-5)*scale;
+      rect(mid-52,floor,104,6,'#785539');rect(mid-46,floor+6,92,3,'#473829');
+      c.save();c.imageSmoothingEnabled=false;c.translate(mid-16*scale,base-31*scale);c.scale(scale,scale);
+      TSG.Sprites?.drawOverworld?.(c,u,'down',0,0,0,1,{});
+      c.restore();
+      if(mounted){
+        const [coat,shade]=({chitu:['#ce492b','#7b2927'],dilu:['#e6eee8','#9da8b6'],jueying:['#545473','#2c2643'],army_jueying:['#545473','#2c2643'],feidian:['#dfa954','#815333'],zaohongma:['#af462b','#6f3026']})[eq.mount]||['#a97750','#6b4437'];
+        const ink='#241e26';
+        const block=(x,y,w,h,color)=>rect(mid+x*scale,base+y*scale,w*scale,h*scale,color);
+        // 鞍面压住武将脚部，前腿与后腿分别落在木台上。
+        for(const x of [-12,-8,6,10]){
+          block(x,-1,3,9,ink);block(x+1,-1,1,7,coat);
+        }
+        block(-18,-5,5,8,ink);block(-20,0,4,5,ink);
+        block(-15,-7,29,9,ink);block(-14,-6,27,7,shade);block(-13,-6,23,4,coat);
+        block(-8,-7,15,7,'#872d2c');block(-8,-2,15,1,'#edb957');
+        block(-3,-7,5,8,ink);block(-2,-7,3,6,'#38505a');block(-2,0,4,1,'#ebbe72');
+        block(7,-14,8,14,ink);block(9,-14,6,12,coat);
+        block(9,-18,3,5,ink);block(14,-17,2,4,ink);
+        block(10,-15,8,8,ink);block(14,-12,8,6,ink);
+        block(11,-14,6,6,coat);block(15,-11,6,4,coat);
+        block(14,-13,2,2,ink);block(18,-11,1,4,'#ebbe72');block(20,-9,1,1,ink);
+        block(10,-8,4,1,'#ebbe72');block(6,-9,5,1,'#ebbe72');
+      }
+      const icon=(key,dx,dy,n)=>{if(eq[key])this.gearIcon(c,TSG.ITEMS[eq[key]],mid+dx*scale,base+dy*scale,n*scale)};
+      icon('weapon',5,mounted?-29:-25,17);icon('shield',-17,-18,11);icon('armor',-5,-17,10);
+      if(eq.helmet)this.gearIcon(c,TSG.ITEMS[eq.helmet],mid-8*scale,base-41*scale,16*scale);
+      this.drawText(c,(preview?'原配 · ':TSG.SLOT_NAMES[slot]+' · ')+original,mid,size-24,'#ffda89',15,'center',true,146);
+      const sw=small?164:Math.floor((width-(scale===4?190:160))/2),sh=small?45:Math.floor((height-28)/3);
+      TSG.EQUIP_SLOTS.forEach((key,i)=>{
+        const active=key===slot,gear=TSG.ITEMS[eq[key]],pad=small?4:6;
+        const x=i<3?pad:width-sw-pad,y=(small?175:8)+(i%3)*(sh+6);
+        rect(x,y,sw,sh,active?'#644a29':'#26242a');rect(x,y,3,sh,active?'#f9c863':'#4d4942');
+        const n=sh>55?40:32,tx=x+n+13;
+        this.gearIcon(c,gear,x+8,y+Math.floor((sh-n)/2),n);
+        this.drawText(c,TSG.SLOT_NAMES[key]+(active&&preview?(item?' · 试穿':' · 卸下'):''),tx,y+sh/2-19,active?'#f4cd7d':'#c4b491',sh>55?15:13,'left',true);
+        this.drawText(c,name(gear,active&&preview?plus:u.equipPlus?.[key]),tx,y+sh/2+1,'#f7eddb',sh>55?18:15,'left',true,x+sw-tx-4);
+        onSlot?.(i,x,y,sw,sh);
+      });
+    },
+
     drawEquipScreen: function (ctx, x, y, w, h, state, ui, opts) {
       opts = opts || {};
       this.drawBox(ctx, x, y, w, h, C.gold);
@@ -911,32 +995,31 @@
         return { entry: entry, idx: idx, item: TSG.ITEMS[entry.id] };
       }).filter(function (x) { return x.item && x.item.type === curSlot; });
 
-      this.drawText(ctx, '六格军械换装（军械库余量: ' + bag.length + ' 件）', x + 28, y + 16, C.gold, 20, 'left', true);
-
-      // 左列：出阵武将选择
-      var gLabels = party.map(function (g) { return g.name + ' Lv' + g.lv; });
-      this.drawMenu(ctx, x + 22, y + 54, 190, 224, gLabels, ui.genIdx, {
-        lineH: 38, size: 15, staticCursor: ui.focus !== 'gen',
-        borderColor: ui.focus === 'gen' ? C.gold : C.boxInner,
-        hitboxPrefix: 'equip_gen',
-        onItemHover: opts.onGenHover,
-        onItemClick: opts.onGenClick,
+      const inBag=ui.focus==='bag', candidate=inBag ? matching[ui.bagIdx] : null;
+      const allowed=!candidate||!TSG.canUnitEquipItem||TSG.canUnitEquipItem(gen,candidate.item).ok;
+      const register=(key,i,bx,by,bw,bh,click,hover)=>{
+        if(TSG.UIHitbox && (click||hover)) TSG.UIHitbox.register(key+'_'+i,bx,by,bw,bh,
+          click?()=>click(i):null,hover?()=>hover(i):null);
+      };
+      const panelW=w-296, panelH=h-288, panelX=x+22, panelY=y+100;
+      this.drawText(ctx,'装备换装',panelX,y+14,C.gold,20,'left',true);
+      this.drawText(ctx,'军械库 · '+bag.length+' 件',panelX+panelW+16,y+18,C.gold,15,'left',true);
+      const step=(w-40)/party.length;
+      party.forEach((g,i)=>{
+        const bx=panelX+Math.floor(step*i),by=y+48,bw=Math.floor(step)-5,active=g===gen;
+        ctx.fillStyle=active?(ui.focus==='gen'?'#644a29':'#205441'):'#26242a';
+        ctx.fillRect(bx,by,bw,38);
+        if(active){ctx.strokeStyle='#f9c863';ctx.strokeRect(bx+.5,by+.5,bw-1,37)}
+        this.drawText(ctx,g.name+' Lv'+g.lv,bx+bw/2,by+11,active?'#fff1cd':'#c4b491',15,'center',active,bw-8);
+        register('equip_gen',i,bx,by,bw,38,opts.onGenClick,opts.onGenHover);
       });
-
-      // 中列：6大装备槽位
-      var sLabels = slots.map(function (sl) {
-        var id = gen.equip[sl];
-        var pl = gen.equipPlus[sl] || 0;
-        var nm = id && TSG.ITEMS[id] ? (TSG.ITEMS[id].name + (pl ? '+' + pl : '')) : '（空）';
-        return TSG.SLOT_NAMES[sl] + ': ' + nm;
+      ctx.save();ctx.translate(panelX,panelY);
+      this.drawFitting(ctx,gen,panelW,panelH,{
+        slot:curSlot,preview:inBag&&allowed,item:candidate?.item,plus:candidate?.entry.plus,
+        onSlot:(i,sx,sy,sw,sh)=>register('equip_slot',i,panelX+sx,panelY+sy,sw,sh,opts.onSlotClick,opts.onSlotHover)
       });
-      this.drawMenu(ctx, x + 226, y + 54, 290, 260, sLabels, ui.slotIdx, {
-        lineH: 38, size: 14, staticCursor: ui.focus !== 'slot',
-        borderColor: ui.focus === 'slot' ? C.gold : C.boxInner,
-        hitboxPrefix: 'equip_slot',
-        onItemHover: opts.onSlotHover,
-        onItemClick: opts.onSlotClick,
-      });
+      ctx.restore();
+      this.drawText(ctx,(ui.focus==='slot'?'方向键选部位':'↑↓ 选择')+'    确认 '+(inBag?(candidate?'穿戴':'卸下'):ui.focus==='gen'?'选择部位':'试穿')+'    X / Esc 返回',panelX+panelW/2,panelY+panelH+13,C.dim,14,'center');
 
       // 右列：匹配槽位的军械库物品 + 卸下（1226-Debug Item 19 · 不可装备武器置灰标注）
       var bLabels = matching.map(function (m) {
@@ -944,12 +1027,12 @@
         var baseLbl = m.item.name + (m.entry.plus ? '+' + m.entry.plus : '');
         return chk.ok ? baseLbl : { label: baseLbl + ' [不可用]', disabled: true };
       });
-      bLabels.push('[卸下当前装备]');
+      bLabels.push({label:(matching.length?'':'无备选 · ')+'[卸下当前装备]',color:'#ffab79'});
       var bagWinSize = 8;
       var bagStart = Math.max(0, Math.min(Math.max(0, bLabels.length - bagWinSize), (ui.bagIdx || 0) - 3));
       var visibleBag = bLabels.slice(bagStart, bagStart + bagWinSize);
       var visibleBagIdx = Math.max(0, Math.min(visibleBag.length - 1, (ui.bagIdx || 0) - bagStart));
-      this.drawMenu(ctx, x + 530, y + 54, w - 552, 260, visibleBag, visibleBagIdx, {
+      this.drawMenu(ctx, panelX+panelW+14, panelY, 238, panelH+36, visibleBag, visibleBagIdx, {
         lineH: 29, size: 14, staticCursor: ui.focus !== 'bag',
         borderColor: ui.focus === 'bag' ? C.gold : C.boxInner,
         hitboxPrefix: 'equip_bag',
@@ -957,7 +1040,7 @@
         onItemClick: opts.onBagClick ? function (i) { opts.onBagClick(bagStart + i); } : undefined,
       });
       if (bLabels.length > bagWinSize) {
-        this.drawText(ctx, (bagStart + 1) + '-' + Math.min(bLabels.length, bagStart + bagWinSize) + '/' + bLabels.length, x + w - 34, y + 36, C.dim, 11, 'right', false);
+        this.drawText(ctx, (bagStart + 1) + '-' + Math.min(bLabels.length, bagStart + bagWinSize) + '/' + bLabels.length, x + w - 114, y + 18, C.dim, 11, 'right', false);
       }
 
       // 底部属性与详情
@@ -972,7 +1055,7 @@
       var infoText = selBag
         ? ('备选: ' + selBag.item.name + ' — ' + selBag.item.desc)
         : (eqObj ? ('当前' + TSG.SLOT_NAMES[curSlot] + ': ' + eqObj.name + ' — ' + eqObj.desc) : ('当前' + TSG.SLOT_NAMES[curSlot] + ': 空'));
-      this.drawWrappedText(ctx, infoText, x + 144, botY + 50, w - 210, 20, '#eef2ff', 13);
+      this.drawText(ctx,infoText,x+144,botY+40,'#eef2ff',13,'left',false,w-184);
       if (ui.focus === 'bag' && selBag && !selBagCheck.ok) {
         this.drawText(ctx, '✖ 不可装备：' + selBagCheck.reason, x + 144, botY + 78, '#B83B2A', 12, 'left', true);
       } else if (ui.errorMsg) {
@@ -996,12 +1079,12 @@
         var wtInspectType = (wtInspectItem && wtInspectItem.weaponType) || (TSG.getNativeWeaponType ? TSG.getNativeWeaponType(gen) : (TSG.getUnitWeaponType ? TSG.getUnitWeaponType(gen) : 'sword'));
         var wtMeta = TSG.WEAPON_TYPES && TSG.WEAPON_TYPES[wtInspectType];
         if (wtMeta && ui.focus !== 'bag') {
-          this.drawText(ctx, '限定兵系：[' + allowedTxt + ']  ｜  特性[' + wtMeta.short + ']：' + wtMeta.desc, x + 144, botY + 78, '#C8A252', 12, 'left', false);
+          this.drawText(ctx, '限定兵系：[' + allowedTxt + ']  ｜  特性[' + wtMeta.short + ']：' + wtMeta.desc, x + 144, botY + 59, '#C8A252', 12, 'left', false, w - 184);
         } else if (wtMeta && ui.focus === 'bag') {
-          this.drawText(ctx, '限定[' + allowedTxt + ']  特性[' + wtMeta.short + ']：' + wtMeta.desc, x + w - 42, botY + 18, '#C8A252', 12, 'right', false);
+          this.drawText(ctx, '限定[' + allowedTxt + ']  特性[' + wtMeta.short + ']：' + wtMeta.desc, x + 144, botY + 59, '#C8A252', 12, 'left', false, w - 184);
         }
       }
-      this.drawText(ctx, '↑↓ 选择   Enter 进入/穿戴   X / ESC 返回上一栏或退出', x + 144, botY + 101, C.dim, 12);
+      if(inBag && !selBag) this.drawText(ctx,'卸下后放回军械库',x+144,botY+100,C.dim,13);
     },
 
     // TASK-26.4 · FC 原版 5 人平行前后错位阵型偏移表（-1 后排 / 0 中排 / 1 前排，严禁 9 宫格）
@@ -1153,6 +1236,9 @@
 
     // 16 格图标，商店与试装共用同一套兵器轮廓。
     gearIcon:function(c,it,x,y,size){
+      if(TSG.drawGearPixel && it?.id && TSG.ITEMS?.[it.id]){
+        c.save();TSG.drawGearPixel(c,TSG.ITEMS[it.id],x,y,size);c.restore();return;
+      }
       if(!it)return;
       c.save();c.translate(x,y);c.scale(size/16,size/16);
       const gold='#e7b85c',steel='#c5dce1',dark='#637f92',red='#ae5032',wood='#b97b45';
@@ -1291,6 +1377,17 @@
                     q(9, 2, 1, 1, hot);
                     q(2, 9, 1, 1, hot);
                 }
+                if(w>=220 && h>=96 && opts.ornate!==false){
+                  // 角部回纹与两侧朱砂铆钉
+                  for(const right of [false,true])for(const bottom of [false,true]){
+                    const step=(a,b,c,d,col)=>p(right?w-a-c:a,bottom?h-b-d:b,c,d,col);
+                    step(6,6,25,2,rim);step(6,6,2,19,rim);
+                    step(12,7,2,5,light);step(12,11,10,1,light);
+                    step(21,8,1,4,light);step(16,8,2,2,dark);
+                    step(7,13,5,2,light);step(11,13,1,9,light);step(7,21,5,1,light);
+                    step(27,5,5,5,dark);step(28,6,3,3,'#ae4126');step(28,6,1,1,hot);
+                  }
+                }
                 fitting(false, false); fitting(true, false);
                 fitting(false, true); fitting(true, true);
             }
@@ -1331,6 +1428,7 @@
         portraitOffset = Math.max(0, Math.round(Number(portraitOffset) || 0));
         ctx.save();
         this.drawBox(ctx, x, y, w, h);
+        this.drawGoldFrame(ctx,x,y,w,h);
         function p(a, b, c, d, col) {
             if (c <= 0 || d <= 0) return;
             ctx.fillStyle = col;
@@ -1397,7 +1495,7 @@
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
             var tw = ctx.measureText ? Math.ceil(ctx.measureText(name).width) : Array.from(name).length * fontSize;
-            var seal = w >= 68;
+            var seal = false;
             var inset = w >= 80 ? 10 : 5;
             var pw = Math.min(w - inset * 2, Math.max(seal ? 54 : 30, tw + (seal ? 29 : 14)));
             var ph = 20;
@@ -1426,19 +1524,7 @@
             n(pw - 6, 1, 3, 1, hot);
             n(1, 4, 1, 2, hot);
             var tx = 7;
-            if (seal) {
-                n(5, 4, 12, 12, '#45170E');
-                n(5, 4, 11, 11, '#E2C278');
-                n(6, 5, 9, 9, '#AA3020');
-                n(6, 5, 1, 1, hot);
-                n(18, 5, 1, 10, '#5B1D12');
-                n(19, 5, 1, 10, '#C56A3C');
-                ctx.font = 'bold 9px "SimSun", "Songti SC", "Noto Serif CJK SC", serif';
-                ctx.textAlign = 'center';
-                ctx.fillStyle = '#FFE4A1';
-                ctx.fillText('\u5370', x + ox + 10.5, y + oy + 10, 9);
-                tx = 22;
-            }
+
             ctx.font = 'bold ' + fontSize + 'px "SimSun", "Songti SC", "Noto Serif CJK SC", serif';
             ctx.textAlign = 'center';
             var room = Math.max(1, pw - tx - 6);
@@ -1479,10 +1565,10 @@
         var item = items[i];
         var label = typeof item === 'string' ? item : item.label;
         var disabled = typeof item === 'object' && item.disabled;
-        var color = disabled ? '#93929a' : (i === selectedIdx ? C.gold : C.text);
+        var color = disabled ? '#93929a' : item.color || (i === selectedIdx ? C.gold : C.text);
         var zoneId = (opts.hitboxPrefix || 'menu') + '_' + i;
         var isHover = !!(TSG.UIHitbox && TSG.UIHitbox.hoverId === zoneId);
-        // 放在 drawMenu 每个菜单项的文字绘制之前。文字左侧建议预留至少 14px。
+        // 统一国风菜单选中与悬停光标（暖墨金底 + 单枚朱砂/鎏金竖标 + 单枚右指像素金箭）
         {
             const selected = i === selectedIdx;
             const hovered = Boolean(isHover);
@@ -1490,7 +1576,7 @@
             const my = Math.round(iy);
             const mw = Math.max(0, Math.round(colW));
             const mh = Math.max(0, Math.round(lineH));
-        
+
             if ((selected || hovered) && mw >= 14 && mh >= 9) {
                 ctx.save();
                 ctx.globalAlpha = 1;
@@ -1498,47 +1584,35 @@
                 ctx.shadowOffsetX = 0;
                 ctx.shadowOffsetY = 0;
                 ctx.shadowColor = 'transparent';
-        
+
                 const inset = opts && opts.compact ? 0 : 1;
                 const top = my + inset;
                 const height = mh - inset * 2;
                 const cy = my + Math.floor(mh / 2);
-        
+
                 if (selected) {
-                    // 实色选区与两像素竖标，保持静止。
-                    ctx.fillStyle = '#253652';
-                    ctx.fillRect(mx, top, mw - 1, height);
-                    ctx.fillStyle = '#E8D7A8';
-                    ctx.fillRect(mx, top, 2, height);
-        
-                    // 经典掌机式 4×7 右指像素箭头。
-                    ctx.fillStyle = '#F4ECD8';
-                    ctx.fillRect(mx + 5, cy - 3, 1, 7);
-                    ctx.fillRect(mx + 6, cy - 2, 1, 5);
-                    ctx.fillRect(mx + 7, cy - 1, 1, 3);
-                    ctx.fillRect(mx + 8, cy, 1, 1);
+                    ctx.fillStyle = 'rgba(200, 162, 82, 0.20)';
+                    ctx.fillRect(mx - 2, top, mw, height);
+                    ctx.fillStyle = opts.lacquer ? '#B83B2A' : (disabled ? '#93929a' : '#C8A252');
+                    ctx.fillRect(mx - 2, top, 3, height);
+
+                    // 单枚右指像素金箭
+                    var arrowX = mx + 5 + (opts.nudge || 0);
+                    ctx.fillStyle = disabled ? '#93929a' : (blink || opts.staticCursor ? '#ffe6a8' : '#F2CC79');
+                    ctx.fillRect(arrowX, cy - 3, 1, 7);
+                    ctx.fillRect(arrowX + 1, cy - 2, 1, 5);
+                    ctx.fillRect(arrowX + 2, cy - 1, 1, 3);
+                    ctx.fillRect(arrowX + 3, cy, 1, 1);
                 } else {
-                    // 鼠标悬停弱于键盘选中，避免同时出现两个主光标。
-                    ctx.fillStyle = '#202B3D';
-                    ctx.fillRect(mx, top, mw - 1, height);
-                    ctx.fillStyle = '#788497';
-                    ctx.fillRect(mx, top + 1, 1, height - 2);
+                    // 悬停弱于键盘选中，不画箭头避免双光标错觉
+                    ctx.fillStyle = 'rgba(200, 162, 82, 0.09)';
+                    ctx.fillRect(mx - 2, top, mw, height);
+                    ctx.fillStyle = 'rgba(200, 162, 82, 0.45)';
+                    ctx.fillRect(mx - 2, top + 1, 1, height - 2);
                 }
-        
+
                 ctx.restore();
             }
-        }
-        if (opts.lacquer && i === selectedIdx) {
-          const mid = iy + Math.floor(size/2);
-          ctx.fillStyle = '#B83B2A';
-          ctx.fillRect(ix-4,iy-2,3,lineH-4);
-          ctx.fillStyle = '#F2CC79';
-          for (let k=-2;k<=2;k++) {
-            ctx.fillRect(ix+1+(opts.nudge||0)+Math.abs(k)*2,mid+k*2,10-4*Math.abs(k),2);
-          }
-        } else if (i === selectedIdx) {
-          ctx.fillStyle=disabled?'#93929a':(blink||opts.staticCursor?'#ffe1a2':C.gold);ctx.fillRect(ix,iy+2,3,size-3);
-          ctx.fillRect(ix+3,iy+Math.floor(size/2)-3,4,6);
         }
         if(item.detail!==undefined){
           ctx.fillStyle=i===selectedIdx?'#392817':'#1c1914';
@@ -1551,15 +1625,16 @@
           if(TSG.UIHitbox&&opts.onItemClick)TSG.UIHitbox.register(zoneId,ix-4,iy-2,colW-4,lineH-2,()=>opts.onItemClick(slotIndex),()=>opts.onItemHover?.(slotIndex));
           continue;
         }
-        if(item.price)this.drawText(ctx,item.price,ix+colW-16,iy,i===selectedIdx?'#ffe0a0':'#d9bb7d',size,'right',true);
-        if(opts.gearItems)this.gearIcon(ctx,opts.gearItems[i],ix+12,iy-3,20);
-        if(opts.gearItems)this.drawFittedText(ctx,label,ix+38,iy,colW-156,color,size,i===selectedIdx);
-        else this.drawText(ctx,label,ix+15,iy,color,size,'left',i===selectedIdx);
+        const textY=iy+Math.max(0,Math.floor((lineH-size)/2));
+        if(item.price)this.drawText(ctx,item.price,ix+colW-16,textY,i===selectedIdx?'#ffe0a0':'#d9bb7d',size,'right',true);
+        if(opts.gearItems)this.gearIcon(ctx,opts.gearItems[i],ix+12,iy+Math.floor((lineH-20)/2),20);
+        if(opts.gearItems)this.drawFittedText(ctx,label,ix+38,textY,colW-156,color,size,i===selectedIdx);
+        else this.drawText(ctx,label,ix+15,textY,color,size,'left',i===selectedIdx);
         if (TSG.UIHitbox && (opts.onItemClick || opts.onItemHover)) {
           (function (idx) {
             TSG.UIHitbox.register(
               zoneId,
-              ix - 4, iy - 2, colW - 4, lineH - 2,
+              ix - 2, iy, colW, lineH,
               opts.onItemClick ? function () { opts.onItemClick(idx); } : null,
               opts.onItemHover ? function () { opts.onItemHover(idx); } : null
             );
@@ -1568,7 +1643,123 @@
       }
     },
 
-    drawTile: function (ctx, ch, px, py, time, townOwner, mx, my, town) {
+    drawMark: function(ctx,key,x,y,time=0){
+      const r=(i,j,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x+i*2,y+j*2,w*2,h*2)};
+      const gold='#ffcf57',ivory='#fff6b7',dark='#261929',red='#d73520';
+      if(key==='target'||key==='ally'){
+        const n=Math.round(Math.sin(time/130));
+        for(let j=-5;j<=5;j++){
+          const w=10-2*Math.abs(j);
+          r(2+n,7+j,w+3,1,dark);
+          if(w)r(3+n,7+j,w+1,1,gold);
+          if(w>2)r(4+n,7+j,w-2,1,key==='ally'?'#3ac699':red);
+        }
+        r(5+n,7,5,1,ivory);return;
+      }
+      if(key==='switch'||key==='on'){
+        const on=key==='on';
+        r(1,10,14,5,dark);r(2,10,12,3,'#996741');r(3,10,10,1,gold);
+        for(let i=0;i<8;i++)r(7+(on?1:-1)*Math.floor(i/2),10-i,2,2,'#cad5d0');
+        const k=on?11:4;
+        r(k-3,1,6,6,dark);r(k-2,2,4,4,on?'#43d8a5':red);r(k-1,2,2,1,ivory);
+        r(5,13,6,1,on?'#42deab':gold);return;
+      }
+      r(1,4,14,11,'#252434');r(3,2,10,4,'#282333');
+      for(let i=0;i<5;i++){
+        const j=key==='up'?4-i:i;
+        r(2+i,4+j*2,12-i*2,2,'#5c5c65');r(2+i,4+j*2,12-i*2,1,'#c6b99a');
+      }
+      if(key==='exit'){
+        r(5,4,6,8,ivory);r(6,2,4,3,ivory);r(6,7,4,5,'#9ccf7d');
+      }else{
+        const down=key==='down';
+        r(7,5,2,6,dark);
+        for(let i=0;i<4;i++)r(4+i,down?8+i:7-i,8-2*i,1,gold);
+        r(7,5,2,6,gold);
+      }
+    },
+
+    drawTownGround: function(ctx,ch,px,py,time,ax,ay,map){
+      const seed=hash2(ax,ay),near=(i,j)=>map[ay+j]?.[ax+i];
+      const p=['#629246','#6c9b4a','#78a34f','#96bb5f'];
+      // 每格 16 个逻辑像素。色块在全图坐标上采样，不随相机或分块移动。
+      const dot=(x,y,w,d,col)=>{
+        const l=Math.max(0,x),r=Math.min(16,x+w),t=Math.max(0,y),b=Math.min(16,y+d);
+        if(l<r&&t<b){ctx.fillStyle=col;ctx.fillRect(px+l*2,py+t*2,(r-l)*2,(b-t)*2)}
+      };
+      const meadow=()=>{
+        dot(0,0,16,16,p[1]);
+        for(let j=0;j<16;j+=2){
+          let start=0,last=1;
+          for(let i=0;i<=16;i+=2){
+            const u=ax*16+i,v=ay*16+j;
+            const val=Math.sin(u*.029+v*.048)+Math.cos(v*.097-u*.019)+.56*Math.sin(u*.113+v*.13);
+            const k=val>1.12?2:val<-.86?0:1;
+            if(k!==last||i===16){if(last!==1)dot(start,j,i-start,2,p[last]);last=k;start=i}
+          }
+        }
+        for(let i=0;i<3;i++){
+          const k=hash2(ax*5+i,ay*7+i),x=k%14,y=(k>>4)%15;
+          dot(x,y,2,1,p[i]);if(i===1&&k%4===1){dot(x+1,y-1,1,1,p[3]);dot(x+3,y,1,1,p[3])}
+        }
+      };
+      if(ch==='.'){meadow();return}
+      if(ch==='T'){
+          const leaf=['#293f2d','#3a5b31','#54823b','#90ab4c'];
+          meadow();
+          dot(5,13,7,2,'#426538');dot(7,9,2,5,'#61422a');
+          for(let d=-5;d<=5;d++){
+            const width=Math.round(Math.sqrt(28-d*d));
+            dot(8-width,6+d,width*2,1,leaf[d>2?0:1]);
+            dot(9-width,6+d,width*2-3,1,leaf[d<-2?3:2]);
+          }
+          dot(4,6,3,1,leaf[3]);dot(9,3,2,1,leaf[3]);
+          return;
+        }
+      if(ch==='^'){
+        const stone=['#403c37','#655b4b','#928167','#bfab82'];
+        const top=near(0,-1)!=='^',bottom=near(0,1)!=='^';
+        dot(0,0,16,16,top?p[1]:stone[1]);
+        for(let i=0;i<16;i++){
+          const u=ax*16+i;
+          const phase=Math.sin(ay*27.13)*12,angle=u*.141+phase;
+          const ridge=Math.round(5+3*Math.sin(angle)+2*Math.sin(u*.37+phase)+Math.sin(u*.69));
+          const shade=Math.cos(angle)+.85*Math.cos(u*.37+phase)+.28*Math.cos(u*.69);
+          const foot=bottom?14+Math.floor(Math.sin(u*.45)):16;
+          dot(i,ridge,1,foot-ridge,stone[shade<0?2:0]);dot(i,ridge,1,1,stone[3]);
+          for(let j=ridge+2;j<foot;j++){
+            const ledge=shade+.43*Math.sin(u*.8+j*.66)+.4*Math.sin(u*.23-j*.51);
+            dot(i,j,1,1,stone[ledge<-.6?2:ledge>.75?0:1]);
+          }
+          if(bottom)dot(i,foot,1,3,p[0]);
+
+        }
+        return;
+      }
+      if(ch==='~'){
+        const water=['#285670','#326880','#488493','#8bbab1'];
+        dot(0,0,16,16,water[0]);
+        for(let edge=0;edge<4;edge++){
+          const bank=near([-1,1,0,0][edge],[0,0,-1,1][edge]);
+          if('~BGC'.includes(bank||'?'))continue;
+          for(let i=0;i<16;i+=2){
+            const d=Math.round(2+Math.sin(((edge<2?ay:ax)*16+i)*.29)+.6*Math.cos(i*1.1));
+            const strip=(l,c)=>edge<2?dot(edge?16-l:0,i,l,2,c):dot(i,edge===3?16-l:0,2,l,c);
+            strip(d+5,water[1]);strip(d+3,water[2]);strip(d+1,water[3]);strip(d,'#9b8858');strip(d-1,p[0]);
+          }
+          if(seed%3===0&&edge===2){dot(3,1,1,4,p[0]);dot(5,2,1,4,p[0]);dot(3,1,1,1,'#dfc267')}
+        }
+        const tick=Math.floor(time/430);
+        for(let i=0;i<2;i++){
+          const wave=(seed+tick+i*5)%13;
+          if(wave<8)dot(2+wave,5+i*6+(seed>>3)%3,wave<4?3:2,1,water[wave===4?3:2]);
+        }
+        return;
+      }
+    },
+
+    drawTile: function (ctx, ch, px, py, time, townOwner, mx, my, town, localMap) {
+      if(localMap)return this.drawTownGround(ctx,ch,px,py,time,mx,my,localMap);
       var h = hash2(mx || (px >> 5), my || (py >> 5));
       var S = TSG.Sprites;
       var hasCoord = (mx != null && my != null);
@@ -1599,7 +1790,21 @@
           }
           return;
         }
-        if (ch === '=') { S.drawTile(ctx, 'road', px, py, 2); return; }
+        if (ch === '=') {
+          // Symmetric connections. Grass fills the unconnected corners of each junction.
+          const connects=(dx,dy)=>!hasCoord||!TSG.getTile||'=BCGVD'.includes(TSG.getTile(mx+dx,my+dy));
+          const n=connects(0,-1),s=connects(0,1),e=connects(1,0),w=connects(-1,0);
+          S.drawTile(ctx,'plain1',px,py,2);
+          for(let j=0;j<16;j++)for(let i=0;i<16;i++){
+            const u=Math.abs(i-7.5),v=Math.abs(j-7.5);
+            const d=Math.min(Math.hypot(u,v),(j<8?n:s)?u:20,(i<8?w:e)?v:20);
+            const k=hash2((mx||0)*16+i,(my||0)*16+j)%31;
+            if(d>5.5+(k<6?1:0))continue;
+            ctx.fillStyle=d>4.5?(k%2?'#918951':'#998855'):d>3.5?'#b39963':k<2?'#c0a46d':k===4?'#e2c98b':'#d4b778';
+            ctx.fillRect(px+i*2,py+j*2,2,2);
+          }
+          return;
+        }
         if (ch === 'B') {
           S.drawTile(ctx, 'bridge', px, py, 2);
           for (const x of [3,26]) {
@@ -1634,12 +1839,30 @@
             ctx.fillRect(x+2,y,4,2);
             ctx.fillRect(x,y+4,3,2);
           }
+          if (TSG.getTile && hasCoord) {
+            // 四邻域树冠重叠层，柔化成片森林棋盘感
+            if (TSG.getTile(mx, my - 1) === 'T') {
+              ctx.fillStyle = 'rgba(26, 62, 42, 0.48)';
+              ctx.fillRect(px + 4, py, T - 8, 5);
+            }
+            if (TSG.getTile(mx - 1, my) === 'T') {
+              ctx.fillStyle = 'rgba(26, 62, 42, 0.36)';
+              ctx.fillRect(px, py + 6, 4, T - 12);
+            }
+          }
           ctx.fillStyle = rp.forestTint;
           ctx.fillRect(px, py, T, T);
           return;
         }
         if (ch === '^') {
           S.drawTile(ctx, 'mountain', px, py, 2);
+          if (TSG.getTile && hasCoord && TSG.getTile(mx, my + 1) !== '^') {
+            ctx.fillStyle = 'rgba(18, 16, 14, 0.42)';
+            ctx.fillRect(px + 2, py + T - 3, T - 4, 3);
+            ctx.fillStyle = 'rgba(130, 114, 86, 0.35)';
+            ctx.fillRect(px + 6, py + T - 5, 6, 2);
+            ctx.fillRect(px + 18, py + T - 5, 6, 2);
+          }
           if (rp.frost) {
             ctx.fillStyle = 'rgba(208, 212, 206, 0.56)';
             ctx.fillRect(px + 12, py + 4, 8, 2);
@@ -1656,20 +1879,19 @@
           return;
         }
         if (ch === '~') {
-          var wf = Math.floor(time / 480 + (h % 3)) % 3;
-          S.drawTile(ctx, 'water' + wf, px, py, 2);
-          var nyTile = my / (TSG.MAP_HEIGHT || 300);
-          var isYellowRiver = hasCoord && nyTile >= 0.33 && nyTile <= 0.39;
-          if (isYellowRiver) {
-            ctx.fillStyle = 'rgba(154, 118, 52, 0.44)';
-            ctx.fillRect(px, py, T, T);
-            if ((Math.floor(time / 600 + h) % 2) === 0) {
-              ctx.fillStyle = 'rgba(204, 174, 108, 0.34)';
-              ctx.fillRect(px + (h % 14) + 4, py + ((h >> 1) % 16) + 6, 6, 2);
+          const isYellowRiver=hasCoord&&my/(TSG.MAP_HEIGHT||300)>=.33&&my/(TSG.MAP_HEIGHT||300)<=.39;
+          const deep=hasCoord&&TSG.getTile&&[[-1,0],[1,0],[0,1],[0,-1]].every(([dx,dy])=>TSG.getTile(mx+dx,my+dy)==='~');
+          ctx.fillStyle=isYellowRiver?'#92784e':deep?'#235374':'#356e82';
+          ctx.fillRect(px,py,32,32);
+          for(let k=0;k<3;k++){
+            const phase=(h+k*19+Math.floor(time/480))%6;
+            const x=px+2*((h>>>(k*3))%9)+2,y=py+4+k*10;
+            ctx.fillStyle=isYellowRiver?'#ad9260':deep?'#31638a':'#448699';
+            ctx.fillRect(x,y,10,2);ctx.fillRect(x+8,y-2,4,2);
+            if(phase<3){
+              ctx.fillStyle=isYellowRiver?'#ddbf85':deep?'#6898af':'#9bc9c6';
+              ctx.fillRect(x+phase*2,y-2,4,1);
             }
-          } else {
-            ctx.fillStyle = 'rgba(26, 48, 66, 0.26)';
-            ctx.fillRect(px, py, T, T);
           }
           if (TSG.getTile && hasCoord) {
             // 从水格边缘向内铺草、浅滩和断续浪花。桥孔下留水。
@@ -1730,6 +1952,9 @@
           ctx.fillStyle = rp.plainTint;
           ctx.fillRect(px, py, T, T);
 
+          ctx.save();
+          const zoom=fortTier==='village'?1.125:(town?.tier||0)>=4?1.5:1.25;
+          ctx.translate(px+16,py+28);ctx.scale(zoom,zoom);ctx.translate(-px-16,-py-28);
           if (dock) {
             rect(0,0,32,32,'#254C59');
             for (let x=2;x<31;x+=6) {
@@ -1839,6 +2064,7 @@
             rect(pole+2+i*2,y,2,1,bPal.trim);
             rect(pole+2+i*2,y+length-1,2,1,bPal.trim);
           }
+          ctx.restore();
           return;
         }
       }
@@ -2471,6 +2697,11 @@
           ctx.save();
           ctx.fillStyle='#1715222b';
           ctx.fillRect(0,0,cw,ch);
+          // 远景微雾与前景站位地面阴影带，增强像素武将与厚涂背景的空间融合
+          ctx.fillStyle = 'rgba(20, 18, 16, 0.22)';
+          ctx.fillRect(0, Math.round(ch * 0.28), cw, 28);
+          ctx.fillStyle = 'rgba(14, 12, 10, 0.28)';
+          ctx.fillRect(0, Math.round(ch * 0.56), cw, Math.round(ch * 0.20));
           if(town==='qishan')this.drawNightCamp(ctx,cw,ch,t);
           ctx.fillStyle = 'rgba(14, 13, 12, 0.45)';
           ctx.fillRect(0, Math.max(0, ch - 156), cw, 156);
@@ -3511,6 +3742,31 @@
       if (!drewHD && !drewVariant && TSG.Sprites && typeof TSG.Sprites.drawPortrait === 'function') {
         TSG.Sprites.drawPortrait(ctx, g, ix, iy, inner / 24, { pixelOnly: true });
       }
+      // 情绪差分与暮年年龄态低开销视觉微调（#27）
+      var mood = o.mood || '';
+      var ageStage = o.ageStage || '';
+      if (!ageStage && portraitId && TSG.OfficerAge && typeof TSG.OfficerAge.getAge === 'function' && TSG.Game && TSG.Game.state) {
+        var curAge = TSG.OfficerAge.getAge(portraitId, TSG.Game.state);
+        if (typeof curAge === 'number' && curAge >= 55) ageStage = 'elder';
+      }
+      var hasRealOldPortrait = !!(portraitId && TSG.Assets && typeof TSG.Assets.hasAgePortraitVariant === 'function' && TSG.Assets.hasAgePortraitVariant(portraitId, 'old'));
+      if (ageStage === 'elder' && !hasRealOldPortrait) {
+        ctx.fillStyle = 'rgba(218, 214, 206, 0.14)';
+        ctx.fillRect(ix, iy, inner, Math.round(inner * 0.34));
+      }
+      if (mood === 'anger' || mood === 'injured') {
+        ctx.fillStyle = mood === 'anger' ? 'rgba(184, 59, 42, 0.18)' : 'rgba(140, 24, 24, 0.24)';
+        ctx.fillRect(ix, iy, inner, inner);
+        ctx.strokeStyle = '#C84B31';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ix + 1, iy + 1, inner - 2, inner - 2);
+      } else if (mood === 'grief') {
+        ctx.fillStyle = 'rgba(30, 42, 58, 0.24)';
+        ctx.fillRect(ix, iy, inner, inner);
+      } else if (mood === 'joy') {
+        ctx.fillStyle = 'rgba(244, 208, 112, 0.12)';
+        ctx.fillRect(ix, iy, inner, inner);
+      }
       ctx.restore();
     },
 
@@ -3568,11 +3824,11 @@
       ctx.lineWidth = 1;
       ctx.strokeRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1);
       this.drawGoldFrame(ctx,rx,ry,rw,rh);
-      this.drawText(ctx, '当前战区', rx + rw / 2, ry + 5, '#E4C57E', 12, 'center', true);
+      this.drawText(ctx, '坐标 '+px+','+py, rx + rw / 2, ry + 5, '#E4C57E', 12, 'center', true);
 
       for (var dy = 0; dy < winH; dy++) {
         for (var dx = 0; dx < winW; dx++) {
-          var t = TSG.getTile ? TSG.getTile(x0 + dx, y0 + dy) : '.';
+          var t=TSG.worldTile?.(x0+dx,y0+dy,state)??TSG.getTile?.(x0+dx,y0+dy)??'.';
           if (t === '~') ctx.fillStyle = '#22303B';
           else if (t === '^') ctx.fillStyle = '#2F2C27';
           else if (t === '=') ctx.fillStyle = '#5A5242';
@@ -3625,7 +3881,6 @@
       for (const tid of TSG.getFieldTargets(state)) {
         if (TSG.TOWNS[tid]) mark(TSG.TOWNS[tid],false);
       }
-      if (state.journey?.pin) mark(state.journey.pin,true);
       if (offscreenLabel) {
         ctx.fillStyle = 'rgba(14,13,12,.9)';
         ctx.fillRect(rx+6,ry+rh,rw-12,18);
@@ -3714,11 +3969,7 @@
         ctx.strokeRect(px - 6, py - 6, 14, 14);
       }
 
-      if(state.journey?.pin){
-        var mark=state.journey.pin,fx=innerX+mark.x*cw,fy=innerY+mark.y*ch;
-        ctx.fillStyle='#ff91cf';ctx.fillRect(fx,fy-14,2,15);ctx.fillRect(fx,fy-14,11,6);
-      }
-      this.drawText(ctx, TSG.Camp?'天下大势图（J 行囊插旗 · X / ESC 返回）':'天下大势图（按 X / ESC 返回）', x + w / 2, y + 14, C.gold, 18, 'center', true);
+      this.drawText(ctx, '天下大势图（按 X / ESC 返回）', x + w / 2, y + 14, C.gold, 18, 'center', true);
       var ownedCount = Object.keys(state.townOwners).filter(function (k) {
         return TSG.TOWNS[k] && state.townOwners[k] === state.factionId;
       }).length;
@@ -4321,6 +4572,8 @@
         if (!pid) return;
         var isActive = (activeSide === side);
         var isDimmed = (activeSide !== null && !isActive);
+        const pose=TSG.Staging.pose(px,opts.fullLine||opts.text,opts.beatTime??1,isActive);
+        px=Math.round(px+pose.dx);py=Math.round(py+pose.dy);
         var frameX = px - pad;
         var frameY = py - pad;
         var frameSz = portSize + pad * 2;
@@ -4399,6 +4652,12 @@
           }
           ctx.imageSmoothingEnabled = false;
         }
+        if(isActive&&pose.mood==='sad'){
+          ctx.fillStyle='#122a4255';ctx.fillRect(px,py,portSize,portSize);
+        }else if(isActive&&pose.mood==='joy'){
+          ctx.save();ctx.shadowBlur=16;ctx.strokeStyle=ctx.shadowColor='#ffdc88';
+          ctx.strokeRect(frameX,frameY,frameSz,frameSz);ctx.restore();
+        }
       };
 
       drawSidePortrait(opts.leftId, leftX, portY, 'left');
@@ -4413,7 +4672,7 @@
       if (speaker) {
         var nameW = Math.max(112, Math.min(280, speaker.length * 20 + 36));
         var nameH = 30;
-        var nameX = (activeSide === 'right') ? (boxX + boxW - nameW - 24) : (boxX + 24);
+        var nameX = (activeSide === 'right') ? (boxX + boxW - nameW - 32) : (boxX + 32);
         var nameY = boxY - 17;
         ctx.fillStyle = pal.plate;
         ctx.fillRect(nameX, nameY, nameW, nameH);
@@ -4423,16 +4682,16 @@
         ctx.strokeStyle = goldDim;
         ctx.lineWidth = 1;
         ctx.strokeRect(nameX + 2.5, nameY + 2.5, nameW - 5, nameH - 5);
-        this.drawText(ctx, speaker, nameX + nameW / 2, nameY + 6, pal.accent, 16, 'center', true);
+        this.drawText(ctx, speaker, nameX + nameW / 2, nameY + 6, pal.accent, 17, 'center', true,nameW-12);
       }
 
       // 正文自动换行
-      this.drawWrappedText(ctx, opts.text || '', boxX + 34, boxY + 34, boxW - 68, 28, '#f0ead6', 18, false);
+      this.drawWrappedText(ctx, opts.text || '', boxX + 32, boxY + 26, boxW - 64, 27, '#f0ead6', 18, false);
 
       // 底部操作提示
-      var hintText = opts.hint || '[Z/Enter 继续]';
+      var hintText = opts.hint || '继续  ◆';
       var hintBright = TSG.Game?.state?.journey?.still || Math.floor(now / 480) % 2 === 0;
-      this.drawText(ctx, hintText, boxX + boxW - 26, boxY + boxH - 26, hintBright ? '#d8cca8' : '#8c8470', 12, 'right', false);
+      this.drawText(ctx, hintText, boxX + boxW - 26, boxY + boxH - 26, hintBright ? '#efce89' : '#bdab87', 14, 'right', false);
 
       ctx.restore();
     },
@@ -4936,7 +5195,7 @@
 
       this.drawBox(ctx, x, y, w, h, '#C8A252');
       this.drawGoldFrame(ctx,x,y,w,h);
-      this.drawText(ctx, '哀兵 / 骄兵 循环图', x + w / 2, y + 18, '#C8A252', 19, 'center', true);
+      this.drawText(ctx, '哀兵与骄兵 · 战意消长', x + w / 2, y + 18, '#C8A252', 19, 'center', true);
       this.drawText(ctx, '当前状态：' + (hasAibing ? '哀兵必胜' : tier.label) + '（骄心刻度 ' + hv + '/100）', x + w / 2, y + 46, hasAibing ? '#7dffab' : tier.color, 14, 'center', true);
 
       const gaugeX=x+w/2-110;
@@ -5001,3 +5260,117 @@
     },
   };
 })();
+
+// 共享镜头只读取游戏设置，时间由播放者提供。横移量按画面宽度计。
+(function(T){
+  'use strict';
+  const shots={
+    peach_oath:['中平元年 · 涿郡','petal',1,0],
+    uprising:['中平元年 · 巨鹿','gold',1,-1],
+    duel:['初平元年 · 虎牢关','fire',-1,0],
+    yellow_turban:['中平元年 · 广宗','fire',-1,1],
+    hulao_three:['初平元年 · 虎牢','fire',1,-1],
+    xuzhou_entrust:['兴平元年 · 徐州','leaf',-1,0],
+    five_passes:['建安五年 · 汴水','rain',0,-1],
+    guandu_wuchao:['建安五年 · 乌巢','fire',1,1],
+    longzhong_plan:['建安十二年 · 隆中','snow',1,0],
+    changban_bridge:['建安十三年 · 当阳','leaf',0,1],
+    jiangdong_oath:['建安十三年 · 江东','gold',1,-1],
+    chibi_fire:['建安十三年 · 赤壁','fire',0,-1],
+    hanzhong_entry:['建安十九年 · 益州','gold',-1,1],
+    dingjun_hill:['建安二十四年 · 定军山','leaf',1,1],
+    fan_flood:['建安二十四年 · 樊城','rain',-1,-1],
+    yiling_fire:['章武二年 · 夷陵','fire',-1,-1],
+    baidi_entrust:['章武三年 · 白帝城','rain',1,0],
+    nanman_pacify:['建兴三年 · 南中','rain',0,1],
+    chushibiao:['建兴五年 · 成都','gold',1,0],
+    tianshui_jiangwei:['建兴六年 · 天水','snow',0,1],
+    jieting_fall:['建兴六年 · 街亭','leaf',-1,-1],
+    kongcheng_lute:['建兴六年 · 西城','leaf',1,0],
+    wuzhang_star:['建兴十二年 · 五丈原','leaf',-1,1],
+    gaopingling:['正始十年 · 洛阳','snow',-1,0],
+    taoxi_victory:['延熙十八年 · 洮西','gold',0,1],
+    jiange_last_stand:['景耀六年 · 剑阁','rain',1,1],
+    yinping_march:['景耀六年 · 阴平','snow',1,-1],
+    xiling_lukang:['凤凰元年 · 西陵','leaf',0,-1],
+    taikang_wu:['太康元年 · 建业','rain',-1,1],
+    if_changan_fall:['兴汉别传 · 长安','gold',0,-1],
+    if_luoyang_han:['兴汉别传 · 洛阳','gold',-1,-1],
+    ending_peace:['终卷 · 九州','gold',-1,0]
+  };
+  const still=()=>T.Game?.state?.journey?.still||T.Game?.settings?.reducedShake;
+  const colors={fire:'#ff994b',leaf:'#df803d',snow:'#f6fcff',rain:'#bed4e9',gold:'#ffdc88',petal:'#ffc1cb'};
+  function camera(id,time){
+    const [place,fx,push,pan]=shots[id.replace(/^cutscene_/,'')];
+    const t=still()?0:time||0, u=Math.min(1,t/10), p=u*u*(3-2*u);
+    const shake=fx==='fire'?Math.sin(t*55)*Math.max(0,1-t*1.4)*2:0;
+    return {place,fx,t,zoom:1.075+push*(p-.5)*.09,x:pan*(p-.5)*.025,shake};
+  }
+  function draw(ctx,ren,w,h,id,time,shade=.24,caption=true,framing=null){
+    const img=T.Assets?.getBackground?.(id);
+    if(!img?.naturalWidth||!shots[id?.replace(/^cutscene_/,'')])return false;
+    const {place,fx,t,zoom,x,shake}=camera(id,time);
+    // 等比铺满，保留镜头移动余量。
+    const follow=still()?null:framing;
+    const scale=Math.max(w/img.naturalWidth,h/(img.naturalHeight||540))*zoom*(follow?.camScale||1);
+    const dw=img.naturalWidth*scale,dh=(img.naturalHeight||540)*scale;
+    ctx.save();
+    const left=(w-dw)/2+w*x+shake+(follow?.camOffsetX||0);
+    ctx.drawImage(img,Math.max(w-dw,Math.min(0,left)),(h-dh)/2,dw,dh);
+    ctx.fillStyle='rgba(12,10,16,'+shade+')';ctx.fillRect(0,0,w,h);
+    ctx.fillStyle=colors[fx];
+    for(let i=0;i<40;i++){
+      const v=(fx==='rain'?320:fx==='fire'?-63:fx==='gold'?-21:32)*(1+i%4*.23);
+      const px=((i*173+t*12)%w)+12*Math.sin(i+t),py=((i*89+v*t)%h+h)%h;
+      ctx.globalAlpha=.38+.22*Math.sin(t*2+i);
+      if(fx==='rain'){
+        for(let j=0;j<5;j++)ctx.fillRect(px-j,py+j*3,1,3);
+      }else if(fx==='leaf'||fx==='petal'){
+        ctx.beginPath();ctx.ellipse(px,py,5,2,i+t*1.7,0,Math.PI*2);ctx.fill();
+      }else ctx.fillRect(px,py,i%3+1,fx==='fire'?4:2);
+    }
+    ctx.globalAlpha=1;
+    if(t<.82&&!still()){
+      const ink=ctx.createLinearGradient(0,0,w,0), edge=t/.82;
+      ink.addColorStop(edge,'#21190900');ink.addColorStop(Math.min(1,edge+.22),'#21190999');
+      ctx.fillStyle=ink;ctx.fillRect(0,0,w,h);
+    }
+    if(caption&&ren){
+      const title=Object.values(T.CutsceneIllust.CATALOG).find(c=>c.id===id)?.title||'';
+      ctx.fillStyle='#17120eda';ctx.fillRect(24,20,206,68);
+      ctx.strokeStyle='#ba9555';ctx.strokeRect(27,23,200,62);
+      ctx.fillStyle='#992d20';ctx.fillRect(36,31,26,46);
+      ['本','紀'].forEach((c,i)=>ren.drawText(ctx,c,49,34+20*i,'#ffe7ba',16,'center',true));
+      ren.drawText(ctx,title,74,30,'#ffe2a1',19,'left',true);
+      ren.drawText(ctx,place,74,59,'#dfcda4',13,'left');
+    }
+    ctx.restore();return true;
+  }
+  function emotion(text){
+    if(/悲|泪|殒|死别|遗命|逝|哀|陨|殁|……/.test(text))return 'sad';
+    if(/岂敢|杀|贼|怒|斩|休走|受死/.test(text))return 'angry';
+    if(/大捷|大喜|幸甚|善哉|太平|喜|胜了|万岁/.test(text))return 'joy';
+    return /[！？?!]|报——/.test(text)?'shock':'calm';
+  }
+  function pose(x,text,time,active=true){
+    const mood=emotion(text), t=still()||!active?1:Math.min(1,(time||0)/.4);
+    const dx=(x>400?1:-1)*24*(1-t)**3+(mood==='angry'?Math.sin(t*25)*5*(1-t):0);
+    const dy=mood==='shock'?-10*Math.sin(t*Math.PI):0;
+    return {mood,dx:Math.round(dx),dy:Math.round(dy)};
+  }
+  function portrait(ctx,ren,gen,x,y,size,text,time,active=true){
+    const {mood,dx,dy}=pose(x,text,time,active);
+    ctx.save();ctx.translate(dx,dy);
+    const gold=mood==='joy';
+    ctx.strokeStyle=active?(gold?'#ffdb64':mood==='angry'?'#df6548':'#d8b16d'):'#736451';
+    ctx.lineWidth=gold?3:1;
+    if(active){ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=gold?16:5;}
+    ctx.strokeRect(x-2,y-2,size+4,size+4);ctx.shadowBlur=0;
+    ren.drawPortrait(ctx,x,y,size,gen,{breathAmp:0});
+    if(!active||mood==='sad'){
+      ctx.fillStyle=active?'#17294255':'#0c101977';ctx.fillRect(x,y,size,size);
+    }
+    ctx.restore();
+  }
+  T.Staging={shots,camera,draw,emotion,pose,portrait};
+})(window.TSG);

@@ -17,6 +17,15 @@
   C.active=()=>dialog.open;
   C.pad=action=>{
     if(action==='cancel'){close();return}
+    if(action==='tabPrev'||action==='tabNext'){
+      const tabBtns=Array.from(tabs.querySelectorAll('button'));
+      if(tabBtns.length>1){
+        const cur=Math.max(0,tabBtns.findIndex(b=>b.getAttribute('aria-pressed')==='true'));
+        const nextIdx=(cur+(action==='tabNext'?1:-1)+tabBtns.length)%tabBtns.length;
+        tabBtns[nextIdx].click();
+      }
+      return;
+    }
     const code=({confirm:'KeyZ',up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'})[action];
     if(!code)return;
     const focused=document.activeElement;
@@ -39,7 +48,7 @@
       else document.body.appendChild(dialog);
       dialog.showModal();
     }
-    heading.textContent=title;root.replaceChildren();tabs.replaceChildren();
+    heading.textContent=title+(solo?'':'　·　Q / E 切页');root.replaceChildren();tabs.replaceChildren();
     if(!solo)Object.keys(pages).forEach(k=>{
       const b=button(k,()=>page(k),tabs);b.setAttribute('aria-pressed',String(k===title));
     });
@@ -51,6 +60,9 @@
   document.getElementById('campClose').onclick=close;
   dialog.addEventListener('keydown',e=>{
     e.stopPropagation();
+    if(e.code==='KeyQ'||e.code==='KeyE'){
+      e.preventDefault();C.pad(e.code==='KeyQ'?'tabPrev':'tabNext');return;
+    }
     if(e.target.tagName!=='INPUT'&&['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','KeyZ'].includes(e.code)){
       e.preventDefault();
       if(e.code==='KeyZ'){if(!e.repeat)e.target.click();return}
@@ -58,11 +70,17 @@
       const delta=['ArrowUp','ArrowLeft'].includes(e.code)?-1:1;
       buttons[(buttons.indexOf(e.target)+delta+buttons.length)%buttons.length]?.focus();
     }
-    if(e.target.tagName!=='INPUT'&&['KeyL','KeyJ','KeyX'].includes(e.code))close();
+    if(e.target.tagName!=='INPUT'&&['KeyL','KeyJ','KeyX'].includes(e.code)){
+      const isSolo = tabs.children.length === 0;
+      if (!isSolo || e.code === 'KeyX') { e.preventDefault(); close(); }
+    }
   });
-  dialog.addEventListener('close',()=>{ if(!dialog.open&&C.back){let fn=C.back;C.back=null;fn()} });
+  dialog.addEventListener('close',()=>{
+    G.canvas?.focus();
+    if(!dialog.open&&C.back){let fn=C.back;C.back=null;fn()}
+  });
   const toggle=()=>{if(!current()||G.transition){G.toast('进入征程后可查看行囊');return}
-    if(G.scene==='title'||G.scene==='loadMenu'){G.toast('进入征程后可查看行囊');return}
+    if(!['world','town','dungeon','battle','victory'].includes(G.scene)){G.toast('进入征程后可查看行囊');return}
     if(G.scene==='victory')C.ending();else page(G.chronicleOpen?'将录':G.scene==='battle'?'军报':'见闻')};
   document.getElementById('btnCamp').onclick=toggle;
   window.addEventListener('keydown',e=>{
@@ -75,7 +93,7 @@
     if(!b.notes.length)hint('在酒馆打听过的消息会记在这里。');
     b.notes.forEach(n=>{
       const done=n.tag?(s.completedBranches||[]).includes(n.tag):n.boxes?.length&&n.boxes.every(id=>s.openedTreasures?.[id]);
-      el(done?'s':'p',T.TOWNS[n.town]?.name+' · '+n.speaker+'　'+n.text);
+      el(done?'s':'p',(T.TOWNS[n.town]?.name||'沿途')+' · '+n.speaker+'　'+n.text);
     });
     const blocked=Object.keys(T.TOWNS).filter(id=>b.visits[id]||s.visitedTowns?.[id]).map(id=>{
       const road=T.getFastTravelUnlockStatus(s,id);
@@ -92,40 +110,6 @@
       const todo=J.todo(s,town);if(todo)el('p',town.name+'　'+todo);
     });
     button(b.still?'恢复场景动态':'减少场景动态',()=>{b.still=!b.still;page('见闻')});
-  }
-  function atlas(){
-    const s=current(),b=book(),w=T.WorldScene;
-    if(G.scene!=='world'){hint('回到世界地图后可在走过的区域插旗。');return}
-    hint('点击已探索区域插旗。金色为当前位置，粉色为稍后来。');
-    const cv=el('canvas','已探索地图');cv.width=T.MAP_WIDTH;cv.height=T.MAP_HEIGHT;
-    const steps=Object.keys(b.steps||{}).map(key=>key.split(',').map(Number));
-    const known=new Set();
-    for(const [x,y] of steps)for(let i=-6;i<=6;i++)for(let j=-5;j<=5;j++)if(y+j>=0&&y+j<cv.height&&x+i>=0&&x+i<cv.width)known.add((y+j)*cv.width+x+i);
-    const c=cv.getContext('2d');
-    for(let y=0;y<cv.height;y++)for(let x=0;x<cv.width;x++){
-      if(!known.has(y*cv.width+x))continue;
-      const ch=T.getTile(x,y);
-      c.fillStyle=({'=':'#dbb97a','~':'#5d97a2','^':'#594838','T':'#38634b'})[ch]||'#839562';
-      c.fillRect(x,y,1,1);
-    }
-    cv.className='atlas';
-    const terrain=document.createElement('canvas');
-    terrain.width=cv.width;terrain.height=cv.height;
-    terrain.getContext('2d').drawImage(cv,0,0);
-    function repaint(){
-      c.clearRect(0,0,cv.width,cv.height);c.drawImage(terrain,0,0);
-      status.textContent=b.pin?'标记位置　'+b.pin.x+'，'+b.pin.y:'暂无标记';
-    c.fillStyle='#ffd051';c.fillRect(s.playerX-2,s.playerY-2,5,5);
-    if(b.pin){c.fillStyle='#ff90d8';c.fillRect(b.pin.x-2,b.pin.y-2,5,5)}
-    }
-    cv.onclick=e=>{
-      const x=Math.floor(e.offsetX*cv.width/cv.clientWidth),y=Math.floor(e.offsetY*cv.height/cv.clientHeight);
-      if(!known.has(y*cv.width+x)){status.textContent='此处尚未探索';return}
-      b.pin={x,y};repaint();
-    };
-    const status=hint('');repaint();
-    button('标记脚下',()=>{b.pin={x:s.playerX,y:s.playerY};repaint()});
-    button('撤旗',()=>{delete b.pin;repaint()});
   }
   function records(){
     const s=current(),b=book();
@@ -147,7 +131,7 @@
         (u.name.includes(q)||(u.courtesy||'').includes(q))
       ).forEach(u=>{
         const det=el('details','',list);
-        el('summary',u.name+'　'+(u.courtesy||''),det);
+        el('summary',u.name+(u.courtesy?.startsWith('字')?'·'+u.courtesy.slice(1):'　'+(u.courtesy||'')),det);
         det.addEventListener('toggle',()=>{
         if(!det.open||det.dataset.ready)return;
         det.dataset.ready='1';
@@ -189,6 +173,7 @@
     find.oninput=draw;draw();
   }
   function stores(){
+    hint('此处管理军械锁定。换装请回到 X → 装备换装。');
     const bag=current().gearBag||[], groups=new Map();
     bag.forEach((item,i)=>{
       const key=Object.keys(item).some(k=>!['id','plus','locked'].includes(k))?'single'+i:item.id+'+'+(item.plus||0);
@@ -209,11 +194,10 @@
   C.arrange=()=>page('编队');
   function arrange(s){
     const party=s.party,st=party.find(u=>u.id===s.strategistId)||party[0];
-    const form=T.getEffectiveFormation(s);
     function refresh(){
       const scroll=root.scrollTop,expanded=bench?.open;
       const row=document.activeElement?.closest('.troopRow'),label=document.activeElement?.textContent;
-      const advisor=party.find(u=>u.id===s.strategistId&&u.soldiers>0)||party.find(u=>u.soldiers>0)||party[0];
+      const advisor=party.slice(0,5).find(u=>u.id===s.strategistId&&u.soldiers>0)||party.slice(0,5).find(u=>u.soldiers>0)||party[0];
       s.strategistId=advisor.id;s.sp=Math.min(s.sp,T.getMaxSP(advisor,s));
       s.formation=T.getEffectiveFormation(s).id;C.arrange();
       const nextBench=root.querySelector('details');
@@ -223,41 +207,40 @@
       (choices.find(n=>n.textContent===label)||choices[0]||nextBench?.querySelector('summary'))?.focus({preventScroll:true});
       root.scrollTop=scroll;
     }
-    const nav=el('div','',root,'teamNav');
-    function jump(label,node){
-      button(label,()=>{
-        if(node.tagName==='DETAILS')node.open=true;
-        root.scrollTop+=node.getBoundingClientRect().top-nav.getBoundingClientRect().bottom-6;
-      },nav);
-    }
-    const front=el('h3','出阵　'+party.length+' / 5　·　'+form.name+'　·　策力 '+s.sp+'/'+T.getMaxSP(st,s));
-    jump('队伍',front);
+    hint('前五出战 · 随军上限七人 · '+(G.scene==='town'?(party.length>=7?'已满，先点在队武将的待命':'展开候补调入'):'候补 '+s.reserves.length+' 人，回城调入'));
     let bench;
-    hint('首位领军。调整位置后立即生效。攻防百分比按当前位置计算。');
     party.forEach((u,i)=>{
       const row=el('div','',root,'troopRow');
       row.dataset.unit=u.id;
       el('b',i+1,row,'seat');
       el('strong',T.TROOP_TYPES[u.troopType]?.name||'步兵',row,'troopKind');
       const bio=el('div','',row,'unitInfo');
-      el('b',u.name+(i?'':' · 大将')+(u===st?' · 军师':''),bio);
+      el('b',u.name+(i>=5?' · 随军':i?'':' · 领军位')+(u===st?' · 军师':''),bio);
       el('small',(T.RANKS?.[u.rank||0]?.name||'')+'　'+u.soldiers+'/'+u.maxSoldiers+' 兵',bio);
       const hp=el('progress','',bio);
       hp.max=u.maxSoldiers;hp.value=u.soldiers;hp.setAttribute('aria-label',u.name+'兵力');
-      el('small',T.positionText(form.slotAtk[i],form.slotDef[i]),row,'modifier');
       const actions=el('div','',row,'unitActions');
-      const place=j=>{[party[j],party[i]]=[party[i],party[j]];refresh()};
-      if(i)button('领军',()=>place(0),actions);
-      if(i>1)button('上移',()=>place(i-1),actions);
+      const place=j=>{
+        [party[j],party[i]]=[party[i],party[j]];
+        if(!party.slice(0,5).some(g=>g.soldiers>0)){
+          [party[j],party[i]]=[party[i],party[j]];
+          G.toast('前五位至少保留一名可出战武将');return;
+        }
+        refresh()
+      };
+      if(i)button(i===1?'上移替'+party[0].name:'上移',()=>place(i-1),actions);
       if(i<party.length-1)button('下移',()=>place(i+1),actions);
-      if(st!==u)button('任军师',()=>{s.strategistId=u.id;refresh()},actions).disabled=u.soldiers<=0;
+      if(st!==u&&i<5){
+        const cap=T.getMaxSP(u,s),loss=Math.max(0,s.sp-cap);
+        button('任军师 上限'+cap+(loss?' 减'+loss:''),()=>{s.strategistId=u.id;refresh()},actions).disabled=u.soldiers<=0;
+      }
       const next=T.RANKS?.[(u.rank||0)+1];
       if(G.scene==='town'&&next&&u.lv>=next.reqLv)button('晋升'+next.name+' · '+next.cost+'金',()=>{
         T.promoteGeneral(u,s);refresh()
       },actions).disabled=s.gold<next.cost;
       if(G.scene==='town'&&party.length>1)button('待命',()=>{
         s.reserves.push(...party.splice(i,1));refresh()
-      },actions).disabled=!party.some(v=>v!==u&&v.soldiers>0);
+      },actions).disabled=!party.filter(v=>v!==u).slice(0,5).some(v=>v.soldiers>0);
     });
     if(G.scene==='town'&&s.reserves.length){
       const det=el('details','');bench=det;el('summary','候补 · '+s.reserves.length+' 人',det);
@@ -265,88 +248,20 @@
         const governor=Object.values(s.governors||{}).includes(u.id);
         button(u.name+(governor?' · 任职中':' · 出阵'),()=>{
           party.push(...s.reserves.splice(i,1));refresh()
-        },det).disabled=governor||party.length>=5;
+        },det).disabled=governor||party.length>=T.CONFIG.MAX_MARCH||T.CampaignRoute?.retired(s,u.id);
       });
     }
     if(G.scene==='world')button('查看队伍详情',()=>{close();T.WorldScene.mode='status';T.WorldScene.statusIdx=0;T.WorldScene.statusSwapIdx=null});
-    jump('阵法',el('h3','阵法'));
-    if(bench)jump('候补',bench);
-    const short=party.length<(T.FORMATION_MIN_PARTY||5);
-    if(short)hint('出阵不足 '+(T.FORMATION_MIN_PARTY||5)+' 人，暂用散开阵。');
-    // 右侧为前军。鹤翼一、五位前出，鱼鳞三位居前，锋矢按攻势递减。
-    const plans={
-      heyi:[[86,12],[50,31],[14,50],[50,69],[86,88]],
-      yulin:[[14,12],[50,31],[86,50],[50,69],[14,88]],
-      fengshi:[[88,50],[64,30],[50,70],[30,12],[12,88]],
-      bagua:[[84,16],[16,16],[50,50],[16,84],[84,84]],
-      yanxing:[[86,10],[68,30],[50,50],[32,70],[14,90]]
-    };
-    for(const id of T.FORMATION_ORDER){
-      const f=T.FORMATIONS[id];if(!f||f.lakeBook&&!s.reedLake?.book)continue;
-      const gate=T.canUseFormation(s,id),cost=T.formationCost(f);
-      const row=el('div','',root,'troopRow');
-      const plan=el('div','',row,'formationPlan');
-      plan.setAttribute('aria-label',f.name+'站位示意，右方为前');
-      plan.setAttribute('role','img');
-      for(let j=0;j<5;j++){
-        const mark=el('b',j+1,plan);
-        const [x,y]=plans[id]?.[j]||[50,10+j*20];
-        mark.style.left=x+'%';mark.style.top=y+'%';
-        mark.title=T.positionText(f.slotAtk[j],f.slotDef[j]);
-      }
-      const info=el('div','',row,'formationInfo');
-      button(f.name+(form.id===id?' · 当前':' · '+cost+' SP'),()=>{
-        const r=T.castFormation(s,f);if(r.ok)refresh();else hint(r.reason)
-      },info).disabled=!gate.ok||cost>s.sp||form.id===id;
-      el('small','前军向右 →　'+f.desc,info);
-      if(!gate.ok){if(!short||!gate.reason.includes('出阵不足'))el('span',gate.reason,info);continue}
-      const grid=el('div','',row,'slotGrid');
-      f.slotAtk.forEach((atk,i)=>el('div',(i+1)+'位\n'+T.positionText(atk,f.slotDef[i]).replace(' ','\n'),grid));
-    }
-    el('h3','常用阵容');
   }
   function teams(){
     const s=current(),b=book();
+    if(G.scene==='dungeon'&&T.DungeonScene.mode==='menu'){arrange(s);return;}
     if(!['world','town'].includes(G.scene)||G.settingsOpen||G.chronicleOpen||G.storyEpitaphQueue?.length||G.transition||G.banterQueue?.length||T.CutscenePlayer.isActive()||
         (G.scene==='world'?!['menu','explore','status'].includes(T.WorldScene.mode)||T.WorldScene.moving:
         !(T.TownWalkScene.mode==='explore'||T.TownWalkScene.mode==='service'&&T.TownScene.mode==='menu')||T.TownWalkScene.moving||T.TownWalkScene.workshop||T.TownWalkScene.lake)){
       hint('请回到城内街道或世界地图，停步后整队。');return;
     }
     arrange(s);
-    hint('保存出阵顺序、军师与阵型，不自动更换装备。');
-    for(let i=0;i<2;i++){
-      const preset=b.squads[i];
-      el('h3','第'+(i+1)+'队');
-      button('记下当前阵容',()=>{
-        if(preset&&!confirm('覆盖这套阵容？'))return;
-        b.squads[i]={ids:s.party.map(g=>g.id),sid:s.strategistId,form:T.getEffectiveFormation(s).id};page('编队');
-      });
-      if(!preset)continue;
-      if(!Array.isArray(preset.ids)||!preset.ids.length||preset.ids.length>T.CONFIG.MAX_PARTY||
-         new Set(preset.ids).size!==preset.ids.length||!T.FORMATIONS[preset.form]){
-        hint('阵容记录不完整，请重新保存');continue;
-      }
-      const all=s.party.concat(s.reserves),party=preset.ids.map(id=>all.find(u=>u.id===id));
-      const missing=preset.ids.filter((id,j)=>!party[j]||Object.values(s.governors||{}).includes(id)||T.isSpeakerDeceased?.(T.GENERALS[id]?.name,s));
-      el('p',preset.ids.map(id=>(id===preset.sid?'★':'')+(T.GENERALS[id]?.name||id)).join('　')+' · '+(T.FORMATIONS[preset.form]?.name||'未知'));
-      if(missing.length){hint('离队或任职中：'+missing.map(id=>T.GENERALS[id]?.name||id).join('、'));continue}
-      if(G.scene==='world'&&(s.party.length!==party.length||party.some(u=>!s.party.includes(u)))){
-        hint('涉及候补调动，请回城后采用。');continue;
-      }
-      const trial={...s,party,strategistId:preset.sid,formation:preset.form};
-      const st=party.find(g=>g.id===preset.sid);
-      if(!st||st.soldiers<=0||T.getEffectiveFormation(trial).id!==preset.form){
-        hint('请检查军师、兵力和阵型条件');continue;
-      }
-      button('采用本队',()=>{
-        const cost=preset.form===T.getEffectiveFormation(s).id?0:T.formationCost(T.FORMATIONS[preset.form]);
-        if(Math.min(s.sp,T.getMaxSP(st,trial))<cost){hint('变阵需要 '+cost+' SP');return}
-        if(!confirm('采用这套阵容？变阵消耗 '+cost+' 点策力，余量受新军师上限限制。'))return;
-        s.sp=Math.min(s.sp,T.getMaxSP(st,trial))-cost;
-        s.reserves=all.filter(u=>!party.includes(u));s.party=party;s.strategistId=preset.sid;s.formation=preset.form;
-        close();
-      });
-    }
   }
   function afterword(){
     const s=current(),b=book(),other=G.getHappyEndingSummary(s).isIf;
@@ -503,7 +418,39 @@
     el('h3','见过的变阵');
     Object.entries(book().bosses).forEach(([id,text])=>el('p',(T.GENERALS[id]?.name||id)+' · '+text));
   }
-  const pages={'见闻':field,'回看':historyPage,'插旗':atlas,'将录':records,'军械':stores,'编队':teams,'军报':reports};
+  function kit(){
+    const s=current();
+    hint('这里只查看装备。换装请回到 X → 装备换装。');
+    const guide=el('details','');
+    el('summary','兵职说明 · 先登、铁壁、轻骑、游弩、军师、辅政',guide);
+    for(const r of Object.values(T.ROLES))el('p',r.short+' · '+r.name+'　'+r.desc,guide);
+    el('p','军师由队伍任命。逐将进攻看出手者智力，低智攻高智容易被识破。智力达到 70 且高于武力的将领，总攻时每次普攻恢复 1～3 点策力。',guide);
+    for(const u of s.party.concat(s.reserves||[])){
+      T.syncLegacyEquipFields(u);
+      const d=el('details','');
+      d.open=u===s.party[0];
+      el('summary',u.name+'　Lv.'+u.lv+'　'+T.getRankMeta(u).name+'　兵力 '+u.soldiers+'/'+u.maxSoldiers+(u.wounded?'　负伤':''),d);
+      const role=T.getGeneralRole(u);
+      if(role)el('p',role.name+'　'+role.desc+(T.getGeneralInt(u)>=70&&T.getGeneralInt(u)>u.str?'　总攻时每次普攻恢复 1～3 SP。':''),d);
+      const rank=T.getRankMeta(u), next=T.RANKS[rank.tier+1];
+      el('p','官阶加成　武、智、速 +'+rank.statBonus+'　兵力 +'+Math.round(rank.hpPct*100)+'%'+
+        (rank.critBonus?'　暴击 +'+Math.round(rank.critBonus*100)+'%':'')+
+        (rank.magicResist?'　计抗 +'+Math.round(rank.magicResist*100)+'%':'')+
+        (next?'　到 '+next.reqLv+' 级可在城内花 '+next.cost+' 金晋升'+next.name:'　已至最高官阶'),d,'subtle');
+      el('p','基础武力 '+u.str+'　智力 '+T.getGeneralInt(u)+'　速度 '+T.getGeneralSpd(u)+'　攻击 '+T.getGeneralAtk(u)+'　防御 '+T.getGeneralDef(u),d);
+      for(const slot of T.EQUIP_SLOTS){
+        const it=T.ITEMS[u.equip[slot]],row=el('p','',d);
+        if(it){
+          const cv=el('canvas','',row);cv.width=cv.height=42;cv.style.verticalAlign='middle';
+          T.Renderer.gearIcon(cv.getContext('2d'),it,0,0,42);
+        }
+        row.append('　'+(T.SLOT_NAMES[slot])+'　'+(it?it.name+'　'+(it.desc||''):'未装备'));
+      }
+    }
+    el('h3','随军道具');
+    Object.entries(s.items||{}).filter(([,n])=>n>0).forEach(([id,n])=>el('p',(T.ITEMS[id]?.name||id)+' × '+n+'　'+(T.ITEMS[id]?.desc||'')));
+  }
+  const pages={'装备状态':kit,'见闻':field,'回看':historyPage,'将录':records,'军械':stores,'编队':teams,'军报':reports};
   C.log=()=>page('军报');
   C.ending=()=>show('故人 · 余卷',afterword);
   function target(o){
@@ -646,7 +593,7 @@
       T.Sprites.drawOverworld(c,g,'left',0,118,16,1,{});c.restore();
       el('h3',g.name+'　武 '+g.str+'　智 '+g.int+'　速 '+g.spd);
       el('p',room.line,root,'roomLine');
-      const pool=s.party.length<5?s.party:s.reserves;
+      const pool=s.party.length<T.CONFIG.MAX_MARCH?s.party:s.reserves;
       button(pool===s.party?'邀入队伍':'邀入候补',()=>{
         if(s.party.concat(s.reserves).some(u=>u.id===g.id)||T.isSpeakerDeceased?.(g.name,s))return;
         pool.push(T.createGeneral(g.id,T.getTeamLevel(s)));
@@ -672,40 +619,7 @@
         cv.width=width*scale;cv.height=height*scale;
         c.scale(scale,scale);c.imageSmoothingEnabled=false;
       }
-      const u=unit||allies[0],eq={...u?.equip,[item.type]:item.id};
-      const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
-      rect(0,0,width,height,'#16130f');
-      if(!u){r.gearIcon(c,item,width/2-48,30,96);return}
-      r.drawText(c,u.name+' · 试装',width/2,7,'#ffda89',16,'center',true);
-      c.save();c.translate(width/2-256,16);
-      c.save();c.translate(256,122);c.scale(1,.29);
-      const halo=c.createRadialGradient(0,0,6,0,0,88);
-      halo.addColorStop(0,'#fff1b0');halo.addColorStop(.55,'#d89337aa');
-      halo.addColorStop(1,'rgba(200,162,82,0)');
-      rect(-88,-88,176,176,halo);c.restore();
-      rect(206,122,100,2,'#f1ce84');
-      rect(231,111,50,5,'#44280bad');
-      rect(238,109,36,3,'#44280bad');
-      rect(210,124,92,6,'#785539');rect(216,130,80,3,'#473829');
-      c.save();c.translate(208,32);c.scale(3,3);
-      T.Sprites.drawOverworld(c,u,'down',0,0,0,1,{});c.restore();
-      r.gearIcon(c,T.ITEMS[eq.weapon],271,61,52);
-      if(eq.shield)r.gearIcon(c,T.ITEMS[eq.shield],197,82,34);
-      if(eq.armor)r.gearIcon(c,T.ITEMS[eq.armor],241,84,30);
-      if(eq.helmet)r.gearIcon(c,T.ITEMS[eq.helmet],229,24,54);
-      const oldPlus=u.equipPlus?.[item.type];
-      const original=(T.ITEMS[u.equip?.[item.type]]?.name||'空')+(oldPlus?' +'+oldPlus:'');
-      r.drawText(c,'原配 · '+original,256,140,'#ffda89',small?17:14,'center',true);
-      c.restore();
-      T.EQUIP_SLOTS.forEach((slot,i)=>{
-        const x=small?(i<3?4:172):(i<3?6:330),y=(small?160:0)+(i%3)*51+14,gear=T.ITEMS[eq[slot]],hot=slot===item.type;
-        rect(x,y,small?164:176,46,hot?'#644a29':'#26242a');rect(x,y,3,46,hot?'#f9c863':'#4d4942');
-        r.gearIcon(c,gear,x+9,y+6,32);
-        r.drawText(c,T.SLOT_NAMES[slot]+(hot?' · 试穿':''),x+44,y+4,hot?'#f4cd7d':'#c4b491',small?16:13,'left',true);
-        const plus=hot?0:u.equipPlus?.[slot];
-        const name=gear?gear.name+(plus?' +'+plus:''):'空';
-        r.drawText(c,name,x+44,y+23,'#f7eddb',Math.min(small?18:15,Math.floor((small?116:128)/name.length)),'left',true);
-      });
+      r.drawFitting(c,unit||allies[0],width,height,{slot:item.type,item,preview:true,small});
 
     };
   }
@@ -730,7 +644,7 @@
         if(allies.length)hint('默认购入军械库。选人可直接装备，再点取消。');
         allies.forEach(u=>{
 
-          const next={...u,equip:{...u.equip,[item.type]:item.id},equipPlus:{...u.equipPlus,[item.type]:0}};
+          const next={...u,equip:{...(u.equip||{}),[item.type]:item.id},equipPlus:{...(u.equipPlus||{}),[item.type]:0}};
           T.syncLegacyEquipFields(next);
           const a=T.getGeneralEquipBonuses(u),b=T.getGeneralEquipBonuses(next),diffs=[];
           function change(label,a,b,pct=false){

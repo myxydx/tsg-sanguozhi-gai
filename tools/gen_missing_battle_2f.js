@@ -247,6 +247,8 @@ function compileSheet(spec) {
   return encodePNG(W, H, rgba);
 }
 
+module.exports = {encodePNG,hex,shade};
+if (require.main === module) {
 const specsPath = process.argv[2];
 if (!specsPath || !fs.existsSync(specsPath)) {
   console.error('Usage: node tools/gen_missing_battle_2f.js <specs.json>');
@@ -261,3 +263,4 @@ for (const sp of specs) {
   count++;
 }
 console.log('GEN_12_BATTLE_2F_DONE', count);
+}

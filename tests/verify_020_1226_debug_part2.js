@@ -231,7 +231,7 @@ function main() {
   const rCtx = makeTracingCtx();
   TSG.ChronicleUI.render(rCtx, 960, 640, R, fresh);
   assert.ok(rCtx._texts.some((t) => t.text.includes('1/261')), '页签/顶栏必须显示 1/261');
-  assert.ok(rCtx._texts.some((t) => t.text.includes('已招募')), '详情必须显示已招募状态');
+  assert.ok(!rCtx._texts.some((t) => t.text.includes('已招募')), '将录不展示已招募标签');
   assert.ok(!rCtx._texts.some((t) => t.text.includes('荀攸') || t.text.includes('关羽')), '未出场武将绝不得暴露');
 
   // 交战后标「已交战」，NPC 结识后标「已登场」，招募后标「已招募」

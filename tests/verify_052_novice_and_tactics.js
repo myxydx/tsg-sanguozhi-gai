@@ -1,0 +1,55 @@
+'use strict';
+const assert=require('node:assert/strict'),vm=require('node:vm');
+const env=require('./e2e_playthrough_bot').createBotEnv();
+const T=env.TSG,G=T.Game,B=T.Battle,W=T.WorldScene;
+G.startNewGame();
+const s=G.state;
+s.party=['liubei','guanyu','zhangfei','jianyon','zhugeliang','zhaoyun','machao'].map(id=>T.createGeneral(id,15));
+s.strategistId='zhugeliang';
+s.sp=80;
+assert(T.Save.save(1,s));
+assert.equal(T.Save.load(1).party.length,7);
+W.enter(s,true);
+W.mode='equip';
+W.equipUI={focus:'slot',slotIdx:0,genIdx:0,bagIdx:0};
+W.handleKey('right');assert.equal(W.equipUI.slotIdx,3);
+W.handleKey('left');assert.equal(W.equipUI.slotIdx,0);
+W.handleKey('confirm');assert.equal(W.equipUI.focus,'bag');
+const enemies=['simayi','lvbu'].map(id=>T.createGeneral(id,20));
+B.start(s,enemies,{isSiege:true,townId:'hulao'},()=>{});
+assert.equal(B.aliveAllies().length,5);
+assert.equal(s.party.length,7);
+const weak=s.party[2],strong=s.party[4];
+weak.int=40;strong.int=99;enemies[0].int=95;enemies[1].int=25;
+assert(B.planChance(weak,enemies[0])<=.15);
+assert(B.planChance(strong,enemies[0])>.8);
+assert(B.planChance(weak,enemies[1])>.85);
+vm.runInContext('Math.random=()=>0.5',env);
+const cast=(id,g)=>{
+  const cost=B.getSkillCost(T.SKILLS[id]),sp=s.sp;
+  B.execSkillAction(T.SKILLS[id],0,g);
+  assert.equal(B.actionAnim.actor,g);
+  B.fireActionImpact();
+  assert.equal(s.sp,sp-cost);
+};
+const health=enemies.map(e=>e.soldiers);
+cast('huoji',weak);assert.equal(enemies[0].soldiers,health[0]);
+cast('yanhuo',weak);assert.equal(enemies[0].soldiers,health[0]);
+assert(enemies[1].soldiers<health[1]);
+assert.equal(B.fx.targets.length,1);
+cast('huoji',strong);assert(enemies[0].soldiers<health[0]);
+const after=enemies[0].soldiers;
+B.fireActionImpact();assert.equal(enemies[0].soldiers,after);
+for(const g of s.party.slice(0,5))g.soldiers=0;
+assert.equal(B.aliveAllies().length,0);
+assert(s.party[5].soldiers>0);
+vm.runInContext(require('node:fs').readFileSync(require.resolve('../src/engine/town_guests.js'),'utf8'),env);
+const poses=new Set();
+for(let i=0;i<6;i++){
+  let x=0,y=0,stack=[],pixels=[];
+  T.TownGuests.draw({save(){stack.push([x,y])},restore(){[x,y]=stack.pop()},translate(a,b){x+=a;y+=b},scale(){},
+    fillRect(a,b,w,h){assert(x+a>=0&&y+b>=0&&x+a+w<=32&&y+b+h<=32);pixels.push([x+a,y+b,w,h])}},'diaochan',i);
+  poses.add(JSON.stringify(pixels));
+}
+assert.equal(poses.size,6);
+console.log('PASS 7/5, gear, target-specific tactics, impact, guest pose bounds');

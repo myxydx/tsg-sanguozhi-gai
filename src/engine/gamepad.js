@@ -12,12 +12,23 @@
 
   var TOWN_LR_MODES = {
     equip: true,
-    // 已清理废弃 skillTree 键位映射
+    shop: true,
+    formation: true,
+  };
+
+  TSG.getKeyGlyph = function (action) {
+    var src = (TSG.Game && TSG.Game.lastInputSource) || 'keyboard';
+    var padMap = { confirm: 'A', cancel: 'B', chronicle: 'Select', settings: 'Start', fastTravel: 'X', log: 'Y', speed: 'RB', repeat: 'LB' };
+    var touchMap = { confirm: '确认', cancel: '返回', chronicle: '史册', settings: '设置', fastTravel: '传送', log: '战报', speed: '倍速', repeat: '复用' };
+    var kbMap = { confirm: 'Z/Enter', cancel: 'X/Esc', chronicle: 'H', settings: 'O', fastTravel: 'T', log: 'L', speed: 'V', repeat: 'R' };
+    var tbl = src === 'gamepad' ? padMap : (src === 'touch' ? touchMap : kbMap);
+    return tbl[action] || kbMap[action] || action;
   };
 
   function getCurrentContext() {
     if(TSG.Camp?.active())return 'camp';
     if (!TSG.Game) return 'other';
+    if (TSG.EventStage?.current || TSG.Game.currentMemorial?.()) return 'overlay';
     if (TSG.Game.settingsOpen) return 'settings';
     if (TSG.Game.chronicleOpen) return 'chronicle';
     if (TSG.CutscenePlayer && typeof TSG.CutscenePlayer.isActive === 'function' && TSG.CutscenePlayer.isActive()) return 'banter';
@@ -47,6 +58,7 @@
   function getContextAction(btnIdx, ctx) {
     if (btnIdx === 0) return 'confirm';
     if (btnIdx === 1) return 'cancel';
+    if (ctx === 'overlay') return null;
     if (btnIdx === 2) {
       if (ctx === 'battle') return 'repeat';
       if (ctx === 'world_explore' || ctx === 'town_explore') return 'fastTravel';
@@ -58,7 +70,7 @@
       return null;
     }
     if (btnIdx === 4) {
-      if (ctx === 'chronicle') return 'tabPrev';
+      if (ctx === 'chronicle' || ctx === 'camp') return 'tabPrev';
       if (ctx === 'prologue') return 'left';
       if (ctx === 'town_menu' && TSG.TownScene && TOWN_LR_MODES[TSG.TownScene.mode]) return 'left';
       if (ctx === 'battle') return 'repeat';
@@ -66,7 +78,7 @@
       return 'quickForm';
     }
     if (btnIdx === 5) {
-      if (ctx === 'chronicle') return 'tabNext';
+      if (ctx === 'chronicle' || ctx === 'camp') return 'tabNext';
       if (ctx === 'prologue') return 'right';
       if (ctx === 'town_menu' && TSG.TownScene && TOWN_LR_MODES[TSG.TownScene.mode]) return 'right';
       if (ctx === 'world_menu') return 'right';
@@ -80,14 +92,17 @@
 
   var TRACKED_BUTTONS = [0, 1, 2, 3, 4, 5, 8, 9];
 
+  var INPUT_BUTTONS = TRACKED_BUTTONS.concat([12, 13, 14, 15]);
+
   function isPressed(btn) {
     if (!btn) return false;
     if (typeof btn === 'object') return !!(btn.pressed || (typeof btn.value === 'number' && btn.value > 0.5));
-    return !!btn;
+    return typeof btn === 'number' ? btn > 0.5 : !!btn;
   }
 
   function dispatchAction(action) {
     if (!action || !TSG.Game) return;
+    TSG.Audio?.unlock?.();
     if(TSG.Camp?.active()){TSG.Camp.pad(action);return;}
     if (action === 'settings' && typeof TSG.Game.toggleSettings === 'function') {
       TSG.Game.toggleSettings();
@@ -143,64 +158,59 @@
       }
     },
 
+    reset: function () {
+      this._connectedCount = 0;
+      this._lastId = this._slot = this._context = null;
+      this._prevButtons = {};
+      this._prevDirs = this._virtualKeys = {};
+      clearDirRepeatTimers(this);
+    },
+
     poll: function (dt) {
-      if (!this.enabled) {
-        if (this._connectedCount > 0) {
-          this._connectedCount = 0;
-          this._virtualKeys = { up: false, down: false, left: false, right: false };
-          this._prevButtons = {};
-          this._prevDirs = { up: false, down: false, left: false, right: false };
-          clearDirRepeatTimers(this);
-        }
-        return false;
-      }
-      var pads = this._readPads();
-      if (!pads || typeof pads.length !== 'number') {
-        if (this._connectedCount > 0) {
-          this._connectedCount = 0;
-          this._lastId = null;
-          this._virtualKeys = { up: false, down: false, left: false, right: false };
-          this._prevButtons = {};
-          this._prevDirs = { up: false, down: false, left: false, right: false };
-          clearDirRepeatTimers(this);
-        }
-        return false;
-      }
-      var active = null;
-      var count = 0;
-      for (var i = 0; i < pads.length; i++) {
+      var pads = this.enabled && !(typeof document !== 'undefined' && document.hidden) &&
+        !TSG.DebugConsole?.isOpen?.() && this._readPads();
+      var count = 0, slot = -1, best = -1;
+      for (var i = 0; i < (pads?.length || 0); i++) {
         var p = pads[i];
-        if (p && (p.connected === undefined || p.connected)) {
-          count++;
-          if (!active) active = p;
-        }
+        if (!p || (p.connected !== undefined && !p.connected)) continue;
+        count++;
+        var busy = (Number.isFinite(p.axes?.[0]) && Math.abs(p.axes[0]) > this.DEADZONE) ||
+          (Number.isFinite(p.axes?.[1]) && Math.abs(p.axes[1]) > this.DEADZONE) ||
+          INPUT_BUTTONS.some(k => isPressed(p.buttons?.[k]));
+        var score = (busy ? 2 : 0) + (i === this._slot ? 1 : 0);
+        if (score > best) { slot = i; best = score; }
       }
-      if (!active) {
-        if (this._connectedCount > 0 || this._lastId !== null) {
-          this._connectedCount = 0;
-          this._lastId = null;
-          this._virtualKeys = { up: false, down: false, left: false, right: false };
-          this._prevButtons = {};
-          this._prevDirs = { up: false, down: false, left: false, right: false };
-          clearDirRepeatTimers(this);
-        }
+      if (slot < 0) {
+        if (this._connectedCount) this.reset();
         return false;
       }
+      var active = pads[slot], id = active.id || 'gamepad';
+      if (slot !== this._slot || id !== this._lastId) this.reset();
+      this._slot = slot;
       this._connectedCount = count;
-      this._lastId = active.id || 'gamepad';
+      this._lastId = id;
 
-      var btns = Array.isArray(active.buttons) ? active.buttons : [];
-      var axes = Array.isArray(active.axes) ? active.axes : [];
-      var dz = this.DEADZONE;
-      var dirs = {
-        up: isPressed(btns[12]) || (typeof axes[1] === 'number' && axes[1] < -dz),
-        down: isPressed(btns[13]) || (typeof axes[1] === 'number' && axes[1] > dz),
-        left: isPressed(btns[14]) || (typeof axes[0] === 'number' && axes[0] < -dz),
-        right: isPressed(btns[15]) || (typeof axes[0] === 'number' && axes[0] > dz),
-      };
+      var btns = active.buttons || [], axes = active.axes || [];
+      var ctx = getCurrentContext(), dz = this.DEADZONE;
+      var prev = this._prevDirs;
+      function axis(value, neg, pos, minus, plus) {
+        if (neg || pos) return Number(pos) - Number(neg);
+        if (!Number.isFinite(value)) return 0;
+        var held = value < 0 ? prev[minus] : prev[plus];
+        return Math.abs(value) > dz * (held ? 0.75 : 1) ? value : 0;
+      }
+      var x = axis(axes[0], isPressed(btns[14]), isPressed(btns[15]), 'left', 'right');
+      var y = axis(axes[1], isPressed(btns[12]), isPressed(btns[13]), 'up', 'down');
+      if (!isExploreContext(ctx) && x && y) {
+        if (Math.abs(x) > Math.abs(y)) y = 0;
+        else x = 0;
+      }
+      var dirs = { up:y<0, down:y>0, left:x<0, right:x>0 };
       this._virtualKeys = dirs;
-
-      var ctx = getCurrentContext();
+      if (ctx !== this._context) {
+        for (var key in dirs) this._dirTimers[key] = this.REPEAT_INITIAL_DELAY;
+        this._context = ctx;
+      }
       var hasDt = typeof dt === 'number' && isFinite(dt) && dt > 0;
 
       // 菜单/对话/战斗/史册模式下按边沿触发离散方向键；传入正 dt 时支持长按连发
@@ -219,7 +229,7 @@
             } else if (hasDt) {
               this._dirTimers[dk] -= dt;
               if (this._dirTimers[dk] <= 0) {
-                this._dirTimers[dk] = this.REPEAT_INTERVAL;
+                this._dirTimers[dk] = Math.max(this.REPEAT_INTERVAL / 2, this.REPEAT_INTERVAL + this._dirTimers[dk]);
                 dispatchAction(dk);
               }
             }
@@ -233,6 +243,7 @@
       this._prevDirs = { up: dirs.up, down: dirs.down, left: dirs.left, right: dirs.right };
 
       // 动作与肩键始终严格边沿触发（防止长按重复确认/切页）
+      var consumed = false;
       for (var bi = 0; bi < TRACKED_BUTTONS.length; bi++) {
         var idx = TRACKED_BUTTONS[bi];
         var pressed = isPressed(btns[idx]);
@@ -241,7 +252,10 @@
             TSG.Game.setInputSource('gamepad');
           }
           var mapped = getContextAction(idx, ctx);
-          if (mapped) dispatchAction(mapped);
+          if (mapped && !consumed) {
+            consumed = true;
+            dispatchAction(mapped);
+          }
         }
         this._prevButtons[idx] = pressed;
       }

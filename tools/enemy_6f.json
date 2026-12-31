@@ -1,0 +1,177 @@
+[
+  {
+    "id": "war_zhangjiao",
+    "armorMain": "#785033",
+    "armorTrim": "#ffdb54",
+    "headColor": "#bc8425",
+    "weapon": "staff"
+  },
+  {
+    "id": "war_zhangbao",
+    "armorMain": "#9d471a",
+    "armorTrim": "#ffe392",
+    "headColor": "#efaf28",
+    "weapon": "pole"
+  },
+  {
+    "id": "war_zhangliang",
+    "armorMain": "#b52f23",
+    "armorTrim": "#ffde72",
+    "headColor": "#d68a19",
+    "weapon": "dao"
+  },
+  {
+    "id": "war_huangjin",
+    "armorMain": "#987034",
+    "armorTrim": "#ffc944",
+    "headColor": "#e69b12",
+    "weapon": "pole"
+  },
+  {
+    "id": "war_huangjin_archer",
+    "armorMain": "#725332",
+    "armorTrim": "#ffe181",
+    "headColor": "#d99728",
+    "weapon": "bow"
+  },
+  {
+    "id": "war_shanzei",
+    "armorMain": "#804029",
+    "armorTrim": "#cdb895",
+    "headColor": "#472937",
+    "weapon": "dao"
+  },
+  {
+    "id": "war_inf",
+    "armorMain": "#344977",
+    "armorTrim": "#eabc73",
+    "headColor": "#546580",
+    "weapon": "pole"
+  },
+  {
+    "id": "war_arc",
+    "armorMain": "#28545a",
+    "armorTrim": "#ffd491",
+    "headColor": "#516773",
+    "weapon": "bow"
+  },
+  {
+    "id": "war_cav",
+    "armorMain": "#762e29",
+    "armorTrim": "#ffca79",
+    "headColor": "#544e64",
+    "weapon": "pole"
+  },
+  {
+    "id": "war_nav",
+    "armorMain": "#1e577b",
+    "armorTrim": "#cfdfda",
+    "headColor": "#245079",
+    "weapon": "dao"
+  },
+  {
+    "id": "war_mage",
+    "armorMain": "#634580",
+    "armorTrim": "#edd197",
+    "headColor": "#473f53",
+    "weapon": "fan"
+  },
+  {
+    "id": "war_corrupt_duyou",
+    "armorMain": "#77314a",
+    "armorTrim": "#e7b25b",
+    "headColor": "#242439",
+    "weapon": "dao"
+  },
+  {
+    "id": "war_tax_captain",
+    "armorMain": "#9a3030",
+    "armorTrim": "#ffc36d",
+    "headColor": "#47506b",
+    "weapon": "pole"
+  },
+  {
+    "id": "war_tax_archer",
+    "armorMain": "#456348",
+    "armorTrim": "#d7b681",
+    "headColor": "#406545",
+    "weapon": "bow"
+  },
+  {
+    "id": "war_tax_bailiff",
+    "armorMain": "#445b80",
+    "armorTrim": "#b7cdd4",
+    "headColor": "#344156",
+    "weapon": "pole"
+  },
+  {
+    "id": "war_caohong",
+    "armorMain": "#345991",
+    "armorTrim": "#e9c785",
+    "headColor": "#344766",
+    "weapon": "dao"
+  },
+  {
+    "id": "war_caozhen",
+    "armorMain": "#364773",
+    "armorTrim": "#f0c770",
+    "headColor": "#37518b",
+    "weapon": "pole"
+  },
+  {
+    "id": "war_guosi",
+    "armorMain": "#743b27",
+    "armorTrim": "#e0ad5d",
+    "headColor": "#54323d",
+    "weapon": "pole"
+  },
+  {
+    "id": "war_lijue",
+    "armorMain": "#6e3132",
+    "armorTrim": "#edce8c",
+    "headColor": "#42252a",
+    "weapon": "dao"
+  },
+  {
+    "id": "war_sunjian",
+    "armorMain": "#ac3024",
+    "armorTrim": "#fad484",
+    "headColor": "#7d3029",
+    "weapon": "dao"
+  },
+  {
+    "id": "war_wangshuang",
+    "armorMain": "#34528c",
+    "armorTrim": "#ece3b2",
+    "headColor": "#282d51",
+    "weapon": "pole"
+  },
+  {
+    "id": "war_wuyi",
+    "armorMain": "#28775b",
+    "armorTrim": "#efd28a",
+    "headColor": "#215448",
+    "weapon": "pole"
+  },
+  {
+    "id": "war_caozhang",
+    "armorMain": "#4d638c",
+    "armorTrim": "#f0ac49",
+    "headColor": "#9d6231",
+    "weapon": "pole"
+  },
+  {
+    "id": "war_sunli",
+    "armorMain": "#35596c",
+    "armorTrim": "#cfd9dc",
+    "headColor": "#32425b",
+    "weapon": "dao"
+  },
+  {
+    "id": "war_wenqin",
+    "armorMain": "#493573",
+    "armorTrim": "#ffce7a",
+    "headColor": "#47305c",
+    "weapon": "pole"
+  }
+]

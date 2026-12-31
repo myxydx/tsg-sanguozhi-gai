@@ -328,8 +328,9 @@
 
     getCatalogSyncAudit: function () {
       var all = this.getAllEntries();
+      var full = this.getFullCatalogEntries();
       var rosterIds = {};
-      all.forEach(function (e) { if (e && e.id) rosterIds[e.id] = true; });
+      full.concat(all).forEach(function (e) { if (e && e.id) rosterIds[e.id] = true; });
       var catPortraits = (TSG.Assets && TSG.Assets.CATALOG && TSG.Assets.CATALOG.portraits) || {};
       var catKeys = Object.keys(catPortraits);
       var task14Extra = {};
@@ -339,8 +340,8 @@
           if (norm && !rosterIds[norm]) task14Extra[norm] = true;
         });
       }
-      var nonGenericCat = catKeys.filter(function (id) { return !GENERIC_TROOP_IDS[id]; });
-      var missingInRoster = nonGenericCat.filter(function (id) { return !rosterIds[id] && !task14Extra[id]; });
+      var nonGenericCat = catKeys.filter(function (id) { return !GENERIC_TROOP_IDS[id] && !TSG.GENERALS?.[id]?.archetype; });
+      var missingInRoster = nonGenericCat.filter(function (id) { return !rosterIds[id] && !task14Extra[id] && !TSG.TownGuests?.find(id); });
       var missingInCatalog = all.map(function (e) { return e.id; }).filter(function (id) { return !catPortraits[id]; });
       var readyPortraitCount = 0;
       nonGenericCat.forEach(function (id) {

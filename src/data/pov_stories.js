@@ -278,24 +278,37 @@
           }
         }
       }
+      if (story.beats.some(b=>TSG.isSpeakerDeceased?.(b.speaker,state))) return {ok:false, reason:'speaker_unavailable'};
       return { ok: true };
     },
 
-    triggerForTown: function (state, townId) {
+    peekForTown: function (state, townId) {
       if (!state || !townId) return null;
-      state.seenPovStories = state.seenPovStories || {};
       for (var i = 0; i < POV_LIST.length; i++) {
         var st = POV_LIST[i];
         var chk = this.canTrigger(state, st, { townId: townId });
-        if (chk.ok) {
-          state.seenPovStories[st.id] = true;
-          if (Array.isArray(st.rosterUnlockIds) && TSG.Roster && TSG.Roster.markSeen) {
-            st.rosterUnlockIds.forEach(function (rid) { TSG.Roster.markSeen(state, rid); });
-          }
-          return st;
-        }
+        if (chk.ok) return st;
       }
       return null;
+    },
+
+    markSeen: function (state, storyOrId) {
+      if (!state || !storyOrId) return;
+      var st = typeof storyOrId === 'string'
+        ? POV_LIST.find(function (p) { return p.id === storyOrId; })
+        : storyOrId;
+      if (!st) return;
+      state.seenPovStories = state.seenPovStories || {};
+      state.seenPovStories[st.id] = true;
+      if (Array.isArray(st.rosterUnlockIds) && TSG.Roster && TSG.Roster.markSeen) {
+        st.rosterUnlockIds.forEach(function (rid) { TSG.Roster.markSeen(state, rid); });
+      }
+    },
+
+    triggerForTown: function (state, townId) {
+      var st = this.peekForTown(state, townId);
+      if (st) this.markSeen(state, st);
+      return st;
     },
   };
 })();

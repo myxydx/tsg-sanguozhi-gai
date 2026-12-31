@@ -118,6 +118,7 @@
       case 'P':
         if (!q.sword) {
           q.sword=true; s.gearBag=s.gearBag || []; s.gearBag.push({id:'tingchao',plus:0});
+          if (T.Save && T.Save.save) T.Save.save('auto', s);
           tell(p,'剑匣','获得听潮剑！攻击加24，普攻吸取6%兵力。已收入军械库。');
         } else tell(p,'剑匣','匣底只剩一道剑痕。');
         break;
@@ -130,6 +131,7 @@
       case 'B':
         if (!q.book) {
           q.book=true;
+          if (T.Save && T.Save.save) T.Save.save('auto', s);
           tell(p,'雁行图','习得雁行阵。军师三级可用回潮计。回西南渡口找田畴。');
         } else tell(p,'石案','图上题着「两翼如雁，前拒后扬」。');
         break;
@@ -176,6 +178,7 @@
         target.spd = oldSpd + fp.amount;
         if (T.recalcGeneral) T.recalcGeneral(target, t.state);
         progress(t.state).fruit = true;
+        if (T.Save && T.Save.save) T.Save.save('auto', t.state);
         p.fruitPick = null;
         p.delay = 0.15;
         tell(p, '山果', target.name + '服下' + fp.name + '，速度 ' + oldSpd + ' → ' + target.spd + '。');
@@ -233,7 +236,9 @@
     }
     function text(str,x,y,color,size,align) {r.drawText(ctx,str,x,y,color,size,align||'left',true);}
     var gold='#ffd887',white='#fff2d6',jade='#8df5dc';
-    box(0,0,960,640,'#091522');
+    var CW = (TSG.CONFIG && TSG.CONFIG.WIDTH) || 960;
+    var CH = (TSG.CONFIG && TSG.CONFIG.HEIGHT) || 640;
+    box(0,0,CW,CH,'#091522');
     box(74,64,812,428,'#a18b65');box(76,66,808,424,'#182834');
     text(p.cave?'雁归祠':'桃园旧渡',80,19,gold,25);
     text(p.cave?'石印  '+(q.open?'':(p.sequence||'')+'  ')+(q.open?3:p.seals)+' / 3':p.boat?'行舟 · 靠栈桥登岸':'步行 · 从栈桥入水',880,24,jade,16,'right');
@@ -317,16 +322,24 @@
       }
     }
     var px=80+p.x*32,py=70+p.y*32;
-    if(p.boat) icon('boat',px,py+tick%2*2);
+    if(p.boat) {
+      // 行舟 V 形白色水花尾迹
+      var wakeShift = tick % 4;
+      box(px + 6 - wakeShift, py + 26, 6, 2, '#9ee6ef');
+      box(px + 20 + wakeShift, py + 26, 6, 2, '#9ee6ef');
+      box(px + 10, py + 29, 12, 2, '#d8f9ff');
+      icon('boat',px,py+tick%2*2);
+    }
     else r.drawPlayerSprite(ctx,px,py,p.dir,p.steps%2,t.state.party[0].color,t.state.party[0],p.walkLeft>0,{progress:1-p.walkLeft/0.155});
     box(px+11,py-6,10,2,gold);box(px+13,py-4,6,2,gold);box(px+15,py-2,2,2,gold);
-    r.drawBox(ctx,174,504,612,122);
+    var dlY = Math.min(504, CH - 132);
+    r.drawBox(ctx,174,dlY,612,122);
     var msg=p.message;
-    text(msg?msg.speaker:'行路',198,519,gold,16);
+    text(msg?msg.speaker:'行路',198,dlY+15,gold,16);
     var body=msg?msg.text:p.cave?'踏印开门。调查入口石碑可重读歌谣。':'东北有祠，西北有果，东南有剑。西南石阶回村。';
-    text(body.slice(0,31),198,547,white,17);
-    if(body.length>31) text(body.slice(31),198,571,white,17);
-    text(msg?'确认  ▼':'方向移动   确认调查   返回'+(p.cave?'出祠':'回村'),762,596,jade,14,'right');
+    text(body.slice(0,31),198,dlY+43,white,17);
+    if(body.length>31) text(body.slice(31),198,dlY+67,white,17);
+    text(msg?'确认  ▼':'方向移动   确认调查   返回'+(p.cave?'出祠':'回村'),762,dlY+92,jade,14,'right');
     if (p.fruitPick) {
       var fpR = p.fruitPick;
       var pList = (t.state && t.state.party) || [];
@@ -339,6 +352,28 @@
         var sel = fi === fpR.idx;
         var rowY = fY + 46 + fi * 30;
         text((sel ? '▶ ' : '  ') + u.name + '   速: ' + (u.spd || 0) + ' → ' + ((u.spd || 0) + fpR.amount), 322, rowY, sel ? gold : white, 15);
+        if (T.UIHitbox) {
+          (function (idxPick) {
+            T.UIHitbox.register('reed_fruit_' + idxPick, 300, rowY - 4, 360, 28, function () {
+              fpR.idx = idxPick;
+              input(t, 'confirm');
+            });
+          })(fi);
+        }
+      }
+    } else if (T.UIHitbox) {
+      if (msg) {
+        T.UIHitbox.register('reed_msg_ok', 174, dlY, 612, 122, function () { input(t, 'confirm'); });
+      } else {
+        [['up',0,-32],['down',0,32],['left',-32,0],['right',32,0]].forEach(function (dItem) {
+          T.UIHitbox.register('reed_mv_' + dItem[0], px + dItem[1], py + dItem[2], 32, 32, function () { input(t, dItem[0]); });
+        });
+        box(194, dlY + 86, 86, 26, '#2d2016');
+        text('调查', 237, dlY + 91, gold, 13, 'center');
+        T.UIHitbox.register('reed_inspect', 194, dlY + 86, 86, 26, function () { input(t, 'confirm'); });
+        box(292, dlY + 86, 94, 26, '#3a1f1a');
+        text(p.cave ? '出祠' : '回村', 339, dlY + 91, '#ffd8b0', 13, 'center');
+        T.UIHitbox.register('reed_exit', 292, dlY + 86, 94, 26, function () { input(t, 'cancel'); });
       }
     }
   }

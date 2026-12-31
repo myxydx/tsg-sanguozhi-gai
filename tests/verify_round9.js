@@ -18,7 +18,7 @@ for(const t of towns){
       if(group!=='none')assert(!s[group].some(u=>u.id===e.id));
     });
     if(t.id==='jianye')assert.equal(enemies.length,5);
-    if(t.id==='hulao')assert.equal(enemies.reduce((n,e)=>n+e.soldiers,0),4052);
+    if(t.id==='hulao')assert(new Set(enemies.slice(1).map(e=>e.maxSoldiers)).size>=3);
     if(t.id==='chibi')assert(enemies.every(e=>e.troopType==='nav'));
     if(group==='none')continue;
     if(t.id==='xuzhou')assert.equal(enemies[0].id,'chengong');

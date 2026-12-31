@@ -176,10 +176,13 @@ test('P2-13 & P2-14: Late-game consumables exist; Jiang Wei can wield bow/fan/sp
   assert.strictEqual(T.canUnitEquipItem(T.createGeneral('guanyu', 25), T.ITEMS.shenbinu).ok, false);
 });
 
-test('P2-17: Dungeon faster step & cancel opens exitConfirm instead of instant exit', () => {
+test('P2-17: Dungeon faster step & cancel opens field menu before exit confirmation', () => {
   assert.ok(T.DungeonScene.moveDuration <= 0.17);
   T.DungeonScene.mode = 'explore';
   T.DungeonScene.handleKey('cancel');
+  assert.strictEqual(T.DungeonScene.mode, 'menu');
+  T.DungeonScene.handleKey('up');
+  T.DungeonScene.handleKey('confirm');
   assert.strictEqual(T.DungeonScene.mode, 'exitConfirm');
   T.DungeonScene.handleKey('cancel');
   assert.strictEqual(T.DungeonScene.mode, 'explore');

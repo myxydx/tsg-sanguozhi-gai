@@ -10,6 +10,21 @@
   };
 
   // 64步四声道大河剧交响配乐（铜管/古琴主旋律 + 弦乐群铺底 + 大提琴低音 + 太鼓/军鼓）
+  // 八分音符一格。休止符让主旋律和回答声部交替，低音和噪声轨独立步进。
+  function chipScore(tempo, style, bars, drums) {
+    var out = { tempo: tempo, style: style, lead: [], harmony: [], bass: [], drum: [] };
+    bars.forEach(function (bar, i) {
+      out.lead.push.apply(out.lead, bar[0].split(' '));
+      out.harmony.push.apply(out.harmony, bar[1].split(' '));
+      var root = bar[2], fifth = bar[3];
+      out.bass.push.apply(out.bass, style === 'chipLament'
+        ? [root,'R','R','R',fifth,'R','R','R']
+        : [root,'R',fifth,root,'R',fifth,root,'R']);
+      out.drum.push.apply(out.drum, drums[i % drums.length].split('').map(Number));
+    });
+    return out;
+  }
+
   var TRACKS = {
     title: {
       tempo: 84,
@@ -183,48 +198,20 @@
       ],
     },
 
-    battle: {
-      tempo: 186,
-      style: 'assault',
-      lead: [
-        // A段：冲锋交战
-        'A4', 'A4', 'C5', 'B4', 'A4', 'G4', 'A4', 'E5',
-        'D5', 'C5', 'B4', 'A4', 'G4', 'E4', 'G4', 'A4',
-        'C5', 'C5', 'D5', 'E5', 'F5', 'E5', 'D5', 'C5',
-        'B4', 'A4', 'G4', 'E4', 'A4', 'R',  'E5', 'R',
-        // B段：破阵疾风
-        'E5', 'D5', 'C5', 'D5', 'E5', 'G5', 'F5', 'E5',
-        'D5', 'C5', 'B4', 'C5', 'D5', 'F5', 'E5', 'D5',
-        'C5', 'B4', 'A4', 'B4', 'C5', 'E5', 'D5', 'C5',
-        'B4', 'C5', 'B4', 'Gs4', 'A4', 'R', 'A5', 'R',
-      ],
-      harmony: [
-        'E4', 'E4', 'A4', 'G4', 'E4', 'D4', 'E4', 'C5',
-        'A4', 'G4', 'G4', 'E4', 'D4', 'B3', 'D4', 'E4',
-        'A4', 'A4', 'B4', 'C5', 'D5', 'C5', 'B4', 'A4',
-        'G4', 'E4', 'D4', 'B3', 'E4', 'R',  'C5', 'R',
-        'C5', 'B4', 'A4', 'B4', 'C5', 'E5', 'D5', 'C5',
-        'B4', 'A4', 'G4', 'A4', 'B4', 'D5', 'C5', 'B4',
-        'A4', 'G4', 'E4', 'G4', 'A4', 'C5', 'B4', 'A4',
-        'Gs4', 'A4', 'Gs4', 'E4', 'E4', 'R', 'E5', 'R',
-      ],
-      bass: [
-        'A3', 'E3', 'A3', 'E3', 'G3', 'D3', 'G3', 'D3',
-        'F3', 'C3', 'F3', 'C3', 'E3', 'B2', 'E3', 'A3',
-        'A3', 'E3', 'C4', 'G3', 'D3', 'A3', 'F3', 'C3',
-        'E3', 'B2', 'G3', 'D3', 'A3', 'E3', 'A3', 'R',
-        'C3', 'G3', 'C3', 'G3', 'A3', 'E3', 'A3', 'E3',
-        'G3', 'D3', 'G3', 'D3', 'F3', 'C3', 'F3', 'C3',
-        'A3', 'E3', 'A3', 'E3', 'D3', 'A3', 'F3', 'C3',
-        'E3', 'B2', 'E3', 'Gs3', 'A3', 'E3', 'A3', 'R',
-      ],
-      drum: [
-        1, 3, 2, 3, 1, 3, 2, 3, 1, 1, 2, 3, 1, 3, 2, 2,
-        1, 3, 2, 3, 1, 3, 2, 3, 1, 1, 2, 2, 1, 2, 1, 3,
-        1, 3, 2, 3, 1, 3, 2, 3, 1, 3, 2, 1, 1, 3, 2, 3,
-        1, 1, 2, 3, 1, 1, 2, 3, 1, 2, 1, 2, 1, 2, 2, 3,
-      ],
-    },
+    battle: chipScore(150, 'chipCharge', [
+      ['D5 R A4 C5 D5 R F5 E5', 'R A3 R A3 R F4 R A3', 'D3', 'A3'],
+      ['C5 G4 R A4 R G4 E4 R', 'G3 R E4 R G3 R R C4', 'C3', 'G3'],
+      ['F4 A4 R C5 D5 R C5 A4', 'R F3 D4 R F3 A3 R F3', 'Bb2', 'F3'],
+      ['G4 R E4 G4 A4 R R A4', 'E3 A3 R E3 R Cs4 E4 R', 'A2', 'E3'],
+      ['D5 R A4 C5 D5 R G5 F5', 'R A3 R F4 R A3 R D4', 'D3', 'A3'],
+      ['E5 C5 R G4 C5 E5 R C5', 'G3 R E4 R G3 R E4 R', 'C3', 'G3'],
+      ['D5 R Bb4 A4 G4 R D4 F4', 'R D4 R G3 R Bb3 R D4', 'G2', 'D3'],
+      ['E4 A4 R G4 E4 Cs4 R A4', 'R E3 Cs4 R A3 R E4 R', 'A2', 'E3'],
+      ['F5 R R E5 D5 C5 R A4', 'A3 C4 F4 R R A3 C4 R', 'F3', 'C4'],
+      ['G4 C5 R E5 R D5 C5 R', 'R E4 G4 R C4 R E4 G4', 'C3', 'G3'],
+      ['Bb4 R D5 F5 R D5 A4 G4', 'G3 D4 R Bb3 D4 R G3 R', 'G2', 'D3'],
+      ['A4 R R E4 A4 C5 Cs5 E5', 'E3 A3 Cs4 R E3 R A3 R', 'A2', 'E3'],
+    ], ["13231323","13210322","13231323","10321232"]),
 
     boss: {
       tempo: 204,
@@ -630,29 +617,16 @@
       ],
       drum: new Array(32).fill(0),
     },
-    longzhong: {
-      tempo: 72,
-      style: 'guqin',
-      lead: [
-        'A4', 'R', 'R', 'E4', 'G4', 'R', 'A4', 'R',
-        'C5', 'R', 'R', 'A4', 'G4', 'R', 'E4', 'R',
-        'D4', 'R', 'E4', 'R', 'G4', 'R', 'A4', 'R',
-        'E4', 'R', 'R', 'R', 'D4', 'R', 'R',  'R',
-      ],
-      harmony: [
-        'E4', 'R', 'R', 'R', 'D4', 'R', 'R', 'R',
-        'A4', 'R', 'R', 'R', 'E4', 'R', 'R', 'R',
-        'A3', 'R', 'R', 'R', 'D4', 'R', 'R', 'R',
-        'C4', 'R', 'R', 'R', 'A3', 'R', 'R', 'R',
-      ],
-      bass: [
-        'A2', 'R', 'R', 'R', 'R', 'R', 'R', 'R',
-        'F2', 'R', 'R', 'R', 'C3', 'R', 'R', 'R',
-        'D3', 'R', 'R', 'R', 'G2', 'R', 'R', 'R',
-        'E2', 'R', 'R', 'R', 'A2', 'R', 'R', 'R',
-      ],
-      drum: new Array(32).fill(0),
-    },
+    longzhong: chipScore(126, 'chipQuest', [
+      ['E4 A4 R B4 C5 R E5 R', 'A3 R E4 R A3 C4 R E4', 'A2', 'E3'],
+      ['D5 R B4 G4 R A4 B4 R', 'G3 B3 R D4 G3 R D4 R', 'G2', 'D3'],
+      ['C5 R A4 R G4 E4 G4 R', 'F3 A3 R C4 R A3 R C4', 'F3', 'C4'],
+      ['E4 R R B4 A4 R G4 E4', 'E3 B3 D4 R E3 B3 R G3', 'E2', 'B2'],
+      ['A4 C5 R E5 R G5 E5 R', 'A3 R E4 R A3 R C4 E4', 'A2', 'E3'],
+      ['D5 B4 R G4 A4 R D5 R', 'G3 R D4 R B3 D4 R G3', 'G2', 'D3'],
+      ['C5 R E5 D5 R C5 A4 R', 'F3 C4 R A3 C4 R F3 A3', 'F3', 'C4'],
+      ['B4 R Gs4 R E4 R R B3', 'E3 B3 R Gs3 R B3 D4 R', 'E2', 'B2'],
+    ], ["10302030","10032003","10302030","10320323"]),
     chibi_epic: {
       tempo: 138,
       style: 'martial',
@@ -699,29 +673,16 @@
       ],
       drum: [1,0,1,0,2,0,1,1,1,0,2,0,1,0,2,1,1,0,1,0,2,0,1,1,1,1,2,0,1,0,2,1],
     },
-    prologue: {
-      tempo: 68,
-      style: 'guqin',
-      lead: [
-        'D4', 'R', 'R', 'F4', 'E4', 'R', 'D4', 'R',
-        'A3', 'R', 'R', 'C4', 'D4', 'R', 'R',  'R',
-        'G4', 'R', 'F4', 'R', 'E4', 'R', 'D4', 'R',
-        'C4', 'R', 'A3', 'R', 'D4', 'R', 'R',  'R',
-      ],
-      harmony: [
-        'A3', 'R', 'R', 'R', 'C4', 'R', 'R', 'R',
-        'F3', 'R', 'R', 'R', 'A3', 'R', 'R', 'R',
-        'D4', 'R', 'R', 'R', 'A3', 'R', 'R', 'R',
-        'G3', 'R', 'R', 'R', 'A3', 'R', 'R', 'R',
-      ],
-      bass: [
-        'D2', 'R', 'R', 'R', 'R', 'R', 'R', 'R',
-        'A2', 'R', 'R', 'R', 'D2', 'R', 'R', 'R',
-        'G2', 'R', 'R', 'R', 'A2', 'R', 'R', 'R',
-        'C3', 'R', 'R', 'R', 'D2', 'R', 'R', 'R',
-      ],
-      drum: new Array(32).fill(0),
-    },
+    prologue: chipScore(60, 'chipLament', [
+      ['A4 R R R G4 F4 R R', 'R R E4 R R R D4 R', 'D3', 'A3'],
+      ['E4 R R D4 R R R R', 'R A3 R R F3 R A3 R', 'Bb2', 'F3'],
+      ['D4 F4 R R E4 R D4 R', 'R R Bb3 R R G3 R R', 'G2', 'D3'],
+      ['Cs4 R R R R R R E4', 'A3 R R G3 R E3 R R', 'A2', 'E3'],
+      ['F4 R A4 R R C5 R A4', 'R D4 R R F4 R R E4', 'D3', 'A3'],
+      ['G4 R R F4 E4 R R R', 'C4 R R R R G3 R C4', 'C3', 'G3'],
+      ['D4 R R R Bb3 R D4 R', 'R F3 R A3 R R F3 R', 'Bb2', 'F3'],
+      ['Cs4 R E4 R R R R R', 'A3 R R G3 R R E3 R', 'A2', 'E3'],
+    ], ["00000000"]),
   };
 
   var BATTLE_TRACKS = {
@@ -749,7 +710,7 @@
     dungeon: 'assets/audio/bgm_dungeon.mp3',
     battle: 'assets/audio/bgm_battle.mp3',
     boss: 'assets/audio/bgm_boss.mp3',
-    oath_peach: 'assets/audio/bgm_oath_peach.wav',
+    oath_peach: 'assets/audio/oath_garden.mp3',
     longzhong: 'assets/audio/bgm_longzhong.wav',
     chibi_epic: 'assets/audio/bgm_chibi_epic.wav',
     uprising: 'assets/audio/bgm_uprising.wav',
@@ -771,7 +732,7 @@
     { id: 'bgm_chronicle',   path: 'assets/audio/bgm_chronicle.mp3',   title: '竹简/朝堂（竹简春秋）',  synthKey: 'chronicle', targetLufs: TARGET_LUFS, targetBitrateKbps: 128, loopDurationSec: 30, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
     { id: 'bgm_world',       path: 'assets/audio/bgm_world.mp3',       title: '大地图/城池（关山度）',  synthKey: 'world',     targetLufs: TARGET_LUFS, targetBitrateKbps: 128, loopDurationSec: 30, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
     { id: 'bgm_dungeon',     path: 'assets/audio/bgm_dungeon.mp3',     title: '地宫探索（幽窟探秘）',   synthKey: 'dungeon',   targetLufs: TARGET_LUFS, targetBitrateKbps: 128, loopDurationSec: 30, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
-    { id: 'bgm_battle',      path: 'assets/audio/bgm_battle.mp3',      title: '常规战斗（列阵破敌）',   synthKey: 'battle',    targetLufs: TARGET_LUFS, targetBitrateKbps: 128, loopDurationSec: 30, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
+    { id: 'bgm_battle',      path: 'assets/audio/bgm_battle.mp3',      title: '常规战斗（列阵破敌）',   synthKey: 'battle',    targetLufs: TARGET_LUFS, targetBitrateKbps: 192, loopDurationSec: 40, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
     { id: 'bgm_boss',        path: 'assets/audio/bgm_boss.mp3',        title: '决战/首领（天下三分）',  synthKey: 'boss',      targetLufs: TARGET_LUFS, targetBitrateKbps: 128, loopDurationSec: 30, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
     { id: 'bgm_ending_hist', path: 'assets/audio/bgm_ending_hist.mp3', title: '正史/IF 结局曲',         synthKey: 'epilogue',  targetLufs: TARGET_LUFS, targetBitrateKbps: 128, loopDurationSec: 30, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
     { id: 'bgm_epitaph',     path: 'assets/audio/bgm_epitaph.mp3',     title: '挽歌铭文专曲',           synthKey: 'chronicle', targetLufs: TARGET_LUFS, targetBitrateKbps: 128, loopDurationSec: 30, loopTestLeadSec: 3, crossfadeSec: CROSSFADE_SEC },
@@ -779,11 +740,11 @@
 
   // TASK-26.5 · 重要历史节点专属音乐通道声明（缺 MP3 时自动静默回退至专属合成器旋律）
   var MILESTONE_CHANNEL_SPECS = [
-    { id: 'bgm_oath_peach', path: 'assets/audio/bgm_oath_peach.mp3', title: '桃园结义（义结金兰）', synthKey: 'oath_peach', crossfadeSec: CROSSFADE_SEC },
-    { id: 'bgm_longzhong',  path: 'assets/audio/bgm_longzhong.mp3',  title: '三顾茅庐（隆中对策）', synthKey: 'longzhong',  crossfadeSec: CROSSFADE_SEC },
+    { id: 'bgm_oath_peach', path: 'assets/audio/oath_garden.mp3', title: '桃园结义（义结金兰）', synthKey: 'oath_peach', crossfadeSec: CROSSFADE_SEC },
+    { id: 'bgm_longzhong',  path: 'assets/audio/bgm_longzhong.wav',  title: '三顾茅庐（隆中对策）', synthKey: 'longzhong',  crossfadeSec: CROSSFADE_SEC },
     { id: 'bgm_chibi_epic', path: 'assets/audio/bgm_chibi_epic.mp3', title: '赤壁鏖兵（借风连营）', synthKey: 'chibi_epic', crossfadeSec: CROSSFADE_SEC },
     { id: 'bgm_uprising',   path: 'assets/audio/bgm_uprising.mp3',   title: '太平起义（苍黄更替）', synthKey: 'uprising',   crossfadeSec: CROSSFADE_SEC },
-    { id: 'bgm_prologue',   path: 'assets/audio/bgm_prologue.mp3',   title: '汉末灾荒（序章启幕）', synthKey: 'prologue',   crossfadeSec: CROSSFADE_SEC },
+    { id: 'bgm_prologue',   path: 'assets/audio/bgm_prologue.wav',   title: '汉末灾荒（序章启幕）', synthKey: 'prologue',   crossfadeSec: CROSSFADE_SEC },
   ];
 
   TSG.Audio = {
@@ -799,7 +760,7 @@
     bgmVolume: 0.7,
     sfxVolume: 0.8,
     sfxMuted: false,
-    audioMode: 'hd', // 'hd' (Lyria 3 .mp3) | 'synth' (Web Audio 8-bit)
+    audioMode: 'hd', // 'hd' (recordings) | 'synth' (Web Audio 8-bit)
     bgmName: null,
     bgmTimer: null,
     tempoScale: 1.0,
@@ -907,13 +868,16 @@
       }
     },
 
+    _resumeContext: function () {
+      try { this.ctx.resume()?.catch?.(function () {}); } catch (_) {}
+    },
+
     unlock: function () {
+      if (this._background) return false;
       var shouldResumeBgm = !this.muted && !this.bgmMuted && this.bgmVolume > 0 && !!this.bgmName &&
         (this._pendingHdRetry || (!this.bgmTimer && (!this._hdCurrent || this._hdCurrent.paused)));
       if (this.ctx) {
-        if (this.ctx.state === 'suspended') {
-          try { this.ctx.resume(); } catch (e) {}
-        }
+        if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') this._resumeContext();
         if (shouldResumeBgm) {
           this._pendingHdRetry = false;
           this.playBGM(this.bgmName, true);
@@ -921,10 +885,16 @@
         return true;
       }
       var AC = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);
-      if (!AC) return false;
+      if (!AC) {
+        if (shouldResumeBgm && this.audioMode === 'hd' && typeof Audio !== 'undefined') {
+          this._pendingHdRetry = false;
+          this.playBGM(this.bgmName, true);
+        }
+        return false;
+      }
       try {
         this.ctx = new AC();
-        if (this.ctx.state === 'suspended') this.ctx.resume();
+        if (this.ctx.state === 'suspended') this._resumeContext();
         this.setupMaster();
         this.buildNoiseBuffer();
         if (shouldResumeBgm) {
@@ -1022,6 +992,10 @@
         send.gain.setValueAtTime(amount == null ? 0.35 : amount, this.ctx.currentTime);
         node.connect(send);
         send.connect(this.reverbBus);
+        // 定时断开临时 send 节点，防止长局 Web Audio 节点内存泄漏
+        setTimeout(function () {
+          try { node.disconnect(send); send.disconnect(); } catch (e) {}
+        }, 4500);
       } catch (e) {}
     },
 
@@ -1047,6 +1021,7 @@
     toggleMute: function () {
       this.muted = !this.muted;
       this._applyGainTargets();
+      this.savePrefs();
       if (this.muted) {
         this.stopBGM();
       } else if (!this.bgmMuted && this.bgmVolume > 0 && this.bgmName) {
@@ -1657,6 +1632,7 @@
     _sfxPool: {},
     _sfxPoolFailed: {},
     _SFX_FILE_MAP: {
+      fallen: 'assets/audio/sfx_fallen.wav',
       hit: 'assets/audio/sfx_slash.wav',
       slash: 'assets/audio/sfx_slash.wav',
       heavy: 'assets/audio/sfx_heavy.wav',
@@ -1678,7 +1654,7 @@
     },
 
     _tryPlayPooledSfx: function (name) {
-      if (this.audioMode === 'synth') return false;
+      if (this.audioMode === 'synth' && name !== 'fallen') return false;
       var src = this._SFX_FILE_MAP && this._SFX_FILE_MAP[name];
       if (!src || this._sfxPoolFailed[src] || typeof Audio === 'undefined') return false;
       try {
@@ -1701,12 +1677,17 @@
             pool.push(slot);
           }
         }
-        slot.volume = Math.max(0, Math.min(1, (this.sfxVolume != null ? this.sfxVolume : 0.8) * (this.masterVolume != null ? this.masterVolume : 1)));
+        slot.volume = Math.max(0, Math.min(1, (this.sfxVolume != null ? this.sfxVolume : 0.8)));
         try { slot.currentTime = 0; } catch (e0) {}
         var pr = slot.play && slot.play();
         if (pr && typeof pr.catch === 'function') {
           var selfCatch = this;
-          pr.catch(function () { selfCatch._sfxPoolFailed[src] = true; });
+          pr.catch(function (err) {
+            // 仅在非浏览器手势拦截时标记失败，避免移动端首次解锁前永久拉黑音效
+            if (!err || (err.name !== 'NotAllowedError' && err.name !== 'AbortError')) {
+              selfCatch._sfxPoolFailed[src] = true;
+            }
+          });
         }
         return true;
       } catch (e) {
@@ -1715,16 +1696,45 @@
       }
     },
 
+    weaponAccent: function (id,type) {
+      if(this.muted || this.sfxMuted || this.sfxVolume<=0 || !this.ctx)return;
+      const weight=Math.min(1,(TSG.ITEMS?.[id]?.atk||12)/100);
+      if(type==='bow'){
+        this.sweepTone(570+weight*220,118,.17,'triangle',.052,.018);
+        this.noise(.06,.047,770,.105,1.8);
+      }else if(type==='fan'){
+        this.noiseSweep(1000,5100,.21,.044,0,2);
+        this.tone(1120+weight*240,.17,'sine',.024,.08);
+      }else if(type==='blade'){
+        this.noiseSweep(1660,230,.18,.07,0,1.5);
+        this.sweepTone(154,44,.22,'triangle',.095,.05);
+      }else if(type==='spear'){
+        this.noiseSweep(750,6300,.1,.056,0,3);
+        this.tone(326,.08,'triangle',.045,.07);
+      }else{
+        this.tone(1240+weight*480,.21,'sine',.045,.02);
+        this.tone(1860+weight*720,.14,'sine',.027,.035);
+      }
+    },
+
     playSFX: function (name) {
+      if (this._background) return;
       if (this.muted || this.sfxMuted || this.sfxVolume <= 0) return;
       // GPT #16 · 并发与重复触发节流，避免连点/多段命中叠音失真
       var nowSfx = Date.now();
       this._sfxLastAt = this._sfxLastAt || {};
-      var minGap = (name === 'step' || name === 'cursor' || name === 'ui_scroll') ? 32 : 45;
+      var minGap = name === 'fallen' ? 350 : (name === 'step' || name === 'cursor' || name === 'ui_scroll') ? 32 : 45;
       if (this._sfxLastAt[name] && (nowSfx - this._sfxLastAt[name]) < minGap) return;
       this._sfxLastAt[name] = nowSfx;
       if (this._tryPlayPooledSfx(name)) return;
       switch (name) {
+        case 'fallen':
+          this.noise(.21, .06, 530);
+          this.noise(.31, .16, 165, .15);
+          this.noise(.17, .05, 2600, .26);
+          this.noise(.35, .024, 1800, .44);
+          this.noise(.46, .012, 900, .72);
+          break;
         case 'step':
           this.noise(0.028, 0.014, 480, 0, 1.2);
           break;
@@ -2134,35 +2144,50 @@
 
     // #16 · 页面切后台平滑暂停 BGM，切回恢复
     pauseForBackground: function () {
-      if (this._hdCurrent && !this._hdCurrent.paused) {
-        this._bgPausedHd = true;
+      if (this._background) return;
+      this._background = true;
+      this._clearHdFaders();
+      Object.values(this._sfxPool).forEach(function (pool) {
+        pool.forEach(function (slot) { try { slot.pause(); } catch (_) {} });
+      });
+      if (this._hdCurrent) {
+        this._bgPausedHd = this._hdCurrent;
         try { this._hdCurrent.pause(); } catch (e) {}
       }
       if (this.ctx && this.ctx.state === 'running' && typeof this.ctx.suspend === 'function') {
         this._bgSuspendedCtx = true;
-        try { this.ctx.suspend(); } catch (e) {}
+        try { this.ctx.suspend()?.catch?.(function () {}); } catch (e) {}
       }
     },
 
     resumeFromBackground: function () {
-      if (this._bgPausedHd && this._hdCurrent && !this.muted) {
-        this._bgPausedHd = false;
-        try { this._hdCurrent.play(); } catch (e) {}
+      if (!this._background) return;
+      this._background = false;
+      if (this._bgSuspendedCtx || this.ctx?.state === 'interrupted') this._resumeContext();
+      this._bgSuspendedCtx = false;
+      var el = this._bgPausedHd, queued = this._queuedBgm, self = this;
+      this._bgPausedHd = this._queuedBgm = null;
+      if (this.muted || this.bgmMuted || !this.bgmVolume) return;
+      if (queued) return this.playBGM(queued, true);
+      if (!el || this._hdCurrent !== el) return;
+      function retry() {
+        if (self._hdCurrent === el && el.paused) self._pendingHdRetry = true;
       }
-      if (this._bgSuspendedCtx && this.ctx && this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
-        this._bgSuspendedCtx = false;
-        try { this.ctx.resume(); } catch (e) {}
-      }
+      try {
+        el.volume = this.bgmVolume * (this._duckRatio || 1);
+        this._pendingHdRetry = false;
+        el.play()?.catch?.(retry);
+      } catch (_) { retry(); }
     },
 
-    // #14 · 对白/过场自动 BGM 压低（Ducking）与恢复
+    // #14 · 对白/过场自动 BGM 压低（Ducking）与恢复（修正属性名 _hdCurrent）
     setDucking: function (ratio) {
       var r = Math.max(0.25, Math.min(1, typeof ratio === 'number' ? ratio : 1));
       this._duckRatio = r;
-      if (this._hdEl && !this._hdEl.paused && !this.muted) {
-        try { this._hdEl.volume = Math.max(0, Math.min(1, (this.bgmVolume || 0.7) * r)); } catch (e) {}
+      if (this._hdCurrent && !this._hdCurrent.paused && !this.muted && !this.bgmMuted) {
+        try { this._hdCurrent.volume = Math.max(0, Math.min(1, (this.bgmVolume || 0.7) * r)); } catch (e) {}
       }
-      if (this.bgmGain && this.ctx && !this.muted) {
+      if (this.bgmGain && this.ctx && !this.muted && !this.bgmMuted) {
         try {
           var now = this.ctx.currentTime;
           this.bgmGain.gain.cancelScheduledValues(now);
@@ -2208,21 +2233,33 @@
       var i = 0;
       var startV = Math.max(0, Math.min(1, fromVol));
       var endV = Math.max(0, Math.min(1, toVol));
+      this._cancelElementFade(el);
       try { el.volume = startV; } catch (e) {}
       var self = this;
       var fid = setInterval(function () {
         i++;
         var p = Math.min(1, i / steps);
-        var v = startV + (endV - startV) * p;
+        var v = startV + (endV - startV) * (p*p*(3-2*p));
         try { el.volume = Math.max(0, Math.min(1, v)); } catch (e) {}
         if (i >= steps) {
           clearInterval(fid);
+          if (el._faderId === fid) el._faderId = null;
           var pos = self._hdFaders.indexOf(fid);
           if (pos >= 0) self._hdFaders.splice(pos, 1);
           if (onDone) onDone();
         }
       }, stepMs);
+      el._faderId = fid;
       this._hdFaders.push(fid);
+    },
+
+    _cancelElementFade: function (el) {
+      if (el._faderId != null) {
+        clearInterval(el._faderId);
+        var index = this._hdFaders.indexOf(el._faderId);
+        if (index >= 0) this._hdFaders.splice(index, 1);
+        el._faderId = null;
+      }
     },
 
     _clearHdFaders: function () {
@@ -2230,10 +2267,12 @@
         clearInterval(this._hdFaders[i]);
       }
       this._hdFaders = [];
+      if (this._hdCurrent) this._hdCurrent._faderId = null;
       if (Array.isArray(this._hdFadingEls) && this._hdFadingEls.length > 0) {
         for (var j = 0; j < this._hdFadingEls.length; j++) {
           var fel = this._hdFadingEls[j];
           if (fel) {
+            fel._faderId = null;
             try { fel.pause(); fel.volume = 0; fel.currentTime = 0; } catch (e) {}
           }
         }
@@ -2246,12 +2285,15 @@
       this._hdCurrent = null;
       this._hdCurrentPath = null;
       if (!oldEl) return;
+      this._cancelElementFade(oldEl);
       if (fadeSec && fadeSec > 0 && !oldEl.paused) {
         this._hdFadingEls = this._hdFadingEls || [];
         this._hdFadingEls.push(oldEl);
         var selfAud = this;
         this._fadeAudioElement(oldEl, oldEl.volume || 0, 0, fadeSec, function () {
-          try { oldEl.pause(); oldEl.currentTime = 0; } catch (e) {}
+          if (selfAud._hdCurrent !== oldEl) {
+            try { oldEl.pause(); oldEl.currentTime = 0; } catch (e) {}
+          }
           if (Array.isArray(selfAud._hdFadingEls)) {
             var idxEl = selfAud._hdFadingEls.indexOf(oldEl);
             if (idxEl >= 0) selfAud._hdFadingEls.splice(idxEl, 1);
@@ -2289,7 +2331,21 @@
 
         self._routingBus = 'bgm';
         try {
-          if (style === 'guqin') {
+          if (style.indexOf('chip') === 0) {
+            var lament = style === 'chipLament', charge = style === 'chipCharge';
+            if (lNote) {
+              self.tone(lNote, stepSec * (lament ? 3.7 : 1.35), 'square', lament ? .019 : .026, 0, lament ? .09 : .004);
+              if (lament || !charge && idx % 4 === 0)
+                self.tone(lNote, stepSec * 1.4, 'triangle', .016, stepSec * .72);
+            }
+            if (hNote) self.tone(hNote, stepSec * (lament ? 3 : 1.1), 'square', .011, .012);
+            if (bNote) self.tone(bNote * .5, stepSec * (lament ? 6 : 1.65), 'triangle', .069);
+            if (dBeat === 1) {
+              self.tone(76, .13, 'triangle', .085);
+              self.noise(.022, .02, 750);
+            } else if (dBeat === 2) self.noise(.095, charge ? .057 : .032, 1750);
+            else if (dBeat === 3) self.noise(.037, .021, 5400);
+          } else if (style === 'guqin') {
             if (lNote) self.playGuqin(lNote, stepSec * 4.6, 0.030 * bVol);
             if (hNote) self.playGuqin(hNote, stepSec * 4.0, 0.018 * bVol);
             if (bNote) self.playGuqin(bNote, stepSec * 5.2, 0.022 * bVol);
@@ -2436,7 +2492,8 @@
               self.noise(0.024, (isTitle ? 0.008 : 0.007) * bVol, 4400, 0, 1.4);
             }
           }
-          if (self.intensity >= 1 && BATTLE_TRACKS[self.bgmName]) {
+          if (style === 'chipCharge' && self.intensity && idx % 2) self.noise(.035, .018, 3700, stepSec * .5);
+          else if (style !== 'chipCharge' && self.intensity >= 1 && BATTLE_TRACKS[self.bgmName]) {
             if (idx % 4 === 0 || dBeat === 1) {
               var accentNote = lNote || hNote || bNote;
               if (accentNote) {
@@ -2503,19 +2560,32 @@
       this.stopBGM();
       const token=this.sceneToken;
       this.bgmName='epitaph';
-      setTimeout(()=>{
+      this._epitaphTimer = setTimeout(()=>{
+        this._epitaphTimer = null;
         if(this.sceneToken===token)this.playBGM('epitaph',true);
       },600);
     },
 
     playBGM: function (name, force) {
+      if (this._background) {
+        this.stopBGM();
+        this.bgmName = this._queuedBgm = name;
+        return;
+      }
+      // 同场景的重复请求不打断尚未完成的淡入和 Web Audio 切换。
+      if(!force && name===this.bgmName && !this._pendingHdRetry && !this._epitaphTimer &&
+          ((this._hdCurrent&&!this._hdCurrent.paused&&this._hdCurrentPath===HD_TRACK_MAP[name])||
+          (this._synthPlaying===name&&this.bgmTimer&&this.audioMode!=='hd')))return;
       this.sceneToken++;
+      if (this._epitaphTimer != null) {
+        clearTimeout(this._epitaphTimer);
+        this._epitaphTimer = null;
+      }
       if (!BATTLE_TRACKS[name]) {
         this.intensity = 0;
       }
       var targetHdPath = HD_TRACK_MAP[name] || null;
-      var isMilestoneSynth = MILESTONE_CHANNEL_SPECS.some(function (m) { return m.synthKey === name; });
-      var canTryHd = (this.audioMode === 'hd' && targetHdPath && (!isMilestoneSynth || TSG.ENABLE_MILESTONE_MP3) && this._hdStatus[targetHdPath] !== 'failed' && typeof Audio !== 'undefined');
+      var canTryHd = (this.audioMode === 'hd' && targetHdPath && this._hdStatus[targetHdPath] !== 'failed' && typeof Audio !== 'undefined');
 
       // 防重复重头播：同曲目且正在播放时直接忽略
       if (!force) {
@@ -2573,7 +2643,15 @@
             return;
           }
         }
-        if(this._resumeSeconds[targetHdPath]){
+        // A → B → A 时，复用前撤销 A 的旧淡出和待清理引用。
+        var fadingIndex = this._hdFadingEls ? this._hdFadingEls.indexOf(el) : -1;
+        if (fadingIndex >= 0) {
+          this._hdFadingEls.splice(fadingIndex, 1);
+          this._cancelElementFade(el);
+        }
+        if(BATTLE_TRACKS[name]){
+          try{el.currentTime=0}catch(e){}
+        }else if(this._resumeSeconds[targetHdPath]){
           try { el.currentTime=this._resumeSeconds[targetHdPath]; } catch(e) {}
         }
         el.loop = true;
@@ -2583,8 +2661,9 @@
 
         var fallbackDone = false;
         var handleFail = function () {
-          if (self._hdCurrent !== el || fallbackDone) return;
+          if (self._hdCurrent !== el || el.onerror !== handleFail || fallbackDone) return;
           fallbackDone = true;
+          self._cancelElementFade(el);
           self._hdStatus[targetHdPath] = 'failed';
           if (self._hdCurrent === el) {
             self._hdCurrent = null;
@@ -2598,19 +2677,23 @@
 
         el.onerror = handleFail;
         el.oncanplay = function () {
-          if (self._hdCurrent !== el || fallbackDone) return;
+          if (self._hdCurrent !== el || el.onerror !== handleFail || fallbackDone) return;
           self._hdStatus[targetHdPath] = 'ready';
         };
         try {
           var playPromise = el.play();
           if (playPromise && typeof playPromise.then === 'function') {
             playPromise.then(function () {
-              if (self._hdCurrent !== el || fallbackDone) return;
+              if (self._hdCurrent !== el || el.onerror !== handleFail || fallbackDone) return;
               self._hdStatus[targetHdPath] = 'ready';
               self._pendingHdRetry = false;
               self._fadeAudioElement(el, 0, self.bgmVolume, CROSSFADE_SEC);
             }).catch(function (err) {
-              if (self._hdCurrent !== el || fallbackDone) return;
+              if (self._hdCurrent !== el || el.onerror !== handleFail || fallbackDone) return;
+              if (err?.name === 'AbortError') {
+                if (!self._background && el.paused) self._pendingHdRetry = true;
+                return;
+              }
               if (err && err.name === 'NotAllowedError') {
                 self._pendingHdRetry = true;
                 return;
@@ -2621,7 +2704,8 @@
             this._fadeAudioElement(el, 0, this.bgmVolume, CROSSFADE_SEC);
           }
         } catch (pe) {
-          handleFail();
+          if (pe?.name === 'NotAllowedError') this._pendingHdRetry = true;
+          else handleFail();
         }
         return;
       }
@@ -2635,7 +2719,13 @@
     },
 
     stopBGM: function () {
+      this._queuedBgm = this._bgPausedHd = null;
+      this._pendingHdRetry = false;
       this.sceneToken++;
+      if (this._epitaphTimer != null) {
+        clearTimeout(this._epitaphTimer);
+        this._epitaphTimer = null;
+      }
       this._clearSynthFadeTimer();
       this._clearHdFaders();
       if (this.bgmTimer) {

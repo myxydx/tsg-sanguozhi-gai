@@ -23,6 +23,7 @@
     { id: 'chronicle', label: '[H] 史官', x: 868, y: 92, w: 84, h: 44 },
     { id: 'log',       label: '[L] 战报', x: 868, y: 140, w: 84, h: 44 },
     { id: 'minimap',   label: '[Tab] 切模', x: 868, y: 188, w: 84, h: 44 },
+    { id: 'speed',    label: '战斗倍速', x: 868, y: 284, w: 84, h: 44 },
     { id: 'repeat',    label: '[R] 复读', x: 868, y: 236, w: 84, h: 44 },
   ];
   var MIN_HIT_SIZE = 44;
@@ -67,6 +68,20 @@
     return (dx * dx + dy * dy) <= (r * r);
   }
 
+  // Only release a tap into the view where it began.
+  function viewKey() {
+    var g = TSG.Game || {};
+    return [g.scene, g.settingsOpen, g.chronicleOpen, !!g.transition,
+      !!TSG.EventStage?.current, !!TSG.CutscenePlayer?.active, TSG.Battle?.phase,
+      TSG.WorldScene?.mode, TSG.TownWalkScene?.mode, TSG.DungeonScene?.mode,
+      !!g.banterQueue?.length, !!g.storyEpitaphQueue?.length].join('|');
+  }
+
+  function cancelledTap(drag, pt) {
+    return drag.moved || drag.view !== viewKey() ||
+      Math.hypot(pt.x - drag.startX, pt.y - drag.startY) >= SCROLL_THRESHOLD;
+  }
+
   TSG.Touch = {
     enabled: detectTouchDevice(),
     isPortrait: detectPortrait(),
@@ -105,7 +120,9 @@
     },
 
     updateOrientation: function () {
-      this.isPortrait = detectPortrait();
+      var portrait = detectPortrait();
+      if (portrait !== this.isPortrait) this.resetInputs();
+      this.isPortrait = portrait;
     },
 
     init: function (canvas) {
@@ -123,12 +140,14 @@
           setTimeout(function () { self.updateOrientation(); }, 120);
         });
         window.addEventListener('blur', function () { self.resetInputs(); });
-        window.addEventListener('pointerup', function (ev) {
+        function releasePointer(ev) {
           if (self._dragTouch && (ev.pointerId === undefined || self._dragTouch.id === ev.pointerId)) self._dragTouch = null;
           if (self._dpadTouchId !== null && (ev.pointerId === undefined || self._dpadTouchId === ev.pointerId)) self._clearDpad();
           if (ev.pointerId !== undefined && self._actionTouches[ev.pointerId]) delete self._actionTouches[ev.pointerId];
-        });
-        window.addEventListener('pointercancel', function () { self.resetInputs(); });
+        }
+        window.addEventListener('pointerup', releasePointer);
+        window.addEventListener('pointercancel', releasePointer);
+        this.canvas?.addEventListener?.('lostpointercapture', releasePointer);
         if (window.visualViewport && window.visualViewport.addEventListener) {
           window.visualViewport.addEventListener('resize', function () { self.updateOrientation(); });
         }
@@ -178,7 +197,7 @@
       var inCutscene = !!(TSG.CutscenePlayer && typeof TSG.CutscenePlayer.isActive === 'function' && TSG.CutscenePlayer.isActive());
       var inEpitaph = !!(g.storyEpitaphQueue && g.storyEpitaphQueue.length > 0);
       var inMinigame = !!(TSG.TownWalkScene && (TSG.TownWalkScene.workshop || TSG.TownWalkScene.lake));
-      return !!(g.settingsOpen || g.chronicleOpen || g.transition || inCutscene || inEpitaph || inMinigame || (g.banterQueue && g.banterQueue.length > 0));
+      return !!(TSG.Camp?.active?.() || TSG.EventStage?.current || g.currentMemorial?.() || g.settingsOpen || g.chronicleOpen || g.transition || inCutscene || inEpitaph || inMinigame || (g.banterQueue && g.banterQueue.length > 0));
     },
 
     _isBattleOpenDialogue: function () {
@@ -195,24 +214,21 @@
 
     _hasExternalPad: function () {
       var pad = typeof document !== 'undefined' && document.getElementById && document.getElementById('fieldKeys');
-      return !!(pad && pad.offsetHeight && !document.fullscreenElement);
+      return !!(pad && pad.offsetHeight && !document.fullscreenElement && !document.webkitFullscreenElement);
     },
 
     _shouldShowActionBtns: function (sceneName) {
       if (this._hasExternalPad()) return false;
-      if (!this.enabled || this._isBattleOpenDialogue()) return false;
-      var g = TSG.Game;
-      if (g && (g.settingsOpen || g.chronicleOpen || g.transition)) return false;
+      if (!this.enabled || this._isModalOpen() || this._isBattleOpenDialogue()) return false;
       if (sceneName !== 'world' && sceneName !== 'town' && sceneName !== 'dungeon') return false;
-      if (g && g.banterQueue && g.banterQueue.length > 0) return true;
       var mode = this._getSceneMode(sceneName);
-      return mode === 'explore' || mode === 'dialog' || mode === 'message' || mode === 'menu' || mode === 'equip' || mode === 'loadSlot';
+      return mode === 'explore' || mode === 'menu' || mode === 'equip' || mode === 'loadSlot';
     },
 
     _shouldShowCapsule: function (sceneName) {
       if (!this.enabled) return false;
-      var g = TSG.Game;
-      if (g && g.transition) return false;
+      if (this._isModalOpen() || this._isBattleOpenDialogue()) return false;
+      if (['dialog','message'].includes(this._getSceneMode(sceneName))) return false;
       return sceneName === 'world' || sceneName === 'town' || sceneName === 'dungeon' || sceneName === 'battle';
     },
 
@@ -232,28 +248,32 @@
       var drawH = rect.height;
       var offsetX = 0;
       var offsetY = 0;
-      if (boxRatio > targetRatio + 0.001) {
+      if (boxRatio > targetRatio) {
         drawW = rect.height * targetRatio;
         offsetX = (rect.width - drawW) * 0.5;
-      } else if (boxRatio < targetRatio - 0.001) {
+      } else if (boxRatio < targetRatio) {
         drawH = rect.width / targetRatio;
         offsetY = (rect.height - drawH) * 0.5;
       }
-      return {
-        x: (touch.clientX - rect.left - offsetX) * (W / drawW),
-        y: (touch.clientY - rect.top - offsetY) * (H / drawH),
-      };
+      var x = (touch.clientX - rect.left - offsetX) * (W / drawW);
+      var y = (touch.clientY - rect.top - offsetY) * (H / drawH);
+      return x >= 0 && x <= W && y >= 0 && y <= H ? { x: x, y: y } : null;
     },
 
     _updateDpadFromPoint: function (lx, ly) {
       var dx = lx - DPAD.cx;
       var dy = ly - DPAD.cy;
       var dist = Math.sqrt(dx * dx + dy * dy);
+      var horiz = this.dpadState.left || this.dpadState.right;
+      var vert = this.dpadState.up || this.dpadState.down;
       this.dpadState.up = false;
       this.dpadState.down = false;
       this.dpadState.left = false;
       this.dpadState.right = false;
-      if (dist < DPAD.deadzone) return;
+      if (dist < DPAD.deadzone || dist > DPAD.r * 2) return;
+      if ((horiz || vert) && dist > 20 && Math.abs(Math.abs(dx) - Math.abs(dy)) < 5) {
+        if (horiz) dy = 0; else dx = 0;
+      }
       if (Math.abs(dx) >= Math.abs(dy)) {
         if (dx > 0) this.dpadState.right = true;
         else this.dpadState.left = true;
@@ -275,7 +295,10 @@
       var g = TSG.Game;
       if (!g) return;
       this.capsuleExpanded = false;
-      if (id === 'chronicle') {
+      if (id === 'speed') {
+        g.adjustSetting(2, 1);
+        g.syncTopBarButtons?.();
+      } else if (id === 'chronicle') {
         if (typeof g.toggleChronicle === 'function') g.toggleChronicle();
       } else if (id === 'log' || id === 'minimap' || id === 'repeat') {
         if (typeof g.handleKey === 'function') g.handleKey(id);
@@ -287,10 +310,17 @@
       if (!e) return;
       var pType = e.pointerType || 'touch';
       var isMouse = (pType === 'mouse');
+      if (type === 'pointerdown' && e.button != null && e.button !== 0) return;
+      if (pType === 'pen' && type === 'pointermove' && !e.buttons && !e.pressure) return;
+      if (type === 'pointerdown' && !isMouse && !this.enabled) {
+        this._dragTouch = null;
+        if (this.canvas?.style) this.canvas.style.cursor = '';
+      }
 
       // 触屏笔记本插入/使用鼠标时自动切回桌面鼠标悬停与点击管线
       if (isMouse && this.enabled && !this._debugTouch) {
-        this.enabled = false;
+        if (this._dpadTouchId !== null || this._dragTouch || Object.keys(this._actionTouches).length) return;
+        this.setEnabled(false);
       }
 
       // 桌面非触控模式下的 mouse PointerEvent
@@ -299,8 +329,13 @@
           TSG.Game.setInputSource('mouse');
         }
         var mPt = this._touchToLogical(e);
-        if (!mPt) return;
+        if (!mPt) {
+          if (type === 'pointermove' && this._dragTouch) this._dragTouch.moved = true;
+          else this._dragTouch = null;
+          return;
+        }
         if (type === 'pointermove') {
+          if (this._dragTouch && Math.hypot(mPt.x - this._dragTouch.startX, mPt.y - this._dragTouch.startY) >= SCROLL_THRESHOLD) this._dragTouch.moved = true;
           if (TSG.Game && !TSG.Game.transition && !TSG.Game.settingsOpen && TSG.UIHitbox) {
             var hit = TSG.UIHitbox.handleMove(mPt.x, mPt.y);
             if (!hit && !TSG.Game.chronicleOpen && TSG.Game.scene === 'battle' && TSG.Battle && TSG.Battle.handleMove) {
@@ -315,17 +350,18 @@
         if (type === 'pointerdown') {
           if (e.button !== undefined && e.button !== 0) return;
           if (TSG.Audio && typeof TSG.Audio.unlock === 'function') TSG.Audio.unlock();
-          this._dragTouch = { id: e.pointerId || 0, startX: mPt.x, startY: mPt.y, lastY: mPt.y, moved: false };
+          this._dragTouch = { view: viewKey(), id: e.pointerId || 0, startX: mPt.x, startY: mPt.y, lastY: mPt.y, moved: false };
           return;
         }
         if (type === 'pointerup') {
           if (e.button !== undefined && e.button !== 0) return;
-          var wasDragged = this._dragTouch && this._dragTouch.moved;
+          if (!this._dragTouch || this._dragTouch.id !== (e.pointerId || 0)) return;
+          var wasDragged = cancelledTap(this._dragTouch, mPt);
           this._dragTouch = null;
           if (!wasDragged && TSG.Game) {
-            this._lastTouchTime = Date.now();
+            if (TSG.EventStage?.tap?.(mPt.x,mPt.y)) return;
             var handled = false;
-            if (!TSG.Game.transition && !TSG.Game.settingsOpen && TSG.UIHitbox && typeof TSG.UIHitbox.handleClick === 'function') {
+            if (!TSG.Game.transition && !TSG.Game.settingsOpen && !TSG.Game.chronicleOpen && TSG.UIHitbox && typeof TSG.UIHitbox.handleClick === 'function') {
               handled = TSG.UIHitbox.handleClick(mPt.x, mPt.y);
             }
             if (!handled && typeof TSG.Game.handleCanvasClick === 'function') {
@@ -378,6 +414,9 @@
         if (TSG.Game && typeof TSG.Game.setInputSource === 'function') TSG.Game.setInputSource('touch');
         if (TSG.Audio && typeof TSG.Audio.unlock === 'function') TSG.Audio.unlock();
       }
+      // Some mobile browsers grant activation on release only.
+      if (type === 'touchend' && (TSG.Audio?._pendingHdRetry ||
+          ['suspended', 'interrupted'].includes(TSG.Audio?.ctx?.state))) TSG.Audio.unlock?.();
       this._lastTouchTime = Date.now();
       if (e && typeof e.preventDefault === 'function') e.preventDefault();
 
@@ -395,7 +434,13 @@
         var t = touches[i];
         var id = (t.identifier !== undefined) ? t.identifier : 0;
         var pt = this._touchToLogical(t);
-        if (!pt) continue;
+        if (!pt) {
+          if (type === 'touchstart') continue;
+          if (this._dragTouch?.id === id) this._dragTouch = null;
+          if (this._dpadTouchId === id) this._clearDpad();
+          delete this._actionTouches[id];
+          continue;
+        }
 
         if (type === 'touchstart') {
           // 1. 优先命中快捷键悬浮胶囊
@@ -426,7 +471,8 @@
           }
 
           // 2. 虚拟 D-Pad
-          if (showDpad && this._dpadTouchId === null && inCircle(pt.x, pt.y, DPAD.cx, DPAD.cy, DPAD.r + 14)) {
+          if (showDpad && inCircle(pt.x, pt.y, DPAD.cx, DPAD.cy, DPAD.r + 14)) {
+            if (this._dpadTouchId !== null) continue;
             this._dpadTouchId = id;
             this._updateDpadFromPoint(pt.x, pt.y);
             continue;
@@ -434,6 +480,9 @@
 
           // 3. 右下角确认 / 返回按钮
           if (showBtns) {
+            if (Object.keys(this._actionTouches).length &&
+                (inCircle(pt.x, pt.y, BTN_CONFIRM.cx, BTN_CONFIRM.cy, BTN_CONFIRM.r + 10) ||
+                 inCircle(pt.x, pt.y, BTN_CANCEL.cx, BTN_CANCEL.cy, BTN_CANCEL.r + 10))) continue;
             if (inCircle(pt.x, pt.y, BTN_CONFIRM.cx, BTN_CONFIRM.cy, BTN_CONFIRM.r + 10)) {
               this._actionTouches[id] = 'confirm';
               if (TSG.Game && typeof TSG.Game.handleKey === 'function') TSG.Game.handleKey('confirm');
@@ -450,14 +499,14 @@
           var nowTs = Date.now();
           if (this._dragTouch !== null) {
             var staleDrag = (nowTs - (this._dragTouch.ts || 0)) > 900;
-            var singleTouchReset = (!e || !e.touches || e.touches.length <= 1) && this._dpadTouchId === null && Object.keys(this._actionTouches).length === 0;
-            if (staleDrag || singleTouchReset) {
+            var singleTouchReset = !this.usesPointerEvents && e?.touches?.length === 1 && this._dpadTouchId === null && Object.keys(this._actionTouches).length === 0;
+            if (this._dragTouch.id === id || (!this.usesPointerEvents && staleDrag) || singleTouchReset) {
               this._dragTouch = null;
             }
           }
           if (this._dragTouch === null) {
             this._dragTouch = {
-              id: id,
+              id: id, view: viewKey(),
               startX: pt.x,
               startY: pt.y,
               lastY: pt.y,
@@ -483,11 +532,15 @@
             if (!this._dragTouch.moved && totalDist >= SCROLL_THRESHOLD) {
               this._dragTouch.moved = true;
             }
-            if (this._dragTouch.moved && Math.abs(stepDy) >= SCROLL_THRESHOLD) {
-              this._dragTouch.lastY = pt.y;
+            if (this._dragTouch.view !== viewKey()) { this._dragTouch = null; continue; }
+            if (this._dragTouch.moved && Math.abs(stepDy) >= SCROLL_THRESHOLD && Math.abs(totalDy) >= Math.abs(totalDx)) {
+              var steps = Math.min(4, Math.floor(Math.abs(stepDy) / SCROLL_THRESHOLD));
+              this._dragTouch.lastY += Math.sign(stepDy) * steps * SCROLL_THRESHOLD;
               var allowWheel = !(TSG.Game && (TSG.Game.transition || TSG.Game.settingsOpen));
               if (allowWheel && TSG.UIHitbox && typeof TSG.UIHitbox.handleWheel === 'function') {
-                TSG.UIHitbox.handleWheel(stepDy > 0 ? -100 : 100);
+                for (var n = 0; n < steps && this._dragTouch && this._dragTouch.view === viewKey(); n++) {
+                  if (!TSG.UIHitbox.handleWheel(stepDy > 0 ? -100 : 100)) break;
+                }
               }
             }
           }
@@ -501,10 +554,10 @@
             continue;
           }
           if (this._dragTouch && this._dragTouch.id === id) {
-            var wasMoved = this._dragTouch.moved;
+            var wasMoved = cancelledTap(this._dragTouch, pt);
             this._dragTouch = null;
             if (type === 'touchend' && !wasMoved && TSG.Game) {
-              if(TSG.EventStage?.skip())continue;
+              if(TSG.EventStage?.tap?.(pt.x,pt.y))continue;
               var handled = false;
               if (!TSG.Game.transition && !TSG.Game.settingsOpen && !TSG.Game.chronicleOpen && TSG.UIHitbox) {
                 if (typeof TSG.UIHitbox.handleMove === 'function') TSG.UIHitbox.handleMove(pt.x, pt.y);
@@ -650,7 +703,7 @@
       var H = (TSG.CONFIG && TSG.CONFIG.HEIGHT) || 640;
 
       // 竖屏非阻断轻量提示条（绝不遮挡画面或拦截点击）
-      if (this.isPortrait) {
+      if (this.isPortrait && sceneName === 'title') {
         ctx.save();
         var bw = 276, bh = 26, bx = Math.round(W / 2 - bw / 2), by = 8;
         drawRoundRect(ctx, bx, by, bw, bh, 5);
@@ -681,7 +734,7 @@
         this._drawActionBtn(ctx, BTN_CONFIRM, true, confirmPressed);
         this._drawActionBtn(ctx, BTN_CANCEL, false, cancelPressed);
       }
-      if (this._isBattleOpenDialogue() && this.capsuleExpanded) {
+      if (this.capsuleExpanded && !this._shouldShowCapsule(sceneName)) {
         this.capsuleExpanded = false;
       }
       if (this._shouldShowCapsule(sceneName)) {

@@ -4,91 +4,290 @@
   // 本地高清立绘与资产预加载器（兼容 file:// 双击，仅使用 Image + drawImage，严禁 fetch / getImageData）
   // Task 001：精确 MANIFEST 零 404 盲探 + 分批非阻塞预加载 + 全量配对审计
   var PORTRAIT_FILES = {
+    bingzhou: 'assets/portraits/bingzhou.jpg',
+    bocai: 'assets/portraits/bocai.jpg',
+    budugen: 'assets/portraits/budugen.jpg',
     buzhi: 'assets/portraits/buzhi.jpg',
     caimao: 'assets/portraits/caimao.jpg',
+    caiyan: 'assets/portraits/caiyan.jpg',
+    caiyong: 'assets/portraits/caiyong.jpg',
+    cangci: 'assets/portraits/cangci.jpg',
     caocao: 'assets/portraits/caocao.jpg',
+    caochun: 'assets/portraits/caochun.jpg',
+    caohong: 'assets/portraits/caohong.jpg',
+    caopi: 'assets/portraits/caopi.jpg',
     caoren: 'assets/portraits/caoren.jpg',
+    caoxiu: 'assets/portraits/caoxiu.jpg',
+    caozhang: 'assets/portraits/caozhang.jpg',
+    caozhen: 'assets/portraits/caozhen.jpg',
+    caozhi: 'assets/portraits/caozhi.jpg',
+    changqu: 'assets/portraits/changqu.jpg',
+    chen_dao: 'assets/portraits/chen_dao.jpg',
+    chendeng: 'assets/portraits/chendeng.jpg',
     chengong: 'assets/portraits/chengong.jpg',
     chengpu: 'assets/portraits/chengpu.jpg',
     chengyu: 'assets/portraits/chengyu.jpg',
     chengyuanzhi: 'assets/portraits/chengyuanzhi.jpg',
+    chenlin: 'assets/portraits/chenlin.jpg',
+    chenqun: 'assets/portraits/chenqun.jpg',
+    chenshou: 'assets/portraits/chenshou.jpg',
+    chentai: 'assets/portraits/chentai.jpg',
+    chenwu: 'assets/portraits/chenwu.jpg',
+    chenzhen: 'assets/portraits/chenzhen.jpg',
+    chunyuqiong: 'assets/portraits/chunyuqiong.jpg',
     cuiyan: 'assets/portraits/cuiyan.jpg',
     dengai: 'assets/portraits/dengai.jpg',
     dengmao: 'assets/portraits/dengmao.jpg',
+    dengzhi: 'assets/portraits/dengzhi.jpg',
+    dianwei: 'assets/portraits/dianwei.jpg',
+    dingfeng: 'assets/portraits/dingfeng.jpg',
+    donghe: 'assets/portraits/donghe.jpg',
+    dongxi: 'assets/portraits/dongxi.jpg',
+    dongyun: 'assets/portraits/dongyun.jpg',
+    dongzhao: 'assets/portraits/dongzhao.jpg',
     dongzhuo: 'assets/portraits/dongzhuo.jpg',
     duji: 'assets/portraits/duji.jpg',
     duyu: 'assets/portraits/duyu.jpg',
+    fazheng: 'assets/portraits/fazheng.jpg',
+    feiyao: 'assets/portraits/feiyao.jpg',
+    feiyi: 'assets/portraits/feiyi.jpg',
+    fuqian: 'assets/portraits/fuqian.jpg',
+    furong: 'assets/portraits/furong.jpg',
     ganning: 'assets/portraits/ganning.jpg',
+    gaoding: 'assets/portraits/gaoding.jpg',
+    gaolan: 'assets/portraits/gaolan.jpg',
+    gaoshun: 'assets/portraits/gaoshun.jpg',
+    gaoxiang: 'assets/portraits/gaoxiang.jpg',
+    gongsundu: 'assets/portraits/gongsundu.jpg',
+    gongsunyuan: 'assets/portraits/gongsunyuan.jpg',
+    gongsunzan: 'assets/portraits/gongsunzan.jpg',
+    guanhai: 'assets/portraits/guanhai.jpg',
+    guanning: 'assets/portraits/guanning.jpg',
+    guanping: 'assets/portraits/guanping.jpg',
+    guanqiujian: 'assets/portraits/guanqiujian.jpg',
+    guanxing: 'assets/portraits/guanxing.jpg',
     guanyu: 'assets/portraits/guanyu.jpg',
     guohuai: 'assets/portraits/guohuai.jpg',
     guojia: 'assets/portraits/guojia.jpg',
+    guosi: 'assets/portraits/guosi.jpg',
+    guotu: 'assets/portraits/guotu.jpg',
     guyong: 'assets/portraits/guyong.jpg',
+    handang: 'assets/portraits/handang.jpg',
+    hansui: 'assets/portraits/hansui.jpg',
+    haozhao: 'assets/portraits/haozhao.jpg',
+    hebei: 'assets/portraits/hebei.jpg',
     heqi: 'assets/portraits/heqi.jpg',
+    huahe: 'assets/portraits/huahe.jpg',
+    huangchengyan: 'assets/portraits/huangchengyan.jpg',
+    huangfusong: 'assets/portraits/huangfusong.jpg',
     huanggai: 'assets/portraits/huanggai.jpg',
     huangjin: 'assets/portraits/huangjin.jpg',
+    huangquan: 'assets/portraits/huangquan.jpg',
     huangyueying: 'assets/portraits/huangyueying.jpg',
     huangzhong: 'assets/portraits/huangzhong.jpg',
+    huangzu: 'assets/portraits/huangzu.jpg',
+    huatuo: 'assets/portraits/huatuo_clinic.jpg',
+    diaochan: 'assets/portraits/diaochan.jpg',
+    huaxin: 'assets/portraits/huaxin.jpg',
     huaxiong: 'assets/portraits/huaxiong.jpg',
     hubao: 'assets/portraits/hubao.jpg',
+    huchuquan: 'assets/portraits/huchuquan.jpg',
+    huojun: 'assets/portraits/huojun.jpg',
+    huoyi: 'assets/portraits/huoyi.jpg',
+    jiangji: 'assets/portraits/jiangji.jpg',
+    jiangqin: 'assets/portraits/jiangqin.jpg',
+    jiangwan: 'assets/portraits/jiangwan.jpg',
     jiangwei: 'assets/portraits/jiangwei.jpg',
     jianyon: 'assets/portraits/jianyon.jpg',
+    jiaxu: 'assets/portraits/jiaxu.jpg',
+    jiling: 'assets/portraits/jiling.jpg',
     jinbing: 'assets/portraits/jinbing.jpg',
     jingbing: 'assets/portraits/jingbing.jpg',
+    jingnu: 'assets/portraits/jingnu.jpg',
+    jingshui: 'assets/portraits/jingshui.jpg',
+    jinqi: 'assets/portraits/jinqi.jpg',
+    jinshui: 'assets/portraits/jinshui.jpg',
+    jufu: 'assets/portraits/jufu.jpg',
+    jushou: 'assets/portraits/jushou.jpg',
+    kanze: 'assets/portraits/kanze.jpg',
     kebineng: 'assets/portraits/kebineng.jpg',
+    kongrong: 'assets/portraits/kongrong.jpg',
+    lejin: 'assets/portraits/lejin.jpg',
+    liangbu: 'assets/portraits/liangbu.jpg',
+    liangxi: 'assets/portraits/liangxi.jpg',
+    liaohua: 'assets/portraits/liaohua.jpg',
+    liaoli: 'assets/portraits/liaoli.jpg',
+    lidian: 'assets/portraits/lidian.jpg',
+    lihui: 'assets/portraits/lihui.jpg',
+    lijue: 'assets/portraits/lijue.jpg',
+    lingtong: 'assets/portraits/lingtong.jpg',
+    liuba: 'assets/portraits/liuba.jpg',
     liubei: 'assets/portraits/liubei.jpg',
+    liubiao: 'assets/portraits/liubiao.jpg',
+    liufeng: 'assets/portraits/liufeng.jpg',
+    liushan: 'assets/portraits/liushan.jpg',
+    liuyan: 'assets/portraits/liuyan.jpg',
+    liuye: 'assets/portraits/liuye.jpg',
+    liuyin: 'assets/portraits/liuyin.jpg',
+    liuyu: 'assets/portraits/liuyu.jpg',
+    liuzhang: 'assets/portraits/liuzhang.jpg',
+    liyan: 'assets/portraits/liyan.jpg',
+    luji_wu: 'assets/portraits/luji_wu.jpg',
     lukang: 'assets/portraits/lukang.jpg',
     lumeng: 'assets/portraits/lumeng.jpg',
     luoxian: 'assets/portraits/luoxian.jpg',
+    lusu: 'assets/portraits/lusu.jpg',
     luxun: 'assets/portraits/luxun.jpg',
+    luzhi: 'assets/portraits/luzhi.jpg',
     lvbu: 'assets/portraits/lvbu.jpg',
+    lvdai: 'assets/portraits/lvdai.jpg',
     lvkai: 'assets/portraits/lvkai.jpg',
+    lvyi: 'assets/portraits/lvyi.jpg',
     machao: 'assets/portraits/machao.jpg',
+    madai: 'assets/portraits/madai.jpg',
+    maliang: 'assets/portraits/maliang.jpg',
     manchong: 'assets/portraits/manchong.jpg',
+    masu: 'assets/portraits/masu.jpg',
+    mateng: 'assets/portraits/mateng.jpg',
     mazhong: 'assets/portraits/mazhong.jpg',
+    mengda: 'assets/portraits/mengda.jpg',
     menghuo: 'assets/portraits/menghuo.jpg',
+    midang: 'assets/portraits/midang.jpg',
+    mizhu: 'assets/portraits/mizhu.jpg',
+    pangde: 'assets/portraits/pangde.jpg',
+    pangdegong: 'assets/portraits/pangdegong.jpg',
     pangtong: 'assets/portraits/pangtong.jpg',
+    panzhang: 'assets/portraits/panzhang.jpg',
+    peixiu: 'assets/portraits/peixiu.jpg',
     qiangdi: 'assets/portraits/qiangdi.jpg',
     qiaozhou: 'assets/portraits/qiaozhou.jpg',
+    qinmi: 'assets/portraits/qinmi.jpg',
+    qiuliju: 'assets/portraits/qiuliju.jpg',
+    quancong: 'assets/portraits/quancong.jpg',
+    quyi: 'assets/portraits/quyi.jpg',
+    shamoke: 'assets/portraits/shamoke.jpg',
     shanyue: 'assets/portraits/shanyue.jpg',
     shanzei: 'assets/portraits/shanzei.jpg',
+    shenpei: 'assets/portraits/shenpei.jpg',
+    shixie: 'assets/portraits/shixie.jpg',
+    shubu: 'assets/portraits/shubu.jpg',
     shuijun: 'assets/portraits/shuijun.jpg',
+    shunu: 'assets/portraits/shunu.jpg',
+    shuqi: 'assets/portraits/shuqi.jpg',
+    simafu: 'assets/portraits/simafu.jpg',
+    simahui: 'assets/portraits/simahui.jpg',
+    simalang: 'assets/portraits/simalang.jpg',
+    simashi: 'assets/portraits/simashi.jpg',
     simayan: 'assets/portraits/simayan.jpg',
     simayi: 'assets/portraits/simayi.jpg',
     simazhao: 'assets/portraits/simazhao.jpg',
     sunce: 'assets/portraits/sunce.jpg',
+    sunhuan: 'assets/portraits/sunhuan.jpg',
     sunjian: 'assets/portraits/sunjian.jpg',
+    sunqian: 'assets/portraits/sunqian.jpg',
+    sunquan: 'assets/portraits/sunquan.jpg',
+    tadun: 'assets/portraits/tadun.jpg',
     taishici: 'assets/portraits/taishici.jpg',
+    tangbin: 'assets/portraits/tangbin.jpg',
+    taohuang: 'assets/portraits/taohuang.jpg',
+    taoqian: 'assets/portraits/taoqian.jpg',
     tianchou: 'assets/portraits/tianchou.jpg',
+    tianfeng: 'assets/portraits/tianfeng.jpg',
     tianyu: 'assets/portraits/tianyu.jpg',
+    wangcan: 'assets/portraits/wangcan.jpg',
+    wangji: 'assets/portraits/wangji.jpg',
+    wangjun: 'assets/portraits/wangjun.jpg',
+    wangkang: 'assets/portraits/wangkang.jpg',
+    wanglang: 'assets/portraits/wanglang.jpg',
+    wangling: 'assets/portraits/wangling.jpg',
+    wangping: 'assets/portraits/wangping.jpg',
+    wangshuang: 'assets/portraits/wangshuang.jpg',
+    wangyun: 'assets/portraits/wangyun.jpg',
+    weibu: 'assets/portraits/weibu.jpg',
+    weiguan: 'assets/portraits/weiguan.jpg',
+    weinu: 'assets/portraits/weinu.jpg',
+    weiqi: 'assets/portraits/weiqi.jpg',
+    weishui: 'assets/portraits/weishui.jpg',
     weiyan: 'assets/portraits/weiyan.jpg',
+    weizhao: 'assets/portraits/weizhao.jpg',
     wenchou: 'assets/portraits/wenchou.jpg',
+    wenpin: 'assets/portraits/wenpin.jpg',
+    wenqin: 'assets/portraits/wenqin.jpg',
+    wenyang: 'assets/portraits/wenyang.jpg',
+    wuban: 'assets/portraits/wuban.jpg',
     wudang: 'assets/portraits/wudang.jpg',
+    wuyan: 'assets/portraits/wuyan.jpg',
+    wuyi: 'assets/portraits/wuyi.jpg',
     xiahouba: 'assets/portraits/xiahouba.jpg',
     xiahoudun: 'assets/portraits/xiahoudun.jpg',
     xiahouyuan: 'assets/portraits/xiahouyuan.jpg',
+    xiangchong: 'assets/portraits/xiangchong.jpg',
+    xianglang: 'assets/portraits/xianglang.jpg',
     xiliang: 'assets/portraits/xiliang.jpg',
+    xinpi: 'assets/portraits/xinpi.jpg',
+    xizheng: 'assets/portraits/xizheng.jpg',
     xuchu: 'assets/portraits/xuchu.jpg',
+    xuezong: 'assets/portraits/xuezong.jpg',
+    xuhuang: 'assets/portraits/xuhuang.jpg',
+    xujing: 'assets/portraits/xujing.jpg',
     xunyou: 'assets/portraits/xunyou.jpg',
+    xunyu: 'assets/portraits/xunyu.jpg',
+    xushao: 'assets/portraits/xushao.jpg',
+    xusheng: 'assets/portraits/xusheng.jpg',
+    xushu: 'assets/portraits/xushu.jpg',
+    xuyou: 'assets/portraits/xuyou.jpg',
+    xuzhi: 'assets/portraits/xuzhi.jpg',
+    xuzubing: 'assets/portraits/xuzubing.jpg',
+    yanbaihu: 'assets/portraits/yanbaihu.jpg',
+    yangfu: 'assets/portraits/yangfu.jpg',
+    yanghu: 'assets/portraits/yanghu.jpg',
+    yangyi: 'assets/portraits/yangyi.jpg',
     yanliang: 'assets/portraits/yanliang.jpg',
+    yanpu: 'assets/portraits/yanpu.jpg',
+    yanyan: 'assets/portraits/yanyan.jpg',
+    yiji: 'assets/portraits/yiji.jpg',
     yongkai: 'assets/portraits/yongkai.jpg',
     yuanshao: 'assets/portraits/yuanshao.jpg',
+    yuanshu: 'assets/portraits/yuanshu.jpg',
+    yufan: 'assets/portraits/yufan.jpg',
+    yujin: 'assets/portraits/yujin.jpg',
+    zangba: 'assets/portraits/zangba.jpg',
     zhangbao: 'assets/portraits/zhangbao.jpg',
+    zhangbao_shu: 'assets/portraits/zhangbao_shu.jpg',
     zhangfei: 'assets/portraits/zhangfei.jpg',
     zhanghe: 'assets/portraits/zhanghe.jpg',
+    zhanghong: 'assets/portraits/zhanghong.jpg',
+    zhanghua: 'assets/portraits/zhanghua.jpg',
+    zhangji_wei: 'assets/portraits/zhangji_wei.jpg',
     zhangjiao: 'assets/portraits/zhangjiao.jpg',
     zhangliang: 'assets/portraits/zhangliang.jpg',
     zhangliao: 'assets/portraits/zhangliao.jpg',
     zhanglu: 'assets/portraits/zhanglu.jpg',
     zhangren: 'assets/portraits/zhangren.jpg',
+    zhangshao: 'assets/portraits/zhangshao.jpg',
+    zhangxiu: 'assets/portraits/zhangxiu.jpg',
+    zhangyan: 'assets/portraits/zhangyan.jpg',
+    zhangyi_bo: 'assets/portraits/zhangyi_bo.jpg',
     zhangyi_ni: 'assets/portraits/zhangyi_ni.jpg',
     zhangzhao: 'assets/portraits/zhangzhao.jpg',
+    zhaotong: 'assets/portraits/zhaotong.jpg',
     zhaoyun: 'assets/portraits/zhaoyun.jpg',
+    zhenghun: 'assets/portraits/zhenghun.jpg',
     zhonghui: 'assets/portraits/zhonghui.jpg',
     zhongyao: 'assets/portraits/zhongyao.jpg',
+    zhoutai: 'assets/portraits/zhoutai.jpg',
     zhouyu: 'assets/portraits/zhouyu.jpg',
+    zhubao: 'assets/portraits/zhubao.jpg',
+    zhugedan: 'assets/portraits/zhugedan.jpg',
     zhugejin: 'assets/portraits/zhugejin.jpg',
+    zhugeke: 'assets/portraits/zhugeke.jpg',
     zhugeliang: 'assets/portraits/zhugeliang.jpg',
+    zhugezhan: 'assets/portraits/zhugezhan.jpg',
     zhuhuan: 'assets/portraits/zhuhuan.jpg',
+    zhujun: 'assets/portraits/zhujun.jpg',
+    zhuran: 'assets/portraits/zhuran.jpg',
+    zongyu: 'assets/portraits/zongyu.jpg',
+    zulang: 'assets/portraits/zulang.jpg',
   };
 
   var PENDING_PORTRAIT_IDS = [];
@@ -122,6 +321,32 @@
     cutscene_chibi_fire: 'assets/bg/cutscene_chibi_fire.jpg',
     cutscene_baidi_entrust: 'assets/bg/cutscene_baidi_entrust.jpg',
     cutscene_taikang_wu: 'assets/bg/cutscene_taikang_wu.jpg',
+    cutscene_uprising: 'assets/bg/cutscene_uprising.jpg',
+    cutscene_duel: 'assets/bg/cutscene_duel.jpg',
+    cutscene_yellow_turban: 'assets/bg/cutscene_yellow_turban.jpg',
+    cutscene_hulao_three: 'assets/bg/cutscene_hulao_three.jpg',
+    cutscene_xuzhou_entrust: 'assets/bg/cutscene_xuzhou_entrust.jpg',
+    cutscene_five_passes: 'assets/bg/cutscene_five_passes.jpg',
+    cutscene_guandu_wuchao: 'assets/bg/cutscene_guandu_wuchao.jpg',
+    cutscene_longzhong_plan: 'assets/bg/cutscene_longzhong_plan.jpg',
+    cutscene_changban_bridge: 'assets/bg/cutscene_changban_bridge.jpg',
+    cutscene_jiangdong_oath: 'assets/bg/cutscene_jiangdong_oath.jpg',
+    cutscene_hanzhong_entry: 'assets/bg/cutscene_hanzhong_entry.jpg',
+    cutscene_dingjun_hill: 'assets/bg/cutscene_dingjun_hill.jpg',
+    cutscene_fan_flood: 'assets/bg/cutscene_fan_flood.jpg',
+    cutscene_yiling_fire: 'assets/bg/cutscene_yiling_fire.jpg',
+    cutscene_nanman_pacify: 'assets/bg/cutscene_nanman_pacify.jpg',
+    cutscene_tianshui_jiangwei: 'assets/bg/cutscene_tianshui_jiangwei.jpg',
+    cutscene_jieting_fall: 'assets/bg/cutscene_jieting_fall.jpg',
+    cutscene_kongcheng_lute: 'assets/bg/cutscene_kongcheng_lute.jpg',
+    cutscene_gaopingling: 'assets/bg/cutscene_gaopingling.jpg',
+    cutscene_taoxi_victory: 'assets/bg/cutscene_taoxi_victory.jpg',
+    cutscene_jiange_last_stand: 'assets/bg/cutscene_jiange_last_stand.jpg',
+    cutscene_yinping_march: 'assets/bg/cutscene_yinping_march.jpg',
+    cutscene_xiling_lukang: 'assets/bg/cutscene_xiling_lukang.jpg',
+    cutscene_if_changan_fall: 'assets/bg/cutscene_if_changan_fall.jpg',
+    cutscene_if_luoyang_han: 'assets/bg/cutscene_if_luoyang_han.jpg',
+    cutscene_ending_peace: 'assets/bg/cutscene_ending_peace.jpg',
   };
 
   var CORE_BATTLE_FILES = {
@@ -236,43 +461,51 @@
     model_jin_general_2f: 'assets/battle/model_jin_general_2f.png',
   };
 
-  // GPT 美术补完 · 198 张扩展像素肖像（169×169 暗炭底，独立于既有 85 肖像契约，实现全库 261 名将 + 15 特色兵种 100% 专属肖像覆盖）
-  var EXTRA_PORTRAIT_IDS = [
-    // 核心补完 16 将
-    'yangyi', 'jiangwan', 'wangping', 'gaoshun', 'guosi', 'lijue', 'jiaxu', 'zangba',
-    'lidian', 'wenpin', 'yujin', 'wuyi', 'huangquan', 'caohong', 'caozhen', 'wangshuang',
-    // 15 阵营特色兵种
-    'hebei', 'xuzubing', 'bingzhou', 'liangbu', 'weibu', 'weiqi', 'weinu', 'weishui',
-    'jingshui', 'jingnu', 'shubu', 'shunu', 'shuqi', 'jinqi', 'jinshui',
-    // 蜀汉/曹魏 25 名将
-    'liaohua', 'zhangyi_bo', 'huoyi', 'liufeng', 'mengda', 'liyan', 'wuban', 'chen_dao',
-    'gaoxiang', 'jufu', 'fuqian', 'zhugezhan', 'madai', 'guanping', 'zhangbao_shu', 'zhaotong',
-    'lejin', 'xuhuang', 'caoxiu', 'caozhang', 'haozhao', 'chentai', 'xuzhi', 'wangji', 'zhugedan',
-    // 东吴/西晋/群雄 25 名将
-    'sunquan', 'lusu', 'zhanghong', 'kanze', 'handang', 'zhoutai', 'jiangqin', 'lingtong',
-    'xusheng', 'dingfeng', 'panzhang', 'zhuran', 'lvdai', 'zhugeke', 'yanghu', 'wangjun',
-    'simashi', 'gongsunzan', 'zhangxiu', 'jiling', 'quyi', 'zhangyan', 'gaolan', 'chunyuqiong', 'huangzu',
-    // 将录全覆盖补完 Batch 1~4（117 位三国文武名士与群雄）
-    'guanqiujian', 'wenqin', 'wenyang', 'pangde', 'dianwei', 'wangling', 'quancong', 'sunhuan',
-    'chenwu', 'dongxi', 'tangbin', 'caopi', 'xunyu', 'chenqun', 'liuye', 'dongzhao',
-    'huaxin', 'wanglang', 'simafu', 'jiangji', 'xinpi', 'yangfu', 'liangxi', 'zhenghun',
-    'cangci', 'liushan', 'fazheng', 'mizhu', 'sunqian', 'donghe',
-    'liuba', 'feiyi', 'dongyun', 'xujing', 'yiji', 'masu', 'maliang', 'xianglang',
-    'xiangchong', 'chenzhen', 'dengzhi', 'zongyu', 'qinmi', 'xushu', 'yufan', 'luji_wu',
-    'xuezong', 'huahe', 'weizhao', 'tianfeng', 'jushou', 'xuyou', 'shenpei', 'guotu',
-    'chenlin', 'wangcan', 'peixiu', 'zhanghua', 'liubiao', 'liuzhang',
-    'liuyan', 'taoqian', 'kongrong', 'mateng', 'hansui', 'yuanshu', 'liuyu', 'gongsundu',
-    'gongsunyuan', 'shixie', 'zhangji_wei', 'huangfusong', 'zhujun', 'luzhi', 'caiyong', 'caiyan',
-    'wangyun', 'simahui', 'pangdegong', 'huangchengyan', 'guanning', 'huatuo', 'xushao', 'chenshou',
-    'changqu', 'yanpu', 'lihui', 'wangkang', 'budugen', 'tadun',
-    'qiuliju', 'huchuquan', 'midang', 'gaoding', 'zhubao', 'shamoke', 'zulang', 'yanbaihu',
-    'bocai', 'guanhai', 'chendeng', 'yanyan', 'guanxing', 'huojun', 'xizheng', 'lvyi',
-    'furong', 'liuyin', 'zhangshao', 'liaoli', 'caozhi', 'caochun', 'feiyao', 'simalang',
-    'wuyan', 'taohuang', 'weiguan',
-  ];
+  // 仍使用 PNG 的扩展肖像
+  var EXTRA_PORTRAIT_IDS = [];
   var EXTRA_PORTRAIT_FILES = {};
   EXTRA_PORTRAIT_IDS.forEach(function (pid) {
     EXTRA_PORTRAIT_FILES[pid] = 'assets/portraits/' + pid + '.png';
+  });
+
+  // 28 位重要武将分龄立绘表（12 三阶段青/中/老 + 16 双阶段 = 40 张 _young/_old.jpg，按纪年年龄自动切换）
+  var AGE_PORTRAIT_RULES = {
+    liubei:     { young: 34, old: 55 },
+    guanyu:     { young: 35, old: 55 },
+    zhangfei:   { young: 30, old: 52 },
+    zhaoyun:    { young: 33, old: 58 },
+    zhugeliang: { young: 34, old: 47 },
+    caocao:     { young: 40, old: 58 },
+    simayi:     { young: 40, old: 65 },
+    sunquan:    { young: 28, old: 55 },
+    jiangwei:   { young: 30, old: 58 },
+    weiyan:     { young: 40, old: 53 },
+    zhangliao:  { young: 30, old: 50 },
+    luxun:      { young: 36, old: 55 },
+    liaohua:    { old: 60 },
+    zhangyi_bo: { old: 60 },
+    wangping:   { old: 55 },
+    dengzhi:    { old: 60 },
+    xiahoudun:  { old: 58 },
+    caoren:     { old: 50 },
+    zhanghe:    { old: 58 },
+    guohuai:    { old: 58 },
+    dengai:     { old: 60 },
+    duyu:       { old: 55 },
+    simazhao:   { old: 50 },
+    huangzhong: { young: 50 },
+    chengpu:    { young: 45 },
+    huanggai:   { young: 45 },
+    lumeng:     { young: 32 },
+    zhouyu:     { young: 28 },
+  };
+  var AGE_PORTRAIT_FILES = {};
+  var CAMPAIGN_FACES = ['zhangjiao','zhangbao','zhangliang','corrupt_duyou','tax_captain','tax_archer','tax_bailiff','chengyuanzhi','dengmao'];
+  var VILLAGE_FACES = ['__reserved_0','elder_woman','village_elder','farmer_woman'];
+  Object.keys(AGE_PORTRAIT_RULES).forEach(function (hid) {
+    var rule = AGE_PORTRAIT_RULES[hid];
+    if (typeof rule.young === 'number') AGE_PORTRAIT_FILES[hid + '_young'] = 'assets/portraits/' + hid + '_young.jpg';
+    if (typeof rule.old === 'number') AGE_PORTRAIT_FILES[hid + '_old'] = 'assets/portraits/' + hid + '_old.jpg';
   });
 
   var CORE_PORTRAIT_ORDER = ['liubei', 'guanyu', 'zhangfei', 'zhaoyun', 'caocao', 'zhugeliang'];
@@ -350,19 +583,19 @@
   };
 
   var optionalCache = {};
-  var loadingPortraits = {};
+  var loadingPortraits = Object.create(null);
 
   function resolveAssetId(id) {
     if (!id) return '';
     var k = String(id);
-    return ID_ALIASES[k] || k;
+    return typeof ID_ALIASES[k] === 'string' ? ID_ALIASES[k] : k;
   }
 
   function getAssetVersion() {
     if (typeof window !== 'undefined' && window.TSG_ASSET_VERSION) {
       return String(window.TSG_ASSET_VERSION);
     }
-    return '1.1.0';
+    return '1.2.2';
   }
 
   function setAssetVersion(ver) {
@@ -636,6 +869,8 @@
       hdPortraitDraws: 0,
       portraitFallbacks: 0,
       battle2fDraws: 0,
+      battle6fDraws: 0,
+      lastBattle6fId: null,
       battleFallbacks: 0,
       onloadRedraws: 0,
       lastPortraitId: null,
@@ -647,6 +882,8 @@
         hdPortraitDraws: 0,
         portraitFallbacks: 0,
         battle2fDraws: 0,
+        battle6fDraws: 0,
+        lastBattle6fId: null,
         battleFallbacks: 0,
         onloadRedraws: 0,
         lastPortraitId: null,
@@ -798,6 +1035,7 @@
         this._runtimeBgKeys[normKey] = true;
       }
       if (category === 'portraits') {
+        delete this.portraits[normKey];
         delete this.pixelCache[normKey];
         if (Array.isArray(this.MANIFEST.pendingPortraits)) {
           this.MANIFEST.pendingPortraits = this.MANIFEST.pendingPortraits.filter(function (x) { return x !== normKey; });
@@ -824,7 +1062,7 @@
         };
       }
       var tid = opts.townId ? String(opts.townId) : '';
-      var lm = tid && LANDMARK_BG_ROUTES[tid] ? LANDMARK_BG_ROUTES[tid] : null;
+      var lm = LANDMARK_BG_ROUTES[opts.landmark] || LANDMARK_BG_ROUTES[tid] || null;
       var rawMode = opts.bgType || (opts.dungeonId ? 'cave' : (opts.isSiege ? 'siege' : 'plain'));
       var fallbackBgKey = TERRAIN_BG_ROUTES[rawMode] || 'battle_plain';
       if (lm) {
@@ -853,7 +1091,7 @@
 
     // 统一按 MANIFEST 查询可选资产（未登记不发 404 请求，支持 canonical/legacy 别名与 *_2f 自动匹配）
     get: function (category, key) {
-      if (!category || !key) return null;
+      if (!category || typeof key !== 'string' || !key) return null;
       var normKey = resolveAssetId(key);
       if (category === 'portraits') {
         var readyP = this.getPortrait(normKey);
@@ -869,13 +1107,23 @@
         var eb = this.MANIFEST.enemyBattle;
         path = eb[key] || eb[normKey] || eb[normKey + '_2f'] || null;
       }
+      if (!path && category === 'battle' && key.endsWith('_6f')) {
+        path = TSG.SpriteAnim6F?.getSheetPath(key.slice(0,-3));
+      }
       if (!path && category === 'battle' && EXTRA_BATTLE_FILES) {
         path = EXTRA_BATTLE_FILES[key] || EXTRA_BATTLE_FILES[normKey] || EXTRA_BATTLE_FILES[normKey + '_2f'] || null;
       }
       if (!path && category === 'portraits' && EXTRA_PORTRAIT_FILES) {
         path = EXTRA_PORTRAIT_FILES[key] || EXTRA_PORTRAIT_FILES[normKey] || null;
       }
-      if (!path || typeof Image === 'undefined') return null;
+      if (!path && category === 'portraits' && AGE_PORTRAIT_FILES) {
+        path = AGE_PORTRAIT_FILES[key] || AGE_PORTRAIT_FILES[normKey] || null;
+      }
+      if (typeof path !== 'string' || !path || typeof Image === 'undefined') return null;
+      if (category === 'portraits') {
+        if (!(normKey in this.portraits)) this.loadPortraitOnDemand(normKey);
+        return this.getPortrait(normKey);
+      }
       var self = this;
       var entry = optionalCache[path];
       if (!entry) {
@@ -916,6 +1164,7 @@
       var self = this;
       var src = (this.MANIFEST && this.MANIFEST.portraits && this.MANIFEST.portraits[normId])
         || (EXTRA_PORTRAIT_FILES && EXTRA_PORTRAIT_FILES[normId])
+        || (AGE_PORTRAIT_FILES && AGE_PORTRAIT_FILES[normId])
         || ('assets/portraits/' + normId + '.jpg');
       loadingPortraits[normId] = onDone ? [onDone] : [];
       var img = new Image();
@@ -983,21 +1232,17 @@
           finishOne();
           return;
         }
+        // 分批预热可能晚于同一头像的按需请求，共享图像和完成通知。
+        if (item.kind === 'portrait') {
+          self.loadPortraitOnDemand(item.key, finishOne);
+          return;
+        }
         var img = new Image();
         if (item.kind === 'battle' || item.kind === 'archetype') {
           optionalCache[item.src] = { status: 'loading', img: img };
-        } else if (item.kind === 'portrait') {
-          if (!loadingPortraits[item.key]) loadingPortraits[item.key] = [];
         }
         img.onload = function () {
-          if (item.kind === 'portrait') {
-            self.portraits[item.key] = img;
-            self.pixelCache[item.key] = null;
-            self.getPixelizedPortrait(item.key);
-            var pcbs = loadingPortraits[item.key] || [];
-            delete loadingPortraits[item.key];
-            for (var c = 0; c < pcbs.length; c++) pcbs[c](true);
-          } else if (item.kind === 'battle' || item.kind === 'archetype') {
+          if (item.kind === 'battle' || item.kind === 'archetype') {
             optionalCache[item.src] = { status: 'ready', img: img };
           } else {
             self.backgrounds[item.key] = img;
@@ -1007,12 +1252,7 @@
           finishOne();
         };
         img.onerror = function () {
-          if (item.kind === 'portrait') {
-            self.portraits[item.key] = null;
-            var ecbs = loadingPortraits[item.key] || [];
-            delete loadingPortraits[item.key];
-            for (var c = 0; c < ecbs.length; c++) ecbs[c](false);
-          } else if (item.kind === 'battle' || item.kind === 'archetype') {
+          if (item.kind === 'battle' || item.kind === 'archetype') {
             optionalCache[item.src] = { status: 'missing', img: null };
           } else {
             self.backgrounds[item.key] = null;
@@ -1046,43 +1286,48 @@
       var items = [];
       var ch = Math.max(0, Math.min(9, parseInt(chIdx, 10) || 0));
       var CHAPTER_BG_MAP = {
-        0: ['title_main', 'battle_plain', 'battle_forest', 'battle_cave', 'battle_siege'],
-        1: ['battle_hulao', 'battle_mountain'],
-        2: ['battle_siege', 'battle_plain'],
-        3: ['battle_guandu', 'battle_forest'],
-        4: ['battle_chibi', 'battle_changban', 'battle_water'],
-        5: ['battle_mountain', 'battle_siege'],
-        6: ['battle_yiling', 'battle_dingjunshan', 'battle_baidi', 'battle_mountain'],
-        7: ['battle_wuzhang', 'battle_mountain'],
-        8: ['battle_jiange', 'battle_siege', 'ending_shuhan'],
-        9: ['battle_water', 'ending_shuhan'],
+        0: ['title_main', 'battle_plain', 'battle_forest', 'battle_cave', 'battle_siege', 'cutscene_peach_oath', 'cutscene_yellow_turban','cutscene_uprising'],
+        1: ['battle_hulao', 'battle_mountain', 'cutscene_hulao_three','cutscene_duel'],
+        2: ['battle_siege', 'battle_plain', 'cutscene_xuzhou_entrust'],
+        3: ['battle_guandu', 'battle_forest', 'cutscene_five_passes', 'cutscene_guandu_wuchao', 'cutscene_longzhong_plan'],
+        4: ['battle_chibi', 'battle_changban', 'battle_water', 'cutscene_chibi_fire', 'cutscene_changban_bridge', 'cutscene_jiangdong_oath'],
+        5: ['battle_mountain', 'battle_siege', 'cutscene_hanzhong_entry'],
+        6: ['battle_yiling', 'battle_dingjunshan', 'battle_baidi', 'battle_mountain', 'cutscene_baidi_entrust', 'cutscene_dingjun_hill', 'cutscene_fan_flood', 'cutscene_yiling_fire'],
+        7: ['battle_wuzhang', 'battle_mountain', 'cutscene_chushibiao', 'cutscene_wuzhang_star', 'cutscene_nanman_pacify', 'cutscene_tianshui_jiangwei', 'cutscene_jieting_fall', 'cutscene_kongcheng_lute'],
+        8: ['battle_jiange', 'battle_siege', 'battle_jianye', 'ending_shuhan', 'cutscene_gaopingling', 'cutscene_taoxi_victory', 'cutscene_jiange_last_stand', 'cutscene_yinping_march', 'cutscene_if_changan_fall'],
+        9: ['battle_water', 'battle_jianye', 'ending_shuhan', 'cutscene_taikang_wu', 'cutscene_xiling_lukang', 'cutscene_if_luoyang_han', 'cutscene_ending_peace'],
       };
       var CHAPTER_HERO_MAP = {
         0: ['liubei', 'guanyu', 'zhangfei', 'jianyon', 'zhangjiao', 'zhangbao', 'zhangliang', 'chengyuanzhi', 'dengmao', 'shanzei', 'huangjin', 'huangjin_archer', 'guanbing', 'model_yellow_priest', 'model_shu_general', 'model_wei_general', 'model_wu_general', 'model_cavalry_general', 'model_strategist', 'model_archer_general', 'model_jin_general'],
-        1: ['huaxiong', 'lvbu', 'dongzhuo', 'xiliang', 'lijue', 'guosi', 'liangbu', 'sunjian', 'caocao'],
-        2: ['caoren', 'zhangliao', 'chengong', 'gaoshun', 'xuzubing', 'bingzhou', 'zangba'],
-        3: ['yuanshao', 'yanliang', 'wenchou', 'zhanghe', 'hebei', 'zhaoyun', 'guojia', 'xiahoudun', 'lidian'],
-        4: ['zhugeliang', 'zhouyu', 'sunce', 'ganning', 'taishici', 'caimao', 'weishui', 'jingshui', 'jingnu', 'shuijun', 'hubao'],
-        5: ['pangtong', 'huangzhong', 'machao', 'weiyan', 'zhangren', 'wuyi', 'huangquan', 'shubu', 'shunu', 'shuqi'],
-        6: ['xiahouyuan', 'xuchu', 'caohong', 'yujin', 'wenpin', 'wangping', 'luxun', 'lumeng', 'chengpu', 'huanggai'],
-        7: ['simayi', 'caozhen', 'guohuai', 'jiangwei', 'wangshuang', 'yangyi', 'jiangwan', 'weibu', 'weiqi', 'weinu'],
-        8: ['dengai', 'zhonghui', 'simazhao', 'jiaxu', 'jinbing', 'jinqi'],
+        1: ['huaxiong', 'lvbu', 'dongzhuo', 'xiliang', 'lijue', 'guosi', 'liangbu', 'sunjian', 'caocao', 'xunyu', 'dianwei'],
+        2: ['caoren', 'zhangliao', 'chengong', 'gaoshun', 'xuzubing', 'bingzhou', 'zangba', 'mifang', 'sunqian'],
+        3: ['yuanshao', 'yanliang', 'wenchou', 'zhanghe', 'hebei', 'zhaoyun', 'guojia', 'xiahoudun', 'lidian', 'xushu'],
+        4: ['zhugeliang', 'zhouyu', 'sunce', 'sunquan', 'lusu', 'ganning', 'taishici', 'caimao', 'weishui', 'jingshui', 'jingnu', 'shuijun', 'hubao', 'guanping', 'liaohua'],
+        5: ['pangtong', 'fazheng', 'huangzhong', 'machao', 'weiyan', 'zhangren', 'wuyi', 'huangquan', 'shubu', 'shunu', 'shuqi', 'madai'],
+        6: ['xiahouyuan', 'xuchu', 'caohong', 'yujin', 'wenpin', 'wangping', 'luxun', 'lumeng', 'chengpu', 'huanggai', 'pangde'],
+        7: ['simayi', 'caopi', 'caozhen', 'guohuai', 'jiangwei', 'wangshuang', 'yangyi', 'jiangwan', 'feiyi', 'dengzhi', 'weibu', 'weiqi', 'weinu'],
+        8: ['dengai', 'zhonghui', 'simazhao', 'jiaxu', 'zhugezhan', 'jinbing', 'jinqi'],
         9: ['simayan', 'duyu', 'lukang', 'jinshui'],
       };
       var bgs = CHAPTER_BG_MAP[ch] || [];
       for (var bi = 0; bi < bgs.length; bi++) {
         var bk = bgs[bi];
-        var bsrc = BG_FILES[bk] || EXTRA_BG_FILES[bk];
+        var bsrc = BG_FILES[bk] || EXTRA_BG_FILES[bk] || (bk.indexOf('cutscene_') === 0 ? ('assets/bg/' + bk + '.jpg') : null);
         if (bsrc) items.push({ kind: 'bg', key: bk, src: bsrc });
       }
       var heroes = CHAPTER_HERO_MAP[ch] || [];
+      var sheets6f = TSG.SpriteAnim6F;
       for (var hi = 0; hi < heroes.length; hi++) {
         var hid = heroes[hi];
         var psrc = PORTRAIT_FILES[hid] || EXTRA_PORTRAIT_FILES[hid];
         if (psrc) items.push({ kind: 'portrait', key: hid, src: psrc });
-        var b2k = hid + '_2f';
-        var b2src = CORE_BATTLE_FILES[hid] || CORE_BATTLE_FILES[b2k] || ENEMY_BATTLE_FILES[hid] || ENEMY_BATTLE_FILES[b2k] || EXTRA_BATTLE_FILES[b2k];
-        if (b2src) items.push({ kind: 'battle', key: b2k, src: b2src });
+        if (sheets6f && typeof sheets6f.has6F === 'function' && sheets6f.has6F(hid)) {
+          items.push({ kind: 'battle', key: hid + '_6f', src: 'assets/battle/' + hid + '_6f.png' });
+        } else {
+          var b2k = hid + '_2f';
+          var b2src = CORE_BATTLE_FILES[hid] || CORE_BATTLE_FILES[b2k] || ENEMY_BATTLE_FILES[hid] || ENEMY_BATTLE_FILES[b2k] || EXTRA_BATTLE_FILES[b2k];
+          if (b2src) items.push({ kind: 'battle', key: b2k, src: b2src });
+        }
       }
       return items;
     },
@@ -1167,7 +1412,8 @@
       if (img && img.complete && img.naturalWidth > 0) return img;
       // 仅对运行时经 registerReadyAsset('bg', ...) 动态登记的键位按需加载，不破坏启动零盲探
       var isRuntimeBg = !!(this._runtimeBgKeys && this._runtimeBgKeys[key]);
-      var manPath = isRuntimeBg && this.MANIFEST && this.MANIFEST.bg && this.MANIFEST.bg[key];
+      var manPath = (isRuntimeBg && this.MANIFEST && this.MANIFEST.bg && this.MANIFEST.bg[key])
+        || (this._started && ((BG_FILES && BG_FILES[key]) || (EXTRA_BG_FILES && EXTRA_BG_FILES[key])));
       if (!manPath || typeof Image === 'undefined') return null;
       var self = this;
       var entry = optionalCache[manPath];
@@ -1244,6 +1490,8 @@
         return null;
       }
       var rawKey = String(speakerOrUnit);
+      const guest=TSG.TownGuests?.find(rawKey);
+      if(guest)return guest;
       var localFace = /老妇|老妪|婆婆|幽州流民|桃园村民/.test(rawKey)?'elder_woman':
         /农妇|村妇|渔娘|大嫂/.test(rawKey)?'farmer_woman':
         /老者|长老|渔翁|老农|老汉/.test(rawKey)?'village_elder':
@@ -1278,6 +1526,8 @@
           return { id: cMeta.legacyId, name: cMeta.name, color: cMeta.color, accent: '#E6DEC8', faction: 'shu' };
         }
       }
+      const face=TSG.STORY_FACES?.[rawKey];
+      if(typeof face==='string')return {id:face,name:rawKey,archetype:face};
       return null;
     },
 
@@ -1292,7 +1542,22 @@
     // 将高清立绘统一量化缓存至 40×40 离屏画布，与复古像素风场景和谐统一（严禁 getImageData，兼容 file://）
     getPixelizedPortrait: function (id) {
       var normId = resolveAssetId(id);
-      var face=['zhangjiao','elder_woman','village_elder','farmer_woman'].indexOf(normId);
+      const panel=CAMPAIGN_FACES.indexOf(normId);
+      if(panel>=0 && typeof Image!=='undefined' && typeof document!=='undefined'){
+        if(!this.firstCampaign){this.firstCampaign=new Image();this.firstCampaign.src='assets/portraits/first_campaign.png';}
+        const atlas=this.firstCampaign;
+        if(atlas.complete&&atlas.naturalWidth>0){
+          const tiles=this.campaignTiles??={};
+          if(!tiles[panel]){
+            const tile=document.createElement('canvas'),w=atlas.naturalWidth/3,h=atlas.naturalHeight/3;
+            tile.width=tile.height=144;
+            tile.getContext('2d').drawImage(atlas,w*(panel%3)+4,h*Math.floor(panel/3)+4,w-8,h-8,0,0,144,144);
+            tiles[panel]=tile;
+          }
+          return tiles[panel];
+        }
+      }
+      var face=VILLAGE_FACES.indexOf(normId);
       if(face>=0 && typeof Image!=='undefined'&&typeof document!=='undefined'){
         if(!this.localFaces){this.localFaces=new Image();this.localFaces.src='assets/portraits/people4.png'}
         var sheet=this.localFaces;
@@ -1308,17 +1573,11 @@
         }
         return null;
       }
+      if (!normId || Object.prototype.hasOwnProperty.call(Object.prototype, normId)) return null;
       var cached = this.pixelCache[normId];
       if (cached) return cached;
       var img = this.getPortrait(normId);
       if (!img || typeof document === 'undefined' || !document.createElement) return img;
-      var sz = this.PIXEL_PORTRAIT_SIZE || 40;
-      var off = document.createElement('canvas');
-      off.width = sz;
-      off.height = sz;
-      var octx = off.getContext('2d');
-      if (!octx) return img;
-      octx.imageSmoothingEnabled = true;
 
       var iw = img.naturalWidth;
       var ih = img.naturalHeight;
@@ -1327,6 +1586,13 @@
         this.pixelCache[normId] = img;
         return img;
       }
+      var sz = this.PIXEL_PORTRAIT_SIZE || 40;
+      var off = document.createElement('canvas');
+      off.width = sz;
+      off.height = sz;
+      var octx = off.getContext('2d');
+      if (!octx) return img;
+      octx.imageSmoothingEnabled = true;
       var side = Math.min(iw, ih);
       var sx = (iw - side) * 0.5;
       var sy = Math.min((ih - side) * 0.16, ih - side);
@@ -1425,7 +1691,7 @@
         ' | PT ' + pa.readyCount + '/' + pa.total + ' (miss:' + pa.missingCount + ')' +
         ' | B2F ' + pa.battle2f.readyCount + '/' + pa.battle2f.total +
         ' | rev:' + this._assetRevision +
-        ' | HD:' + ds.hdPortraitDraws + ' 2F:' + ds.battle2fDraws;
+        ' | HD:' + ds.hdPortraitDraws + ' 2F:' + ds.battle2fDraws + ' 6F:' + (ds.battle6fDraws||0);
     },
 
     // Task 001 · 全量贴图素材配对审计（bg / portrait / orphan 检查 / 零 404 盲探）
@@ -1440,7 +1706,7 @@
         var pid = manifestPortraitKeys[i];
         var inCatalog = !!(TSG.RosterCatalog && typeof TSG.RosterCatalog.getById === 'function' && TSG.RosterCatalog.getById(pid));
         var inTask14 = TASK14_PORTRAIT_IDS.some(function (t) { return resolveAssetId(t) === pid; });
-        if (core[pid] || ext[pid] || inCatalog || inTask14) {
+        if (core[pid] || ext[pid] || inCatalog || inTask14 || TSG.TownGuests?.find(pid)) {
           pairedPortraits.push(pid);
         } else {
           orphanedPortraits.push(pid);
@@ -1463,15 +1729,58 @@
       };
     },
 
+    hasAgePortraitVariant: function (id, stage) {
+      var normId = resolveAssetId(id);
+      var rule = Object.prototype.hasOwnProperty.call(AGE_PORTRAIT_RULES, normId) && AGE_PORTRAIT_RULES[normId];
+      if (!rule) return false;
+      if (stage === 'young') return typeof rule.young === 'number';
+      if (stage === 'old' || stage === 'elder') return typeof rule.old === 'number';
+      return true;
+    },
+
+    resolveAgePortraitId: function (id, opts) {
+      var normId = resolveAssetId(id);
+      if (!normId || (opts && opts.noAgeVariant)) return normId;
+      var rule = AGE_PORTRAIT_RULES[normId];
+      if (!rule || typeof rule !== 'object') return normId;
+      var stage = opts && opts.ageStage;
+      if (stage === 'young' && typeof rule.young === 'number') return normId + '_young';
+      if ((stage === 'old' || stage === 'elder') && typeof rule.old === 'number') return normId + '_old';
+      if (stage === 'young' || stage === 'old' || stage === 'elder' || stage === 'mid' || stage === 'default') return normId;
+      if (TSG.OfficerAge && typeof TSG.OfficerAge.getAge === 'function' && TSG.Game && TSG.Game.state) {
+        var age = TSG.OfficerAge.getAge(normId, TSG.Game.state);
+        if (Number.isFinite(age) && age >= 0) {
+          if (typeof rule.young === 'number' && age <= rule.young) return normId + '_young';
+          if (typeof rule.old === 'number' && age >= rule.old) return normId + '_old';
+        }
+      }
+      return normId;
+    },
+
     // 若本地立绘就绪则以像素量化统一风格锐利绘制并返回 true；未开始加载的清单立绘自动触发按需加载；否则返回 false 交由 24×24 像素头像回退
     drawHDPortrait: function (ctx, id, x, y, w, h, opts) {
       var normId = resolveAssetId(id);
-      var src = this.getPixelizedPortrait(TSG.GENERALS?.[normId]?.archetype||normId);
+      var ageId = this.resolveAgePortraitId(normId, opts);
+      var src = null;
+      if (ageId && ageId !== normId) {
+        src = this.getPixelizedPortrait(ageId);
+        if (!src && AGE_PORTRAIT_FILES[ageId] && !(ageId in this.portraits) && !loadingPortraits[ageId]) {
+          this.loadPortraitOnDemand(ageId);
+        }
+      }
+      // 分龄立绘尚未就绪或无分龄版本时，无缝使用角色专属默认立绘，未命中再回退 archetype 原型立绘
+      if (!src) src = this.getPixelizedPortrait(normId);
       if (!src) {
-        if (normId && this.MANIFEST && this.MANIFEST.portraits && this.MANIFEST.portraits[normId] &&
-            !(normId in this.portraits) && !loadingPortraits[normId]) {
+        var hasOwnManifest = !!(normId && ((this.MANIFEST && this.MANIFEST.portraits && this.MANIFEST.portraits[normId]) || (EXTRA_PORTRAIT_FILES && EXTRA_PORTRAIT_FILES[normId])));
+        if (hasOwnManifest && !(normId in this.portraits) && !loadingPortraits[normId]) {
           this.loadPortraitOnDemand(normId);
         }
+        var archId = TSG.GENERALS && TSG.GENERALS[normId] && TSG.GENERALS[normId].archetype;
+        if (archId && archId !== normId) {
+          src = this.getPixelizedPortrait(archId);
+        }
+      }
+      if (!src) {
         this._drawStats.portraitFallbacks++;
         return false;
       }
@@ -1505,7 +1814,7 @@
       // P2-20: 169x169 立绘在非整数缩略尺寸下启用双线性平滑，消除面部锯齿闪烁
       var sw = src.width || src.naturalWidth || 80;
       var sh = src.height || src.naturalHeight || 80;
-      ctx.imageSmoothingEnabled = !(w === sw && h === sh);
+      ctx.imageSmoothingEnabled = sw>150 && !(w === sw && h === sh);
 
       var drawX = Math.round(x + shakeX);
       var drawY = Math.round(y + breath);

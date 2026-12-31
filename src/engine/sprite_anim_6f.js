@@ -8,10 +8,20 @@
 
   window.TSG = window.TSG || {};
 
+  const ENEMY_IDS = ["war_zhangjiao","war_zhangbao","war_zhangliang","war_huangjin","war_huangjin_archer","war_shanzei","war_inf","war_arc","war_cav","war_nav","war_mage","war_corrupt_duyou","war_tax_captain","war_tax_archer","war_tax_bailiff","war_caohong","war_caozhen","war_guosi","war_lijue","war_sunjian","war_wangshuang","war_wuyi","war_caozhang","war_sunli","war_wenqin"];
+  const SUPPORT_IDS = ['sunquan','fazheng','zhugejin','sunqian','mifang','huangyueying','feiyi','dengzhi'];
   var HERO_6F_IDS = [
+    ...SUPPORT_IDS, ...ENEMY_IDS,
     'liubei', 'guanyu', 'zhangfei', 'zhaoyun', 'zhugeliang', 'caocao', 'lvbu', 'simayi',
     // TASK-36-gpt · 第二梯队 10 名将（含马超骑兵防裁切评估，维持 288×48 保证 5 人阵列零重叠）
     'machao', 'huangzhong', 'jiangwei', 'zhouyu', 'luxun', 'dengai', 'zhonghui', 'zhangjiao', 'xiahouyuan', 'zhangliao',
+    // 39 名专属 2 帧武将全量升级为专属 6 帧（image_gen 手绘后 4 帧，统一朝左 Y=45）
+    'jiangwan', 'jianyon', 'pangtong', 'wangping', 'weiyan', 'yangyi',
+    'caimao', 'caoren', 'guohuai', 'guojia', 'lidian', 'wenpin', 'xiahoudun', 'xuchu', 'yujin', 'zhanghe',
+    'chengpu', 'ganning', 'huanggai', 'lukang', 'lumeng', 'sunce', 'taishici',
+    'duyu', 'simayan', 'simazhao',
+    'chengong', 'huangquan', 'zangba', 'zhangren', 'chengyuanzhi', 'dengmao',
+    'wenchou', 'yanliang', 'yuanshao', 'dongzhuo', 'gaoshun', 'huaxiong', 'jiaxu',
   ];
   var TROOP_6F_IDS = [
     'shanzei', 'huangjin', 'huangjin_archer', 'guanbing', 'xiliang', 'enemy_general', 'enemy_boss',
@@ -19,7 +29,12 @@
     'hebei', 'xuzubing', 'bingzhou', 'liangbu', 'weibu', 'weiqi', 'weinu', 'weishui',
     'jingshui', 'jingnu', 'shubu', 'shunu', 'shuqi', 'jinqi', 'jinshui',
   ];
-  var ALL_6F_IDS = HERO_6F_IDS.concat(TROOP_6F_IDS);
+  var MODEL_6F_IDS = [
+    'model_shu_general', 'model_wei_general', 'model_wu_general', 'model_jin_general',
+    'model_cavalry_general', 'model_archer_general', 'model_strategist', 'model_yellow_priest',
+  ];
+  var ALL_6F_IDS = HERO_6F_IDS.concat(TROOP_6F_IDS, MODEL_6F_IDS);
+  var sheetIds = new Set(ALL_6F_IDS);
   var ARCHETYPE_6F_FALLBACK = {
     cav: 'xiliang',
     arc: 'huangjin_archer',
@@ -30,6 +45,7 @@
   var STATE_DURATION_MS = { idle: 520, attack: 260, hit: 240, cast: 380, down: 9999, victory: 600 };
 
   window.TSG.SpriteAnim6F = {
+    SUPPORT_IDS, ENEMY_IDS,
     HERO_IDS: HERO_6F_IDS,
     TROOP_IDS: TROOP_6F_IDS,
     ALL_IDS: ALL_6F_IDS,
@@ -40,18 +56,18 @@
     FRAME_H: 48,
     SHEET_W: 288,
     has6F: function (id) {
-      return ALL_6F_IDS.indexOf(id) >= 0;
+      return sheetIds.has(id);
     },
     getSheetPath: function (id, troopType) {
       if (this.has6F(id)) return 'assets/battle/' + id + '_6f.png';
-      if (troopType && ARCHETYPE_6F_FALLBACK[troopType]) {
+      if (typeof ARCHETYPE_6F_FALLBACK[troopType] === 'string') {
         return 'assets/battle/' + ARCHETYPE_6F_FALLBACK[troopType] + '_6f.png';
       }
       return null;
     },
     getFrameRect: function (id, stateName, troopType) {
-      if (this.has6F(id) || (troopType && ARCHETYPE_6F_FALLBACK[troopType])) {
-        var idx = STATE_INDEX[stateName] != null ? STATE_INDEX[stateName] : 0;
+      if (this.has6F(id) || (typeof ARCHETYPE_6F_FALLBACK[troopType] === 'string')) {
+        var idx = typeof STATE_INDEX[stateName] === 'number' ? STATE_INDEX[stateName] : 0;
         return { sx: idx * 48, sy: 0, sw: 48, sh: 48, is6F: true, nativeFacing: 'left' };
       }
       var f2 = (stateName === 'attack' || stateName === 'cast' || stateName === 'victory') ? 1 : 0;
@@ -60,6 +76,32 @@
   };
 
   var CUTSCENE_ILLUSTS = {
+    uprising_oath: illustration('uprising','黄巾起义'),
+    hulao_duel: illustration('duel','三英战吕布 · 合击'),
+    EV_03: illustration('yellow_turban', '黄巾起事'),
+    EV_06: illustration('hulao_three', '三英战吕布'),
+    EV_07: illustration('xuzhou_entrust', '徐州让牧'),
+    EV_08: illustration('five_passes', '千里走单骑'),
+    guandu: illustration('guandu_wuchao', '乌巢火起'),
+    EV_09: illustration('longzhong_plan', '隆中对策'),
+    A1_E09_CHANGBAN_REC_ZHAO: illustration('changban_bridge', '长坂当阳桥'),
+    jiangdong: illustration('jiangdong_oath', '孙刘结盟'),
+    chengdu: illustration('hanzhong_entry', '剑门入蜀'),
+    dingjun: illustration('dingjun_hill', '定军山'),
+    A2_E07_FLOOD_SEVEN_ARMIES: illustration('fan_flood', '水淹七军'),
+    A2_E10_YILING_BAIDI_ENTRUST: illustration('yiling_fire', '火烧连营'),
+    A3_E01_NANZHONG_PACIFY: illustration('nanman_pacify', '五月渡泸'),
+    tianshui: illustration('tianshui_jiangwei', '天水收姜维'),
+    jieting: illustration('jieting_fall', '街亭失守'),
+    kongcheng: illustration('kongcheng_lute', '空城抚琴'),
+    gaopingling: illustration('gaopingling', '高平陵之变'),
+    taoxi: illustration('taoxi_victory', '洮西大捷'),
+    jiange: illustration('jiange_last_stand', '剑阁守险'),
+    yinping: illustration('yinping_march', '偷渡阴平'),
+    A4_E06A_AFTERMATH_LU_KANG: illustration('xiling_lukang', '西陵余晖'),
+    A4_E05B_ENDING_IF_CHANGAN: illustration('if_changan_fall', '克复长安'),
+    EV_12: illustration('if_luoyang_han', '还于旧都'),
+    peace: illustration('ending_peace', '九州承平'),
     EV_02: {
       id: 'cutscene_peach_oath',
       src: 'assets/bg/cutscene_peach_oath.jpg',
@@ -110,10 +152,47 @@
     },
   };
 
+  function illustration(name, title) {
+    var id = 'cutscene_' + name;
+    return { id: id, src: 'assets/bg/' + id + '.jpg', title: title, fadeInMs: 700, holdMs: 2400 };
+  }
+
+  // 城池战后、前线战役和四幕对白共用插画，保持旧演出编号可用。
+  var aliases = {
+    oath:'EV_02', taoyuan:'EV_02', guangzong:'EV_03', hulao:'EV_06', xuzhou:'EV_07',
+    bianshui:'EV_08', xinye:'EV_09', changban:'A1_E09_CHANGBAN_REC_ZHAO', jiangxia:'A1_E09_CHANGBAN_REC_ZHAO',
+    chibi:'CHIBI_FIRE', hanzhong:'dingjun', xiangfan_water:'A2_E07_FLOOD_SEVEN_ARMIES',
+    yiling:'A2_E10_YILING_BAIDI_ENTRUST', baidi:'A2_E10_BAIDI_ENTRUST',
+    nanzhong:'A3_E01_NANZHONG_PACIFY', qishan:'jieting', chushibiao:'A3_E01_CHUSHIBIAO',
+    wuzhang:'EV_10', xiling:'A4_E06A_AFTERMATH_LU_KANG', EV_11:'jiange',
+    taikang:'TAIKANG_WU', jianye:'TAIKANG_WU',
+    A1_E01_YELLOW_TURBAN_PROLOGUE:'EV_03', A1_E02_REC_GUAN_ZHANG:'EV_02',
+    A1_E05_HULAO_VANGUARD:'EV_06', A1_E06_FIVE_PASSES_SLICE:'EV_08',
+    A1_E08_THREE_VISITS_LONGZHONG:'EV_09', A2_E05_DEATH_PANG_TONG:'chengdu',
+    A2_E06_HANZHONG_CAO_ZHANG_CUT:'dingjun', A3_E02_QISHAN_JIETING:'jieting',
+    A3_E05_DEATH_ZHUGE_LIANG:'EV_10', A4_E02_LONGYOU_DANGU:'taoxi',
+    A4_E04_JIange_YINPING_MIANZHU:'jiange', A4_E05A_ENDING_HISTORICAL:'jiange'
+  };
+  // 按原始对白的零基序号切镜，选项追加的台词不占序号。
+  var beats = {
+    A1_E06_FIVE_PASSES_SLICE: {9:'guandu'},
+    A2_E10_YILING_BAIDI_ENTRUST: {3:'baidi'},
+    A3_E02_QISHAN_JIETING: {0:'chushibiao', 1:'tianshui', 2:'jieting', 8:'kongcheng', 9:'tianshui'},
+    A4_E01_GONGSUN_YUAN_SIDE: {3:'gaopingling', 7:null},
+    A4_E04_JIange_YINPING_MIANZHU: {1:'yinping'},
+    A4_E06A_AFTERMATH_LU_KANG: {4:'taikang', 5:'peace'}
+  };
   window.TSG.CutsceneIllust = {
     CATALOG: CUTSCENE_ILLUSTS,
-    getForEvent: function (eventId) {
-      return CUTSCENE_ILLUSTS[eventId] || null;
+    getForEvent: function (eventId, index) {
+      var cuts = beats[eventId];
+      if (cuts && Number.isInteger(index)) {
+        for (var i = index; i >= 0; i--) {
+          if (i in cuts) { eventId = cuts[i]; break; }
+        }
+      }
+      var key = aliases[eventId] || eventId;
+      return CUTSCENE_ILLUSTS[key] || null;
     },
     computeTimeline: function (elapsedMs, spec) {
       var s = spec || { fadeInMs: 700, holdMs: 2400 };

@@ -265,6 +265,8 @@ function main() {
   // 进入每座有挂载人物的城池，校验安全可行走坐标、无重叠、对话与微调头像渲染
   let spawnedTownNpcTotal = 0;
   let sampleDialogTested = false;
+  const beforeChapter = state.chapterIdx;
+  state.chapterIdx = TSG.CHAPTERS.length - 1;
   for (const tid of Object.keys(TSG.TOWNS)) {
     const town = TSG.TOWNS[tid];
     TSG.TownWalkScene.enter(state, town, false);
@@ -295,6 +297,7 @@ function main() {
       }
     }
   }
+  state.chapterIdx = beforeChapter;
   assert.ok(spawnedTownNpcTotal >= 40 && sampleDialogTested, 'Town roster NPCs must spawn and be interactable across towns');
 
   // ── 16.3 · 阵前旧识 / 宿敌 on_battle_open 羁绊对白池 ──

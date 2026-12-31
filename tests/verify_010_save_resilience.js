@@ -163,7 +163,7 @@ function main() {
       ['bare_id_only', makeValidState(TSG, { party: [{ id: 'liubei' }] })],
       ['dup_in_party', makeValidState(TSG, { party: [makeUnit(TSG, 'liubei', 5), makeUnit(TSG, 'liubei', 6)] })],
       ['dup_across_reserves', makeValidState(TSG, { party: [makeUnit(TSG, 'liubei', 5)], reserves: [makeUnit(TSG, 'liubei', 5)] })],
-      ['over_limit_6', makeValidState(TSG, {
+      ['over_limit_8', makeValidState(TSG, {
         party: [
           makeUnit(TSG, 'liubei', 5),
           makeUnit(TSG, 'guanyu', 5),
@@ -171,6 +171,8 @@ function main() {
           makeUnit(TSG, 'zhaoyun', 5),
           makeUnit(TSG, 'zhugeliang', 5),
           makeUnit(TSG, 'huangzhong', 5),
+          makeUnit(TSG, 'machao', 5),
+          makeUnit(TSG, 'jianyon', 5),
         ],
         reserves: [],
       })],

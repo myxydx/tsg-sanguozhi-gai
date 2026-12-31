@@ -4,7 +4,7 @@
  * 1. 10 名野外在野敌将酒馆传闻（WILD_CAPTURE_RUMORS）与正史克制归附短对白完整覆盖 + 门控校验
  * 2. errand_quests.js 扩容至 10 项，起止城池与奖励道具 100% 合法有效
  * 3. 五丈原丞相生还线（zhuge_survived）与太康伐吴（taikang_wu）差分史官长评
- * 4. 城池 equip/formation 统一收敛至 TSG.Camp.arrange() 主入口 + HUD 多分辨率终检报告存在
+ * 4. 城池换装与编队入口分离 + HUD 多分辨率终检报告存在
  */
 const fs = require('fs');
 const path = require('path');
@@ -46,9 +46,10 @@ for (const r of T.WILD_CAPTURE_RULES) {
 // 门控验证：未达标时酒馆不刷出，达标后刷出
 const earlyState = { chapterIdx: 0, townOwners: { taoyuan: 'shu' }, party: [T.createGeneral('liubei', 2)], reserves: [], storyState: { flags: {} } };
 assert.strictEqual(T.getWildCaptureTavernRumor('zhuojun', earlyState), null, 'Early state must not leak wild capture rumor');
-const postCh1 = { chapterIdx: 2, townOwners: { guangzong: 'shu' }, party: [T.createGeneral('liubei', 10)], reserves: [], storyState: { flags: {} } };
-const hitRumor = T.getWildCaptureTavernRumor('zhuojun', postCh1);
-assert.ok(hitRumor && (hitRumor.id === 'chengyuanzhi' || hitRumor.id === 'dengmao'), 'Post-Ch1 zhuojun tavern should surface north wild capture rumor');
+const chapterFour = { chapterIdx: 3, townOwners: { guangzong: 'shu' }, party: [T.createGeneral('liubei', 10)], reserves: [], storyState: { flags: {} } };
+assert.strictEqual(T.getWildCaptureTavernRumor('zhuojun', {...chapterFour,chapterIdx:2}),null);
+const hitRumor = T.getWildCaptureTavernRumor('zhuojun', chapterFour);
+assert.ok(hitRumor && (hitRumor.id === 'chengyuanzhi' || hitRumor.id === 'dengmao'), 'Chapter four zhuojun tavern should surface north wild capture rumor');
 
 // 2. errand_quests.js 扩容至 10 项且全部合法
 assert.strictEqual(T.ERRAND_QUESTS.length, 10, 'ERRAND_QUESTS must be expanded to 10 quests');
@@ -70,7 +71,8 @@ assert.ok(taikangJianye && taikangJianye.title.includes('太康'), 'taikang_wu m
 
 // 4. 单一主入口 & HUD 终检文档存在
 const townSrc = fs.readFileSync(path.join(ROOT, 'src/scenes/town.js'), 'utf8');
-assert.ok(townSrc.includes("if (TSG.Camp && TSG.Camp.arrange)"), 'town.js equip must route through TSG.Camp.arrange()');
+assert.match(townSrc,/picked.key === 'equip'\) \{\s*this.mode = 'equip'/);
+assert.match(townSrc,/picked.key === 'formation'\) \{\s*if\(TSG.Camp\)\{TSG.Camp.arrange/);
 assert.ok(fs.existsSync(path.join(ROOT, 'docs/TASK36_HUD_SCALE_AUDIT.md')), 'HUD scale audit doc must exist');
 
 console.log('PASS verify_036_task36_polish: 10 wild capture rumors & lines, 10 errands, zhuge_survived/taikang_wu historian diffs, Camp single entry, HUD audit');

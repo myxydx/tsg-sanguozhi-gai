@@ -137,29 +137,21 @@ for (const evId of Object.keys(T.StoryFlow.EVENT_CHOICES)) {
   assert(txtA && txtB && txtA !== txtB, 'Choice options must produce distinct chronicle records for ' + evId);
 }
 
-// OfficerAge: 70-yr auto-retirement on historical route vs 78-yr relaxed on fantasy route
-const histAgeState = T.Save.normalize({
-  chapterIdx: 7, // 234年, jianyon birth 162 -> 72岁 >= 70
-  campaignRoute: 'history',
-  party: [T.createGeneral('jiangwei', 20), T.createGeneral('jianyon', 20)],
-  reserves: [],
-  townOwners: {},
-});
-assert(T.OfficerAge.isRetired('jianyon', histAgeState), 'Jian Yong (72) must auto-retire on historical route');
-assert(!histAgeState.party.some((g) => g.id === 'jianyon'), 'Retired officer must leave active party');
-assert.strictEqual(T.isSpeakerDeceased('简雍', histAgeState), true, 'Retired officer must be blocked from speaking');
-assert.strictEqual(T.Front.canSpeak(histAgeState, '简雍'), false, 'Front.canSpeak must block retired officer');
-assert(histAgeState.chronicle.entries.some((e) => e.townId === 'retire_jianyon'), 'Retirement must be recorded in chronicle');
-
-const fantAgeState = T.Save.normalize({
-  chapterIdx: 7, // 234年, jianyon 72岁 < 78 (fantasy threshold)
-  campaignRoute: 'fantasy',
-  party: [T.createGeneral('jiangwei', 20), T.createGeneral('jianyon', 20)],
-  reserves: [],
-  townOwners: {},
-});
-assert(!T.OfficerAge.isRetired('jianyon', fantAgeState), 'Fantasy route must relax retirement threshold to 78');
-assert(fantAgeState.party.some((g) => g.id === 'jianyon'), 'Jian Yong (72) remains active on fantasy route');
+// 史诗线不虚构卒年，IF线按七十岁结算，跨年读档也只结算一次。
+for(const route of ['history','fantasy']){
+  const state=T.Save.normalize({
+    chapterIdx:7, campaignYear:234, campaignRoute:route,
+    party:[T.createGeneral('jiangwei',20),T.createGeneral('jianyon',20)],reserves:[],townOwners:{}
+  });
+  const dead=route==='fantasy';
+  assert.equal(state.party.some(g=>g.id==='jianyon'),!dead);
+  assert.equal(T.isSpeakerDeceased('简雍',state),dead);
+  assert.equal(T.Front.canSpeak(state,'简雍'),!dead);
+  if(dead){
+    assert.equal(state.memorials.jianyon.year,232);
+    assert.equal(T.Save.normalize(state).chronicle.entries.filter(e=>e.townId==='memorial_jianyon').length,1);
+  }
+}
 
 // ─── 26.3: 32 Read-only Achievements, Region Transitions, Walk Speed Curve, Double-Confirm Shop ───
 assert.strictEqual(T.ACHIEVEMENTS.length, 32, 'Expected 32 achievements');

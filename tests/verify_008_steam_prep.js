@@ -4,7 +4,7 @@
  * Task 008 综合验收脚本（零依赖 Node.js）
  * 覆盖：
  *  1. steam_compliance_doc_ready: docs/STEAM_COMPLIANCE.md 审计表、更名映射表、冻结存档 Key 与 AI 披露核对表齐全 + TSG.BRAND 配置就绪
- *  2. steam_bridge_20_achievements: TSG.SteamBridge 1:1 映射 20 项成就至 ACH_01..ACH_20，无运行时静默空操作，接入 checkAchievements / loadState
+ *  2. steam_bridge_32_achievements: TSG.SteamBridge 1:1 映射 32 项成就至 ACH_01..ACH_32，无运行时静默空操作，接入 checkAchievements / loadState
  *  3. gamepad_full_loop_wired: TSG.Gamepad 无手柄静默空操作，有手柄覆盖探索/城池菜单/战斗指令/[H]史官竹简与四幕史传页签全闭环
  *  4. packaging_guide_ready: docs/STEAM_PACKAGING_GUIDE.md 含 Electron main.js / package.json 模板、3步 StorageAdapter 切换示例、7BG+19立绘+6 *_2f 离线清单
  *  5. zero_dep_file_proto_intact: 无 package.json / node_modules，index.html 保留 v1.0.7 并加载 steam_bridge.js & gamepad.js，无 fetch / getImageData
@@ -182,7 +182,7 @@ function main() {
   assert.ok(env.TSG.BRAND && env.TSG.BRAND.steamCandidate && env.TSG.BRAND.storageKeys.frozenForCompatibility === true, 'TSG.BRAND config must be declared with frozen storageKeys');
 
   // ═══════════════════════════════════════════════════════════════
-  // CHECK 2: steam_bridge_20_achievements
+  // CHECK 2: steam_bridge_32_achievements
   // ═══════════════════════════════════════════════════════════════
   const sb = env.TSG.SteamBridge;
   assert.ok(sb, 'TSG.SteamBridge must exist');
@@ -192,7 +192,13 @@ function main() {
   const achs = env.TSG.ACHIEVEMENTS;
   assert.ok(achs.length >= 20, `Expected >=20 achievements in config, got ${achs.length}`);
   const mappings = sb.getAllMappings();
-  assert.strictEqual(mappings.length, 20, `Expected 20 mappings in SteamBridge, got ${mappings.length}`);
+  assert.strictEqual(mappings.length, achs.length, `Expected one mapping per achievement in SteamBridge, got ${mappings.length}`);
+  assert.deepStrictEqual(Array.from(mappings, m => m.steamId).sort(),
+    Array.from(achs, (_, i) => 'ACH_' + String(i + 1).padStart(2, '0')));
+  for (const a of achs) assert.ok(sb.getApiName(a.id), a.id);
+  assert.strictEqual(sb.getApiName('roster_50'), 'ACH_24');
+  assert.strictEqual(sb.getApiName('roster_100'), 'ACH_25');
+  assert.strictEqual(sb.getApiName('retire_witness'), 'ACH_32');
   achs.slice(0, 20).forEach((a, i) => {
     const expectedSteamId = 'ACH_' + String(i + 1).padStart(2, '0');
     assert.strictEqual(sb.getApiName(a.id), expectedSteamId, `Achievement ${a.id} must map to ${expectedSteamId}`);
@@ -310,7 +316,7 @@ function main() {
   env.TSG.ChronicleUI.reset();
   env.__setPads([makePad([])]); gp.poll(0.016);
   env.__setPads([makePad([5])]); gp.poll(0.016); // RB -> tabNext
-  assert.strictEqual(env.TSG.ChronicleUI.tab, 'dispatches');
+  assert.strictEqual(env.TSG.ChronicleUI.tab, 'roster');
   env.__setPads([makePad([])]); gp.poll(0.016);
   env.__setPads([makePad([4])]); gp.poll(0.016); // LB -> tabPrev
   assert.strictEqual(env.TSG.ChronicleUI.tab, 'chronicle');
@@ -368,7 +374,10 @@ function main() {
   assert.strictEqual(env.TSG.ChronicleUI.tab, 'chronicle');
 
   env.__setPads([makePad([])]); gp.poll(0.016);
-  env.__setPads([makePad([4])]); gp.poll(0.016); // LB -> tabPrev wraps to 'achievements' (4-tab ChronicleUI in v1.0.20)
+  env.__setPads([makePad([4])]); gp.poll(0.016); // Without POVStories, manual is the last tab.
+  assert.strictEqual(env.TSG.ChronicleUI.tab, 'manual');
+  env.__setPads([makePad([])]); gp.poll(0.016);
+  env.__setPads([makePad([4])]); gp.poll(0.016);
   assert.strictEqual(env.TSG.ChronicleUI.tab, 'achievements');
   env.__setPads([makePad([])]); gp.poll(0.016);
   env.__setPads([makePad([4])]); gp.poll(0.016); // LB -> 'roster'
@@ -377,6 +386,9 @@ function main() {
   env.__setPads([makePad([])]); gp.poll(0.016);
   env.__setPads([makePad([5])]); gp.poll(0.016); // RB -> 'achievements'
   assert.strictEqual(env.TSG.ChronicleUI.tab, 'achievements');
+  env.__setPads([makePad([])]); gp.poll(0.016);
+  env.__setPads([makePad([5])]); gp.poll(0.016);
+  assert.strictEqual(env.TSG.ChronicleUI.tab, 'manual');
   env.__setPads([makePad([])]); gp.poll(0.016);
   env.__setPads([makePad([5])]); gp.poll(0.016); // RB -> wraps back to 'chronicle'
   assert.strictEqual(env.TSG.ChronicleUI.tab, 'chronicle');
@@ -389,7 +401,7 @@ function main() {
   env.TSG.ChronicleUI.tab = 'story';
   env.TSG.ChronicleUI.render(rCtx, 960, 640, env.TSG.Renderer, env.TSG.Game.state);
   assert.strictEqual(env.TSG.ChronicleUI.tab, 'chronicle');
-  assert.ok(rCtx._texts.some((t) => t.includes('［本纪］实录')));
+  assert.ok(rCtx._texts.some((t) => t.includes('本纪 · 密信')));
 
   // ═══════════════════════════════════════════════════════════════
   // CHECK 4: packaging_guide_ready
@@ -416,7 +428,7 @@ function main() {
   const archetypeFiles = Object.values(env.TSG.Assets.MANIFEST.archetypes || {});
   const battleFiles = Object.values(env.TSG.Assets.MANIFEST.battle);
   assert.strictEqual(bgFiles.length, 12);
-  assert.strictEqual(portraitFiles.length, 85);
+  assert.strictEqual(portraitFiles.length, 284);
   assert.strictEqual(archetypeFiles.length, 8);
   assert.strictEqual(battleFiles.length, 36);
   for (const f of [
@@ -452,7 +464,7 @@ function main() {
   console.log(JSON.stringify({
     result: 'TASK 008 SUITE PASS',
     steam_compliance_doc_ready: 'pass (audit table, TSG.BRAND rename map, 6 frozen keys, full AI disclosure)',
-    steam_bridge_20_achievements: 'pass (20/20 ACH_01..ACH_20, noop/steam/error isolated, checkAchievements+loadState wired)',
+    steam_bridge_32_achievements: 'pass (all configured achievements, noop/steam/error isolated, checkAchievements+loadState wired)',
     gamepad_full_loop_wired: 'pass (world/town/town_menu/battle/chronicle/story, LB/RB tab switch, dt repeat)',
     packaging_guide_ready: 'pass (Electron template, 3-step StorageAdapter swap, 7BG+19PT+6B2F checklist)',
     zero_dep_file_proto_intact: 'pass (no package.json, no node_modules, v1.0.9, 0 fetch/getImageData)',

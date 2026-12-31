@@ -19,6 +19,7 @@
           speaker: (ln && ln.speaker) || '旁白',
           text: (ln && ln.text) || '',
           portraitId: (ln && ln.portraitId) || null,
+          roleLabel: ln?.roleLabel || '',
         };
       });
     },
@@ -35,6 +36,12 @@
       if (activeCount === 0 && TSG.Audio && TSG.Audio.setDucking) {
         TSG.Audio.setDucking(1.0);
       }
+    },
+
+    reset: function () {
+      activeCount = 0;
+      if (TSG.FocusStack && typeof TSG.FocusStack.clear === 'function') TSG.FocusStack.clear();
+      if (TSG.Audio && TSG.Audio.setDucking) TSG.Audio.setDucking(1.0);
     },
 
     tickTypewriterSfx: function (charIdx, ch) {
